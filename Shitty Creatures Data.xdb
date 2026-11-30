@@ -6823,4 +6823,168 @@
               <Parameter Name="EggTypeIndex" Guid="a2d03619-a76a-4722-9083-899b0ce86a66" Value="259" Type="int" />
             </ParameterSet>
           </EntityTemplate>
+
+          <EntityTemplate Name="AxelGear" Guid="fe987d8d-bdb4-4ccd-a7a2-6dc59d84dbf0" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+<MemberComponentTemplate Name="FarmerBehavior" Guid="9984747e-879d-49a7-b636-b1d9cb165740" InheritanceParent="4a244fdc-71c0-4e63-9f0e-0af1170138af"/>
+<MemberComponentTemplate Name="Rider" Guid="e346e9bf-da04-43c8-83cf-a9a0173781d0" InheritanceParent="894cdf33-9691-4320-a342-3aba1fd1c746">
+              <Parameter Name="RiderOffset" Guid="bc828434-b8d5-4980-bbbb-e2acd284640c" Value="0,-0.71,0" Type="Vector3" />
+            </MemberComponentTemplate>
+<MemberComponentTemplate Name="DefensiveCreatureAI" Guid="dca976e1-393c-491b-b18e-7367ccabcdb9" InheritanceParent="0f69cb1e-cf48-46bf-93ec-6990112112d5">
+  <Parameter Name="CanUseInventory" Guid="1102c4ef-048c-430a-aaf1-8fd3cb4c044c" Value="true" Type="bool" />
+  <Parameter Name="CanEquipClothing" Guid="ccbeec65-0ea7-438d-882b-23c2b1b1b4e3" Value="true" Type="bool" />
+  <Parameter Name="CanBeMounted" Guid="fe5bfaeb-1757-4edd-9abb-85bc12bb60df" Value="true" Type="bool"/>
+</MemberComponentTemplate>
+<MemberComponentTemplate Name="CreatureClothing" Guid="d13d4a5a-21bd-4572-bd6a-4c6b9d73eaef" InheritanceParent="c1965be4-62ff-42f9-90e6-4e12b4d9a3af">
+  <ParameterSet Name="CreatureClothes" Guid="035fecfd-23ce-479c-9da1-2cae143aab3d">
+    <Parameter Name="Head" Guid="0972728d-5314-482a-aff4-2137c8ce6b91" Value="" Type="string"/>
+    <Parameter Name="Torso" Guid="7d72a963-f4fb-41ff-8a26-8d6e45c43415" Value="" Type="string"/>
+    <Parameter Name="Legs" Guid="c987cd51-8880-46f2-b403-6b20a67ad263" Value="" Type="string"/>
+    <Parameter Name="Feet" Guid="12b73785-f1a3-4c17-9823-bbdd097be6d8" Value="" Type="string"/>
+  </ParameterSet>
+</MemberComponentTemplate>
+<MemberComponentTemplate Name="OuterClothingModel" Guid="74da1944-c4b6-4ba4-9741-28ad2edee501" InheritanceParent="c2429b7f-55e0-4ca7-b435-2c569f112229">
+              <Parameter Name="ModelName" Guid="13ac9627-ef1b-4247-a9c1-7a5559ddbb49" Value="Models/OuterClothingMale MC" Type="string"/>
+            </MemberComponentTemplate>
+<MemberComponentTemplate Name="CreatureCollect" Guid="5543ebe4-a24d-4f03-88b6-097fc89cca00" InheritanceParent="b0295147-0a80-4aed-9a1b-c784faf1297b">
+            <Parameter Name="CanCollect" Guid="7a8284d7-4a6c-4ac6-9092-fd6ffb4da360" Value="true" Type="bool"/>
+    <Parameter Name="CollectableItems" Guid="aa914673-af90-432d-8c63-b9838cd2224b" Value="Clothes" Type="string"/>
+</MemberComponentTemplate>
+<MemberComponentTemplate Name="SummonBehavior" Guid="e1d9f526-dacc-4c90-be07-b13667d07e1f" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
+              <Parameter Name="IsEnabled" Guid="d6757563-03ab-4aa5-9d2f-fc1bb89f258c" Value="True" Type="bool"/>
+            </MemberComponentTemplate>
+<MemberComponentTemplate Name="DeathSpawner" Guid="370a65e6-b5d9-4792-98e9-4c05821cd958" InheritanceParent="32905e25-1938-46fb-8659-a86ee79cfaa4">
+    <Parameter Name="DeathSpawnProbability" Value="0.5" Type="float" Guid="74426744-5793-47ab-9377-7e1f2f91b518"/>
+    <Parameter Name="DeathSpawnTemplates" Value="InfectedNormal1:0.5;InfectedNormal2:0.5" Type="string" Guid="4d20803f-60d2-4a06-adcc-fcbdb875bbb0"/>
+</MemberComponentTemplate>
+<MemberComponentTemplate Name="RunAwayBehavior" Guid="e764d589-5d30-4f07-9951-aabdc438fea6" InheritanceParent="fd28cb72-1c75-4a8e-920e-3cd1457ee6e1"/>
+<MemberComponentTemplate Name="DefensiveRunAwayBehavior" Guid="abd52f62-7c5f-4b35-90e1-44dfdd3724b3" InheritanceParent="fd28cb72-1c75-4a8e-920e-3cd1457ee6e1"/>
+<MemberComponentTemplate Name="NewChaseBehavior" Guid="ef8ec27c-6005-4218-9da9-339484f7b280" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
+  <Parameter Name="ChaseWhenAttackedProbability" Guid="7fc0fc8d-d15e-454b-bfc8-79956ab9c820" Value="1" Type="float"/>
+  <Parameter Name="NightChaseTime" Guid="f9744e44-90d9-4f72-93a3-130ad615790d" Value="90" Type="float"/>
+  <Parameter Name="DayChaseRange" Guid="2d709563-b2f2-4a08-999c-6839abf3f0e8" Value="60" Type="float"/>
+  <Parameter Name="ChaseOnTouchProbability" Guid="bfcf8e28-17d6-420b-8aa8-4e33c4466a36" Value="1" Type="float"/>
+  <Parameter Name="DayChaseTime" Guid="808dee20-50a1-4422-bdb2-eb9e9c5901f3" Value="60" Type="float"/>
+  <Parameter Name="NightChaseRange" Guid="231f15d4-543e-42e2-9bee-2ac257a5e06f" Value="75" Type="float"/>
+  <Parameter Name="AutoChaseMask" Guid="1125c05d-5c17-4a12-90c9-881936e6ad68" Value="LandPredator" Type="Game.CreatureCategory"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="c318ebda-25f8-4ca7-9bdb-bd30ae632160" Value="1" Type="float"/>
+  <Parameter Name="DestroyBlocksWhenStuck" Guid="e9c603ad-ca96-47bf-b246-1350c1d2bdf9" Value="true" Type="bool"/>
+</MemberComponentTemplate>
+    <MemberComponentTemplate Name="NewHerdBehavior" Guid="99a4ae56-0647-4c24-a76d-ffd29b2f502d" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
+        <Parameter Name="HerdName" Value="player" Type="string" Guid="de764af0-4f6f-4beb-9d50-0621a41660f9"/>
+        <Parameter Name="HerdingRange" Value="20" Type="float" Guid="f7053e4d-588c-41a3-9e84-10e54c344e83"/>
+        <Parameter Name="AutoNearbyCreaturesHelp" Value="true" Type="bool" Guid="eb812a2d-1a3f-4fba-94b2-bcc980ad8bd9"/>
+        <Parameter Name="HelpCallRange" Value="16" Type="float" Guid="8ea4c84a-2b71-4de7-ab80-3509c89e572f"/>
+        <Parameter Name="MaxHelpChaseTime" Value="30" Type="float" Guid="24e9e324-11fe-4f90-b37a-e6395c094bbe"/>
+        <Parameter Name="AvoidAttackingSameHerd" Value="true" Type="bool" Guid="54b28a68-9a46-4020-a3eb-6d88aa81e0f7"/>
+    </MemberComponentTemplate>
+<MemberComponentTemplate Name="NewAutoInteract" Guid="deec455b-3674-4d3c-9a79-9466bb1cfae4" InheritanceParent="0d193534-6d05-4939-bba8-4a8755d3b064">
+    <Parameter Name="AutoInteractRate" Value="1.0" Type="float"/>
+</MemberComponentTemplate>
+  <MemberComponentTemplate Name="AvoidPlayerBehavior" Guid="bd8c6710-48cf-434a-9c98-ba00d953ba1e" InheritanceParent="3942e891-6b50-467c-8da5-a15bc63e59e0">
+    <Parameter Name="DayRange" Guid="3f595366-659a-43f5-b8fd-7c48c9105e24" Value="0" Type="float"/>
+    <Parameter Name="NightRange" Guid="7a33bd35-27e0-4307-8094-b79ce116622e" Value="0" Type="float"/>
+  </MemberComponentTemplate>
+  <MemberComponentTemplate Name="EatPickableBehavior" Guid="b70e6b1a-1952-4662-aa6c-8b5e28f1428e">
+    <ParameterSet Name="FoodFactors" Guid="6d6d44e5-c5ba-4e5a-a944-9f8a39882d3d">
+      <Parameter Name="Fruit" Guid="1eef64aa-2bd3-4dc6-9b74-b7c9bbb64714" Value="1" Type="float"/>
+      <Parameter Name="Fish" Guid="e56a3ed9-478b-4516-a0b4-5c3bdccea106" Value="1" Type="float"/>
+      <Parameter Name="Meat" Guid="7fb8c9c3-40a8-4a77-bf53-4b54c208f863" Value="1" Type="float"/>
+    </ParameterSet>
+  </MemberComponentTemplate>
+<MemberComponentTemplate Name="CreatureInventory" Guid="6f036eb3-9f06-48a0-8c22-ebf5557161b8" InheritanceParent="b0d27f89-dc61-4c44-b675-63d6a6f8bf78">
+    <Parameter Name="SlotsCount" Value="16" Type="int"/>
+    <Parameter Name="ActiveSlotIndex" Value="0" Type="int"/>
+  </MemberComponentTemplate>
+  <MemberComponentTemplate Name="Inventory" Guid="378dc9c6-97b0-4f9b-a307-a5b0dd121487" InheritanceParent="de5c0cb9-42d1-4ee4-b58f-bb9bb668b890"/>
+  <MemberComponentTemplate Name="CollectPickableBehavior" Guid="3c002e11-0028-4019-a134-dc37dec2c9a0" InheritanceParent="f71c13fd-9888-4e95-9ac2-72e48fe84397">
+              <ParameterSet Name="CollectFactors" Guid="69fcb0e8-6252-41e1-848a-de9c7ebce80a">
+                <Parameter Name="Weapons" Guid="539c35cc-c3a2-4e71-b4db-9dabf32b6b9b" Value="1" Type="float" />
+                <Parameter Name="Tools" Guid="dc90b4f8-0e5f-4b43-9db5-fd1e22ebbc38" Value="1" Type="float" />
+              </ParameterSet>
+            </MemberComponentTemplate>
+<MemberComponentTemplate Name="FluInfected" Guid="210d964f-331b-4923-bf36-28102e17fa3d" InheritanceParent="4301cca7-d3dd-4e09-ab45-eed3ff27e6aa">
+        <Parameter Name="FluResistance" Value="70" Type="float"/>
+        <Parameter Name="CoughSound" Value="Audio/Creatures/MaleCough/MaleCough1" Type="string"/>
+        <Parameter Name="SneezeSound" Value="Audio/Creatures/MaleSneeze/MaleSneeze1" Type="string"/>
+    </MemberComponentTemplate>
+  <MemberComponentTemplate Name="PoisonInfected" Guid="7c4243d5-4791-478c-b8a2-5d35997f59be">
+    <Parameter Name="Class" Value="Game.ComponentPoisonInfected" Type="string"/>
+    <Parameter Name="IsOptional" Value="true" Type="bool"/>
+    <Parameter Name="LoadOrder" Value="60" Type="int"/>
+    <Parameter Name="PoisonResistance" Value="199" Type="float"/>
+    <Parameter Name="IsJumpMove" Value="false" Type="bool"/>
+  </MemberComponentTemplate>
+  <MemberComponentTemplate Name="AvoidFireBehavior" Guid="73bb99e8-8827-4d0c-aca4-ca3def3e8d07" InheritanceParent="885b2df5-b47b-4c53-bda0-5c1a0c988a3c"/>
+<MemberComponentTemplate Name="Locomotion" Guid="b5269862-6708-409b-8b2e-8fb4761da74b">
+        <Parameter Name="WalkSpeedWhenTurning" Guid="bb0a6ee0-d134-4ee5-8741-99e4e9998bd0" Value="0" Type="float"/>
+        <Parameter Name="LadderSpeed" Guid="cbf82964-0d03-4eb4-82b6-6f6ebb399e0e" Value="0" Type="float"/>
+        <Parameter Name="InAirWalkFactor" Guid="f2aa5a8d-3bde-4197-a9f9-d893c481162d" Value="1.3" Type="float"/>
+        <Parameter Name="WalkSpeed" Guid="b72bd7a9-6b41-4ce7-b8dc-cb9df61387c8" Value="5.5" Type="float"/>
+        <Parameter Name="FlySpeed" Guid="39c5d460-41f5-4ef2-a0dc-9c65efef8b28" Value="0" Type="float"/>
+        <Parameter Name="TurnSpeed" Guid="3e816e70-9a48-4b2d-a5c4-ce42e3e6c3ff" Value="6.5" Type="float"/>
+        <Parameter Name="JumpSpeed" Guid="ea77528a-29b0-44c1-bbd7-6079c5b9a0bd" Value="8.5" Type="float"/>
+        <Parameter Name="SwimSpeed" Guid="f4a9235e-8f51-449f-9b77-70b63c68b3f4" Value="5" Type="float"/>
+        <Parameter Name="AccelerationFactor" Guid="39d01d7c-4472-4426-841c-8a3f5dec780d" Value="2.0" Type="float"/>
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="AutoJump" Guid="0ca7edbd-07d0-4519-9ec8-572e24a212d3">
+              <Parameter Name="JumpStrength" Guid="60a14771-6c36-42f9-8100-d35e25911d4b" Value="1.0" Type="float"/>
+            </MemberComponentTemplate>
+  <MemberComponentTemplate Name="Body" Guid="1c477545-3913-44b6-ac0f-9406b8e4e47d">
+    <Parameter Name="Mass" Guid="38f54845-ecbc-4af2-add6-688391e1e6f5" Value="60" Type="float"/>
+    <Parameter Name="BoxSize" Guid="051b0edb-bf88-451f-aa74-d7a6b61fb745" Value="0.8,1.8,0.8" Type="Vector3"/>
+  </MemberComponentTemplate>
+  <MemberComponentTemplate Name="Creature" Guid="39fe0d06-1522-45a6-92c2-5002370a0d50">
+    <Parameter Name="DisplayName" Guid="a42b7018-d330-4ba9-91d7-f858eb21f4c2" Value="[DisplayName:AxelGear]" Type="string"/>
+    <Parameter Name="Category" Guid="b3aa9f0b-d0dd-4836-9b15-b8f70165553d" Value="LandOther" Type="Game.CreatureCategory"/>
+    <Parameter Name="ConstantSpawn" Guid="d449f48c-aaeb-4609-b223-e750126015cf" Value="True" Type="bool"/>
+    <Parameter Name="Description" Guid="e77b7a5b-8dbc-4ae6-9d70-13e49b5473e2" Value="[Description:AxelGear]" Type="string"/>
+    <Parameter Name="KillVerbs" Guid="17d49df1-1ff0-4f3d-bba6-122992b60e5a" Value="defeated the foe with a rocket dash" Type="string"/>
+  </MemberComponentTemplate>
+  <MemberComponentTemplate Name="Spawn" Guid="71d78f6e-b996-4beb-b791-4c817abb8252">
+    <Parameter Name="AutoDespawn" Guid="cb5c01e6-00e8-46f6-a3a3-5a45c2f84d55" Value="False" Type="bool"/>
+  </MemberComponentTemplate>
+<MemberComponentTemplate Name="RandomChatter" Guid="76fb7b9f-4a6c-4b72-9e13-2cf0ac9abb3d" InheritanceParent="a93baf1c-930f-47a8-a98a-f79fd0de910f"/>
+  <MemberComponentTemplate Name="FindPlayerBehavior" Guid="27ecce50-c36b-473e-ba4c-3e8238d66ebf" InheritanceParent="44c9a961-258c-4eb3-81d1-d3ae249ae031"/>
+  <MemberComponentTemplate Name="Miner" Guid="3b0c55b2-20af-4a27-9589-c46b94c750ad" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
+    <Parameter Name="AttackPower" Guid="b095d550-a1bf-408c-b23c-b680064386f4" Value="25" Type="float"/>
+  </MemberComponentTemplate>
+<MemberComponentTemplate Name="MinecraftHumanModel" Guid="e7264e63-5b74-46ae-93b9-9360a6cfc54e" InheritanceParent="ce3990d2-70bd-4c37-8969-65bb9500795b">
+    <Parameter Name="ModelName" Guid="1c448ad7-2f2b-49b8-b742-319b0695742c" Value="Models/HumanMale MC" Type="string"/>
+    <Parameter Name="TextureOverride" Guid="198f7d42-7d5b-4937-9bbb-0594c9a5ced8" Value="Textures/Axel Gear" Type="string"/>
+    <Parameter Name="WalkAnimationSpeed" Guid="10c9fb54-de06-43be-bb86-5cc58843a655" Value="0.65" Type="float"/>
+    <Parameter Name="WalkBobHeight" Guid="578b9149-600f-4798-ada6-3f3116c77154" Value="0.045" Type="float"/>
+    <Parameter Name="WalkLegsAngle" Guid="4e503dbf-63f8-4722-87e5-4141ecd1da6d" Value="0.75" Type="float"/>
+    <Parameter Name="SmoothFactor" Guid="930e4fd9-d520-410b-9b55-ce1c92542080" Value="0.12" Type="float"/>
+    <Parameter Name="AnimationResponsiveness" Guid="b1cb8f69-2cc3-4e19-a124-9240d4fec8a6" Value="15" Type="float"/>
+    <Parameter Name="AimSmoothFactor" Guid="475e687a-df17-4e46-803f-30c702ab82f9" Value="0.2" Type="float"/>
+    <Parameter Name="AimTransitionSpeed" Guid="ff944afb-439b-4758-b15e-35094f4e29e7" Value="7" Type="float"/>
+    <Parameter Name="MovementAnimationPhase" Guid="729e326a-2d49-43d1-80b6-695600f25ffd" Value="0" Type="float"/>
+    <Parameter Name="DeathPhase" Guid="0eb8faf4-4bde-4cca-8a27-ca068cf988bd" Value="0" Type="float"/>
+    <Parameter Name="Bob" Guid="e42e6f5d-c066-4c90-af7a-62548c66e34e" Value="0" Type="float"/>
+    <Parameter Name="IsAttackHitMoment" Guid="dad88cd1-3860-4f75-ab5f-2328e0ac0e7e" Value="false" Type="bool"/>
+    <Parameter Name="AttackOrder" Guid="7f789ab7-ea78-489d-8d5f-c1c0003d394c" Value="false" Type="bool"/>
+    </MemberComponentTemplate>
+<MemberComponentTemplate Name="Health" Guid="94e3ecad-bf7f-45ee-a4fe-830c5ebc082a">
+    <Parameter Name="FallResilience" Guid="80f81b66-286e-47b8-963a-113b3a587798" Value="25" Type="float"/>
+    <Parameter Name="FireResilience" Guid="2d1f782f-24c0-40ad-8f8d-920542eacbfa" Value="110" Type="float"/>
+    <Parameter Name="AttackResilience" Guid="a00ffd8f-0f6d-4655-8219-f3e3ef612bbf" Value="250" Type="float"/>
+</MemberComponentTemplate>
+  <MemberComponentTemplate Name="OnFire" Guid="f4e1579b-bdfb-4aef-8123-89c59670f268"/>
+  <MemberComponentTemplate Name="WalkAroundBehavior" Guid="e9e01fe6-ce66-4dc2-b18e-ff1c2928830b" InheritanceParent="aebb86ce-4ee6-4ca0-850d-cd60051e1d71"/>
+  <MemberComponentTemplate Name="HerdBehavior" Guid="e4ea06ac-945b-431b-a4db-a73974a0bb2d" InheritanceParent="dfe7218e-ce14-4bde-8dac-f919c38e9efe">
+    <Parameter Name="HerdName" Guid="99bc45af-ebe6-4e8e-9a13-25cd3fabe84d" Value="Alianza" Type="string"/>
+    <Parameter Name="AutoNearbyCreaturesHelp" Guid="07083e4f-00de-476e-aaac-d8f1d04e5ba1" Value="True" Type="bool"/>
+    <Parameter Name="HerdingRange" Guid="ff10551b-eff2-4e15-bfb1-5adb749989b1" Value="40" Type="float"/>
+  </MemberComponentTemplate>
+  <MemberComponentTemplate Name="FeedBehavior" Guid="06c92c1d-a8c5-428c-8229-6757e8241add" InheritanceParent="3d5c9b46-1592-45de-ae90-9d050021a5ad">
+    <Parameter Name="AutoFeed" Guid="67043209-a52c-4241-b7d6-17dc2499c626" Value="False" Type="bool"/>
+  </MemberComponentTemplate>
+  <ParameterSet Name="CreatureEggData" Guid="e1630f93-735e-4385-acf1-3ff77f26fee6">
+    <Parameter Name="Color" Guid="560dfc07-a83d-41ad-8021-92f80d7490f2" Value="149,101,197" Type="Color"/>
+    <Parameter Name="TextureSlot" Guid="74dfd65e-a232-499e-8b9e-2eb98735d360" Value="8" Type="int"/>
+    <Parameter Name="SwapUV" Guid="0f110766-3084-4cc4-b146-f9afd2e192f2" Value="False" Type="bool"/>
+    <Parameter Name="DisplayName" Guid="12a32df5-909a-4cb4-96d2-0522eacc3add" Value="[DisplayName:AxelGear]" Type="string"/>
+    <Parameter Name="EggTypeIndex" Guid="0d71eddf-cd01-4006-a528-2d749cfc4240" Value="260" Type="int"/>
+  </ParameterSet>
+</EntityTemplate>
 </ShittyCreatures>
