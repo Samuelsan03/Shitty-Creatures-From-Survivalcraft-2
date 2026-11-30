@@ -451,6 +451,54 @@ namespace Game
 				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "Sparkster", point, 1).Count)
 			});
 
+			// Axel Gear (rival de Sparkster, aparece de noche a partir del día 5)
+			m_creatureTypes.Add(new CreatureType("AxelGear", SpawnLocationType.Surface, false, false)
+			{
+				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
+				{
+					// Solo a partir del día 5
+					if (Math.Floor(m_subsystemTimeOfDay.Day) < 5) return 0f;
+
+					// Solo de noche
+					float time = m_subsystemTimeOfDay.TimeOfDay;
+					if (time < m_subsystemTimeOfDay.NightStart && time >= m_subsystemTimeOfDay.DawnStart) return 0f;
+
+					// Verificar tipo de suelo (tierra/hierba)
+					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
+					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
+
+					// Probabilidad del 30%
+					if (m_random.Float() > 0.3f) return 0f;
+
+					return 1f;
+				},
+				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "AxelGear", point, 1).Count)
+			});
+
+			// Axel Gear Constant (para aparición en chunks)
+			m_creatureTypes.Add(new CreatureType("AxelGear Constant", SpawnLocationType.Surface, false, true)
+			{
+				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
+				{
+					// Solo a partir del día 5
+					if (Math.Floor(m_subsystemTimeOfDay.Day) < 5) return 0f;
+
+					// Solo de noche
+					float time = m_subsystemTimeOfDay.TimeOfDay;
+					if (time < m_subsystemTimeOfDay.NightStart && time >= m_subsystemTimeOfDay.DawnStart) return 0f;
+
+					// Verificar tipo de suelo (tierra/hierba)
+					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
+					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
+
+					// Probabilidad del 30%
+					if (m_random.Float() > 0.3f) return 0f;
+
+					return 2f; // Peso mayor para spawn constante
+				},
+				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "AxelGear", point, 1).Count)
+			});
+
 			// ElSenorDeLasTumbasMoradas (normal)
 			m_creatureTypes.Add(new CreatureType("ElSenorDeLasTumbasMoradas", SpawnLocationType.Surface, false, false)
 			{
@@ -1214,182 +1262,6 @@ namespace Game
 					return 0f;
 				},
 				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "CarlJohnson", point, 1).Count)
-			});
-
-			// PirataNormal (día 6, día, solo en Verano/Primavera, cerca de costa)
-			m_creatureTypes.Add(new CreatureType("PirataNormal", SpawnLocationType.Surface, false, false)
-			{
-				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
-				{
-					// Día mínimo 6
-					if (Math.Floor(m_subsystemTimeOfDay.Day) < 6) return 0f;
-
-					// Solo en Verano o Primavera
-					if (m_subsystemSeasons.Season != Season.Summer && m_subsystemSeasons.Season != Season.Spring) return 0f;
-
-					// Solo de día
-					float time = m_subsystemTimeOfDay.TimeOfDay;
-					if (time < m_subsystemTimeOfDay.DawnStart || time >= m_subsystemTimeOfDay.DuskStart) return 0f;
-
-					// Verificar que esté cerca de costa (agua cercana)
-					bool nearCoast = IsNearCoast(point);
-					if (!nearCoast) return 0f;
-
-					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
-
-					// Probabilidad del 50% de aparecer
-					if (m_random.Float() > 0.5f) return 0f;
-					return 1f;
-				},
-				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "PirataNormal", point, 1).Count)
-			});
-
-			// PirataNormal Constant
-			m_creatureTypes.Add(new CreatureType("PirataNormal Constant", SpawnLocationType.Surface, false, true)
-			{
-				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
-				{
-					if (Math.Floor(m_subsystemTimeOfDay.Day) < 6) return 0f;
-					if (m_subsystemSeasons.Season != Season.Summer && m_subsystemSeasons.Season != Season.Spring) return 0f;
-					float time = m_subsystemTimeOfDay.TimeOfDay;
-					if (time < m_subsystemTimeOfDay.DawnStart || time >= m_subsystemTimeOfDay.DuskStart) return 0f;
-
-					bool nearCoast = IsNearCoast(point);
-					if (!nearCoast) return 0f;
-
-					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
-					if (m_random.Float() > 0.5f) return 0f;
-					return 2f;
-				},
-				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "PirataNormal", point, 1).Count)
-			});
-
-			// PirataElite (día 8, día, solo en Verano/Primavera, cerca de costa)
-			m_creatureTypes.Add(new CreatureType("PirataElite", SpawnLocationType.Surface, false, false)
-			{
-				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
-				{
-					if (Math.Floor(m_subsystemTimeOfDay.Day) < 8) return 0f;
-					if (m_subsystemSeasons.Season != Season.Summer && m_subsystemSeasons.Season != Season.Spring) return 0f;
-					float time = m_subsystemTimeOfDay.TimeOfDay;
-					if (time < m_subsystemTimeOfDay.DawnStart || time >= m_subsystemTimeOfDay.DuskStart) return 0f;
-
-					bool nearCoast = IsNearCoast(point);
-					if (!nearCoast) return 0f;
-
-					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
-					if (m_random.Float() > 0.5f) return 0f;
-					return 1f;
-				},
-				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "PirataElite", point, 1).Count)
-			});
-
-			// PirataElite Constant
-			m_creatureTypes.Add(new CreatureType("PirataElite Constant", SpawnLocationType.Surface, false, true)
-			{
-				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
-				{
-					if (Math.Floor(m_subsystemTimeOfDay.Day) < 8) return 0f;
-					if (m_subsystemSeasons.Season != Season.Summer && m_subsystemSeasons.Season != Season.Spring) return 0f;
-					float time = m_subsystemTimeOfDay.TimeOfDay;
-					if (time < m_subsystemTimeOfDay.DawnStart || time >= m_subsystemTimeOfDay.DuskStart) return 0f;
-
-					bool nearCoast = IsNearCoast(point);
-					if (!nearCoast) return 0f;
-
-					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
-					if (m_random.Float() > 0.5f) return 0f;
-					return 2f;
-				},
-				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "PirataElite", point, 1).Count)
-			});
-
-			// PirataHostilComerciante (día 17, día, solo en Verano/Primavera, cerca de costa)
-			m_creatureTypes.Add(new CreatureType("PirataHostilComerciante", SpawnLocationType.Surface, false, false)
-			{
-				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
-				{
-					if (Math.Floor(m_subsystemTimeOfDay.Day) < 17) return 0f;
-					if (m_subsystemSeasons.Season != Season.Summer && m_subsystemSeasons.Season != Season.Spring) return 0f;
-					float time = m_subsystemTimeOfDay.TimeOfDay;
-					if (time < m_subsystemTimeOfDay.DawnStart || time >= m_subsystemTimeOfDay.DuskStart) return 0f;
-
-					bool nearCoast = IsNearCoast(point);
-					if (!nearCoast) return 0f;
-
-					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
-					if (m_random.Float() > 0.5f) return 0f;
-					return 1f;
-				},
-				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "PirataHostilComerciante", point, 1).Count)
-			});
-
-			// PirataHostilComerciante Constant
-			m_creatureTypes.Add(new CreatureType("PirataHostilComerciante Constant", SpawnLocationType.Surface, false, true)
-			{
-				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
-				{
-					if (Math.Floor(m_subsystemTimeOfDay.Day) < 17) return 0f;
-					if (m_subsystemSeasons.Season != Season.Summer && m_subsystemSeasons.Season != Season.Spring) return 0f;
-					float time = m_subsystemTimeOfDay.TimeOfDay;
-					if (time < m_subsystemTimeOfDay.DawnStart || time >= m_subsystemTimeOfDay.DuskStart) return 0f;
-
-					bool nearCoast = IsNearCoast(point);
-					if (!nearCoast) return 0f;
-
-					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
-					if (m_random.Float() > 0.5f) return 0f;
-					return 2f;
-				},
-				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "PirataHostilComerciante", point, 1).Count)
-			});
-
-			// CapitanPirata (día 30, día, solo en Verano/Primavera, cerca de costa)
-			m_creatureTypes.Add(new CreatureType("CapitanPirata", SpawnLocationType.Surface, false, false)
-			{
-				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
-				{
-					if (Math.Floor(m_subsystemTimeOfDay.Day) < 30) return 0f;
-					if (m_subsystemSeasons.Season != Season.Summer && m_subsystemSeasons.Season != Season.Spring) return 0f;
-					float time = m_subsystemTimeOfDay.TimeOfDay;
-					if (time < m_subsystemTimeOfDay.DawnStart || time >= m_subsystemTimeOfDay.DuskStart) return 0f;
-
-					bool nearCoast = IsNearCoast(point);
-					if (!nearCoast) return 0f;
-
-					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
-					if (m_random.Float() > 0.5f) return 0f;
-					return 1f;
-				},
-				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "CapitanPirata", point, 1).Count)
-			});
-
-			// CapitanPirata Constant
-			m_creatureTypes.Add(new CreatureType("CapitanPirata Constant", SpawnLocationType.Surface, false, true)
-			{
-				SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
-				{
-					if (Math.Floor(m_subsystemTimeOfDay.Day) < 30) return 0f;
-					if (m_subsystemSeasons.Season != Season.Summer && m_subsystemSeasons.Season != Season.Spring) return 0f;
-					float time = m_subsystemTimeOfDay.TimeOfDay;
-					if (time < m_subsystemTimeOfDay.DawnStart || time >= m_subsystemTimeOfDay.DuskStart) return 0f;
-
-					bool nearCoast = IsNearCoast(point);
-					if (!nearCoast) return 0f;
-
-					int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (ground != 2 && ground != 8 && ground != 7 && ground != 3) return 0f;
-					if (m_random.Float() > 0.5f) return 0f;
-					return 2f;
-				},
-				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "CapitanPirata", point, 1).Count)
 			});
 
 			// Aimep3 (día 3, cualquier hora del día, sin restricción de habilidades)
