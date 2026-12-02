@@ -801,6 +801,7 @@
     <Parameter Name="HasRolledTonight" Value="false" Type="bool" Guid="e88cdbbd-dcb7-4263-ab28-9ca046f8e07f"/>
     <Parameter Name="LastCheckedDay" Value="0" Type="double" Guid="5b412878-76c4-4031-b90a-dceb01c4e203"/>
     <Parameter Name="DaysSinceLastGreenNight" Value="0" Type="int" Guid="97154c9c-9b04-4464-9cd1-4cf799adc5eb"/>
+    <Parameter Name="DifficultyMode" Value="Normal" Type="Game.DifficultyMode" Guid="3a4f1b2c-d5e6-4789-a0b1-c2d3e4f50617"/>
 </MemberSubsystemTemplate>
     <MemberSubsystemTemplate Name="PoisonSystem" Description="Sistema de veneno para criaturas" Guid="71b54344-233a-48d5-a71a-7b77d94550a4" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
   <Parameter Name="Class" Guid="a16b7806-06e2-4e13-a8dd-49ba594d3d06" Value="Game.SubsystemPoisonSystem" Type="string"/>
