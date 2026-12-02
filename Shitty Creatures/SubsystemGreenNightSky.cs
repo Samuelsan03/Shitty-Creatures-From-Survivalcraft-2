@@ -187,7 +187,8 @@ namespace Game
 			this.DaysSinceLastGreenNight = valuesDictionary.GetValue<int>("DaysSinceLastGreenNight");
 			this.GreenNightEnabled = valuesDictionary.GetValue<bool>("GreenNightEnabled", true);
 			this.GreenNightIntervalDays = valuesDictionary.GetValue<int>("GreenNightIntervalDays", 4);
-			this.DifficultyMode = (DifficultyMode)valuesDictionary.GetValue<int>("DifficultyMode", 2);
+			// 🔁 ANTES: (DifficultyMode)valuesDictionary.GetValue<int>("DifficultyMode", 2)
+			this.DifficultyMode = valuesDictionary.GetValue<DifficultyMode>("DifficultyMode", DifficultyMode.Normal);
 
 			double currentDay = this.m_subsystemTimeOfDay.Day;
 			if (Math.Floor(this.LastCheckedDay) < Math.Floor(currentDay))
@@ -206,7 +207,8 @@ namespace Game
 			valuesDictionary.SetValue<int>("DaysSinceLastGreenNight", this.DaysSinceLastGreenNight);
 			valuesDictionary.SetValue<bool>("GreenNightEnabled", this.GreenNightEnabled);
 			valuesDictionary.SetValue<int>("GreenNightIntervalDays", this.GreenNightIntervalDays);
-			valuesDictionary.SetValue<int>("DifficultyMode", (int)this.DifficultyMode);
+			// 🔁 ANTES: valuesDictionary.SetValue<int>("DifficultyMode", (int)this.DifficultyMode);
+			valuesDictionary.SetValue<DifficultyMode>("DifficultyMode", this.DifficultyMode);
 		}
 
 		public static class DifficultyModifiers
