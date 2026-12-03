@@ -693,6 +693,7 @@
       "LiderCalavericoSupremo": "Líder Calavérico Supremo",
       "LiderCalavericoSupremoAlfa": "Líder Calavérico Supremo Alfa",
       "Sparkster": "Sparkster",
+      "AxelGear": "Axel Gear",
       "ElArquero": "El Arquero",
       "ElBallestador": "El Ballestador",
       "ArqueroPrisionero": "Arquero Prisionero",
@@ -815,6 +816,7 @@
     "CamisasMorenas": "Camisas Morenas was born in Zacatecas, Mexico, from a humble family. He moved to Mexico City seeking better economic opportunities, where cartel wars still rage over territory. There he entered the world of the street markets, and on his birthday his uncle, the brother of his father, gifted him a stone machete. He kept it as a weapon of defense, to be used only if provoked to the extreme or if his belongings were stolen. He ran a stall selling shirts, but eventually abandoned the tianguis business when he joined a local gang, not part of the cartels but rooted in Mexico City itself. After many years of experience, the gang encountered a faction called Muerte and accepted their offer to unite. Camisas Morenas became hardened, using his machete as both symbol and weapon, and his reputation grew as someone who defended his group fiercely. Though he once dreamed of a simple life, his path led him deeper into conflict, and his loyalty to Muerte marked him as a dangerous figure. It is said that he will appear on day 21 at night.",
     "ZombieRepetidor": "Zombie Repetidor was once a human who lived in the Marshall Islands, especially on Bikini Atoll. He was of Ecuadorian origin, known as Elver Gonzalo Samboni, who traveled there seeking a new life. A skilled farmer, he specialized in fruits and vegetables, dedicating himself to his harvests. Everything changed drastically in 1954 when the United States detonated nuclear bombs on the islands. Residents were forced to abandon their homes to avoid death from the experiments, but Elver refused, believing it was all lies, and hid underground. When the explosions occurred, everyone thought he had died. The islands became desolate, uninhabitable due to radiation. Yet, against all odds, Elver survived. His skin became burned and rotten over the years, and he transformed into a zombie. This was partly due to a strange enchanted eggplant salad he had created, designed to revive him after explosions though only as a zombie. Despite his transformation, he remained alive and devised a way to return to Ecuador. He infiltrated a luxury boat bound for Ecuador, arriving in Atacames, and later returned to his hometown of Quito. There, he began eating junk food, which made him obese but also increased his muscular strength. One day, he decided to steal a Ballesta Repetidora to practice shooting, since he had no legal permits to own a firearm and stealing one could have cost him his life. He trained relentlessly until he became an expert marksman. Although he may look like just another common zombie, do not be fooled if he sees you, he will start shooting. Eventually, he allied himself with the group Muerte, becoming another deadly shooter. He will appear on day 13 at night.",
     "Sparkster": "Sparkster is the opossum Rocket Knight hero created by Konami, first appearing in Rocket Knight Adventures (1993) and continuing in Sparkster (1994) and later entries. Armed with a sword and a rocket pack, he defends the Kingdom of Zephyrus with courage and agility. Midway in his lore here, Sparkster aligns with the Alianza, a protective group dedicated to defending allies and resisting corruption — he is non-hostile by default and only retaliates when provoked. Recognizable by his blue-and-red armor, Sparkster is brave, loyal, and resilient, excelling at fast movement and precise strikes while inspiring those around him. He will appear on Day 2 at any hour.",
+    "AxelGear": "A rogue Black Knight and former member of the Rocket Knights. Axel Gear is an ambitious and ruthless warrior who considers Sparkster his greatest rival. Armed with a powerful sword and a rocket pack, he wanders the land under the cover of darkness, searching for worthy opponents. He is rarely seen before the fifth day and usually appears at night in grassy and dirt-covered areas. Dangerous when provoked, he is a formidable fighter who will not hesitate to pursue those who challenge him.",
     "Tulio": "Born in Santiago de Chile in 1995, during the post-Pinochet era, he grew up fascinated by fashion trends—jeans and striped shirts defined his style—and his curiosity about the world only grew stronger. At the age of 18, he chose not to attend the University of Santiago, preferring instead to dedicate himself to uncovering the truth behind the mysterious, unidentified Pacific islands. He had seen reports on TVN describing these islands, places that neither the United States nor Russia had managed to investigate despite their obsession. Rumors spread that only certain living beings could enter, and only they could learn the islands’ true origin. Determined, he sought illegal means to reach them, traveling to Easter Island in hopes of finding an abandoned boat to continue his journey. Fate intervened when violent winds and hurricanes struck, throwing him into the ocean. Yet nature itself seemed to protect him, carrying him safely to the very islands he sought. There he encountered both humans and non-humans—Naomi, Paco, El Marihuanero, El Marihuanero Mamón, and Ricardo. Together they formed a family, bound by survival and mystery. Eventually, he joined the group known as Alianza, dedicated to searching for survivors and uncovering the secrets of the Pacific islands. His journey became not only a quest for knowledge but also a testament to resilience, curiosity, and the strange destiny that united him with others on the islands.",
     "Brayan": "Brayan was born on January 12, 2000, in London, England. From a young age he dedicated himself to studying physics and biology, inspired by figures such as Charles Darwin and Isaac Newton. At the age of 25, he received a special voucher to travel to Alaska, United States, to further his studies of nature and frozen physics. He accepted, but during the journey an unexpected accident changed his life: the pilot fainted due to a natural cause, the plane lost control, and it crashed. Brayan survived thanks to the winds of nature, which carried him away from drowning and guided him to a mysterious island in the Pacific. From that moment, he began to survive using the knowledge he had acquired in his studies, applying physics and biology to endure the harsh environment. One day he met Tulio, who was impressed by Brayan’s survival methods and offered him the chance to join the group known as Alianza. This group was formed by people of good spirit, dedicated to protecting each other while collecting information about the unknown and mysterious islands. Brayan accepted, and from then on he became part of a family on the island, while keeping alive his hope of one day returning to England.",
     "Richard": "Richard is the twin brother of Ricardo. Unlike him, Richard was born in South Africa in 2004, during the post-apartheid era. When he turned 18, he began his life as an adventurer, driven by curiosity and a desire to explore the unknown. Later, he met Ricardo during a scientific journey in Mexico, and despite their different origins, they bonded deeply and became brothers in spirit. When Ricardo departed for the mysterious Pacific islands, Richard decided to undertake the same expedition, but with a unique difference: he designed and built a machine capable of traveling anywhere without the need for ships, boats, or conventional vehicles. His invention was a success, and he used it to embark on his journey, eventually arriving at the same destination as Ricardo. Upon reaching the island, Ricardo welcomed him as his true brother and introduced him to the companions he had met there. From that moment, Richard became part of the family and joined the group known as Alianza. His arrival brought new energy to the team, as his inventive mind and adventurous spirit complemented Ricardo’s resilience. Richard’s machine, though damaged during the voyage, became a symbol of hope for the group, showing that human ingenuity could rival even the mysteries of the islands. Together with Naomi, Paco, and the others, Richard contributed to the survival and exploration of the unknown land, strengthening the bonds of Alianza and keeping alive the dream of one day uncovering the secrets of the Pacific islands."
@@ -873,24 +875,29 @@
   },
   "AppleSaplingBlock:0": {
     "DisplayName": "Apple Sapling",
-    "Description": "A young apple tree sapling. When planted in suitable soil with enough light and proper temperature, it will grow into a full apple tree bearing delicious apples. Apple trees thrive best in temperate climates with moderate humidity.",
+    "Description": "A young apple tree sapling. When planted in suitable soil with enough light, it will grow into a full apple tree bearing delicious apples. Apple trees are the most tolerant and common fruit trees: they thrive best in temperate climates with moderate humidity, at low to medium altitude. Plant it with at least 4 blocks of space from other fruit trees so their canopies do not overlap. In the wild, apple trees often appear in small groves.",
     "CRDescription:0": "Grow apple sapling from apple leaves"
   },
   "PearSaplingBlock:0": {
     "DisplayName": "Pear Sapling",
-    "Description": "A young pear tree sapling. Plant it in rich soil under open sky and it will mature into a pear tree with sweet, juicy pears. Pear trees prefer slightly warmer temperatures and higher humidity than apple trees.",
+    "Description": "A young pear tree sapling. Plant it in rich soil under open sky and it will mature into a pear tree with sweet, juicy pears. Pear trees prefer slightly warmer temperatures and noticeably higher humidity than apple trees, at low to medium altitude. Plant it with at least 4 blocks of space from other fruit trees. In the wild, pear trees often appear in small groves.",
     "CRDescription:0": "Grow pear sapling from pear leaves"
   },
   "CherrySaplingBlock:0": {
     "DisplayName": "Cherry Sapling",
-    "Description": "A young cherry tree sapling. When placed in fertile ground with plenty of sunlight, it will grow into a beautiful cherry tree full of small red cherries. Cherry trees favor cooler climates and moderate humidity.",
+    "Description": "A young cherry tree sapling. When placed in fertile ground with plenty of sunlight, it will grow into a beautiful cherry tree full of small red cherries. Cherry trees favor the coolest climate among temperate fruit trees and low to moderate humidity, and they are the temperate fruit tree that climbs highest. Plant it with at least 4 blocks of space from other fruit trees. In the wild, cherry trees often appear in small groves.",
     "CRDescription:0": "Grow cherry sapling from cherry leaves"
   },
   "OrangeSaplingBlock:0": {
     "DisplayName": "Orange Sapling",
-    "Description": "A young orange tree sapling. Plant it in warm soil with good sunlight exposure and it will develop into an orange tree producing juicy oranges. Orange trees require the warmest temperatures and high humidity among fruit trees.",
+    "Description": "A young orange tree sapling. Plant it in warm soil with good sunlight exposure and it will develop into an orange tree producing juicy oranges. Orange trees require warm temperatures and very high humidity, and prefer lowlands: they are the fruit tree that climbs least. Plant it with at least 4 blocks of space from other fruit trees. In the wild, orange trees often appear in small groves.",
     "CRDescription:0": "Grow orange sapling from orange leaves"
   },
+  "BananaSaplingBlock:0": {
+  "DisplayName": "Banana Sapling",
+  "Description": "A young banana tree sapling. Plant it in warm, very humid soil with good sunlight and it will grow into a banana tree with the most fruit per tree. Banana trees need the hottest and most humid climate of all fruit trees. Plant it with at least 4 blocks of space from other fruit trees. In the wild, banana trees often appear in small groves.",
+  "CRDescription:0": "Obtained by crafting with Banana Leaves."
+},
   "BlueberryBushBlock:0": {
   "DisplayName": "Blueberry Bush",
   "Description": "A wild bush that grows in cool environments with moderate humidity. You can harvest fresh blueberries from it, which are a good source of hydration."
@@ -959,28 +966,28 @@
 },
     "AppleBlock:0": {
     "DisplayName": "Apple",
-    "Description": "A fresh and juicy fruit that restores a small amount of hunger and slightly reduces thirst. Grows in temperate climates with moderate humidity."
+    "Description": "A fresh and juicy fruit that restores a small amount of hunger and slightly reduces thirst. Grows on apple trees in temperate climates with moderate humidity, at low to medium altitude. Apple trees often grow in small groves."
   },
   "PearBlock:0": {
     "DisplayName": "Pear",
-    "Description": "A sweet and soft fruit that provides moderate nutrition and contributes to hydration. Found in temperate zones with high humidity."
+    "Description": "A sweet and soft fruit that provides moderate nutrition and contributes to hydration. Found on pear trees in slightly warmer and more humid temperate zones than apples, at low to medium altitude."
   },
   "OrangeBlock:0": {
     "DisplayName": "Orange",
-    "Description": "A citrus fruit rich in juice that restores hunger and provides a good amount of hydration. Grows in warm, humid tropical areas."
+    "Description": "A citrus fruit rich in juice that restores hunger and provides a good amount of hydration. Grows on orange trees in warm, very humid lowlands."
   },
   "CherryBlock:0": {
     "DisplayName": "Cherry",
-    "Description": "A small and sweet fruit that offers low nutrition but a slight hydration effect. Thrives in cooler climates with low humidity."
+    "Description": "A small and sweet fruit that offers low nutrition but a slight hydration effect. Thrives on cherry trees in cooler climates with low to moderate humidity, higher up than other temperate fruit trees."
   },
+  "BananaBlock:0": {
+  "DisplayName": "Banana",
+  "Description": "An energy-rich fruit that restores a good amount of hunger and provides decent hydration. Grows on banana trees in the hottest and most humid climates, and banana trees are the ones that give the most fruit per tree. In the wild, they often grow in groves."
+},
   "SliceOfWatermelonBlock:0": {
     "DisplayName": "Watermelon Slice",
     "Description": "A very refreshing fruit with high water content that significantly reduces thirst."
   },
-  "BananaBlock:0": {
-  "DisplayName": "Banana",
-  "Description": "An energy-rich fruit that restores a good amount of hunger and provides decent hydration. Grows on banana trees in warm, humid climates."
-},
 "BananaWoodBlock:0": {
   "DisplayName": "Banana Wood",
   "Description": "A lightweight, fibrous wood obtained from banana trees. Not as strong as oak, but useful for basic construction and crafting."
@@ -988,11 +995,6 @@
 "BananaLeavesBlock:0": {
   "DisplayName": "Banana Leaves",
   "Description": "Large, broad leaves from banana trees. They provide shade and can be used as a natural canopy or decorative element."
-},
-"BananaSaplingBlock:0": {
-  "DisplayName": "Banana Sapling",
-  "Description": "A young banana tree that will grow into a full banana tree over time. Plant it on soil in warm environments and wait for it to mature.",
-  "CRDescription:0": "Obtained by crafting with Banana Leaves."
 },
   "BlueberryBlock:0": {
     "DisplayName": "Blueberry",
