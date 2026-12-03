@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Engine;
 using Game;
 
@@ -162,11 +163,12 @@ namespace Game
 			int chunkX = chunk.Coords.X;
 			int chunkZ = chunk.Coords.Y;
 
-			Random chunkRandom = new Random(m_seed + chunkX * 3943 + chunkZ);
+			Random chunkRandom = new Random(m_seed + chunkX * 3943 + chunkZ * 1991);
 
 			float forestDensity = CalculateForestDensity(chunkX * 16 + 8, chunkZ * 16 + 8);
 			int attempts = Math.Max(2, (int)(3f * forestDensity));
 			int planted = 0;
+			List<Point2> plantedPositions = new List<Point2>();
 
 			for (int attempt = 0; attempt < attempts * 8 && planted < attempts; attempt++)
 			{
@@ -200,12 +202,26 @@ namespace Game
 				}
 				if (!hasSpace) continue;
 
+				// Separacion minima 4 bloques entre frutales de este chunk.
+				// Sin esto, dos intentos aleatorios podian caer a 1-2 bloques y
+				// las copas se pisaban (el hasSpace solo mira radio 2).
+				bool tooClose = false;
+				foreach (Point2 p in plantedPositions)
+				{
+					int dx = p.X - x;
+					int dz = p.Y - z;
+					if (dx * dx + dz * dz < 16) { tooClose = true; break; }
+				}
+				if (tooClose) continue;
+
 				int realTemp = terrain.GetTemperature(x, z);
 				int realHum = terrain.GetHumidity(x, z);
 
 				// Solo usar temperatura base, sin ajuste de altura complicado
+				// OJO: con x,z -> activa huertos (GroveBoost). Sin x,z, la
+				// sobrecarga vieja pone GroveBoost = 1 y nunca hay huertos.
 				ShittyTreeType? treeType = ShittyPlantsManager.GenerateRandomTreeType(
-					chunkRandom, realTemp, realHum, y, 0.5f);
+					chunkRandom, realTemp, realHum, y, x, z, 0.5f);
 
 				if (treeType != null)
 				{
@@ -222,6 +238,7 @@ namespace Game
 						ShittyPlantsManager.AttachFruitsToTreeFast(
 							chunk, x, y + 1, z, brush, treeType.Value, chunkRandom, fruitDensity);
 
+						plantedPositions.Add(new Point2(x, z));
 						planted++;
 					}
 				}
