@@ -55,6 +55,12 @@
   "SubsystemBanditEggBlockBehavior": { 
     "1": "No se pudo generar al bandido. Revisa el registro del juego." 
   },
+  "ShittySeasonalLeavesBlock": [
+  "Verano {0}",
+  "Otoño {0}",
+  "Invierno {0}",
+  "Primavera {0}"
+],
   "CannonBallBlock": [
   "Bala de cañón"
 ],
