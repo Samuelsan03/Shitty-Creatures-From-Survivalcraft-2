@@ -1,15 +1,21 @@
 using System;
-using System.IO;
-using System.Xml.Linq;
+using System.Text;
+using System.Text.Json;
 using Engine;
 using Game;
-using XmlUtilities;
 
 namespace Game
 {
 	public static class ShittyCreaturesSettingsManager
 	{
-		private static readonly string SettingsPath = ModsManager.ExternalPath + "/ShittyCreaturesSettings.xml";
+		private static readonly string SettingsPath = ModsManager.ExternalPath + "/ShittyCreaturesSettings.json";
+
+		private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+		{
+			WriteIndented = true
+		};
+
+		private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
 		public static bool GhostMusicEnabled { get; set; } = true;
 		public static bool TankMusicEnabled { get; set; } = true;
@@ -24,6 +30,23 @@ namespace Game
 		public static bool SpiderSpawnEnabled { get; set; } = true;
 		public static bool DeathMusicEnabled { get; set; } = true;
 
+		// Solo para serializar / deserializar el JSON. Mismos nombres que las propiedades de arriba.
+		private sealed class SettingsData
+		{
+			public bool GhostMusicEnabled { get; set; } = true;
+			public bool TankMusicEnabled { get; set; } = true;
+			public bool DeathSpawnEnabled { get; set; } = true;
+			public bool ThirstEnabled { get; set; } = true;
+			public bool CoordinateDisplayEnabled { get; set; } = true;
+			public bool PunchCommandEnabled { get; set; } = true;
+			public bool FreeCameraEnabled { get; set; } = true;
+			public bool CreativeDefenseEnabled { get; set; } = true;
+			public bool BleedingEnabled { get; set; } = true;
+			public bool SkeletonSpawnEnabled { get; set; } = true;
+			public bool SpiderSpawnEnabled { get; set; } = true;
+			public bool DeathMusicEnabled { get; set; } = true;
+		}
+
 		public static void Load()
 		{
 			try
@@ -34,144 +57,84 @@ namespace Game
 					return;
 				}
 
-				using (Stream stream = Storage.OpenFile(SettingsPath, OpenFileMode.Read))
+				string json = Storage.ReadAllText(SettingsPath, Encoding.UTF8);
+				SettingsData data = JsonSerializer.Deserialize<SettingsData>(json, JsonOptions);
+				if (data == null)
 				{
-					XElement root = XmlUtils.LoadXmlFromStream(stream, null, true);
-
-					foreach (XElement element in root.Elements("Value"))
-					{
-						string name = XmlUtils.GetAttributeValue<string>(element, "Name");
-						bool value = XmlUtils.GetAttributeValue<bool>(element, "Value");
-
-						switch (name)
-						{
-							case "GhostMusicEnabled":
-								GhostMusicEnabled = value;
-								break;
-							case "TankMusicEnabled":
-								TankMusicEnabled = value;
-								break;
-							case "DeathSpawnEnabled":
-								DeathSpawnEnabled = value;
-								break;
-							case "ThirstEnabled":
-								ThirstEnabled = value;
-								break;
-							case "CoordinateDisplayEnabled":
-								CoordinateDisplayEnabled = value;
-								break;
-							case "PunchCommandEnabled":
-								PunchCommandEnabled = value;
-								break;
-							case "CreativeDefenseEnabled":
-								CreativeDefenseEnabled = value;
-								break;
-							case "FreeCameraEnabled":
-								FreeCameraEnabled = value;
-								break;
-							case "BleedingEnabled":
-								BleedingEnabled = value;
-								break;
-							case "SkeletonSpawnEnabled":
-								SkeletonSpawnEnabled = value;
-								break;
-							case "SpiderSpawnEnabled":
-								SpiderSpawnEnabled = value;
-								break;
-							case "DeathMusicEnabled":
-								DeathMusicEnabled = value;
-								break;
-						}
-					}
+					Save();
+					return;
 				}
+
+				GhostMusicEnabled = data.GhostMusicEnabled;
+				TankMusicEnabled = data.TankMusicEnabled;
+				DeathSpawnEnabled = data.DeathSpawnEnabled;
+				ThirstEnabled = data.ThirstEnabled;
+				CoordinateDisplayEnabled = data.CoordinateDisplayEnabled;
+				PunchCommandEnabled = data.PunchCommandEnabled;
+				FreeCameraEnabled = data.FreeCameraEnabled;
+				CreativeDefenseEnabled = data.CreativeDefenseEnabled;
+				BleedingEnabled = data.BleedingEnabled;
+				SkeletonSpawnEnabled = data.SkeletonSpawnEnabled;
+				SpiderSpawnEnabled = data.SpiderSpawnEnabled;
+				DeathMusicEnabled = data.DeathMusicEnabled;
 			}
 			catch (Exception ex)
 			{
 				Log.Error($"[ShittyCreatures] Error al cargar configuración: {ex.Message}");
 			}
 
-			ChaseMusicConfig.GhostMusicEnabled = GhostMusicEnabled;
-			ChaseMusicConfig.TankMusicEnabled = TankMusicEnabled;
+			Apply();
 		}
 
 		public static void Save()
 		{
 			try
 			{
-				using (Stream stream = Storage.OpenFile(SettingsPath, OpenFileMode.Create))
+				SettingsData data = new SettingsData
 				{
-					XElement root = new XElement("ShittyCreaturesSettings");
+					GhostMusicEnabled = GhostMusicEnabled,
+					TankMusicEnabled = TankMusicEnabled,
+					DeathSpawnEnabled = DeathSpawnEnabled,
+					ThirstEnabled = ThirstEnabled,
+					CoordinateDisplayEnabled = CoordinateDisplayEnabled,
+					PunchCommandEnabled = PunchCommandEnabled,
+					FreeCameraEnabled = FreeCameraEnabled,
+					CreativeDefenseEnabled = CreativeDefenseEnabled,
+					BleedingEnabled = BleedingEnabled,
+					SkeletonSpawnEnabled = SkeletonSpawnEnabled,
+					SpiderSpawnEnabled = SpiderSpawnEnabled,
+					DeathMusicEnabled = DeathMusicEnabled
+				};
 
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "GhostMusicEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", GhostMusicEnabled)));
+				string json = JsonSerializer.Serialize(data, JsonOptions);
 
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "TankMusicEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", TankMusicEnabled)));
-
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "DeathSpawnEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", DeathSpawnEnabled)));
-
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "ThirstEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", ThirstEnabled)));
-
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "CoordinateDisplayEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", CoordinateDisplayEnabled)));
-
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "PunchCommandEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", PunchCommandEnabled)));
-
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "CreativeDefenseEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", CreativeDefenseEnabled)));
-
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "FreeCameraEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", FreeCameraEnabled)));
-
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "BleedingEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", BleedingEnabled)));
-
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "SkeletonSpawnEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", SkeletonSpawnEnabled)));
-
-					root.Add(new XElement("Value",
-						new XAttribute("Name", "SpiderSpawnEnabled"),
-						new XAttribute("Type", "bool"),
-						new XAttribute("Value", SpiderSpawnEnabled)));
-
-					root.Add(new XElement("Value",
-new XAttribute("Name", "DeathMusicEnabled"),
-new XAttribute("Type", "bool"),
-new XAttribute("Value", DeathMusicEnabled)));
-
-					XmlUtils.SaveXmlToStream(root, stream, null, true);
+				// Escritura segura como hace JsonFileStore: temp + mover, para no dejar el json corrupto si se cierra a la mitad.
+				string tempPath = SettingsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+				Storage.WriteAllText(tempPath, json, Utf8WithoutBom);
+				Storage.MoveFileSafely(tempPath, SettingsPath);
+				try
+				{
+					if (Storage.FileExists(tempPath))
+					{
+						Storage.DeleteFile(tempPath);
+					}
 				}
-
-				ChaseMusicConfig.GhostMusicEnabled = GhostMusicEnabled;
-				ChaseMusicConfig.TankMusicEnabled = TankMusicEnabled;
+				catch
+				{
+				}
 			}
 			catch (Exception ex)
 			{
 				Log.Error($"[ShittyCreatures] Error al guardar configuración: {ex.Message}");
 			}
+
+			Apply();
+		}
+
+		private static void Apply()
+		{
+			ChaseMusicConfig.GhostMusicEnabled = GhostMusicEnabled;
+			ChaseMusicConfig.TankMusicEnabled = TankMusicEnabled;
 		}
 	}
 }
