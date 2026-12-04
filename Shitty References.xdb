@@ -18,6 +18,14 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+    <ComponentTemplate Name="SpecialInfectedAbilityBehavior" Description="Comportamiento de habilidades de los infectados especiales." Guid="44799965-acc8-459a-9662-ccdbab55ff13" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+  <Parameter Name="Class" Guid="55de4fff-f6a4-4579-9534-dd204a2e424a" Value="Game.ComponentSpecialInfectedAbilityBehavior" Type="string" />
+  <Parameter Name="AbilityType" Description="Tipo de habilidad del infectado especial: Tank, Charger o Boomer." Guid="37a9db6e-0ad5-443a-81c2-1c8bd014189a" Value="None" Type="Game.SpecialInfectedType" />
+  <Parameter Name="ItemsToLaunch" Description="Nombre del bloque que lanza el Tank, por ejemplo RockBlock:0. Solo se usa si AbilityType es Tank." Guid="c0e8ef06-d42a-4128-b193-c8e38e21d97f" Value="" Type="string" />
+  <Parameter Name="Probability" Description="Probabilidad de que el Charger empuje al golpear. Solo se usa si AbilityType es Charger." Guid="8101b83d-3a6a-4e50-a073-2fb2a4c265fd" Value="1" Type="float" />
+  <Parameter Name="Force" Description="Fuerza del empuje del Charger. Solo se usa si AbilityType es Charger." Guid="fb7b6f79-d314-4a0b-8de1-08372d1f2889" Value="10" Type="float" />
+</ComponentTemplate>
+
     <ComponentTemplate Name="Clothing" Description="[DescriptionAttribute:253]" Guid="0a5f19fe-9d3e-47f4-9327-06f38fbaa208" InheritanceParent="b05700ed-7e4e-4679-98f5-b597f421496b">
           <ParameterSet Name="Clothes" Description="[DescriptionAttribute:254]" Guid="2f84a764-1a4c-47a2-853c-147274fc1a05">
             <Parameter Name="Legs" Description="[DescriptionAttribute:255]" Guid="aca1e99c-4dc9-45a6-bc57-b0a2e6483227" Value="" Type="string" />
@@ -224,10 +232,6 @@
 <ComponentTemplate Name="NewRider" Description="Versión mejorada de Rider que trabaja con ComponentNewMount. Permite montar criaturas domesticadas." Guid="abb28eb0-a4a0-4ab4-ac3d-2ba3a42dc88b" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
     <Parameter Name="RiderOffset" Description="Desplazamiento local de la posición del jinete respecto al punto de montura" Guid="64fa6130-a33a-423b-8579-b5b6cde60208" Value="0,-0.71,0" Type="Vector3"/>
     <Parameter Name="Class" Guid="d5880224-096d-4a58-982c-86756e12670f" Value="Game.ComponentNewRider" Type="string"/>
-</ComponentTemplate>
-
-<ComponentTemplate Name="BoomerExplosion" Description="Unified boomer explosion component handling Normal, Fire, Poison and Frozen explosions based on entity name" Guid="dd21e80d-3b5a-4c02-9dbc-897a0989a49b" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
-  <Parameter Name="Class" Guid="8d2a87e0-bec3-4fd0-bbdf-3cc6829a5ff0" Value="Game.ComponentBoomerExplosion" Type="string" />
 </ComponentTemplate>
 
 <ComponentTemplate Name="CreatureInventory" Description="Permite que una criatura tenga un inventario de objetos. Se puede abrir interactuando con ella." Guid="b0d27f89-dc61-4c44-b675-63d6a6f8bf78" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
@@ -550,11 +554,6 @@
             <Parameter Name="ExcludedThrowableItems" Description="Lista de items excluidos para lanzar, separados por punto y coma." Guid="040fde49-d7d1-4b67-9373-8f2a3b1b8009" Value="" Type="string"/>
             <Parameter Name="Class" Guid="195523d4-9a71-4be0-ad61-04613053c78d" Value="Game.ComponentInvShooterBehavior" Type="string"/>
         </ComponentTemplate>
-
-<ComponentTemplate Name="TankLauncherBehavior" Guid="4eddf75f-02f5-482c-9283-a8544a760f96" InheritanceParent="0566662e-bb24-45f9-84d8-f3c1e5d083df">
-  <Parameter Name="Class" Guid="ccca63ab-008a-4a78-afca-3823728423b5" Value="Game.ComponentTankLauncherBehavior" Type="string"/>
-  <Parameter Name="ItemsToLaunch" Guid="6e84b901-041f-4413-84e7-9c9d929781c7" Value="" Type="string"/>
-</ComponentTemplate>
 
 <ComponentTemplate Name="NewChaseBehavior" Description="Comportamiento de persecución mejorado con IA avanzada para protección del jugador, detección de amenazas durante noche y respuesta a ataques de la manada" Guid="1db20f99-32ba-4e7a-8e76-10686a2e76e5" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
   <Parameter Name="Class" Guid="387e61aa-98d5-47f5-b74e-4a0ddb3a645b" Value="Game.ComponentNewChaseBehavior" Type="string"/>
