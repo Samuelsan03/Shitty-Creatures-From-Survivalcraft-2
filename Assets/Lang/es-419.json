@@ -55,6 +55,10 @@
   "SubsystemBanditEggBlockBehavior": { 
     "1": "No se pudo generar al bandido. Revisa el registro del juego." 
   },
+  "ShittySeedsBlock": [
+  "Semilla de sandía",
+  "Semillas de arándano azul"
+],
   "ShittySeasonalLeavesBlock": [
   "Verano {0}",
   "Otoño {0}",
@@ -860,13 +864,11 @@
   "Description": "Una píldora que cura la gripe y el veneno. Úsala contigo mismo o apunta a una criatura enferma.",
   "CRDescription:0": "Cura la gripe y el veneno en ti mismo o en las criaturas"
 },
-    "WatermelonSeedBlock:0": {
-  "DisplayName": "Semilla de Sandía",
+    "ShittySeedsBlock:0": {
   "Description": "Las semillas de sandía se utilizan para cultivar sandías. Requieren suelo adecuado y suficiente luz para alcanzar su tamaño completo.",
   "CRDescription:0": "Extrae semillas de una rebanada de sandía"
 },
-    "BlueberrySeedBlock:0": {
-    "DisplayName": "Semillas de Arándano",
+    "ShittySeedsBlock:1": {
     "Description": "Las semillas de arándano se utilizan para plantar arbustos de arándano. Plántalas en suelo adecuado y proporciónales suficiente luz para un crecimiento saludable. Los arbustos jóvenes comienzan como pequeños brotes y maduran con el tiempo hasta convertirse en arbustos de arándano completos.",
     "CRDescription:0": "Extrae semillas de los arándanos"
 },
