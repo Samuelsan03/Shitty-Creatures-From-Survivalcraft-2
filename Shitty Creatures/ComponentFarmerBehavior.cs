@@ -522,7 +522,7 @@ namespace Game
 						}
 					}
 
-					if (HasTool(typeof(SeedsBlock)))
+					if (HasAnySeed())
 					{
 						if (HasFertilizer())
 							m_stateMachine.TransitionTo("Fertilize");
@@ -848,12 +848,10 @@ namespace Game
 			Block block = BlocksManager.Blocks[contents];
 			if (block == null) return false;
 
-			// NUEVO: añadir WatermelonSeedBlock y BlueberrySeedBlock a la lista.
 			return block is RakeBlock
 				|| block is SeedsBlock
 				|| block is SaltpeterChunkBlock
-				|| block is WatermelonSeedBlock
-				|| block is BlueberrySeedBlock;
+				|| block is ShittySeedsBlock;
 		}
 
 		private bool EnsureFarmingToolEquipped()
@@ -946,9 +944,7 @@ namespace Game
 				if (contents <= 0 || contents >= BlocksManager.Blocks.Length) continue;
 				Block block = BlocksManager.Blocks[contents];
 
-				// NUEVO: aceptar SeedsBlock genérico, WatermelonSeedBlock y
-				// BlueberrySeedBlock (ninguno de los dos últimos hereda de SeedsBlock).
-				if (block != null && (block is SeedsBlock || block is WatermelonSeedBlock || block is BlueberrySeedBlock))
+				if (block != null && (block is SeedsBlock || block is ShittySeedsBlock))
 					return i;
 			}
 			return -1;
@@ -1387,7 +1383,7 @@ namespace Game
 
 				Block block = BlocksManager.Blocks[contents];
 				if (block != null &&
-					(block is SeedsBlock || block is WatermelonSeedBlock || block is BlueberrySeedBlock))
+					(block is SeedsBlock || block is ShittySeedsBlock))
 				{
 					seedSlots.Add((i, value));
 				}
@@ -1574,7 +1570,7 @@ namespace Game
 
 				if (block is SliceOfWatermelonBlock)
 				{
-					seedValue = Terrain.MakeBlockValue(WatermelonSeedBlock.Index, 0, 0);
+					seedValue = Terrain.MakeBlockValue(ShittySeedsBlock.Index, 0, (int)ShittySeedsBlock.ShittySeedType.Watermelon);
 					seedCount = 1;
 				}
 				else if (block is PumpkinBlock)
@@ -1584,7 +1580,7 @@ namespace Game
 				}
 				else if (block is BlueberryBlock)
 				{
-					seedValue = Terrain.MakeBlockValue(BlueberrySeedBlock.Index, 0, 0);
+					seedValue = Terrain.MakeBlockValue(ShittySeedsBlock.Index, 0, (int)ShittySeedsBlock.ShittySeedType.Blueberry);
 					seedCount = 1;
 				}
 				else if (block is TallGrassBlock)
