@@ -21,10 +21,10 @@
     <Recipe Result="AntidotePillBlock" ResultCount="2" RequiredHeatLevel="0" RequiredPlayerLevel="2" a="purpleflower" b="whiteflower" Description="[0]">
     "ab"
 </Recipe>
-    <Recipe Result="WatermelonSeedBlock" ResultCount="1" RequiredHeatLevel="0" a="sliceofwatermelon" Description="[0]">
+    <Recipe Result="ShittySeedsBlock:0" ResultCount="1" RequiredHeatLevel="0" a="sliceofwatermelon" Description="[0]">
     "a"
     </Recipe>
-    <Recipe Result="BlueberrySeedBlock" ResultCount="1" RequiredHeatLevel="0" a="blueberry" Description="[0]">
+    <Recipe Result="ShittySeedsBlock:1" ResultCount="1" RequiredHeatLevel="0" a="blueberry" Description="[0]">
     "a"
     </Recipe>
     <Recipe Result="EmptyBowlBlock" ResultCount="1" RequiredHeatLevel="0" a="dirt" Description="[0]">
