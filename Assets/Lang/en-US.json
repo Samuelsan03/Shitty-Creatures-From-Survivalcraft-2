@@ -55,6 +55,10 @@
   "SubsystemBanditEggBlockBehavior": {
     "1": "Failed to spawn bandit, check game log."
   },
+  "ShittySeedsBlock": [
+  "Watermelon Seed",
+  "Blueberry Seeds"
+],
   "ShittySeasonalLeavesBlock": [
   "Summer {0}",
   "Autumn {0}",
@@ -860,13 +864,11 @@
     "Description": "A pill that cures flu and poison. Use on yourself or point at a sick creature.",
     "CRDescription:0": "Cure flu and poison from yourself or creatures"
 },
-    "WatermelonSeedBlock:0": {
-  "DisplayName": "Watermelon Seed",
+    "ShittySeedsBlock:0": {
   "Description": "Watermelon seeds are used to grow watermelons. They require suitable soil and enough light to reach full size.",
   "CRDescription:0": "Extract seeds from a watermelon slice"
 },
-    "BlueberrySeedBlock:0": {
-    "DisplayName": "Blueberry Seeds",
+    "ShittySeedsBlock:1": {
     "Description": "Blueberry seeds are used to plant blueberry bushes. Plant them on suitable soil and provide enough light for healthy growth. Young bushes start as small sprouts and mature over time into full blueberry bushes.",
     "CRDescription:0": "Extract seeds from blueberries"
 },
