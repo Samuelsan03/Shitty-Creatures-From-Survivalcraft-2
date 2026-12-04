@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Engine;
 using GameEntitySystem;
-using Shitty_Creatures.Game;
 using TemplatesDatabase;
 
 namespace Game
