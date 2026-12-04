@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Engine;
 using GameEntitySystem;
+using Shitty_Creatures.Game;
 using TemplatesDatabase;
 
 namespace Game
@@ -33,6 +34,20 @@ namespace Game
 		private const float BASE_IMPORTANCE_MAX = 10f;
 		private const float TASK_IMPORTANCE_MIN = 10f;
 		private const float TASK_IMPORTANCE_MAX = 15f;
+
+		// --- FIX persistencia: el granjero NO debe soltar la tarea ---
+		// Antes: Inactive bajaba a 0 a los 3s sin trabajo y Wander/Herd (1-50)
+		// le robaban el control entre cada siembra, por eso habia que
+		// apagar/encender el boton para que volviera.
+		// Ahora: mientras FarmerEnabled + area asignada, mantiene 260.
+		// 260 > Herd max (250) y > Wander/Idle/Follow, asi que nadie
+		// de paseo le quita el control entre tareas. Solo cede ante
+		// combate/huida (ShouldYieldToCombat -> 0), que se chequea aparte.
+		private const float FARMER_HOLD_IMPORTANCE = 260f;
+		private const float FARMER_STANDBY_IMPORTANCE = 260f;
+		private const double MOVE_TIMEOUT = 25.0;
+		private const double BLACKLIST_DURATION = 30.0;
+		private const double PATROL_INTERVAL = 8.0;
 
 		private SubsystemTerrain m_subsystemTerrain;
 		private SubsystemTime m_subsystemTime;
@@ -95,6 +110,14 @@ namespace Game
 		// Tiempo desde que no se encontró trabajo (para periodo de gracia en Inactive)
 		private double m_noWorkFoundTime = -1;
 		private const double NO_WORK_TIMEOUT = 3.0;
+
+		// Celda imposible (atascado / ocupada / sin accion) -> no reintentarla en bucle
+		private CellFace? m_blacklistedCell;
+		private double m_blacklistUntil;
+		// Patrulla de espera: cuando no hay trabajo, quedarse DENTRO del area
+		private Vector3 m_patrolTarget;
+		private bool m_hasPatrolTarget;
+		private double m_lastPatrolTime;
 
 		public override float ImportanceLevel => m_importanceLevel;
 
@@ -206,7 +229,8 @@ namespace Game
 					if (m_farmerEnabled && HasFarmingTools())
 						EnsureFarmingToolEquipped();
 
-					m_importanceLevel = 0f;
+					m_importanceLevel = GetHoldImportance();
+					m_hasPatrolTarget = false;
 					m_stateEnterTime = m_subsystemTime.GameTime;
 					m_noWorkFoundTime = -1;
 				},
@@ -219,6 +243,14 @@ namespace Game
 					}
 
 					if (FarmAreaId < 0 || !m_hasFarmAreaBounds)
+					{
+						m_importanceLevel = 0f;
+						return;
+					}
+
+					// Ceder ante combate/huida: no pelear por el control
+					// mientras Chase / huida esten activos.
+					if (ShouldYieldToCombat())
 					{
 						m_importanceLevel = 0f;
 						return;
@@ -251,7 +283,7 @@ namespace Game
 
 					if (IsTooFarFromArea())
 					{
-						m_importanceLevel = TASK_IMPORTANCE_MAX;
+						m_importanceLevel = FARMER_HOLD_IMPORTANCE;
 						m_stateMachine.TransitionTo("ReturnToArea");
 						return;
 					}
@@ -263,12 +295,13 @@ namespace Game
 						{
 							m_targetCellFace = target;
 							m_targetPosition = new Vector3(target.X + 0.5f, target.Y + 0.5f, target.Z + 0.5f);
-							m_importanceLevel = TASK_IMPORTANCE_MAX;
+							m_importanceLevel = FARMER_HOLD_IMPORTANCE;
 
 							if (!m_hasFarmAreaCenter)
 								UpdateFarmAreaCenter();
 
 							m_noWorkFoundTime = -1;
+							m_hasPatrolTarget = false;
 							m_stateMachine.TransitionTo("MoveToTarget");
 							return;
 						}
@@ -277,16 +310,19 @@ namespace Game
 							m_noWorkFoundTime = m_subsystemTime.GameTime;
 					}
 
-					// Durante la ventana de gracia la criatura NO debe distraerse
-					if (m_noWorkFoundTime >= 0 &&
-						m_subsystemTime.GameTime - m_noWorkFoundTime > NO_WORK_TIMEOUT)
+					// FIX: NUNCA bajar a 0 mientras este activado y tenga area.
+					// Antes aqui bajaba a 0 a los 3s sin trabajo -> Wander/Herd
+					// se lo llevaban y habia que apagar/encender el boton.
+					// Ahora se queda en espera DENTRO del area, patrullando
+					// lento, con importancia alta, listo para retomar al
+					// instante que aparezca trabajo (cultivo maduro, tierra, etc).
+					if (ShouldYieldToCombat())
 					{
 						m_importanceLevel = 0f;
+						return;
 					}
-					else
-					{
-						m_importanceLevel = TASK_IMPORTANCE_MIN + 1f;
-					}
+					m_importanceLevel = FARMER_STANDBY_IMPORTANCE;
+					UpdatePatrol();
 				},
 				leave: null
 			);
@@ -296,7 +332,7 @@ namespace Game
 				{
 					m_stateEnterTime = m_subsystemTime.GameTime;
 					m_blockedCount = 0;
-					m_importanceLevel = TASK_IMPORTANCE_MAX;
+					m_importanceLevel = FARMER_HOLD_IMPORTANCE;
 
 					EnsureFarmingToolEquipped();
 
@@ -372,7 +408,7 @@ namespace Game
 				{
 					m_stateEnterTime = m_subsystemTime.GameTime;
 					m_blockedCount = 0;
-					m_importanceLevel = TASK_IMPORTANCE_MAX;
+					m_importanceLevel = FARMER_HOLD_IMPORTANCE;
 					if (m_componentPathfinding != null && m_initialized)
 					{
 						m_componentPathfinding.IsStuck = false;
@@ -394,7 +430,7 @@ namespace Game
 					{
 						if (m_componentPathfinding != null && m_initialized)
 							m_componentPathfinding.Stop();
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
@@ -406,15 +442,15 @@ namespace Game
 						return;
 					}
 
-					if (m_subsystemTime.GameTime - m_stateEnterTime > STATE_TIMEOUT)
+					if (m_subsystemTime.GameTime - m_stateEnterTime > MOVE_TIMEOUT)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						BlacklistAndContinue();
 						return;
 					}
 
 					if (m_targetCellFace == null)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						BlacklistAndContinue();
 						return;
 					}
 
@@ -460,20 +496,20 @@ namespace Game
 							}
 							else
 							{
-								m_stateMachine.TransitionTo("Inactive");
+								TryContinueChain();
 							}
 						}
 						else
 						{
-							m_stateMachine.TransitionTo("Inactive");
+							TryContinueChain();
 						}
 					}
 					else if (m_componentPathfinding != null && m_initialized && m_componentPathfinding.IsStuck)
 					{
 						m_blockedCount++;
-						if (m_blockedCount > 3)
+						if (m_blockedCount > 6)
 						{
-							m_stateMachine.TransitionTo("Inactive");
+							BlacklistAndContinue();
 						}
 						else
 						{
@@ -490,11 +526,11 @@ namespace Game
 				enter: () =>
 				{
 					m_stateEnterTime = m_subsystemTime.GameTime;
-					m_importanceLevel = TASK_IMPORTANCE_MAX;
+					m_importanceLevel = FARMER_HOLD_IMPORTANCE;
 
 					if (m_targetCellFace == null)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
@@ -531,7 +567,7 @@ namespace Game
 					}
 					else
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 					}
 				},
 				update: null,
@@ -542,11 +578,11 @@ namespace Game
 				enter: () =>
 				{
 					m_stateEnterTime = m_subsystemTime.GameTime;
-					m_importanceLevel = TASK_IMPORTANCE_MAX;
+					m_importanceLevel = FARMER_HOLD_IMPORTANCE;
 
 					if (!SwitchToTool(typeof(RakeBlock)))
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
@@ -565,7 +601,7 @@ namespace Game
 
 					if (m_targetCellFace == null)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
@@ -588,7 +624,7 @@ namespace Game
 						}
 						else
 						{
-							m_stateMachine.TransitionTo("Inactive");
+							TryContinueChain();
 						}
 					}
 					else
@@ -597,7 +633,7 @@ namespace Game
 						if (m_rakeAttempts < MAX_RAKE_ATTEMPTS)
 							m_stateMachine.TransitionTo("Rake");
 						else
-							m_stateMachine.TransitionTo("Inactive");
+							BlacklistAndContinue();
 					}
 				},
 				leave: null
@@ -607,7 +643,7 @@ namespace Game
 				enter: () =>
 				{
 					m_stateEnterTime = m_subsystemTime.GameTime;
-					m_importanceLevel = TASK_IMPORTANCE_MAX;
+					m_importanceLevel = FARMER_HOLD_IMPORTANCE;
 				},
 				update: () =>
 				{
@@ -616,13 +652,13 @@ namespace Game
 
 					if (m_targetCellFace == null)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
 					if (!SwitchToFertilizer())
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
@@ -634,7 +670,7 @@ namespace Game
 					if (HasAnySeed())
 						m_stateMachine.TransitionTo("Plant");
 					else
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 				},
 				leave: null
 			);
@@ -643,7 +679,7 @@ namespace Game
 				enter: () =>
 				{
 					m_stateEnterTime = m_subsystemTime.GameTime;
-					m_importanceLevel = TASK_IMPORTANCE_MAX;
+					m_importanceLevel = FARMER_HOLD_IMPORTANCE;
 				},
 				update: () =>
 				{
@@ -652,13 +688,13 @@ namespace Game
 
 					if (m_targetCellFace == null)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
 					if (!SwitchToSeed())
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
@@ -671,7 +707,7 @@ namespace Game
 					);
 					if (above != 0)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						BlacklistAndContinue();
 						return;
 					}
 
@@ -682,7 +718,7 @@ namespace Game
 						m_componentMiner.Place(result.Value);
 					}
 
-					m_stateMachine.TransitionTo("Inactive");
+					TryContinueChain();
 				},
 				leave: null
 			);
@@ -691,11 +727,11 @@ namespace Game
 				enter: () =>
 				{
 					m_stateEnterTime = m_subsystemTime.GameTime;
-					m_importanceLevel = TASK_IMPORTANCE_MAX;
+					m_importanceLevel = FARMER_HOLD_IMPORTANCE;
 
 					if (m_targetCellFace == null)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
@@ -717,7 +753,7 @@ namespace Game
 				{
 					if (m_subsystemTime.GameTime - m_stateEnterTime > STATE_TIMEOUT)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						BlacklistAndContinue();
 						return;
 					}
 
@@ -726,7 +762,7 @@ namespace Game
 
 					if (m_targetCellFace == null)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
@@ -736,7 +772,7 @@ namespace Game
 
 					if (y <= 0)
 					{
-						m_stateMachine.TransitionTo("Inactive");
+						BlacklistAndContinue();
 						return;
 					}
 
@@ -755,7 +791,7 @@ namespace Game
 							m_stateMachine.TransitionTo("Harvest");
 							return;
 						}
-						m_stateMachine.TransitionTo("Inactive");
+						TryContinueChain();
 						return;
 					}
 
@@ -788,7 +824,7 @@ namespace Game
 						}
 					}
 
-					m_stateMachine.TransitionTo("Inactive");
+					TryContinueChain();
 				},
 				leave: null
 			);
@@ -797,6 +833,122 @@ namespace Game
 			m_stateMachineBuilt = true;
 
 			m_initialized = false;
+		}
+
+		// ================= FIX persistencia =================
+		private bool ShouldYieldToCombat()
+		{
+			// Solo combate/huida le quitan el control al granjero.
+			// Wander/Herd/Idle NO: por eso el HOLD es 260.
+			var chase = Entity.FindComponent<ComponentChaseBehavior>();
+			if (chase != null && chase.Target != null) return true;
+			var newChase = Entity.FindComponent<ComponentNewChaseBehavior>();
+			if (newChase != null && newChase.Target != null) return true;
+			var defensive = Entity.FindComponent<ComponentDefensiveRunAwayBehavior>();
+			if (defensive != null && defensive.IsActive) return true;
+			return false;
+		}
+
+		private float GetHoldImportance()
+		{
+			if (!m_farmerEnabled) return 0f;
+			if (FarmAreaId < 0 || !m_hasFarmAreaBounds) return 0f;
+			if (ShouldYieldToCombat()) return 0f;
+			return FARMER_HOLD_IMPORTANCE;
+		}
+
+		private bool IsBlacklisted(CellFace cell)
+		{
+			if (m_blacklistedCell == null) return false;
+			if (m_subsystemTime == null || m_subsystemTime.GameTime > m_blacklistUntil)
+			{
+				m_blacklistedCell = null;
+				return false;
+			}
+			var b = m_blacklistedCell.Value;
+			return b.X == cell.X && b.Y == cell.Y && b.Z == cell.Z;
+		}
+
+		private void BlacklistCurrentCell()
+		{
+			if (m_targetCellFace != null && m_subsystemTime != null)
+			{
+				m_blacklistedCell = m_targetCellFace;
+				m_blacklistUntil = m_subsystemTime.GameTime + BLACKLIST_DURATION;
+			}
+		}
+
+		private void BlacklistAndContinue()
+		{
+			BlacklistCurrentCell();
+			TryContinueChain();
+		}
+
+		/// <summary>
+		/// Encadena la siguiente tarea SIN pasar por Inactive.
+		/// Antes cada accion (plantar 1 semilla, rastrillar 1 celda, cosechar 1)
+		/// volvia a Inactive, donde la importancia caia y otro comportamiento
+		/// podia robar el control. Ahora busca la siguiente tarea y va
+		/// directo a MoveToTarget; solo si no hay nada va a Inactive (espera).
+		/// </summary>
+		private bool TryContinueChain()
+		{
+			if (!m_farmerEnabled)
+			{
+				m_stateMachine.TransitionTo("Inactive");
+				return false;
+			}
+			if (ShouldYieldToCombat())
+			{
+				m_importanceLevel = 0f;
+				m_stateMachine.TransitionTo("Inactive");
+				return false;
+			}
+			if (FindBestTask(out CellFace target, out TaskPriority priority))
+			{
+				m_targetCellFace = target;
+				m_targetPosition = new Vector3(target.X + 0.5f, target.Y + 0.5f, target.Z + 0.5f);
+				m_importanceLevel = FARMER_HOLD_IMPORTANCE;
+				m_noWorkFoundTime = -1;
+				m_hasPatrolTarget = false;
+				m_stateMachine.TransitionTo("MoveToTarget");
+				return true;
+			}
+			m_stateMachine.TransitionTo("Inactive");
+			return false;
+		}
+
+		private Vector3 GetRandomPointInFarmBounds()
+		{
+			if (!m_hasFarmAreaBounds) return m_farmAreaCenter;
+			float x = m_random.Float(m_farmAreaMin.X, m_farmAreaMax.X + 1);
+			float z = m_random.Float(m_farmAreaMin.Z, m_farmAreaMax.Z + 1);
+			return new Vector3(x, m_farmAreaCenter.Y, z);
+		}
+
+		/// <summary>
+		/// Sin trabajo: quedarse DENTRO del area patrullando lento,
+		/// no irse a pasear con Wander/Herd fuera de la granja.
+		/// </summary>
+		private void UpdatePatrol()
+		{
+			if (!m_hasFarmAreaBounds) return;
+			if (m_componentPathfinding == null || !m_initialized) return;
+			Vector3 pos = m_componentCreature.ComponentBody.Position;
+			bool needNew = !m_hasPatrolTarget;
+			if (m_hasPatrolTarget)
+			{
+				if (Vector3.Distance(pos, m_patrolTarget) < 1.5f) needNew = true;
+				if (m_subsystemTime.GameTime - m_lastPatrolTime > PATROL_INTERVAL) needNew = true;
+			}
+			if (needNew)
+			{
+				m_patrolTarget = GetRandomPointInFarmBounds();
+				m_hasPatrolTarget = true;
+				m_lastPatrolTime = m_subsystemTime.GameTime;
+				m_componentPathfinding.IsStuck = false;
+				m_componentPathfinding.SetDestination(m_patrolTarget, 0.35f, 1.5f, 500, true, false, false, null);
+			}
 		}
 
 		/// <summary>Guarda centro y límites del área sin tocar el state machine.</summary>
@@ -829,12 +981,14 @@ namespace Game
 			m_lastSeedSlotIndex = -1;
 			m_lastSeedItemValue = -1;
 			m_noWorkFoundTime = -1;
+			m_blacklistedCell = null;
+			m_hasPatrolTarget = false;
 
 			if (m_importanceLevel < BASE_IMPORTANCE_MIN)
 				m_importanceLevel = BASE_IMPORTANCE_MIN;
 
 			if (m_stateMachineBuilt && m_initialized)
-				m_stateMachine.TransitionTo("Inactive");
+				TryContinueChain();
 		}
 
 		private bool HasFarmingTools()
@@ -1135,6 +1289,7 @@ namespace Game
 						if (contents == 0) continue;
 
 						CellFace cell = new CellFace { X = x, Y = y, Z = z, Face = 4 };
+						if (IsBlacklisted(cell)) continue;
 						float dist = GetCellDistance(x, y, z, pos);
 
 						if (IsHarvestable(contents, value))
@@ -1444,7 +1599,35 @@ namespace Game
 				m_stateMachine.TransitionTo("Inactive");
 			}
 
+			// Si combate/huida tomo el control, ceder: no mover pathfinding
+			// ni ejecutar tarea hasta que termine. Inactive mantendra 0.
+			if (m_farmerEnabled && ShouldYieldToCombat())
+			{
+				m_importanceLevel = 0f;
+				if (m_stateMachineBuilt && m_stateMachine.CurrentState != "Inactive")
+					m_stateMachine.TransitionTo("Inactive");
+				m_stateMachine.Update();
+				return;
+			}
+
+			// Si otro comportamiento nos quito IsActive (no combate), volver
+			// a Inactive para re-reclamar con HOLD en el siguiente frame.
+			// Antes el state machine seguia corriendo aunque IsActive=false,
+			// peleando el pathfinding con Wander/Herd y parecia que
+			// "abandonaba" la tarea.
+			if (m_farmerEnabled && !IsActive && m_stateMachineBuilt && m_stateMachine.CurrentState != "Inactive")
+			{
+				m_stateMachine.TransitionTo("Inactive");
+			}
+
 			m_stateMachine.Update();
+
+			// Mantener agarre mientras haya tarea activa: evita que
+			// Wander/Herd nos roben entre tareas.
+			if (m_farmerEnabled && !ShouldYieldToCombat() && m_hasFarmAreaBounds && m_stateMachineBuilt && m_stateMachine.CurrentState != "Inactive")
+			{
+				m_importanceLevel = FARMER_HOLD_IMPORTANCE;
+			}
 		}
 
 		public override void Save(ValuesDictionary valuesDictionary, EntityToIdMap entityToIdMap)
@@ -1508,6 +1691,8 @@ namespace Game
 			m_lastSeedSlotIndex = -1;
 			m_lastSeedItemValue = -1;
 			m_noWorkFoundTime = -1;
+			m_blacklistedCell = null;
+			m_hasPatrolTarget = false;
 
 			if (m_componentPathfinding != null && m_initialized)
 			{
