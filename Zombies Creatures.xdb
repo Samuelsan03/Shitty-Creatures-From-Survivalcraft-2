@@ -3834,7 +3834,7 @@
 <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="32230252-d98d-44b0-9fea-a5ee9029ad60" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
   <Parameter Name="AbilityType" Guid="906e121c-7c25-4655-9c39-1449f2a31b39" Value="Charger" Type="Game.SpecialInfectedType" />
   <Parameter Name="Probability" Guid="29a93452-84ab-49b0-b10d-7dc8dee442f3" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="e13aa2e2-efab-42e2-9ab7-028d9680777a" Value="10" Type="float" />
+  <Parameter Name="Force" Guid="e13aa2e2-efab-42e2-9ab7-028d9680777a" Value="35" Type="float" />
 </MemberComponentTemplate>
         <MemberComponentTemplate Name="GlowingEyes" Guid="eb80813f-6f6a-4cbe-9fa9-3711df033c66" InheritanceParent="bb8701d3-3a4f-44f7-8a1f-3a455533f632">
               <Parameter Name="GlowingEyesColor" Guid="3f3fdfca-6856-4143-a3f5-db413147c874" Value="0,255,0" Type="Color"/>
@@ -3959,7 +3959,7 @@
 <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="4a62343a-b90a-4e74-9afd-12d74f53b214" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
   <Parameter Name="AbilityType" Guid="ce75d006-ab89-4472-9816-494396d93637" Value="Charger" Type="Game.SpecialInfectedType" />
   <Parameter Name="Probability" Guid="11569dbb-637f-477e-802f-621c6075a6c4" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="c1cb4b1c-e49f-43bf-b600-0f99db8e2b92" Value="10" Type="float" />
+  <Parameter Name="Force" Guid="c1cb4b1c-e49f-43bf-b600-0f99db8e2b92" Value="35" Type="float" />
 </MemberComponentTemplate>
         <MemberComponentTemplate Name="SummonBehavior" Guid="b80f62d9-c54f-4495-8fe0-a712d994ca79" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="a026f632-5309-4f7a-bceb-5a4cf38829ff" Value="True" Type="bool"/>
@@ -4080,7 +4080,7 @@
 <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="545bbee1-e586-4fa9-a3ef-918beb71eae1" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
   <Parameter Name="AbilityType" Guid="7c706d34-d480-4b81-8989-7ab925103784" Value="Charger" Type="Game.SpecialInfectedType" />
   <Parameter Name="Probability" Guid="132d4714-ec06-43d0-b8f7-b060ba2812c1" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="7faf3c20-2412-4f26-83fe-73f8d3cc1750" Value="10" Type="float" />
+  <Parameter Name="Force" Guid="7faf3c20-2412-4f26-83fe-73f8d3cc1750" Value="35" Type="float" />
 </MemberComponentTemplate>
         <MemberComponentTemplate Name="GlowingEyes" Guid="eae2a51e-386c-4918-a50f-9b828395afbe" InheritanceParent="bb8701d3-3a4f-44f7-8a1f-3a455533f632">
               <Parameter Name="GlowingEyesColor" Guid="3cabbf0e-8bb0-43bf-a399-4c35d473ba01" Value="0,255,0" Type="Color"/>
@@ -4205,7 +4205,7 @@
 <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="2a98fdcc-13ef-4d04-ae62-1a57716de437" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
   <Parameter Name="AbilityType" Guid="4c757fd0-371d-49ed-a998-c7e44bd55c23" Value="Charger" Type="Game.SpecialInfectedType" />
   <Parameter Name="Probability" Guid="f6f0d09b-27cb-41fa-b324-e59d67797a38" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="e777e4b3-66a5-4ed8-91ed-10fc3bd80e21" Value="10" Type="float" />
+  <Parameter Name="Force" Guid="e777e4b3-66a5-4ed8-91ed-10fc3bd80e21" Value="35" Type="float" />
 </MemberComponentTemplate>
         <MemberComponentTemplate Name="SummonBehavior" Guid="7bb4c758-aaaf-4d29-b2bb-1e4624716932" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="279ebb21-3a8f-46a9-a2f7-556db03f806f" Value="True" Type="bool"/>
@@ -6993,7 +6993,7 @@
 <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="cd70032f-f353-40ab-b376-8e7818888efc" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
   <Parameter Name="AbilityType" Guid="103c4499-02a3-437f-805a-bd8c2128e73a" Value="Charger" Type="Game.SpecialInfectedType" />
   <Parameter Name="Probability" Guid="096282ce-9f1a-480e-bc28-692bcd4df3b2" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="032c0898-6752-4f34-99a6-25a011a576f5" Value="10" Type="float" />
+  <Parameter Name="Force" Guid="032c0898-6752-4f34-99a6-25a011a576f5" Value="35" Type="float" />
 </MemberComponentTemplate>
         <MemberComponentTemplate Name="GlowingEyes" Guid="ed49ff07-29a6-4591-8c0b-ea829900efdc" InheritanceParent="bb8701d3-3a4f-44f7-8a1f-3a455533f632">
               <Parameter Name="GlowingEyesColor" Guid="dd2c4918-c0f4-4135-bbd3-5a39153d4932" Value="0,255,0" Type="Color"/>
@@ -7136,7 +7136,7 @@
 <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="42e8e170-d361-4245-b75d-fd2d72eff3f3" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
   <Parameter Name="AbilityType" Guid="cbf7ea26-ad3a-41e5-89a5-d3d9f27286a8" Value="Charger" Type="Game.SpecialInfectedType" />
   <Parameter Name="Probability" Guid="565b8fe0-8b8c-4686-9fdf-5d8b53c37026" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="f16935f9-5c06-4c2d-a134-44a3f9648da4" Value="10" Type="float" />
+  <Parameter Name="Force" Guid="f16935f9-5c06-4c2d-a134-44a3f9648da4" Value="35" Type="float" />
 </MemberComponentTemplate>
         <MemberComponentTemplate Name="GlowingEyes" Guid="16e58e3f-4a05-4cf7-bfae-d3ab95c8ded5" InheritanceParent="bb8701d3-3a4f-44f7-8a1f-3a455533f632">
               <Parameter Name="GlowingEyesColor" Guid="ed63f919-bcb8-42e1-ae1c-520a977b34cf" Value="0,255,0" Type="Color"/>
@@ -9351,7 +9351,7 @@
             <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="14c63992-d307-404f-af2c-40992e8a2676" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
   <Parameter Name="AbilityType" Guid="159649de-cc42-4a43-b475-33fc7de5b8b7" Value="Charger" Type="Game.SpecialInfectedType" />
   <Parameter Name="Probability" Guid="aff63175-1023-4d01-9667-a03fc3e9910c" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="ffc1f23d-0fcd-47e2-a408-1d2dcac2aa5c" Value="10" Type="float" />
+  <Parameter Name="Force" Guid="ffc1f23d-0fcd-47e2-a408-1d2dcac2aa5c" Value="35" Type="float" />
 </MemberComponentTemplate>
             <MemberComponentTemplate Name="WalkAroundBehavior" Guid="9e2197b2-1980-4e6c-8b9e-1913895b96ee" InheritanceParent="aebb86ce-4ee6-4ca0-850d-cd60051e1d71"/>
           </EntityTemplate>
@@ -9432,7 +9432,7 @@
             <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="cf08ac20-05a6-418a-8462-3f093758aae0" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
   <Parameter Name="AbilityType" Guid="87495ac0-9a37-48f2-a7a3-024a63261686" Value="Charger" Type="Game.SpecialInfectedType" />
   <Parameter Name="Probability" Guid="bebe9945-d1d0-40bc-afa0-18194079442c" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="f4f1076a-b284-4dc5-a939-950531b0340a" Value="10" Type="float" />
+  <Parameter Name="Force" Guid="f4f1076a-b284-4dc5-a939-950531b0340a" Value="35" Type="float" />
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="NewChaseBehavior" Guid="de5cc85a-aa56-4485-aa0e-9e9129010679" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="b2347b4e-2061-4b30-97e1-4e133043b589" Value="1" Type="float"/>
