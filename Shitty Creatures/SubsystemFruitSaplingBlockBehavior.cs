@@ -10,16 +10,7 @@ namespace Game
 {
 	public class SubsystemFruitSaplingBlockBehavior : SubsystemBlockBehavior, IUpdateable
 	{
-		private static readonly string[] BlockNames = new string[]
-		{
-			"AppleSaplingBlock",
-			"PearSaplingBlock",
-			"CherrySaplingBlock",
-			"OrangeSaplingBlock",
-			"BananaSaplingBlock"
-		};
-
-		private Dictionary<int, ShittyTreeType> m_blockToTreeType;
+		private const string BlockName = "ShittyFruitSaplingBlock";
 		private int[] m_handledBlocks;
 		private SubsystemGameInfo m_subsystemGameInfo;
 		private SubsystemTimeOfDay m_subsystemTimeOfDay;
@@ -40,13 +31,12 @@ namespace Game
 			{
 				if (m_handledBlocks == null)
 				{
-					var list = new List<int>();
-					foreach (string name in BlockNames)
+					int idx = BlocksManager.GetBlockIndex(BlockName, false);
+					if (idx < 0)
 					{
-						int idx = BlocksManager.GetBlockIndex(name, false);
-						if (idx >= 0) list.Add(idx);
+						idx = ShittyFruitSaplingBlock.Index;
 					}
-					m_handledBlocks = list.ToArray();
+					m_handledBlocks = new int[] { idx };
 				}
 				return m_handledBlocks;
 			}
@@ -56,7 +46,6 @@ namespace Game
 
 		public override void OnBlockAdded(int value, int oldValue, int x, int y, int z)
 		{
-			InitMapping();
 			float growSeconds = (m_subsystemGameInfo.WorldSettings.GameMode == GameMode.Creative)
 				? m_random.Float(8f, 12f)
 				: m_random.Float(480f, 600f);
@@ -90,7 +79,6 @@ namespace Game
 			m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_subsystemTimeOfDay = base.Project.FindSubsystem<SubsystemTimeOfDay>(true);
 			m_enumerator = m_saplings.Values.GetEnumerator();
-			InitMapping();
 			ValuesDictionary saplingsDict = valuesDictionary.GetValue<ValuesDictionary>("FruitSaplings", null);
 			if (saplingsDict != null)
 			{
@@ -126,28 +114,29 @@ namespace Game
 			}
 		}
 
-		private void InitMapping()
-		{
-			if (m_blockToTreeType != null) return;
-			m_blockToTreeType = new Dictionary<int, ShittyTreeType>();
-			int appleIdx = BlocksManager.GetBlockIndex("AppleSaplingBlock", false);
-			int pearIdx = BlocksManager.GetBlockIndex("PearSaplingBlock", false);
-			int cherryIdx = BlocksManager.GetBlockIndex("CherrySaplingBlock", false);
-			int orangeIdx = BlocksManager.GetBlockIndex("OrangeSaplingBlock", false);
-			int bananaIdx = BlocksManager.GetBlockIndex("BananaSaplingBlock", false);
-			if (appleIdx >= 0) m_blockToTreeType[appleIdx] = ShittyTreeType.Apple;
-			if (pearIdx >= 0) m_blockToTreeType[pearIdx] = ShittyTreeType.Pear;
-			if (cherryIdx >= 0) m_blockToTreeType[cherryIdx] = ShittyTreeType.Cherry;
-			if (orangeIdx >= 0) m_blockToTreeType[orangeIdx] = ShittyTreeType.Orange;
-			if (bananaIdx >= 0) m_blockToTreeType[bananaIdx] = ShittyTreeType.Banana;
-		}
-
 		private ShittyTreeType GetTreeTypeFromBlockValue(int value)
 		{
-			int contents = Terrain.ExtractContents(value);
-			if (m_blockToTreeType != null && m_blockToTreeType.TryGetValue(contents, out ShittyTreeType result))
-				return result;
-			return ShittyTreeType.Apple;
+			ShittyFruitSaplingBlock.ShittyFruitSaplingType saplingType = (ShittyFruitSaplingBlock.ShittyFruitSaplingType)Terrain.ExtractData(value);
+			return ToTreeType(saplingType);
+		}
+
+		private static ShittyTreeType ToTreeType(ShittyFruitSaplingBlock.ShittyFruitSaplingType saplingType)
+		{
+			switch (saplingType)
+			{
+				case ShittyFruitSaplingBlock.ShittyFruitSaplingType.Apple:
+					return ShittyTreeType.Apple;
+				case ShittyFruitSaplingBlock.ShittyFruitSaplingType.Pear:
+					return ShittyTreeType.Pear;
+				case ShittyFruitSaplingBlock.ShittyFruitSaplingType.Orange:
+					return ShittyTreeType.Orange;
+				case ShittyFruitSaplingBlock.ShittyFruitSaplingType.Cherry:
+					return ShittyTreeType.Cherry;
+				case ShittyFruitSaplingBlock.ShittyFruitSaplingType.Banana:
+					return ShittyTreeType.Banana;
+				default:
+					return ShittyTreeType.Apple;
+			}
 		}
 
 		public SaplingData LoadSaplingData(string data)
