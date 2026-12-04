@@ -55,6 +55,10 @@
   "SubsystemBanditEggBlockBehavior": { 
     "1": "生成强盗失败，请检查游戏日志。" 
   },
+  "ShittySeedsBlock": [
+  "西瓜种子",
+  "蓝莓种子"
+],
   "ShittySeasonalLeavesBlock": [
   "夏季 {0}",
   "秋季 {0}",
@@ -860,12 +864,11 @@
   "Description": "一种可以治愈流感和中毒的药丸。可对自己使用，也可以对准生病的生物。",
   "CRDescription:0": "治愈自己或生物的流感和中毒"
 },
-    "WatermelonSeedBlock:0": {
-  "DisplayName": "西瓜种子",
+    "ShittySeedsBlock:0": {
   "Description": "西瓜种子可用于种植西瓜。它们需要合适的土壤和充足的光照才能完全成熟。",
   "CRDescription:0": "从一片西瓜中提取种子"
 },
-    "BlueberrySeedBlock:0": {
+    "ShittySeedsBlock:1": {
     "DisplayName": "蓝莓种子",
     "Description": "蓝莓种子可用于种植蓝莓灌木。请将其种植在适合植物生长的土壤上，并提供充足的光照以促进健康生长。幼小的灌木会以嫩芽的形式开始生长，并随着时间逐渐成熟为完整的蓝莓灌木。",
     "CRDescription:0": "从蓝莓中提取种子"
