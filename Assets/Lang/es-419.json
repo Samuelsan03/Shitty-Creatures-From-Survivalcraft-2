@@ -55,6 +55,13 @@
   "SubsystemBanditEggBlockBehavior": { 
     "1": "No se pudo generar al bandido. Revisa el registro del juego." 
   },
+  "ShittyFruitSaplingBlock": [
+    "Árbol joven de manzana",
+    "Árbol joven de pera",
+    "Árbol joven de naranja",
+    "Árbol joven de cereza",
+    "Árbol joven de banana"
+  ],
   "ShittySeedsBlock": [
   "Semilla de sandía",
   "Semillas de arándano azul"
@@ -889,28 +896,23 @@
     "Description": "Un mosquete de dos cañones que puede disparar dos veces antes de recargar. Puede usar balas estándar o potentes rondas Anti-Tanks que causan un daño masivo y penetran armaduras. Se fabrica con un mosquete, lingote de hierro y tablones.",
     "CRDescription:0": "Fabrica un mosquete doble con un mosquete, lingote de hierro y tablones"
   },
-  "AppleSaplingBlock:0": {
-    "DisplayName": "Brote de Manzano",
+  "ShittyFruitSaplingBlock:0": {
     "Description": "Un joven retoño de manzano. Cuando se planta en un suelo adecuado con suficiente luz, crecerá hasta convertirse en un manzano adulto que dará deliciosas manzanas. Los manzanos son los árboles frutales más resistentes y comunes: prosperan mejor en climas templados con humedad moderada, a altitudes bajas y medias. Plántalo dejando al menos 4 bloques de distancia de otros árboles frutales para evitar que sus copas se superpongan. En estado silvestre, los manzanos suelen aparecer en pequeños grupos.",
     "CRDescription:0": "Cultiva un brote de manzano a partir de hojas de manzano"
   },
-  "PearSaplingBlock:0": {
-    "DisplayName": "Brote de Peral",
+  "ShittyFruitSaplingBlock:1": {
     "Description": "Un joven retoño de peral. Plántalo en suelo fértil bajo cielo abierto y madurará hasta convertirse en un peral que producirá peras dulces y jugosas. Los perales prefieren temperaturas ligeramente más cálidas y una humedad notablemente mayor que los manzanos, a altitudes bajas y medias. Plántalo dejando al menos 4 bloques de distancia de otros árboles frutales. En estado silvestre, los perales suelen aparecer en pequeños grupos.",
     "CRDescription:0": "Cultiva un brote de peral a partir de hojas de peral"
   },
-  "CherrySaplingBlock:0": {
-    "DisplayName": "Brote de Cerezo",
+  "ShittyFruitSaplingBlock:2": {
     "Description": "Un joven retoño de cerezo. Cuando se planta en tierra fértil con abundante luz solar, crecerá hasta convertirse en un hermoso cerezo lleno de pequeñas cerezas rojas. Los cerezos prefieren el clima más frío entre los árboles frutales de zonas templadas y una humedad de baja a moderada. Además, son los árboles frutales templados que pueden crecer a mayor altitud. Plántalo dejando al menos 4 bloques de distancia de otros árboles frutales. En estado silvestre, los cerezos suelen aparecer en pequeños grupos.",
     "CRDescription:0": "Cultiva un brote de cerezo a partir de hojas de cerezo"
   },
-  "OrangeSaplingBlock:0": {
-    "DisplayName": "Brote de Naranjo",
+  "ShittyFruitSaplingBlock:3": {
     "Description": "Un joven retoño de naranjo. Plántalo en suelo cálido con buena exposición a la luz solar y se desarrollará hasta convertirse en un naranjo que producirá jugosas naranjas. Los naranjos necesitan temperaturas cálidas y una humedad muy elevada, y prefieren las tierras bajas: son los árboles frutales que crecen a menor altitud. Plántalo dejando al menos 4 bloques de distancia de otros árboles frutales. En estado silvestre, los naranjos suelen aparecer en pequeños grupos.",
     "CRDescription:0": "Cultiva un brote de naranjo a partir de hojas de naranjo"
   },
-  "BananaSaplingBlock:0": {
-    "DisplayName": "Brote de Banano",
+  "ShittyFruitSaplingBlock:4": {
     "Description": "Un joven retoño de banano. Plántalo en suelo cálido y muy húmedo, con buena exposición a la luz solar, y crecerá hasta convertirse en un banano que producirá la mayor cantidad de frutos por árbol. Los bananos necesitan el clima más cálido y húmedo de todos los árboles frutales. Plántalo dejando al menos 4 bloques de distancia de otros árboles frutales. En estado silvestre, los bananos suelen aparecer en pequeños grupos.",
     "CRDescription:0": "Se obtiene mediante la fabricación con hojas de banano."
   },
