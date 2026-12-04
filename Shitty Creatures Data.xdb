@@ -1083,8 +1083,9 @@
         </ParameterSet>
         <ParameterSet Name="LootOnFire" Guid="f4a5b6c7-d8e9-7012-789a-cdef01234567"/>
     </MemberComponentTemplate>
-<MemberComponentTemplate Name="TankLauncherBehavior" Guid="c128df69-0e6c-4459-98d4-324d9a51f1ce" InheritanceParent="4eddf75f-02f5-482c-9283-a8544a760f96">
-  <Parameter Name="ItemsToLaunch" Guid="3c2f8ca3-6252-4a9e-bc97-97bd8498a7f5" Value="BigStoneChunkBlock" Type="string"/>
+<MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="78c1afb9-fab0-4aa0-9c51-3a0fea4af632" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
+  <Parameter Name="AbilityType" Guid="e5c5e90c-ddfb-443b-bb85-791912a63754" Value="Tank" Type="Game.SpecialInfectedType" />
+  <Parameter Name="ItemsToLaunch" Guid="9c33d3d0-a2ac-42f3-9987-863415645fae" Value="BigStoneChunkBlock" Type="string" />
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="PoisonInfected" Guid="3ef4a974-f840-48b4-8629-95aec2aa47a8">
     <Parameter Name="Class" Value="Game.ComponentPoisonInfected" Type="string"/>
@@ -1784,8 +1785,9 @@
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="RunAwayBehavior" Guid="b74830bc-43c2-4154-9cf1-be3fd5f316b8" InheritanceParent="0a320e99-fd38-4e3f-a5cf-d3e789235213"/>
 <MemberComponentTemplate Name="NewRunAwayBehavior" Guid="f0534c88-52f2-4661-b9b4-c5fd9eea24d4" InheritanceParent="0a320e99-fd38-4e3f-a5cf-d3e789235213"/>
-<MemberComponentTemplate Name="TankLauncherBehavior" Guid="07a30819-4408-4f9c-90b9-f98c43aeab69" InheritanceParent="4eddf75f-02f5-482c-9283-a8544a760f96">
-  <Parameter Name="ItemsToLaunch" Guid="782ddcc9-a259-4a56-849a-1e5951f28e9b" Value="BigStoneChunkBlock" Type="string"/>
+<MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="500554d5-dcdd-4141-8e48-418437bbdc16" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
+  <Parameter Name="AbilityType" Guid="6381ef39-50de-4e2d-bfaa-960042260da8" Value="Tank" Type="Game.SpecialInfectedType" />
+  <Parameter Name="ItemsToLaunch" Guid="a8f082e0-a239-40ac-9800-36f78890ab91" Value="BigStoneChunkBlock" Type="string" />
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="TargetedChaseBehavior" Guid="0eb9d606-2611-4033-a9f7-018af376675f" InheritanceParent="e2dbbc55-2e19-44a9-9ae5-4e3313459c6a">
     <Parameter Name="ChaseToCreatures" Guid="10ed7f7d-f630-4c4a-819c-49b084166a4b" Value="Naomi, Ricardo, Paco, Barack, ElMarihuanero, ElMarihuaneroMamon, TommyVercetti, ClaudeSpeed, ArqueroPrisionero, BallestadoraMusculosa, CarlJohnson, BetelGammamon, Gaomon, Agumon, Veemon, Guilmon, WalterZombie, WalterZombieMamadisimo, FumadorQuimico, FumadorQuimicoBrawny, Conker, Beavis, Butt-Head, Shoutmon, Gumdramon, Bass_Sea, Seagull, Sparrow, Reindeer, Horse_White, Horse_White_Saddled, Horse_Chestnut, Horse_Chestnut_Saddled, Horse_Bay, Horse_Bay_Saddled, Horse_Palomino, Horse_Palomino_Saddled, Horse_Black, Horse_Black_Saddled, Camel, Camel_Saddled, Zebra, Wildboar, Bison, Bull_Brown, Bull_Black, Cow_Brown, Cow_Black, Bull_White, Duck, Pigeon, Raven, Giraffe, Moose, Donkey, Donkey_Saddled, Cassowary, Ostrich, Gnu, Werewolf, Ray_Yellow, Ray_Brown, Beluga,Hyena, Rhino, Orca, Wolf_Gray, Coyote, Lion, Tiger, Tiger_White, Piranha, Barracuda, Leopard, Jaguar, Bear_Black, Bear_Brown, Bear_Polar, Shark_Bull, Shark_GreatWhite, Player" Type="string"/>
@@ -3427,8 +3429,9 @@
         </ParameterSet>
         <ParameterSet Name="LootOnFire" Guid="b382c53a-8ed0-4176-848f-9fd885b559ce"/>
     </MemberComponentTemplate>
-<MemberComponentTemplate Name="TankLauncherBehavior" Guid="fcd769e1-e322-4e04-acdb-69553e451a60" InheritanceParent="4eddf75f-02f5-482c-9283-a8544a760f96">
-  <Parameter Name="ItemsToLaunch" Guid="edbe7c36-00b4-481c-842e-6cc8722583e8" Value="SmallGunpowderKegBlock" Type="string"/>
+<MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="afc3ccbc-3001-45ea-89b4-3bc3498d4ecb" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
+  <Parameter Name="AbilityType" Guid="bc28f760-6a4f-46b9-8db5-a8fdedf885f2" Value="Tank" Type="Game.SpecialInfectedType" />
+  <Parameter Name="ItemsToLaunch" Guid="5385e76d-8cd1-4cda-94bb-776462bb238e" Value="SmallGunpowderKegBlock" Type="string" />
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="c3ebdfd8-e704-4da5-a525-36c8b4a7847a">
         <Parameter Name="Mass" Guid="5d721d1a-0dd6-460a-afc6-5664c8cb9fe7" Value="1000000000" Type="float"/>
