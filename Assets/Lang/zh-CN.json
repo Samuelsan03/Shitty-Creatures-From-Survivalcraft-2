@@ -55,6 +55,12 @@
   "SubsystemBanditEggBlockBehavior": { 
     "1": "生成强盗失败，请检查游戏日志。" 
   },
+  "ShittySeasonalLeavesBlock": [
+  "夏季 {0}",
+  "秋季 {0}",
+  "冬季 {0}",
+  "春季 {0}"
+],
   "CannonBallBlock": [
   "炮弹"
 ],
