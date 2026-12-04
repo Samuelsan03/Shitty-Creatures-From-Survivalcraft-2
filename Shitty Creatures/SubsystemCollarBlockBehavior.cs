@@ -191,9 +191,10 @@ namespace Game
 
 		private void SetExplosionPrevention(Entity entity, bool prevent)
 		{
-			ComponentBoomerExplosion boomExplosion = entity.FindComponent<ComponentBoomerExplosion>();
-			if (boomExplosion != null)
-				boomExplosion.PreventExplosion = prevent;
+			ComponentSpecialInfectedAbilityBehavior ability =
+				entity.FindComponent<ComponentSpecialInfectedAbilityBehavior>();
+			if (ability != null && ability.AbilityType == SpecialInfectedType.Boomer)
+				ability.PreventExplosion = prevent;
 		}
 
 		// ==========================================
