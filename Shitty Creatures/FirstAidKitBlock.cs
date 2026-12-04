@@ -8,12 +8,12 @@ namespace Game
 {
 	public class FirstAidKitBlock : ShittyTexturesFlat
 	{
-		public static int Index = 520;
+		public static int Index = 466;
 
 		private Texture2D m_largeTexture;
 		private Texture2D m_mediumTexture;
 
-		public FirstAidKitBlock() : base(null)
+		public FirstAidKitBlock() : base((string)null)
 		{
 			this.BlockIndex = 466;
 		}
