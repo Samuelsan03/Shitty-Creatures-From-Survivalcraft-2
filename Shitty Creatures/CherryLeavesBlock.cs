@@ -1,31 +1,26 @@
-﻿using System;
+
 using Engine;
 using Engine.Graphics;
-using Game;
 
 namespace Game
 {
-	public class CherryLeavesBlock : ShittyLeavesBlock
+	public class CherryLeavesBlock : ShittySeasonalLeavesBlock
 	{
-		public CherryLeavesBlock() : base()
+		public CherryLeavesBlock() : base(
+	summer: new Color(255, 255, 255),  // White = textura tal cual, verde original
+	autumn1: new Color(255, 170, 70),  // naranja claro, brillante
+	autumn2: new Color(255, 115, 95),  // rojo rosado claro
+	spring: new Color(251, 136, 249),  // rosa muy claro, casi blanco
+	winter: new Color(205, 212, 228)   // gris azulado claro
+)
 		{
 		}
 
-		public static int Index = 438;
+		public static int Index = 532;
 
 		public override int GetFaceTextureSlot(int face, int value)
 		{
-			return 11; // Ajusta según tu atlas de texturas
-		}
-
-		public override Color GetLeavesBlockColor(int value, Terrain terrain, int x, int y, int z)
-		{
-			return Color.White;
-		}
-
-		public override Color GetLeavesItemColor(int value, DrawBlockEnvironmentData environmentData)
-		{
-			return Color.White;
+			return 11;
 		}
 	}
 }

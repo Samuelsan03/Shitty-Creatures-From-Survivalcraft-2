@@ -1,34 +1,25 @@
-﻿using System;
 using Engine;
 using Engine.Graphics;
-using Game;
 
 namespace Game
 {
-	/// <summary>
-	/// Bloque de hojas de manzano utilizando la textura personalizada.
-	/// </summary>
-	public class AppleLeavesBlock : ShittyLeavesBlock
+	public class AppleLeavesBlock : ShittySeasonalLeavesBlock
 	{
-		public AppleLeavesBlock() : base()
+		public AppleLeavesBlock() : base(
+			summer: new Color(78, 150, 58),
+			autumn1: new Color(235, 125, 25),
+			autumn2: new Color(200, 45, 35),
+			spring: new Color(160, 255, 90),
+			winter: new Color(225, 225, 225)
+		)
 		{
 		}
 
-		public static int Index = 416;
+		public static int Index = 510;
 
 		public override int GetFaceTextureSlot(int face, int value)
 		{
-			return 2; // Ajusta según tu atlas de texturas
-		}
-
-		public override Color GetLeavesBlockColor(int value, Terrain terrain, int x, int y, int z)
-		{
-			return Color.White;
-		}
-
-		public override Color GetLeavesItemColor(int value, DrawBlockEnvironmentData environmentData)
-		{
-			return Color.White;
+			return 2;
 		}
 	}
 }
