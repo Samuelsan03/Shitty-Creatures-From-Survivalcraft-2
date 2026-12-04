@@ -55,6 +55,13 @@
   "SubsystemBanditEggBlockBehavior": {
     "1": "Failed to spawn bandit, check game log."
   },
+  "ShittyFruitSaplingBlock": [
+    "Apple Sapling",
+    "Pear Sapling",
+    "Orange Sapling",
+    "Cherry Sapling",
+    "Banana Sapling"
+  ],
   "ShittySeedsBlock": [
   "Watermelon Seed",
   "Blueberry Seeds"
@@ -881,28 +888,23 @@
     "Description": "A double-barreled musket that can fire two shots before reloading. It can use standard bullets or powerful Anti-Tanks rounds that deal massive damage and penetrate armor. Crafted with a musket, iron ingot, and planks.",
     "CRDescription:0": "Craft a double musket from a musket, iron ingot, and planks"
   },
-  "AppleSaplingBlock:0": {
-    "DisplayName": "Apple Sapling",
+  "ShittyFruitSaplingBlock:0": {
     "Description": "A young apple tree sapling. When planted in suitable soil with enough light, it will grow into a full apple tree bearing delicious apples. Apple trees are the most tolerant and common fruit trees: they thrive best in temperate climates with moderate humidity, at low to medium altitude. Plant it with at least 4 blocks of space from other fruit trees so their canopies do not overlap. In the wild, apple trees often appear in small groves.",
     "CRDescription:0": "Grow apple sapling from apple leaves"
   },
-  "PearSaplingBlock:0": {
-    "DisplayName": "Pear Sapling",
+  "ShittyFruitSaplingBlock:1": {
     "Description": "A young pear tree sapling. Plant it in rich soil under open sky and it will mature into a pear tree with sweet, juicy pears. Pear trees prefer slightly warmer temperatures and noticeably higher humidity than apple trees, at low to medium altitude. Plant it with at least 4 blocks of space from other fruit trees. In the wild, pear trees often appear in small groves.",
     "CRDescription:0": "Grow pear sapling from pear leaves"
   },
-  "CherrySaplingBlock:0": {
-    "DisplayName": "Cherry Sapling",
+  "ShittyFruitSaplingBlock:2": {
     "Description": "A young cherry tree sapling. When placed in fertile ground with plenty of sunlight, it will grow into a beautiful cherry tree full of small red cherries. Cherry trees favor the coolest climate among temperate fruit trees and low to moderate humidity, and they are the temperate fruit tree that climbs highest. Plant it with at least 4 blocks of space from other fruit trees. In the wild, cherry trees often appear in small groves.",
     "CRDescription:0": "Grow cherry sapling from cherry leaves"
   },
-  "OrangeSaplingBlock:0": {
-    "DisplayName": "Orange Sapling",
+  "ShittyFruitSaplingBlock:3": {
     "Description": "A young orange tree sapling. Plant it in warm soil with good sunlight exposure and it will develop into an orange tree producing juicy oranges. Orange trees require warm temperatures and very high humidity, and prefer lowlands: they are the fruit tree that climbs least. Plant it with at least 4 blocks of space from other fruit trees. In the wild, orange trees often appear in small groves.",
     "CRDescription:0": "Grow orange sapling from orange leaves"
   },
-  "BananaSaplingBlock:0": {
-  "DisplayName": "Banana Sapling",
+  "ShittyFruitSaplingBlock:4": {
   "Description": "A young banana tree sapling. Plant it in warm, very humid soil with good sunlight and it will grow into a banana tree with the most fruit per tree. Banana trees need the hottest and most humid climate of all fruit trees. Plant it with at least 4 blocks of space from other fruit trees. In the wild, banana trees often appear in small groves.",
   "CRDescription:0": "Obtained by crafting with Banana Leaves."
 },
