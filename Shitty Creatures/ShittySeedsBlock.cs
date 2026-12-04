@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Engine;
 using Engine.Graphics;
+using Game;
 
 namespace Game
 {
