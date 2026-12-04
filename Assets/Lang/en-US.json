@@ -55,6 +55,12 @@
   "SubsystemBanditEggBlockBehavior": {
     "1": "Failed to spawn bandit, check game log."
   },
+  "ShittySeasonalLeavesBlock": [
+  "Summer {0}",
+  "Autumn {0}",
+  "Winter {0}",
+  "Spring {0}"
+],
   "CannonBallBlock": [
     "Cannon Ball"
   ],
