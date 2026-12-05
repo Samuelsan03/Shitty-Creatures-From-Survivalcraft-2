@@ -427,8 +427,10 @@ namespace Game
 			{
 				float currentHealth = m_health.Health;
 
-				// Detectar si Infinite recibió daño este frame
-				if (m_previousHealth > 0f && currentHealth < m_previousHealth)
+				// Detectar si Infinite recibió daño este frame.
+				// OJO: se calcula ANTES de pisar m_previousHealth, si no siempre da false.
+				bool justDamaged = m_previousHealth > 0f && currentHealth < m_previousHealth;
+				if (justDamaged)
 				{
 					TrackPlayerMeleeHit();
 				}
@@ -436,8 +438,11 @@ namespace Game
 				m_previousHealth = currentHealth;
 
 				// ✅ VERIFICAR UMBRAL (NO muerte)
-				// Si la vida está por debajo del umbral Y el jugador fue quien causó el daño
-				if (currentHealth <= VictoryHealthThreshold && currentHealth > 0f)
+				// Solo si hubo dano ESTE frame: si Infinite ya estaba por debajo del umbral
+				// desde la revancha anterior (ej. lo dejaste al 0.05 y moriste), no se regala victoria
+				// sin pegar. Antes se revisaba cada frame y WasLastDamageFromPlayer seguia
+				// viendo el golpe viejo del duelo anterior.
+				if (justDamaged && currentHealth <= VictoryHealthThreshold && currentHealth > 0f)
 				{
 					bool playerDefeatedInfinite = WasLastDamageFromPlayer();
 					if (playerDefeatedInfinite)
@@ -502,6 +507,11 @@ namespace Game
 				RestoreOriginalStats();
 				if (m_herd != null)
 					m_herd.HerdName = m_originalHerdName ?? "player";
+				// BUG FIX: limpiar flag para que la revancha vuelva a guardar los valores ORIGINALES
+				// frescos. Antes m_valuesSaved quedaba en true para siempre y SaveOriginalValues()
+				// no re-guardaba AttackResilienceFactor en la revancha, usando un original rancio
+				// si algo lo cambio fuera del duelo. Se limpia DESPUES de restaurar, no antes.
+				m_valuesSaved = false;
 				m_state = ChallengeState.Idle;
 			}
 			else
@@ -510,6 +520,7 @@ namespace Game
 				RestoreOriginalStats();
 				if (m_herd != null)
 					m_herd.HerdName = m_originalHerdName ?? "player";
+				m_valuesSaved = false;
 
 				// ✅ NUEVO: Mostrar mensaje grande de fracaso (estilo FireworksBlockBehavior)
 				// usando DisplayLargeMessage con mensaje principal + subtítulo
