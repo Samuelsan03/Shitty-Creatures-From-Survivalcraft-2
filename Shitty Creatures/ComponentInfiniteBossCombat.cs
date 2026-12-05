@@ -51,6 +51,21 @@ namespace Game
 		public float OverdriveRecoverTime = 2.0f;
 		public bool IsVulnerable => m_overdriveStage == OverdriveStage.Recovering;
 
+		// ===== ANIMACIONES (verificado en Sonic Forces) =====
+		// Infinite NO se queda estatico: en Forces levita todo el tiempo, extiende la mano
+		// para lanzar cubos / lanza, levanta ambos brazos para el muro, abre los brazos
+		// para las Phantom Copies, carga girando antes del V. Maximum Overdrive y hace
+		// power-up (ojo convulsionando + aura) al cambiar de fase en Metropolis.
+		// Este componente NO dibuja huesos: solo dice QUE pose toca y CUANTO lleva.
+		// ComponentMinecraftHumanModel lee CurrentPose / PoseProgress y pone los huesos.
+		// Si solo copias este archivo, igual veras algo: DriveLegacyModel() usa
+		// AttackOrder (tajo) y AimHandAngleOrder (mano levantada) del modelo vanilla.
+		public enum InfinitePose { None, LevitateIdle, CastCubes, CastSpear, CastWall, PhantomSplit, TeleportAim, Slash, RiftPush, OverdriveCharge, OverdriveDash, OverdriveRecover, PowerUp }
+		public InfinitePose CurrentPose => m_currentPose;
+		public float PoseProgress => m_poseDuration > 0.001f ? 1f - MathUtils.Clamp(m_poseTimer / m_poseDuration, 0f, 1f) : 0f;
+		public float PoseTimeLeft => m_poseTimer;
+		public bool IsPosing => m_currentPose != InfinitePose.None;
+
 		// ===== REFERENCIAS =====
 		private SubsystemParticles m_subsystemParticles;
 		private SubsystemAudio m_subsystemAudio;
@@ -61,6 +76,10 @@ namespace Game
 		private ComponentBody m_infiniteBody;
 		private ComponentChaseBehavior m_baseChase;
 		private ComponentNewChaseBehavior m_newChase;
+		private ComponentCreatureModel m_creatureModel;
+		private InfinitePose m_currentPose = InfinitePose.None;
+		private float m_poseTimer;
+		private float m_poseDuration;
 
 		private ComponentPlayer m_challenger;
 		private Engine.Random m_random = new Engine.Random();
@@ -138,6 +157,7 @@ namespace Game
 			m_infiniteBody = m_infinite != null ? m_infinite.ComponentBody : null;
 			m_baseChase = Entity.FindComponent<ComponentChaseBehavior>();
 			m_newChase = Entity.FindComponent<ComponentNewChaseBehavior>();
+			m_creatureModel = Entity.FindComponent<ComponentCreatureModel>();
 		}
 
 		public void StartCombat(ComponentPlayer challenger)
@@ -160,6 +180,9 @@ namespace Game
 			m_wallTelegraphing = false;
 			m_riftActive = false;
 			m_overdriveStage = OverdriveStage.None;
+			m_slashPending = false;
+			m_slashTimer = 0f;
+			PlayPose(InfinitePose.LevitateIdle, 9999f);
 		}
 
 		public void StopCombat()
@@ -170,6 +193,9 @@ namespace Game
 			m_wallTelegraphing = false;
 			m_riftActive = false;
 			m_overdriveStage = OverdriveStage.None;
+			m_slashPending = false;
+			m_slashTimer = 0f;
+			PlayPose(InfinitePose.None, 0f);
 			m_challenger = null;
 			// Se resetea en el proximo StartCombat.
 		}
@@ -194,6 +220,8 @@ namespace Game
 			if (m_infiniteHealth.Health <= 0f) return;
 
 			if (m_overdriveCooldown > 0f) m_overdriveCooldown -= dt;
+			UpdatePose(dt);
+			DriveLegacyModel();
 
 			// ===== FASES POR VIDA =====
 			// Denominador = 1f (max de Health), no la vida al empezar el duelo.
@@ -205,10 +233,12 @@ namespace Game
 				TriggerPhaseShift(newPhase);
 			}
 
-			// Pausa de cambio de fase: sin ataques nuevos, solo particulas.
+			// Pausa de cambio de fase: sin ataques nuevos, solo particulas, y Chase suprimido.
+			// Al terminar, se libera el Chase: ahi si puede volver a perseguirte.
 			if (m_phaseShiftTimer > 0f)
 			{
 				m_phaseShiftTimer -= dt;
+				if (m_phaseShiftTimer <= 0f) SetChaseSuppressed(false);
 				if (m_random.Float(0f, 1f) < 0.5f)
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Ring, PhantomRed, 30, 4f, 0.5f, 0.8f);
 				UpdateProjectiles(dt);
@@ -217,7 +247,7 @@ namespace Game
 
 			// ===== CICLO DE ATAQUES =====
 			// Si esta en Overdrive, Rift o Muro, no lanza otro ataque encima.
-			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing;
+			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending;
 			if (!busy)
 			{
 				m_attackTimer -= dt;
@@ -236,6 +266,7 @@ namespace Game
 			UpdateRift(dt);
 			UpdateOverdrive(dt);
 			UpdatePhantoms(dt);
+			UpdatePendingSlash(dt);
 		}
 
 		// ===== SELECCION DE ATAQUE =====
@@ -307,10 +338,25 @@ namespace Game
 		{
 			m_phase = newPhase;
 			m_phaseShiftTimer = 1.4f;
+			PlayPose(InfinitePose.PowerUp, 1.4f);
 			m_projectiles.Clear();
-			// Salta a un punto alto para que el cambio se vea y el jugador respire.
+			// Cambio de fase: se aleja para que el jugador respire.
 			Vector3 playerPos = m_challenger.ComponentBody.Position;
-			Vector3 safePos = playerPos + new Vector3(m_random.Float(-4f, 4f), 3.5f, m_random.Float(-4f, 4f));
+			// Teletransporte LEJOS, no encima: 11-14 bloques del jugador, a su altura.
+			// Antes caia a 4 bloques y el Chase melee te pegaba instantaneo, sin forma de safarte.
+			// Ahora tienes 1.4s de gracia con el Chase suprimido para respirar y reposicionarte.
+			Vector3 away = m_infiniteBody.Position - playerPos;
+			away.Y = 0f;
+			if (away.LengthSquared() < 0.01f) away = new Vector3(m_random.Float(-1f, 1f), 0f, m_random.Float(-1f, 1f));
+			away = Vector3.Normalize(away);
+			float farDist = 11f + m_random.Float(0f, 3f);
+			Vector3 safePos = playerPos + away * farDist + new Vector3(0f, 1f, 0f);
+			// Limpia ataques en curso para que el cambio de fase no te pegue encima.
+			m_wallTelegraphing = false;
+			m_riftActive = false;
+			m_overdriveStage = OverdriveStage.None;
+			m_slashPending = false;
+			SetChaseSuppressed(true);
 			Vector3 oldPos = m_infiniteBody.Position;
 			m_infiniteBody.Position = safePos;
 			m_infiniteBody.Velocity = Vector3.Zero;
@@ -350,6 +396,7 @@ namespace Game
 				});
 			}
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 20, 4f, 0.4f, 0.6f);
+			PlayPose(InfinitePose.CastCubes, 0.9f);
 			PlaySoundAt("Audio/Shapeshift", start);
 		}
 
@@ -374,7 +421,8 @@ namespace Game
 				Cause = LanguageControl.Get("ComponentInfiniteBossCombat", 1)
 			});
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 15, 5f, 0.4f, 0.5f);
-			PlaySoundAt("Audio/UI/Attack", start);
+			PlayPose(InfinitePose.CastSpear, 0.8f);
+			PlaySoundAt("Audio/Shapeshift", start);
 		}
 
 		// ===== 3. MURO DE CUBOS (Metropolis: particulas en el suelo -> muro) =====
@@ -394,6 +442,7 @@ namespace Game
 			m_wallTelegraphTimer = CubeWallTelegraphTime;
 			m_wallParticleTimer = 0f;
 			PlaySoundAt("Audio/Shapeshift", m_wallCenter);
+			PlayPose(InfinitePose.CastWall, CubeWallTelegraphTime);
 		}
 
 		private void UpdateWall(float dt)
@@ -428,9 +477,16 @@ namespace Game
 				Vector3 knock = new Vector3(m_wallNormal.X, 0.8f, m_wallNormal.Z);
 				DealDamageToPlayer(CubeWallDamage, LanguageControl.Get("ComponentInfiniteBossCombat", 2), knock, 8f);
 			}
-			PlaySoundAt("Audio/UI/Attack", m_wallCenter);
+			PlaySoundAt("Audio/Shapeshift", m_wallCenter);
 			m_wallTelegraphing = false;
 		}
+
+		// ===== TAJO TELEGRAFIADO =====
+		// Antes TeleportSlash pegaba instantaneo al aparecer detras: sin aviso, sin esquive.
+		// Ahora avisa 0.8s con particulas en el punto, y solo pega si sigues cerca cuando cae el tajo.
+		private bool m_slashPending;
+		private float m_slashTimer;
+		private Vector3 m_slashPos;
 
 		// ===== 4. COPIAS FANTASMA (Phantom Copies) =====
 		// Infinite crea 2-3 posiciones falsas con particulas. El real se teletransporta a una.
@@ -452,6 +508,7 @@ namespace Game
 			m_phantomTeleportTimer = 0.8f;
 			m_phantomTeleportDone = false;
 			PlaySoundAt("Audio/Shapeshift", playerPos);
+			PlayPose(InfinitePose.PhantomSplit, 1.0f);
 		}
 
 		private void UpdatePhantoms(float dt)
@@ -507,17 +564,38 @@ namespace Game
 			Vector3 playerPos = m_challenger.ComponentBody.Position;
 			Vector3 forward = new Vector3(0f, 0f, 1f);
 			try { forward = m_challenger.ComponentBody.Matrix.Forward; forward.Y = 0f; if (forward.LengthSquared() > 0.01f) forward = Vector3.Normalize(forward); } catch { }
-			Vector3 behind = playerPos - forward * 3f + new Vector3(0f, 0.5f, 0f);
+			// Solo AVISA: marca donde va a caer el tajo, no teletransporta todavia.
+			// Tienes 0.8s para correr y salir del radio. Si te quedas, ahi si pega.
+			m_slashPos = playerPos - forward * 3f + new Vector3(0f, 0.5f, 0f);
+			m_slashTimer = 0.8f;
+			m_slashPending = true;
+			// Aviso: burst rojo en el punto + Shapeshift (no Attack, no es anuncio).
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_slashPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 30, 5f, 0.45f, 0.7f);
+			PlaySoundAt("Audio/Shapeshift", m_slashPos);
+			PlayPose(InfinitePose.TeleportAim, 0.8f);
+		}
+
+		private void UpdatePendingSlash(float dt)
+		{
+			if (!m_slashPending) return;
+			m_slashTimer -= dt;
+			// Particulas de aviso mientras esperas: se ve donde va a caer.
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_slashPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomRed, 2, 1f, 0.3f, 0.4f);
+			if (m_slashTimer > 0f) return;
+			m_slashPending = false;
+			PlayPose(InfinitePose.Slash, 0.45f);
+			// Ahora si teletransporta y pega SOLO si sigues cerca. Si corriste, no te pega.
 			Vector3 oldPos = m_infiniteBody.Position;
-			m_infiniteBody.Position = behind;
+			m_infiniteBody.Position = m_slashPos;
 			m_infiniteBody.Velocity = Vector3.Zero;
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomDark, 25, 4f, 0.4f, 0.6f);
-			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, behind + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 30, 5f, 0.45f, 0.7f);
-			PlaySoundAt("Audio/Shapeshift", behind);
-			float dist = Vector3.Distance(behind, playerPos);
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_slashPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 30, 5f, 0.45f, 0.7f);
+			PlaySoundAt("Audio/Shapeshift", m_slashPos);
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			float dist = Vector3.Distance(m_slashPos, playerPos);
 			if (dist < 3.5f)
 			{
-				Vector3 knock = playerPos - behind;
+				Vector3 knock = playerPos - m_slashPos;
 				knock.Y = 0.4f;
 				if (knock.LengthSquared() > 0.01f) knock = Vector3.Normalize(knock);
 				DealDamageToPlayer(TeleportSlashDamage, LanguageControl.Get("ComponentInfiniteBossCombat", 3), knock, 7f);
@@ -537,6 +615,7 @@ namespace Game
 			m_riftParticleTimer = 0f;
 			m_riftHasHit = false;
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_riftCenter, PhantomRubyParticleSystem.PhantomEffect.Vortex, PhantomDark, 40, 4f, 0.5f, 1f);
+			PlayPose(InfinitePose.RiftPush, 3.5f);
 			PlaySoundAt("Audio/Shapeshift", m_riftCenter);
 		}
 
@@ -596,6 +675,7 @@ namespace Game
 			SetChaseSuppressed(true);
 			m_infiniteBody.Velocity = Vector3.Zero;
 			PlaySoundAt("Audio/Shapeshift", m_infiniteBody.Position);
+			PlayPose(InfinitePose.OverdriveCharge, 0.9f);
 		}
 
 		private void UpdateOverdrive(float dt)
@@ -616,6 +696,7 @@ namespace Game
 				if (m_overdriveTimer <= 0f)
 				{
 					m_overdriveStage = OverdriveStage.Dashing;
+					PlayPose(InfinitePose.OverdriveDash, 0.6f);
 					m_overdriveTimer = 0.6f;
 					// Reapunta en el momento del dash, no en la carga: asi no es 100% telegrafiado.
 					Vector3 playerPos = m_challenger.ComponentBody.Position;
@@ -623,7 +704,7 @@ namespace Game
 					dir.Y = 0f;
 					if (dir.LengthSquared() > 0.01f) m_overdriveDir = Vector3.Normalize(dir);
 					m_infiniteBody.Velocity = m_overdriveDir * 22f;
-					PlaySoundAt("Audio/UI/Attack", m_infiniteBody.Position);
+					PlaySoundAt("Audio/Shapeshift", m_infiniteBody.Position);
 				}
 				return;
 			}
@@ -670,6 +751,7 @@ namespace Game
 
 		private void EnterOverdriveRecover()
 		{
+			PlayPose(InfinitePose.OverdriveRecover, OverdriveRecoverTime);
 			m_overdriveStage = OverdriveStage.Recovering;
 			m_overdriveTimer = OverdriveRecoverTime;
 			m_infiniteBody.Velocity = Vector3.Zero;
@@ -720,6 +802,38 @@ namespace Game
 					m_projectiles.RemoveAt(i);
 				}
 			}
+		}
+
+		// ===== ANIMACIONES: maquina de poses =====
+		private void PlayPose(InfinitePose pose, float duration)
+		{
+			m_currentPose = pose;
+			m_poseTimer = duration;
+			m_poseDuration = MathUtils.Max(duration, 0.01f);
+		}
+
+		private void UpdatePose(float dt)
+		{
+			if (m_currentPose == InfinitePose.None) return;
+			if (m_currentPose == InfinitePose.LevitateIdle) return;
+			m_poseTimer -= dt;
+			if (m_poseTimer <= 0f)
+			{
+				if (m_overdriveStage != OverdriveStage.None) return;
+				if (m_riftActive) return;
+				PlayPose(InfinitePose.LevitateIdle, 9999f);
+			}
+		}
+
+		private void DriveLegacyModel()
+		{
+			if (m_creatureModel == null) return;
+			try
+			{
+				if (m_currentPose == InfinitePose.Slash) m_creatureModel.AttackOrder = true;
+				if (m_currentPose == InfinitePose.CastCubes || m_currentPose == InfinitePose.CastSpear || m_currentPose == InfinitePose.RiftPush) m_creatureModel.AimHandAngleOrder = 0.9f;
+			}
+			catch { }
 		}
 
 		// ===== HELPERS =====
