@@ -398,6 +398,14 @@
     "ExitButton": "Exit"
   },
   "ShittyCreaturesLog": {
+    "1.0.7": [
+        "• Added custom seasonal foliage for fruit trees: apple, cherry, orange, pear, and banana trees. Their leaves now change color according to the four seasons, with unique color transitions for each fruit tree. Seasonal inventory variants, season-preserving drops, and the leaf-shaking mechanic during autumn were also added. Banana trees retain their leaves throughout the year.",
+        "• Improved the natural fruit tree generation system by introducing species-specific climate and altitude profiles, weighted generation, natural orchard areas, better spacing between trees, and smarter fruit distribution based on canopy size and environmental conditions. Overall system performance was also optimized.",
+        "• Unified the fruit tree sapling system into a single block and behavior, supporting all five species (apple, pear, orange, cherry, and banana). Each sapling now retains its species, has its own growth time, and generates the corresponding tree according to climatic conditions, reducing reliance on separate code for each sapling type.",
+        "• Fixed difficulty serialization by replacing integer-based storage with direct use of the DifficultyMode enum when both saving and loading configuration. Its XML definition was also updated to use the Game.DifficultyMode type, improving compatibility and preserving world settings.",
+        "• Merged the watermelon and blueberry seed blocks into a single ShittySeedsBlock class, using the ShittySeedType enum to distinguish between both seed types. Centralized the creative variants, placement logic, textures, visual appearance, and localized display names while preserving their respective planting behaviors and soil block compatibility.",
+        "• Improved and expanded farmer behavior by introducing a priority-based task system for harvesting mature crops, removing dead, wild, or unproductive plants, restoring trampled farmland, tilling soil, and automatically planting seeds. Optional fertilizer application (saltpeter) before planting, rotation between different seed types, automatic item and harvest experience collection, and automatic conversion of harvested products into seeds using recipes equivalent to crafting table recipes were added. Behavior persistence was also improved to prevent interruptions between tasks, along with farming tool and inventory slot management, recovery from navigation blockages, temporary blacklisting of problematic cells, and patrolling within the assigned farming area. Additionally, farmers can now harvest wild plants, such as tall grass and flowers, even when they do not have farming tools."
+    ],
     "1.0.6": [
         "• Free Camera has been added. This mode is only available in Peaceful (Harmless), Survival (Survival), Challenging (Challenging), Cruel (Cruel), and Adventure (Adventure); it does not work in Creative mode. Its behavior is similar to the debug camera, allowing you to move freely around the world to observe the environment and creatures without restrictions.",
         "• Added the special event \"Green Night\". You can enable or disable it, configure how often it occurs (in days), and choose between seven Mental States: Early Retirement, Therapy Waiting List, Monday Morning, Structural Damage, The Last Architect, Sanity Load Error, and a seventh secret state. Each Mental State changes enemy spawn rates, aggression, environmental destruction capabilities, and tactical behavior. The event takes place at night according to the configured interval.",
@@ -1785,9 +1793,12 @@
   "2": "Inventory",
   "3": "Ammunition: {0}/2"
 },
-        "Trader": {
+"Trader": {
     "BuyButton": "Buy",
-    "CoinSlotHint": "Coin",
+    "Offers": "Offers",
+    "YourCoins": "Coins",
+    "RestockIn": "Restock in",
+    "Hint": "Coins are taken from your inventory when you buy.",
     "SelectItemFirst": "Select an item first to purchase.",
     "SlotEmpty": "This slot is empty.",
     "InfoLabelFormat": "Price: {0} nuclear coins",
@@ -1808,10 +1819,12 @@
     },
     "PirateTraderWidget": {
     "Title": "Pirate Trader",
+    "Subtitle": "Smuggled goods, fresh stock",
     "Inventory": "Inventory"
 },
 "GunsTraderWidget": {
     "Title": "Guns Trader",
+    "Subtitle": "Weapons & ammo, fresh stock",
     "Inventory": "Inventory"
 },
     "CreatureInventoryWidget": {
