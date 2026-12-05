@@ -1,0 +1,731 @@
+using System;
+using System.Collections.Generic;
+using Engine;
+using GameEntitySystem;
+using TemplatesDatabase;
+
+namespace Game
+{
+	// Combate de Infinite, SEPARADO de ComponentInfiniteChallenge.
+	// Challenge maneja dialogo, countdown, victoria y stats.
+	// Este componente maneja SOLO el combate: fases, ataques, proyectiles y efectos.
+	//
+	// COMO FUNCIONA EN EL JUEGO:
+	// - Solo corre cuando ComponentInfiniteChallenge.IsDuelActive es true.
+	// - El melee viejo del ChaseBehavior sigue activo, esto lo COMPLEMENTA con ataques a distancia.
+	// - Cada ataque tiene AVISO (particulas + sonido + tiempo) para que el jugador pueda esquivar.
+	//   Sin aviso seria injusto, con aviso es un boss fight, no un pegarle a un saco.
+	//
+	// PARA INSTALARLO:
+	// 1. Agrega este archivo al mod.
+	// 2. En la plantilla de Infinite agrega <ComponentInfiniteBossCombat /> al lado de ComponentInfiniteChallenge.
+	// 3. Aplica el parche de ComponentInfiniteChallenge_Patch.txt (expone Challenger y conecta Start/Stop).
+	// 4. No necesitas textura nueva: las particulas usan la de Shapeshift tenida de rojo.
+	public class ComponentInfiniteBossCombat : Component, IUpdateable
+	{
+		public UpdateOrder UpdateOrder => UpdateOrder.Default;
+
+		// ===== TUNEO RAPIDO: cambia estos numeros sin tocar la logica =====
+		public float HomingCubeDamage = 0.12f;
+		public float HomingCubeSpeed = 9f;
+		public float HomingCubeLife = 3.2f;
+		public float CubeWallDamage = 0.15f;
+		public float CubeWallTelegraphTime = 1.2f;
+		public float SpearDamage = 0.10f;
+		public float SpearSpeed = 16f;
+		public float OverdriveDamage = 0.20f;
+		public float RiftDamage = 0.16f;
+		public float TeleportSlashDamage = 0.13f;
+
+		public float AttackCooldownPhase1 = 2.8f;
+		public float AttackCooldownPhase2 = 2.2f;
+		public float AttackCooldownPhase3 = 1.6f;
+
+		// Ventana en la que Infinite queda vendido despues del Overdrive. Ahi el jugador castiga.
+		public float OverdriveRecoverTime = 2.0f;
+		public bool IsVulnerable => m_overdriveStage == OverdriveStage.Recovering;
+
+		// ===== REFERENCIAS =====
+		private SubsystemParticles m_subsystemParticles;
+		private SubsystemAudio m_subsystemAudio;
+		private SubsystemTime m_subsystemTime;
+		private ComponentInfiniteChallenge m_challenge;
+		private ComponentCreature m_infinite;
+		private ComponentHealth m_infiniteHealth;
+		private ComponentBody m_infiniteBody;
+		private ComponentChaseBehavior m_baseChase;
+		private ComponentNewChaseBehavior m_newChase;
+
+		private ComponentPlayer m_challenger;
+		private Engine.Random m_random = new Engine.Random();
+		private bool m_isActive;
+
+		// ===== FASES =====
+		private enum BossPhase { Phase1, Phase2, Phase3 }
+		private enum AttackType { HomingCubes, CubeWall, EnergySpear, PhantomCopies, TeleportSlash, NullRift, MaximumOverdrive }
+
+		private BossPhase m_phase = BossPhase.Phase1;
+		private float m_duelStartHealth = 1f;
+		private float m_attackTimer = 2f;
+		private float m_phaseShiftTimer;
+		private AttackType m_lastAttack = AttackType.HomingCubes;
+		private float m_overdriveCooldown;
+
+		// ===== PROYECTILES (cubos teledirigidos + lanza) =====
+		private class Projectile
+		{
+			public Vector3 Position;
+			public Vector3 Velocity;
+			public float Life;
+			public float Damage;
+			public bool IsHoming;
+			public float Radius;
+			public float TrailTimer;
+			public string Cause;
+		}
+		private List<Projectile> m_projectiles = new List<Projectile>();
+
+		// ===== MURO DE CUBOS =====
+		private bool m_wallTelegraphing;
+		private float m_wallTelegraphTimer;
+		private float m_wallParticleTimer;
+		private Vector3 m_wallCenter;
+		private Vector3 m_wallDir; // a lo largo del muro
+		private Vector3 m_wallNormal; // perpendicular, hacia donde mira Infinite
+
+		// ===== NULL SPACE RIFT =====
+		private bool m_riftActive;
+		private Vector3 m_riftCenter;
+		private float m_riftTimer;
+		private float m_riftInsideTimer;
+		private float m_riftParticleTimer;
+		private bool m_riftHasHit;
+
+		// ===== MAXIMUM OVERDRIVE =====
+		private enum OverdriveStage { None, Charging, Dashing, Recovering }
+		private OverdriveStage m_overdriveStage = OverdriveStage.None;
+		private float m_overdriveTimer;
+		private Vector3 m_overdriveDir;
+		private float m_overdriveParticleTimer;
+
+		// ===== COPIAS FANTASMA =====
+		private List<Vector3> m_phantoms = new List<Vector3>();
+		private float m_phantomTimer;
+		private float m_phantomParticleTimer;
+		private float m_phantomTeleportTimer;
+		private bool m_phantomTeleportDone;
+
+		// Colores Phantom Ruby
+		private static readonly Color PhantomRed = new Color(255, 30, 45);
+		private static readonly Color PhantomDark = new Color(180, 0, 25);
+		private static readonly Color PhantomPink = new Color(255, 120, 140);
+
+		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
+		{
+			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
+			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
+			m_subsystemTime = Project.FindSubsystem<SubsystemTime>(true);
+			m_challenge = Entity.FindComponent<ComponentInfiniteChallenge>(true);
+			m_infinite = Entity.FindComponent<ComponentCreature>(true);
+			m_infiniteHealth = m_infinite != null ? m_infinite.ComponentHealth : null;
+			m_infiniteBody = m_infinite != null ? m_infinite.ComponentBody : null;
+			m_baseChase = Entity.FindComponent<ComponentChaseBehavior>();
+			m_newChase = Entity.FindComponent<ComponentNewChaseBehavior>();
+		}
+
+		public void StartCombat(ComponentPlayer challenger)
+		{
+			m_challenger = challenger;
+			m_isActive = true;
+			m_phase = BossPhase.Phase1;
+			m_duelStartHealth = (m_infiniteHealth != null && m_infiniteHealth.Health > 0f) ? m_infiniteHealth.Health : 1f;
+			m_attackTimer = 1.5f; // primer ataque rapido para que no se sienta pasivo
+			m_phaseShiftTimer = 0f;
+			m_overdriveCooldown = 8f;
+			m_projectiles.Clear();
+			m_phantoms.Clear();
+			m_wallTelegraphing = false;
+			m_riftActive = false;
+			m_overdriveStage = OverdriveStage.None;
+		}
+
+		public void StopCombat()
+		{
+			m_isActive = false;
+			m_projectiles.Clear();
+			m_phantoms.Clear();
+			m_wallTelegraphing = false;
+			m_riftActive = false;
+			m_overdriveStage = OverdriveStage.None;
+			m_challenger = null;
+			// Se resetea en el proximo StartCombat.
+		}
+
+		public void Update(float dt)
+		{
+			if (m_challenge == null || !m_challenge.IsDuelActive)
+			{
+				if (m_isActive) StopCombat();
+				return;
+			}
+			if (!m_isActive) return;
+
+			// Challenger puede venir del Challenge si StartCombat no se llamo (por compatibilidad).
+			if (m_challenger == null)
+			{
+				try { m_challenger = m_challenge.Challenger; } catch { m_challenger = null; }
+				if (m_challenger == null) return;
+			}
+			if (m_challenger.ComponentHealth == null || m_challenger.ComponentHealth.Health <= 0f) return;
+			if (m_infinite == null || m_infiniteHealth == null || m_infiniteBody == null) return;
+			if (m_infiniteHealth.Health <= 0f) return;
+
+			if (m_overdriveCooldown > 0f) m_overdriveCooldown -= dt;
+
+			// ===== FASES POR VIDA =====
+			float fraction = MathUtils.Clamp(m_infiniteHealth.Health / MathUtils.Max(m_duelStartHealth, 0.01f), 0f, 1f);
+			BossPhase newPhase = fraction > 0.66f ? BossPhase.Phase1 : (fraction > 0.33f ? BossPhase.Phase2 : BossPhase.Phase3);
+			if (newPhase != m_phase)
+			{
+				TriggerPhaseShift(newPhase);
+			}
+
+			// Pausa de cambio de fase: sin ataques nuevos, solo particulas.
+			if (m_phaseShiftTimer > 0f)
+			{
+				m_phaseShiftTimer -= dt;
+				if (m_random.Float(0f, 1f) < 0.5f)
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Ring, PhantomRed, 30, 4f, 0.5f, 0.8f);
+				UpdateProjectiles(dt);
+				return;
+			}
+
+			// ===== CICLO DE ATAQUES =====
+			// Si esta en Overdrive, Rift o Muro, no lanza otro ataque encima.
+			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing;
+			if (!busy)
+			{
+				m_attackTimer -= dt;
+				if (m_attackTimer <= 0f)
+				{
+					AttackType next = PickNextAttack();
+					ExecuteAttack(next);
+					m_lastAttack = next;
+					float cooldown = m_phase == BossPhase.Phase1 ? AttackCooldownPhase1 : (m_phase == BossPhase.Phase2 ? AttackCooldownPhase2 : AttackCooldownPhase3);
+					m_attackTimer = cooldown + m_random.Float(-0.3f, 0.4f);
+				}
+			}
+
+			UpdateProjectiles(dt);
+			UpdateWall(dt);
+			UpdateRift(dt);
+			UpdateOverdrive(dt);
+			UpdatePhantoms(dt);
+		}
+
+		// ===== SELECCION DE ATAQUE =====
+		private AttackType PickNextAttack()
+		{
+			// No repetir el mismo ataque dos veces seguidas si hay otra opcion.
+			for (int tries = 0; tries < 3; tries++)
+			{
+				AttackType pick = PickWeighted();
+				if (pick != m_lastAttack || tries == 2) return pick;
+				if (pick == AttackType.MaximumOverdrive && m_overdriveCooldown > 0f) continue;
+				if (pick == AttackType.NullRift && m_phase == BossPhase.Phase1) continue;
+			}
+			return AttackType.HomingCubes;
+		}
+
+		private AttackType PickWeighted()
+		{
+			int roll = (int)m_random.Float(0f, 100f);
+			if (m_phase == BossPhase.Phase1)
+			{
+				if (roll < 40) return AttackType.HomingCubes;
+				if (roll < 75) return AttackType.CubeWall;
+				return AttackType.EnergySpear;
+			}
+			if (m_phase == BossPhase.Phase2)
+			{
+				if (roll < 25) return AttackType.HomingCubes;
+				if (roll < 50) return AttackType.CubeWall;
+				if (roll < 70) return AttackType.EnergySpear;
+				if (roll < 85) return AttackType.PhantomCopies;
+				return AttackType.TeleportSlash;
+			}
+			// Phase 3: todo el kit
+			if (roll < 20) return AttackType.HomingCubes;
+			if (roll < 35) return AttackType.CubeWall;
+			if (roll < 50) return AttackType.EnergySpear;
+			if (roll < 65) return AttackType.PhantomCopies;
+			if (roll < 80) return AttackType.TeleportSlash;
+			if (roll < 90) return AttackType.NullRift;
+			return AttackType.MaximumOverdrive;
+		}
+
+		private void ExecuteAttack(AttackType attack)
+		{
+			switch (attack)
+			{
+				case AttackType.HomingCubes: StartHomingCubes(); break;
+				case AttackType.CubeWall: StartCubeWall(); break;
+				case AttackType.EnergySpear: StartEnergySpear(); break;
+				case AttackType.PhantomCopies: StartPhantomCopies(); break;
+				case AttackType.TeleportSlash: StartTeleportSlash(); break;
+				case AttackType.NullRift: StartRift(); break;
+				case AttackType.MaximumOverdrive:
+					if (m_overdriveCooldown <= 0f) StartOverdrive();
+					else StartHomingCubes();
+					break;
+			}
+		}
+
+		private void TriggerPhaseShift(BossPhase newPhase)
+		{
+			m_phase = newPhase;
+			m_phaseShiftTimer = 1.4f;
+			m_projectiles.Clear();
+			// Salta a un punto alto para que el cambio se vea y el jugador respire.
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 safePos = playerPos + new Vector3(m_random.Float(-4f, 4f), 3.5f, m_random.Float(-4f, 4f));
+			Vector3 oldPos = m_infiniteBody.Position;
+			m_infiniteBody.Position = safePos;
+			m_infiniteBody.Velocity = Vector3.Zero;
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 50, 5f, 0.5f, 0.8f);
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, safePos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Ring, PhantomRed, 40, 5f, 0.5f, 1f);
+			PlaySoundAt("Audio/Shapeshift", safePos);
+			string msg = newPhase == BossPhase.Phase2
+					? "Infinite desata el poder del Phantom Ruby... sus copias te engañaran!"
+					: "Infinite esta furioso! Esquiva el Overdrive y castigalo cuando se canse!";
+			try { m_challenger.ComponentGui.DisplaySmallMessage(msg, new Color(255, 60, 60), false, true); } catch { }
+		}
+
+		// ===== 1. CUBOS TELECIRIGIDOS (Metropolis) =====
+		// En Forces te persiguen y tienes que correr por debajo / esquivar. Aqui igual:
+		// van un poco mas lento que tu sprint, duran 3.2s y luego explotan solos.
+		private void StartHomingCubes()
+		{
+			int count = m_phase == BossPhase.Phase1 ? 2 : (m_phase == BossPhase.Phase2 ? 3 : 4);
+			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
+			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
+			for (int i = 0; i < count; i++)
+			{
+				Vector3 offset = new Vector3(m_random.Float(-1f, 1f), m_random.Float(0f, 1f), m_random.Float(-1f, 1f));
+				Vector3 dir = playerChest - (start + offset);
+				if (dir.LengthSquared() < 0.01f) dir = new Vector3(0f, 0f, 1f);
+				dir = Vector3.Normalize(dir);
+				m_projectiles.Add(new Projectile
+				{
+					Position = start + offset,
+					Velocity = dir * HomingCubeSpeed,
+					Life = HomingCubeLife,
+					Damage = HomingCubeDamage,
+					IsHoming = true,
+					Radius = 1.2f,
+					TrailTimer = 0f,
+					Cause = "Phantom Ruby - Cubos"
+				});
+			}
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 20, 4f, 0.4f, 0.6f);
+			PlaySoundAt("Audio/Shapeshift", start);
+		}
+
+		// ===== 2. LANZA DE ENERGIA =====
+		// Proyectil recto y rapido. No persigue: se esquiva con paso lateral.
+		private void StartEnergySpear()
+		{
+			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
+			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
+			Vector3 dir = playerChest - start;
+			if (dir.LengthSquared() < 0.01f) dir = new Vector3(0f, 0f, 1f);
+			dir = Vector3.Normalize(dir);
+			m_projectiles.Add(new Projectile
+			{
+				Position = start,
+				Velocity = dir * SpearSpeed,
+				Life = 2f,
+				Damage = SpearDamage,
+				IsHoming = false,
+				Radius = 1f,
+				TrailTimer = 0f,
+				Cause = "Phantom Ruby - Lanza"
+			});
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 15, 5f, 0.4f, 0.5f);
+			PlaySoundAt("Audio/UI/Attack", start);
+		}
+
+		// ===== 3. MURO DE CUBOS (Metropolis: particulas en el suelo -> muro) =====
+		// Aviso de 1.2s con pilares de particulas en el suelo. Si sigues en la linea, te pega.
+		// Si te sales, no pasa nada. Asi el jugador aprende a leer el suelo.
+		private void StartCubeWall()
+		{
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 toPlayer = playerPos - m_infiniteBody.Position;
+			toPlayer.Y = 0f;
+			if (toPlayer.LengthSquared() < 0.01f) toPlayer = new Vector3(0f, 0f, 1f);
+			toPlayer = Vector3.Normalize(toPlayer);
+			m_wallCenter = new Vector3(playerPos.X, playerPos.Y, playerPos.Z);
+			m_wallNormal = toPlayer;
+			m_wallDir = new Vector3(-toPlayer.Z, 0f, toPlayer.X); // perpendicular
+			m_wallTelegraphing = true;
+			m_wallTelegraphTimer = CubeWallTelegraphTime;
+			m_wallParticleTimer = 0f;
+			PlaySoundAt("Audio/Shapeshift", m_wallCenter);
+		}
+
+		private void UpdateWall(float dt)
+		{
+			if (!m_wallTelegraphing) return;
+			m_wallTelegraphTimer -= dt;
+			m_wallParticleTimer -= dt;
+			if (m_wallParticleTimer <= 0f)
+			{
+				m_wallParticleTimer = 0.15f;
+				// Dibuja la linea del muro en el suelo con pilares.
+				for (float o = -4f; o <= 4f; o += 2f)
+				{
+					Vector3 p = m_wallCenter + m_wallDir * o + new Vector3(0f, 0.5f, 0f);
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, p, PhantomRubyParticleSystem.PhantomEffect.Pillar, PhantomRed, 6, 1f, 0.35f, 0.6f);
+				}
+			}
+			if (m_wallTelegraphTimer > 0f) return;
+
+			// El muro sube. Solo pega si el jugador sigue en la linea.
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 rel = playerPos - m_wallCenter;
+			float along = Vector3.Dot(rel, m_wallDir);
+			float perp = MathF.Abs(Vector3.Dot(rel, m_wallNormal));
+			for (float o = -4f; o <= 4f; o += 1f)
+			{
+				Vector3 p = m_wallCenter + m_wallDir * o + new Vector3(0f, 1f, 0f);
+				PhantomRubyParticleSystem.Spawn(m_subsystemParticles, p, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 12, 4f, 0.5f, 0.7f);
+			}
+			if (MathF.Abs(along) <= 4.5f && perp <= 1.4f)
+			{
+				Vector3 knock = new Vector3(m_wallNormal.X, 0.8f, m_wallNormal.Z);
+				DealDamageToPlayer(CubeWallDamage, "Phantom Ruby - Muro de cubos", knock, 8f);
+			}
+			PlaySoundAt("Audio/UI/Attack", m_wallCenter);
+			m_wallTelegraphing = false;
+		}
+
+		// ===== 4. COPIAS FANTASMA (Phantom Copies) =====
+		// Infinite crea 2-3 posiciones falsas con particulas. El real se teletransporta a una.
+		// Si le pegas a una falsa, se disuelve sin danar al boss. Tienes que buscar al que se mueve.
+		private void StartPhantomCopies()
+		{
+			m_phantoms.Clear();
+			int count = m_phase == BossPhase.Phase2 ? 2 : 3;
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			for (int i = 0; i < count; i++)
+			{
+				float angle = (float)i / (float)count * MathF.PI * 2f + m_random.Float(0f, 1f);
+				Vector3 pos = playerPos + new Vector3(MathF.Cos(angle) * 5f, 1f, MathF.Sin(angle) * 5f);
+				m_phantoms.Add(pos);
+				PhantomRubyParticleSystem.Spawn(m_subsystemParticles, pos, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 25, 4f, 0.45f, 0.8f);
+			}
+			m_phantomTimer = 4f;
+			m_phantomParticleTimer = 0f;
+			m_phantomTeleportTimer = 0.8f;
+			m_phantomTeleportDone = false;
+			PlaySoundAt("Audio/Shapeshift", playerPos);
+		}
+
+		private void UpdatePhantoms(float dt)
+		{
+			if (m_phantoms.Count == 0) return;
+			m_phantomTimer -= dt;
+			m_phantomParticleTimer -= dt;
+			if (m_phantomParticleTimer <= 0f)
+			{
+				m_phantomParticleTimer = 0.4f;
+				foreach (Vector3 p in m_phantoms)
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, p, PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomPink, 4, 1f, 0.3f, 0.5f);
+			}
+			if (!m_phantomTeleportDone)
+			{
+				m_phantomTeleportTimer -= dt;
+				if (m_phantomTeleportTimer <= 0f)
+				{
+					m_phantomTeleportDone = true;
+					Vector3 oldPos = m_infiniteBody.Position;
+					Vector3 target = m_phantoms[(int)m_random.Float(0f, (float)m_phantoms.Count - 0.001f)];
+					m_infiniteBody.Position = target;
+					m_infiniteBody.Velocity = Vector3.Zero;
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, target + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
+					PlaySoundAt("Audio/Shapeshift", target);
+				}
+			}
+			// Si el jugador le pega a una copia, se disuelve.
+			try
+			{
+				if (m_challenger.ComponentMiner != null && m_challenger.ComponentMiner.PokingPhase > 0f)
+				{
+					Vector3 playerPos = m_challenger.ComponentBody.Position;
+					for (int i = m_phantoms.Count - 1; i >= 0; i--)
+					{
+						if (Vector3.Distance(playerPos, m_phantoms[i]) < 2.2f)
+						{
+							PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_phantoms[i], PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 20, 4f, 0.4f, 0.6f);
+							m_phantoms.RemoveAt(i);
+						}
+					}
+				}
+			}
+			catch { }
+			if (m_phantomTimer <= 0f) m_phantoms.Clear();
+		}
+
+		// ===== 5. TELETRANSPORTE + TAJO =====
+		// Aparece detras del jugador y corta. El aviso es el burst en la posicion vieja + nueva.
+		private void StartTeleportSlash()
+		{
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 forward = new Vector3(0f, 0f, 1f);
+			try { forward = m_challenger.ComponentBody.Matrix.Forward; forward.Y = 0f; if (forward.LengthSquared() > 0.01f) forward = Vector3.Normalize(forward); } catch { }
+			Vector3 behind = playerPos - forward * 3f + new Vector3(0f, 0.5f, 0f);
+			Vector3 oldPos = m_infiniteBody.Position;
+			m_infiniteBody.Position = behind;
+			m_infiniteBody.Velocity = Vector3.Zero;
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomDark, 25, 4f, 0.4f, 0.6f);
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, behind + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 30, 5f, 0.45f, 0.7f);
+			PlaySoundAt("Audio/Shapeshift", behind);
+			float dist = Vector3.Distance(behind, playerPos);
+			if (dist < 3.5f)
+			{
+				Vector3 knock = playerPos - behind;
+				knock.Y = 0.4f;
+				if (knock.LengthSquared() > 0.01f) knock = Vector3.Normalize(knock);
+				DealDamageToPlayer(TeleportSlashDamage, "Phantom Ruby - Tajo", knock, 7f);
+			}
+		}
+
+		// ===== 6. NULL SPACE RIFT (agujero negro) =====
+		// En el canon abre portales a Null Space. Aqui es un punto que te atrae 3.5s.
+		// Si te quedas dentro, te pega y te empuja fuera. La contra es correr en direccion contraria.
+		private void StartRift()
+		{
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			m_riftCenter = playerPos + new Vector3(m_random.Float(-1f, 1f), 1f, m_random.Float(-1f, 1f));
+			m_riftActive = true;
+			m_riftTimer = 3.5f;
+			m_riftInsideTimer = 0f;
+			m_riftParticleTimer = 0f;
+			m_riftHasHit = false;
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_riftCenter, PhantomRubyParticleSystem.PhantomEffect.Vortex, PhantomDark, 40, 4f, 0.5f, 1f);
+			PlaySoundAt("Audio/Shapeshift", m_riftCenter);
+		}
+
+		private void UpdateRift(float dt)
+		{
+			if (!m_riftActive) return;
+			m_riftTimer -= dt;
+			m_riftParticleTimer -= dt;
+			if (m_riftParticleTimer <= 0f)
+			{
+				m_riftParticleTimer = 0.12f;
+				PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_riftCenter, PhantomRubyParticleSystem.PhantomEffect.Vortex, PhantomDark, 8, 3f, 0.4f, 0.8f);
+			}
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 toRift = m_riftCenter - playerPos;
+			float dist = toRift.Length();
+			if (dist > 1.5f)
+			{
+				// Atrae, pero no te teleporta: te empuja con velocidad para que puedas resistir corriendo.
+				Vector3 pull = Vector3.Normalize(toRift) * 12f * dt;
+				pull.Y = 0f;
+				m_challenger.ComponentBody.Velocity += pull;
+				m_riftInsideTimer = 0f;
+			}
+			else
+			{
+				m_riftInsideTimer += dt;
+				if (!m_riftHasHit && m_riftInsideTimer > 0.6f)
+				{
+					m_riftHasHit = true;
+					Vector3 away = playerPos - m_riftCenter;
+					away.Y = 0.6f;
+					if (away.LengthSquared() < 0.01f) away = new Vector3(0f, 1f, 0f);
+					away = Vector3.Normalize(away);
+					DealDamageToPlayer(RiftDamage, "Phantom Ruby - Null Space", away, 10f);
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_riftCenter, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomDark, 40, 5f, 0.5f, 0.8f);
+					m_riftActive = false;
+					return;
+				}
+			}
+			if (m_riftTimer <= 0f) m_riftActive = false;
+		}
+
+		// ===== 7. V. MAXIMUM OVERDRIVE (Fortress) =====
+		// Carga 0.9s (aviso claro) -> embestida recta -> 2s vendido.
+		// Si esquivas a un lado, lo castigas. Si te quedas, te pega fuerte.
+		private void StartOverdrive()
+		{
+			m_overdriveStage = OverdriveStage.Charging;
+			m_overdriveTimer = 0.9f;
+			m_overdriveParticleTimer = 0f;
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 dir = playerPos - m_infiniteBody.Position;
+			dir.Y = 0f;
+			if (dir.LengthSquared() < 0.01f) dir = new Vector3(0f, 0f, 1f);
+			m_overdriveDir = Vector3.Normalize(dir);
+			SetChaseSuppressed(true);
+			m_infiniteBody.Velocity = Vector3.Zero;
+			PlaySoundAt("Audio/Shapeshift", m_infiniteBody.Position);
+		}
+
+		private void UpdateOverdrive(float dt)
+		{
+			if (m_overdriveStage == OverdriveStage.None) return;
+			m_overdriveTimer -= dt;
+			m_overdriveParticleTimer -= dt;
+
+			if (m_overdriveStage == OverdriveStage.Charging)
+			{
+				// Se queda quieto cargando, particulas convergen a el.
+				m_infiniteBody.Velocity = Vector3.Zero;
+				if (m_overdriveParticleTimer <= 0f)
+				{
+					m_overdriveParticleTimer = 0.1f;
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Vortex, PhantomRed, 10, 4f, 0.45f, 0.6f);
+				}
+				if (m_overdriveTimer <= 0f)
+				{
+					m_overdriveStage = OverdriveStage.Dashing;
+					m_overdriveTimer = 0.6f;
+					// Reapunta en el momento del dash, no en la carga: asi no es 100% telegrafiado.
+					Vector3 playerPos = m_challenger.ComponentBody.Position;
+					Vector3 dir = playerPos - m_infiniteBody.Position;
+					dir.Y = 0f;
+					if (dir.LengthSquared() > 0.01f) m_overdriveDir = Vector3.Normalize(dir);
+					m_infiniteBody.Velocity = m_overdriveDir * 22f;
+					PlaySoundAt("Audio/UI/Attack", m_infiniteBody.Position);
+				}
+				return;
+			}
+
+			if (m_overdriveStage == OverdriveStage.Dashing)
+			{
+				m_infiniteBody.Velocity = m_overdriveDir * 22f;
+				if (m_overdriveParticleTimer <= 0f)
+				{
+					m_overdriveParticleTimer = 0.05f;
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomRed, 6, 2f, 0.4f, 0.4f);
+				}
+				float dist = Vector3.Distance(m_infiniteBody.Position, m_challenger.ComponentBody.Position);
+				if (dist < 1.8f)
+				{
+					Vector3 knock = m_challenger.ComponentBody.Position - m_infiniteBody.Position;
+					knock.Y = 0.5f;
+					if (knock.LengthSquared() > 0.01f) knock = Vector3.Normalize(knock);
+					DealDamageToPlayer(OverdriveDamage, "Phantom Ruby - Maximum Overdrive", knock, 12f);
+					EnterOverdriveRecover();
+					return;
+				}
+				if (m_overdriveTimer <= 0f) EnterOverdriveRecover();
+				return;
+			}
+
+			if (m_overdriveStage == OverdriveStage.Recovering)
+			{
+				m_infiniteBody.Velocity = Vector3.Zero;
+				if (m_overdriveParticleTimer <= 0f)
+				{
+					m_overdriveParticleTimer = 0.3f;
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomPink, 4, 1f, 0.3f, 0.5f);
+				}
+				if (m_overdriveTimer <= 0f)
+				{
+					m_overdriveStage = OverdriveStage.None;
+					m_overdriveCooldown = 10f;
+					SetChaseSuppressed(false);
+				}
+				return;
+			}
+		}
+
+		private void EnterOverdriveRecover()
+		{
+			m_overdriveStage = OverdriveStage.Recovering;
+			m_overdriveTimer = OverdriveRecoverTime;
+			m_infiniteBody.Velocity = Vector3.Zero;
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 30, 4f, 0.45f, 0.7f);
+		}
+
+		// ===== PROYECTILES =====
+		private void UpdateProjectiles(float dt)
+		{
+			if (m_projectiles.Count == 0) return;
+			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
+			for (int i = m_projectiles.Count - 1; i >= 0; i--)
+			{
+				Projectile p = m_projectiles[i];
+				p.Life -= dt;
+				p.TrailTimer -= dt;
+				if (p.TrailTimer <= 0f)
+				{
+					p.TrailTimer = 0.1f;
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, p.Position, PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomRed, 3, 1f, 0.3f, 0.4f);
+				}
+				if (p.IsHoming)
+				{
+					Vector3 desired = playerChest - p.Position;
+					if (desired.LengthSquared() > 0.01f)
+					{
+						desired = Vector3.Normalize(desired) * HomingCubeSpeed;
+						// Gira suave, no instantaneo: asi se puede esquivar con un quiebro.
+						p.Velocity += (desired - p.Velocity) * MathUtils.Min(3f * dt, 1f);
+					}
+				}
+				p.Position += p.Velocity * dt;
+
+				float dist = Vector3.Distance(p.Position, playerChest);
+				if (dist < p.Radius)
+				{
+					Vector3 knock = playerChest - p.Position;
+					knock.Y = 0.3f;
+					if (knock.LengthSquared() > 0.01f) knock = Vector3.Normalize(knock);
+					DealDamageToPlayer(p.Damage, p.Cause, knock, 6f);
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, p.Position, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 20, 4f, 0.4f, 0.6f);
+					m_projectiles.RemoveAt(i);
+					continue;
+				}
+				if (p.Life <= 0f)
+				{
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, p.Position, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomDark, 12, 3f, 0.35f, 0.5f);
+					m_projectiles.RemoveAt(i);
+				}
+			}
+		}
+
+		// ===== HELPERS =====
+		private void DealDamageToPlayer(float amount, string cause, Vector3 knockDir, float knockForce)
+		{
+			if (m_challenger == null || m_challenger.ComponentHealth == null) return;
+			if (m_challenger.ComponentHealth.Health <= 0f) return;
+			try
+			{
+				m_challenger.ComponentHealth.Injure(amount, m_infinite, false, cause);
+			}
+			catch { }
+			if (knockForce > 0f && m_challenger.ComponentBody != null)
+			{
+				try { m_challenger.ComponentBody.Velocity += knockDir * knockForce; } catch { }
+			}
+		}
+
+		private void SetChaseSuppressed(bool suppressed)
+		{
+			try { if (m_baseChase != null) m_baseChase.Suppressed = suppressed; } catch { }
+			try { if (m_newChase != null) m_newChase.Suppressed = suppressed; } catch { }
+		}
+
+		private void PlaySoundAt(string sound, Vector3 pos)
+		{
+			if (m_subsystemAudio == null) return;
+			try { m_subsystemAudio.PlaySound(sound, 1f, 0f, pos, 3f, true); } catch { }
+		}
+	}
+}
