@@ -9,7 +9,7 @@ namespace Game
 	public class InfiniteChallengeWidget : CanvasWidget
 	{
 		/// <summary>
-		/// Respuesta del jugador al desafío de Infinite.
+		/// Respuesta del jugador al desafio de Infinite.
 		/// </summary>
 		public enum InfiniteChallengeResponse
 		{
@@ -27,7 +27,7 @@ namespace Game
 		private bool m_completed;
 		private bool m_skipAvailable;
 
-		// Labels que necesitan actualización dinámica
+		// Labels que necesitan actualizacion dinamica
 		private LabelWidget m_titleLabel;
 		private LabelWidget m_subtitleLabel;
 		private LabelWidget m_line1Label;
@@ -51,7 +51,7 @@ namespace Game
 			// Obtener referencias a los widgets
 			m_acceptButton = Children.Find<ButtonWidget>("AcceptButton", true);
 			m_rejectButton = Children.Find<ButtonWidget>("RejectButton", true);
-			m_skipButton = Children.Find<ButtonWidget>("SkipButton", false); // opcional
+			m_skipButton = Children.Find<ButtonWidget>("SkipButton", true);
 			m_titleLabel = Children.Find<LabelWidget>("TitleLabel", true);
 			m_subtitleLabel = Children.Find<LabelWidget>("SubtitleLabel", true);
 			m_line1Label = Children.Find<LabelWidget>("Line1Label", true);
@@ -61,13 +61,14 @@ namespace Game
 			m_questionLabel = Children.Find<LabelWidget>("QuestionLabel", true);
 			m_acceptLabel = Children.Find<LabelWidget>("AcceptLabel", true);
 			m_rejectLabel = Children.Find<LabelWidget>("RejectLabel", true);
-			m_skipLabel = Children.Find<LabelWidget>("SkipLabel", false);
+			m_skipLabel = Children.Find<LabelWidget>("SkipLabel", true);
 
-			// Si no existe el botón Skip en el XML, lo ocultamos silenciosamente
+			// Skip fuera del scroll y junto a los otros botones.
+			// Si no esta disponible, se oculta por completo para que no quede hueco.
 			if (m_skipButton != null)
 				m_skipButton.IsVisible = skipAvailable;
-			if (m_skipLabel != null && !skipAvailable)
-				m_skipLabel.IsVisible = false;
+			if (m_skipLabel != null)
+				m_skipLabel.IsVisible = skipAvailable;
 
 			// Aplicar textos localizados
 			UpdateTexts();
@@ -75,26 +76,36 @@ namespace Game
 
 		private void UpdateTexts()
 		{
-			m_titleLabel.Text = LanguageControl.Get(fName, 0);
-			m_subtitleLabel.Text = LanguageControl.Get(fName, 1);
-			m_line1Label.Text = LanguageControl.Get(fName, 2);
-			m_line2Label.Text = LanguageControl.Get(fName, 3);
-			m_line3Label.Text = LanguageControl.Get(fName, 4);
-			m_line4Label.Text = LanguageControl.Get(fName, 5);
-			m_acceptLabel.Text = LanguageControl.Get(fName, 7);
-			m_rejectLabel.Text = LanguageControl.Get(fName, 8);
+			if (m_titleLabel != null)
+				m_titleLabel.Text = LanguageControl.Get(fName, 0);
+			if (m_subtitleLabel != null)
+				m_subtitleLabel.Text = LanguageControl.Get(fName, 1);
+			if (m_line1Label != null)
+				m_line1Label.Text = LanguageControl.Get(fName, 2);
+			if (m_line2Label != null)
+				m_line2Label.Text = LanguageControl.Get(fName, 3);
+			if (m_line3Label != null)
+				m_line3Label.Text = LanguageControl.Get(fName, 4);
+			if (m_line4Label != null)
+				m_line4Label.Text = LanguageControl.Get(fName, 5);
+			if (m_acceptLabel != null)
+				m_acceptLabel.Text = LanguageControl.Get(fName, 7);
+			if (m_rejectLabel != null)
+				m_rejectLabel.Text = LanguageControl.Get(fName, 8);
 
 			if (m_skipAvailable)
 			{
 				// Texto alternativo: ya lo derrotaste antes, explicar y ofrecer saltar
-				m_questionLabel.Text = LanguageControl.Get(fName, 9);
+				if (m_questionLabel != null)
+					m_questionLabel.Text = LanguageControl.Get(fName, 9);
 				if (m_skipLabel != null)
 					m_skipLabel.Text = LanguageControl.Get(fName, 10);
 			}
 			else
 			{
 				// Texto original
-				m_questionLabel.Text = LanguageControl.Get(fName, 6);
+				if (m_questionLabel != null)
+					m_questionLabel.Text = LanguageControl.Get(fName, 6);
 			}
 		}
 
@@ -108,11 +119,11 @@ namespace Game
 				return;
 			}
 
-			if (m_acceptButton.IsClicked)
+			if (m_acceptButton != null && m_acceptButton.IsClicked)
 			{
 				Close(InfiniteChallengeResponse.Accept);
 			}
-			else if (m_rejectButton.IsClicked)
+			else if (m_rejectButton != null && m_rejectButton.IsClicked)
 			{
 				Close(InfiniteChallengeResponse.Reject);
 			}
@@ -131,7 +142,7 @@ namespace Game
 			m_onComplete = null;
 
 			if (m_componentPlayer?.ComponentGui != null &&
-				m_componentPlayer.ComponentGui.ModalPanelWidget == this)
+					m_componentPlayer.ComponentGui.ModalPanelWidget == this)
 			{
 				m_componentPlayer.ComponentGui.ModalPanelWidget = null;
 			}
