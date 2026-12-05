@@ -62,6 +62,8 @@ namespace Game
 			// carga del jetpack usa ChargeColor, teletransporte usa TeleportColor.
 			public Color ChargeColor;
 			public Color TeleportColor;
+			// Jetpack simulado: velocidad de vuelo de crucero. No es ropa, ya viene en la skin.
+			public float JetpackFlySpeed;
 		}
 
 		// ===== DICCIONARIO CON EL TYPE DEL ENUM COMO KEY (como CreatureCategory) =====
@@ -83,7 +85,8 @@ namespace Game
 						SwordBlockIndex = SparksterSwordBlock.Index,
 					SwordColor = new Color(120, 200, 255),
 					ChargeColor = new Color(255, 180, 40),
-					TeleportColor = new Color(120, 200, 255)
+					TeleportColor = new Color(120, 200, 255),
+					JetpackFlySpeed = 8f
 				}
 			},
 			{
@@ -101,7 +104,8 @@ namespace Game
 						SwordBlockIndex = AxelGearSwordBlock.Index,
 					SwordColor = new Color(190, 90, 255),
 					ChargeColor = new Color(255, 90, 20),
-					TeleportColor = new Color(220, 180, 255)
+					TeleportColor = new Color(220, 180, 255),
+					JetpackFlySpeed = 9.5f
 				}
 			}
 		};
@@ -149,6 +153,10 @@ namespace Game
 		private ComponentPathfinding m_componentPathfinding;
 		private SubsystemParticles m_subsystemParticles;
 		private RocketKnightParticleSystem m_particleSystem;
+		// Jetpack simulado: FlySpeed de crucero + altura de hover que guarda al despegar.
+		private float m_jetpackFlySpeed;
+		private float m_hoverY;
+		private bool m_jetpackHasHoverY;
 
 		// ===== PRIVADOS - ESTADO =====
 		private RocketKnight m_knight = RocketKnight.Sparkster;
@@ -209,6 +217,17 @@ namespace Game
 			// valuesDictionary se ignora a proposito.
 			m_knight = KnightType;
 			m_effect = SwordEffects[m_knight];
+			// Jetpack simulado: no es ropa, ya viene en la skin.
+			// Si FlySpeed es 0, Locomotion ignora FlyOrder y nunca vuelan (por eso a veces caminaban).
+			// Lo forzamos aqui, sin tocar XML ni Chase.
+			m_jetpackFlySpeed = m_effect.JetpackFlySpeed;
+			if (m_componentCreature != null && m_componentCreature.ComponentLocomotion != null)
+			{
+				if (m_componentCreature.ComponentLocomotion.FlySpeed < m_jetpackFlySpeed)
+				{
+					m_componentCreature.ComponentLocomotion.FlySpeed = m_jetpackFlySpeed;
+				}
+			}
 
 			SetupStateMachine();
 		}
@@ -354,6 +373,14 @@ namespace Game
 					dir = Vector3.Normalize(dir);
 				}
 				float speed = m_effect.DashSpeed * (m_isGold ? 1.3f : 1f);
+				// Dash con jetpack: FlyOrder + FlySpeed = DashSpeed.
+				// Antes solo ponia Velocity y Locomotion al siguiente frame re-activaba gravedad y lo frenaba.
+				// Con FlyOrder, Locomotion apaga gravedad (IsGravityEnabled = false) y mantiene el vuelo.
+				if (m_componentCreature != null && m_componentCreature.ComponentLocomotion != null)
+				{
+					m_componentCreature.ComponentLocomotion.FlySpeed = speed;
+					m_componentCreature.ComponentLocomotion.FlyOrder = dir;
+				}
 				m_componentBody.Velocity = new Vector3(dir.X * speed, 2f, dir.Z * speed);
 
 				float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
@@ -523,6 +550,11 @@ namespace Game
 				{
 					m_particleSystem.Stopped = true;
 				}
+				// Muerto: apagar jetpack para que el cuerpo caiga.
+				if (m_componentCreature != null && m_componentCreature.ComponentLocomotion != null)
+				{
+					m_componentCreature.ComponentLocomotion.FlyOrder = null;
+				}
 				return;
 			}
 			// Puerta de la espada: se revisa cada frame. Sin espada en inventario, nada.
@@ -539,6 +571,8 @@ namespace Game
 					m_stateMachine.TransitionTo("Idle");
 				}
 				m_stateMachine.Update();
+				// Sin espada tambien vuela en idle (hover), como en los juegos. No se queda en suelo.
+				UpdateJetpackFlight();
 				return;
 			}
 
@@ -566,6 +600,10 @@ namespace Game
 
 			// Quemadura de Axel (FireSlash)
 			UpdateBurn(dt);
+
+			// Jetpack: vuela siempre, antes de que la state machine decida el movimiento.
+			// Dashing lo sobreescribe con su propia FlyOrder (ver Dashing).
+			UpdateJetpackFlight();
 
 			m_stateMachine.Update();
 		}
@@ -657,6 +695,93 @@ namespace Game
 			{
 				m_burnTarget = null;
 			}
+		}
+
+		// ===== JETPACK SIMULADO (vuelan como en los juegos, sin ropa) =====
+		// En la skin ya tienen el jetpack, asi que no se pone ropa de jetpack.
+		// Se simula con Locomotion.FlyOrder: si FlySpeed > 0 y FlyOrder != null,
+		// Locomotion apaga gravedad y vuela. Si FlyOrder es null, cae y camina.
+		// Por eso antes a veces no volaban: FlySpeed era 0 y Chase/Pilot al estar cerca
+		// dejaban de volar y se ponian a caminar para pegar.
+		// Ahora Rocket pone FlyOrder cada frame: siempre en el aire, incluso pegado,
+		// como en los juegos (hover y slash desde el aire, no desde el suelo).
+		private void UpdateJetpackFlight()
+		{
+			if (m_componentCreature == null || m_componentCreature.ComponentLocomotion == null || m_componentBody == null)
+			{
+				return;
+			}
+			var locomotion = m_componentCreature.ComponentLocomotion;
+			string state = m_stateMachine.CurrentState;
+			// Dashing ya puso su FlyOrder + FlySpeed = DashSpeed, no lo pises.
+			if (state == "Dashing")
+			{
+				return;
+			}
+			// Resto de estados: crucero con jetpack.
+			locomotion.FlySpeed = m_jetpackFlySpeed;
+			ComponentCreature target = GetTarget();
+			Vector3 pos = m_componentBody.Position;
+			// Sin objetivo: despegar y mantener altura. Si esta en suelo, sube 1.5. Si ya esta en aire, mantiene altura.
+			if (target == null || target.ComponentBody == null)
+			{
+				if (m_componentBody.StandingOnValue != null)
+				{
+					m_hoverY = pos.Y + 1.5f;
+					m_jetpackHasHoverY = true;
+				}
+				else if (!m_jetpackHasHoverY)
+				{
+					m_hoverY = pos.Y;
+					m_jetpackHasHoverY = true;
+				}
+				float dy = m_hoverY - pos.Y;
+				// FlyOrder Y: sube si esta abajo, baja suave si esta arriba, 0 si esta en altura.
+				// X/Z: quieto, solo hover.
+				locomotion.FlyOrder = new Vector3(0f, Math.Clamp(dy, -0.5f, 0.8f), 0f);
+				// Chispas de jetpack al despegar / mantener hover sin objetivo.
+				if (m_componentBody.StandingOnValue != null || MathF.Abs(dy) > 0.2f)
+				{
+					SpawnJetpackHoverEffect();
+				}
+				return;
+			}
+			// Con objetivo: volar a la altura del objetivo + 1.6 (pecho + un poco arriba), como en los juegos.
+			Vector3 targetPos = target.ComponentBody.Position;
+			float desiredY = targetPos.Y + 1.6f;
+			// Guarda hover para cuando se quede sin objetivo.
+			m_hoverY = desiredY;
+			m_jetpackHasHoverY = true;
+			Vector3 toTarget = new Vector3(targetPos.X - pos.X, 0f, targetPos.Z - pos.Z);
+			float distXZ = toTarget.Length();
+			float dy2 = desiredY - pos.Y;
+			Vector3 fly;
+			if (distXZ > SwordSlashRange + 0.5f)
+			{
+				// Lejos: vuela hacia el objetivo (horizontal + correccion de altura).
+				Vector3 horiz = toTarget / MathUtils.Max(distXZ, 0.001f);
+				fly = new Vector3(horiz.X, Math.Clamp(dy2, -0.5f, 0.8f), horiz.Z);
+			}
+			else
+			{
+				// Pegado: no avanza, solo mantiene altura y orbita un poco. Asi pega desde el aire, no camina.
+				fly = new Vector3(0f, Math.Clamp(dy2, -0.5f, 0.8f), 0f);
+			}
+			// Teleporting / Parrying / Charging / Spinning: hover en el sitio, no persigue.
+			if (state == "Teleporting" || state == "Parrying" || state == "Charging" || state == "Spinning")
+			{
+				fly = new Vector3(0f, Math.Clamp(dy2, -0.5f, 0.8f), 0f);
+			}
+			locomotion.FlyOrder = fly;
+			// Chispas de jetpack mientras vuela (mas fuerte si va subiendo o avanzando).
+			SpawnJetpackHoverEffect();
+		}
+
+		// Chispas de jetpack debajo del cuerpo, cada frame que vuela.
+		private void SpawnJetpackHoverEffect()
+		{
+			Vector3 back = BodyCenter() - BodyForward() * 0.3f + new Vector3(0f, -0.5f, 0f);
+			Burst(back, m_effect.ChargeColor, 1, 0.2f, 0.25f, 1f, 0.15f, 0f, new Vector3(0f, -1f, 0f));
 		}
 
 		// ===== EFECTOS / PARTICULAS (como Shapeshifter, pero por movimiento) =====
