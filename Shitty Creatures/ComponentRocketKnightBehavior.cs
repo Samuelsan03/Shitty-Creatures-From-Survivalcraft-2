@@ -6,27 +6,8 @@ using TemplatesDatabase;
 
 namespace Game
 {
-	// ComponentRocketKnightBehavior - UN SOLO C# para AxelGear y Sparkster.
-	//
-	// Investigado en internet (Rocket Knight Adventures / Sparkster: Rocket Knight Adventures 2):
-	// - Sparkster: zarigueya con armadura azul, espada que dispara proyectiles de energia
-	//   circulares de corto alcance + jetpack. Mantener ataque carga el jetpack y al soltar
-	//   hace Rocket Dash en 8 direcciones, rebota en paredes, o Spin Attack quieto si no
-	//   hay direccion. Con las 7 Keys to the Seal consigue la armadura dorada legendaria.
-	// - Axel Gear: rival, armadura roja, espada larga de hoja fina / espada ancha de filo
-	//   de fuego color morado claro, con 3 gemas rojas en la guarda + gema azul en el pomo,
-	//   8 puntas y un cable al jetpack que le permite disparar fuego por la espada.
-	//   Tiene las mismas bases que Sparkster pero mas agresivo: bloquea ataques frontales
-	//   y contraataca con Dash-Slash, se mantiene en el aire, patadas con dash, thrust
-	//   giratorio, y teletransporte con rayo / barrera electrica.
-	//
-	// No se usa canon de personajes, solo como se SIENTEN las habilidades en los juegos.
-	// El tipo se lee como el propio enum RocketKnight (no string), como CreatureCategory en ComponentCreature.
-	// La espada es un MacheteBlock recoloreado (SparksterSwordBlock / AxelGearSwordBlock), mismo modelo Models/Machete.
-	// Solo basta el enum KnightType. El mismo componente sirve para los 2.
 	public class ComponentRocketKnightBehavior : ComponentBehavior, IUpdateable
 	{
-		// ===== ENUM DENTRO DE LA CLASE (no afuera, no enum independiente) =====
 		public enum RocketKnight
 		{
 			Sparkster,
@@ -44,7 +25,12 @@ namespace Game
 			Teleport
 		}
 
-		// ===== EFECTO DE ESPADA (solo efectos, no audios) =====
+		// ===== EFECTO DE ESPADA =====
+		// BUG FIX (duplicado de sword.index): antes había un "int SwordBlockIndex"
+		// que replicaba el valor de SparksterSwordBlock.Index / AxelGearSwordBlock.Index
+		// (campos estáticos seteados por reflexión en BlocksManager.AllocateBlock).
+		// Ahora guardamos el Type real del Block y resolvemos el índice UNA vez en
+		// Load() vía BlocksManager.GetBlockIndex(...). Fuente única de verdad.
 		public struct SwordEffect
 		{
 			public string EffectName;
@@ -55,85 +41,76 @@ namespace Game
 			public float ChargeTime;
 			public float SlashDamageMultiplier;
 			public float SpinDamageMultiplier;
-			// Espada = machete recoloreado, sin modelo nuevo. Index directo del Block.
-			public int SwordBlockIndex;
+			// Block (MacheteBlock recoloreado) que se usa como espada.
+			public Type SwordBlockType;
 			public Color SwordColor;
-			// Colores de particulas (mismo diccionario, sin database): slash/proyectil usa SwordColor,
-			// carga del jetpack usa ChargeColor, teletransporte usa TeleportColor.
 			public Color ChargeColor;
 			public Color TeleportColor;
-			// Jetpack simulado: velocidad de vuelo de crucero. No es ropa, ya viene en la skin.
 			public float JetpackFlySpeed;
 		}
 
-		// ===== DICCIONARIO CON EL TYPE DEL ENUM COMO KEY (como CreatureCategory) =====
-		// Key = RocketKnight, Value = efecto de su espada. Nada de audios aqui.
+		// ===== DICCIONARIO (lazy: se construye en Load, cuando los Blocks ya existen) =====
 		private static Dictionary<RocketKnight, SwordEffect> SwordEffects;
 
-		// Agregar este método:
 		private static Dictionary<RocketKnight, SwordEffect> BuildSwordEffects()
 		{
 			return new Dictionary<RocketKnight, SwordEffect>
-	{
-		{
-			RocketKnight.Sparkster,
-			new SwordEffect
 			{
-				EffectName = "EnergySlash",
-				ProjectileRange = 9f,
-				ProjectileDamageMultiplier = 1f,
-				BurnDuration = 0f,
-				DashSpeed = 18f,
-				ChargeTime = 0.9f,
-				SlashDamageMultiplier = 1f,
-				SpinDamageMultiplier = 1.2f,
-				SwordBlockIndex = SparksterSwordBlock.Index,
-				SwordColor = new Color(120, 200, 255),
-				ChargeColor = new Color(255, 180, 40),
-				TeleportColor = new Color(120, 200, 255),
-				JetpackFlySpeed = 8f
-			}
-		},
-		{
-			RocketKnight.AxelGear,
-			new SwordEffect
-			{
-				EffectName = "FireSlash",
-				ProjectileRange = 10f,
-				ProjectileDamageMultiplier = 1.15f,
-				BurnDuration = 2f,
-				DashSpeed = 21f,
-				ChargeTime = 0.7f,
-				SlashDamageMultiplier = 1.3f,
-				SpinDamageMultiplier = 1.4f,
-				SwordBlockIndex = AxelGearSwordBlock.Index,
-				SwordColor = new Color(190, 90, 255),
-				ChargeColor = new Color(255, 90, 20),
-				TeleportColor = new Color(220, 180, 255),
-				JetpackFlySpeed = 9.5f
-			}
-		}
-	};
+				{
+					RocketKnight.Sparkster,
+					new SwordEffect
+					{
+						EffectName = "EnergySlash",
+						ProjectileRange = 9f,
+						ProjectileDamageMultiplier = 1f,
+						BurnDuration = 0f,
+						DashSpeed = 18f,
+						ChargeTime = 0.9f,
+						SlashDamageMultiplier = 1f,
+						SpinDamageMultiplier = 1.2f,
+						SwordBlockType = typeof(SparksterSwordBlock),
+						SwordColor = new Color(120, 200, 255),
+						ChargeColor = new Color(255, 180, 40),
+						TeleportColor = new Color(120, 200, 255),
+						JetpackFlySpeed = 8f
+					}
+				},
+				{
+					RocketKnight.AxelGear,
+					new SwordEffect
+					{
+						EffectName = "FireSlash",
+						ProjectileRange = 10f,
+						ProjectileDamageMultiplier = 1.15f,
+						BurnDuration = 2f,
+						DashSpeed = 21f,
+						ChargeTime = 0.7f,
+						SlashDamageMultiplier = 1.3f,
+						SpinDamageMultiplier = 1.4f,
+						SwordBlockType = typeof(AxelGearSwordBlock),
+						SwordColor = new Color(190, 90, 255),
+						ChargeColor = new Color(255, 90, 20),
+						TeleportColor = new Color(220, 180, 255),
+						JetpackFlySpeed = 9.5f
+					}
+				}
+			};
 		}
 
 		// ===== PUBLICAS =====
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
 		public override float ImportanceLevel => m_importanceLevel;
-		// SOLO BASTA EL ENUM. Este campo es el tipo.
-		// En el XML: <Parameter Name="KnightType" Type="Game.ComponentRocketKnightBehavior+RocketKnight" Value="AxelGear" />
-		// Si no pones nada, queda Sparkster.
 		public string CurrentEffect => m_effect.EffectName;
-		public int CurrentSwordBlockIndex => m_effect.SwordBlockIndex;
+		public int CurrentSwordBlockIndex => m_swordBlockIndex;
 		public Color CurrentSwordColor => m_effect.SwordColor;
-		public string CurrentSwordBlockName => m_knight == RocketKnight.AxelGear ? "AxelGearSwordBlock" : "SparksterSwordBlock";
+		public string CurrentSwordBlockName => m_effect.SwordBlockType != null ? m_effect.SwordBlockType.Name : null;
 		public bool HasSword => m_hasSword;
 		public bool IsGoldArmor => m_isGold;
 		public RocketMove CurrentMove => m_currentMove;
 		public string CurrentState => m_stateMachine.CurrentState;
 		public bool IsInSpecialMove => CurrentState == "Charging" || CurrentState == "Dashing" || CurrentState == "Spinning" || CurrentState == "Parrying" || CurrentState == "Teleporting";
 
-		// ===== PARAMETROS EN C# =====
-		// El UNICO que elige el personaje es el enum de arriba. Lo demas son defaults en codigo.
+		// ===== PARAMETROS =====
 		public RocketKnight KnightType = RocketKnight.Sparkster;
 		public float SwordSlashRange = 2.2f;
 		public float SpinRange = 2f;
@@ -150,7 +127,6 @@ namespace Game
 
 		// ===== PRIVADOS - SUBSYSTEMS / COMPONENTS =====
 		private SubsystemTime m_subsystemTime;
-		private SubsystemAudio m_subsystemAudio;
 		private ComponentCreature m_componentCreature;
 		private ComponentBody m_componentBody;
 		private ComponentMiner m_componentMiner;
@@ -159,15 +135,17 @@ namespace Game
 		private ComponentPathfinding m_componentPathfinding;
 		private SubsystemParticles m_subsystemParticles;
 		private RocketKnightParticleSystem m_particleSystem;
-		// Jetpack simulado: FlySpeed de crucero + altura de hover que guarda al despegar.
 		private float m_jetpackFlySpeed;
-		// FlySpeed que tenia antes de forzar el jetpack. Sin espada se restaura para que WalkAround camine normal.
 		private float m_originalFlySpeed;
 		private bool m_hasOriginalFlySpeed;
 
 		// ===== PRIVADOS - ESTADO =====
 		private RocketKnight m_knight = RocketKnight.Sparkster;
 		private SwordEffect m_effect;
+		// BUG FIX (duplicado de sword.index): único lugar donde se guarda el
+		// índice del Block espada. Se resuelve UNA vez desde m_effect.SwordBlockType
+		// usando BlocksManager.GetBlockIndex(...). -1 = no encontrado (sin ataques).
+		private int m_swordBlockIndex = -1;
 		private StateMachine m_stateMachine = new StateMachine();
 		private Random m_random = new Random();
 		private float m_dt;
@@ -187,17 +165,14 @@ namespace Game
 		private float m_teleportCooldown;
 		private bool m_isCounterDash;
 
-		// Quemadura de Axel (FireSlash)
 		private ComponentCreature m_burnTarget;
 		private float m_burnTimer;
 		private float m_burnTick;
 
-		// Armadura dorada de Sparkster (Keys to the Seal / Legendary Armor)
 		private int m_successfulDashes;
 		private bool m_isGold;
 		private bool m_hasSword;
 		private float m_goldTimer;
-		// Fix bugs: no gastar cooldown si Miner.Hit fue bloqueado, no dejar que la quemadura robe HitInterval
 		private double m_lastMinerHitTime = -100.0;
 		private bool m_spinHitDone;
 
@@ -205,7 +180,6 @@ namespace Game
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_subsystemTime = Project.FindSubsystem<SubsystemTime>(true);
-			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
 			m_componentBody = Entity.FindComponent<ComponentBody>(true);
 			m_componentMiner = Entity.FindComponent<ComponentMiner>(true);
@@ -219,30 +193,30 @@ namespace Game
 				m_subsystemParticles.AddParticleSystem(m_particleSystem, false);
 			}
 
-			// BUG FIX 1 (crítico — causa el NullReferenceException del log):
-			// SwordEffects tiene que existir ANTES de indexarlo. Antes esta línea
-			// corría después de m_effect = SwordEffects[m_knight], y SwordEffects
-			// era null (ya no lo inicializa el inicializador estático), así que
-			// el indexer tiraba NullReferenceException y abortaba la creación
-			// de la entidad AxelGear / Sparkster.
+			// BUG FIX (crítico — NullReferenceException del log):
+			// inicializar SwordEffects ANTES de indexarlo.
 			if (SwordEffects == null)
 			{
 				SwordEffects = BuildSwordEffects();
 			}
 
-			// BUG FIX 2: el parámetro en el XDB se llama "RocketKnightType",
-			// no "KnightType". Antes se leía "KnightType" → nunca encontraba
-			// el valor → siempre caía en el default Sparkster. Con esto,
-			// Value="AxelGear" del MemberComponentTemplate sí se aplica.
+			// BUG FIX: leer RocketKnightType (no "KnightType") desde el XDB.
 			KnightType = valuesDictionary.GetValue<RocketKnight>("RocketKnightType", KnightType);
 			m_knight = KnightType;
 			m_effect = SwordEffects[m_knight];
 
-			// BUG FIX 3: leer los parámetros de combate desde el XML.
-			// El XDB de AxelGear declara overrides propios (RocketDashCooldown=2.2,
-			// SwordSlashCooldown=0.5, SwordProjectileCooldown=0.9, SpinCooldown=3.5,
-			// SwordSlashRange=2.6) que ANTES se ignoraban porque Load() nunca los
-			// leía → Axel se comportaba con los defaults de Sparkster.
+			// BUG FIX (duplicado de sword.index): resolver el índice del Block
+			// espada UNA vez aquí, con BlocksManager.GetBlockIndex(Type). Ya no
+			// se replica en múltiples sitios con "if (x < 0) x = mismo valor".
+			// -1 = no encontrado (la entidad igual carga; sin espada no ataca).
+			m_swordBlockIndex = BlocksManager.GetBlockIndex(m_effect.SwordBlockType, false);
+			if (m_swordBlockIndex < 0)
+			{
+				Log.Warning("ComponentRocketKnightBehavior: no se encontró el Block espada <" +
+							m_effect.SwordBlockType.Name + "> para " + m_knight + ". El caballero no atacará.");
+			}
+
+			// BUG FIX: leer overrides del XDB (antes se ignoraban).
 			SwordSlashRange = valuesDictionary.GetValue<float>("SwordSlashRange", SwordSlashRange);
 			SpinRange = valuesDictionary.GetValue<float>("SpinRange", SpinRange);
 			RocketDashDuration = valuesDictionary.GetValue<float>("RocketDashDuration", RocketDashDuration);
@@ -256,7 +230,6 @@ namespace Game
 			GoldArmorDuration = valuesDictionary.GetValue<float>("GoldArmorDuration", GoldArmorDuration);
 			DashesForGoldArmor = valuesDictionary.GetValue<int>("DashesForGoldArmor", DashesForGoldArmor);
 
-			// Jetpack simulado: no es ropa, ya viene en la skin.
 			m_jetpackFlySpeed = m_effect.JetpackFlySpeed;
 			if (m_componentCreature != null && m_componentCreature.ComponentLocomotion != null)
 			{
@@ -273,8 +246,6 @@ namespace Game
 
 			SetupStateMachine();
 		}
-
-		// Sin Save de tipo: el tipo vive en el campo KnightType (enum).
 
 		// ===== STATE MACHINE =====
 		private void SetupStateMachine()
@@ -310,43 +281,30 @@ namespace Game
 
 				float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
 
-				// Axel: teletransporte con rayo cuando esta lejos o tocado
 				if (m_knight == RocketKnight.AxelGear && m_teleportCooldown <= 0f && (dist > 8f || m_componentHealth.Health < 35f))
 				{
 					m_stateMachine.TransitionTo("Teleporting");
 					return;
 				}
 
-				// Spin si esta pegado (en el juego es el ataque quieto cuando no hay direccion)
-				// Va ANTES del parry: si ya esta pegado, pega, no se queda esperando a bloquear.
 				if (dist <= SpinRange && m_spinCooldown <= 0f)
 				{
 					m_stateMachine.TransitionTo("Spinning");
 					return;
 				}
 
-				// Axel: parry frontal SOLO en melee real, cuando el golpe ya viene.
-				// BUG FIX: antes era dist <= 3.5f, asi que bastaba estar cerca y de frente para entrar
-				// en parry aunque el objetivo no atacara. En Parrying se queda quieto (StopMovement + hover)
-				// esperando a que el objetivo entre a 2.2m. Si el objetivo no se acerca, parry falla,
-				// Recovering, Combat, y otra vez parry. Bucle de quieto. Sparkster no tiene parry,
-				// por eso a la misma distancia el si disparaba y seguia volando.
-				// Ahora: solo si esta en rango de espada + un poco (2.5m) y de frente. A 2.5-3.5m
-				// cae abajo a Dash/Slash/Projectile como Sparkster y sigue moviendose.
 				if (m_knight == RocketKnight.AxelGear && m_parryCooldown <= 0f && dist <= SwordSlashRange + 0.3f && IsTargetInFront(target))
 				{
 					m_stateMachine.TransitionTo("Parrying");
 					return;
 				}
 
-				// Rocket Dash: cargar si esta a media distancia y el dash esta listo
 				if (dist >= 4f && dist <= 14f && m_dashCooldown <= 0f)
 				{
 					m_stateMachine.TransitionTo("Charging");
 					return;
 				}
 
-				// Espada: slash cerca, proyectil a media distancia
 				if (dist <= SwordSlashRange)
 				{
 					TrySwordSlash(target);
@@ -363,12 +321,8 @@ namespace Game
 				m_importanceLevel = 250f;
 				IsActive = true;
 				float charge = m_effect.ChargeTime;
-				if (m_isGold)
-				{
-					charge *= 0.5f;
-				}
+				if (m_isGold) charge *= 0.5f;
 				m_chargeTimer = charge;
-				// Quieto mientras carga, como en el juego (mantener ataque)
 				if (m_componentCreature.ComponentLocomotion != null)
 				{
 					m_componentCreature.ComponentLocomotion.WalkOrder = null;
@@ -409,13 +363,9 @@ namespace Game
 				m_dashTimer -= m_dt;
 				SpawnDashTrailEffect();
 
-				// Burst hacia el objetivo (8 direcciones en el juego, aqui hacia el objetivo + un poco arriba)
 				Vector3 dir = target.ComponentBody.Position - m_componentBody.Position;
 				dir.Y = 0f;
-				if (dir.LengthSquared() > 0.001f)
-				{
-					dir = Vector3.Normalize(dir);
-				}
+				if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
 				else
 				{
 					dir = m_componentBody.Matrix.Forward;
@@ -423,9 +373,6 @@ namespace Game
 					dir = Vector3.Normalize(dir);
 				}
 				float speed = m_effect.DashSpeed * (m_isGold ? 1.3f : 1f);
-				// Dash con jetpack: FlyOrder + FlySpeed = DashSpeed.
-				// Antes solo ponia Velocity y Locomotion al siguiente frame re-activaba gravedad y lo frenaba.
-				// Con FlyOrder, Locomotion apaga gravedad (IsGravityEnabled = false) y mantiene el vuelo.
 				if (m_componentCreature != null && m_componentCreature.ComponentLocomotion != null)
 				{
 					m_componentCreature.ComponentLocomotion.FlySpeed = speed;
@@ -436,7 +383,6 @@ namespace Game
 				float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
 				if (dist <= 2.2f)
 				{
-					// Dash-Slash: golpe con el cuerpo / espada al impactar
 					float mult = m_isCounterDash ? 2f : 1.8f;
 					HitWithMultiplier(target, mult);
 					PushTarget(target, dir, m_isCounterDash ? 18f : 12f);
@@ -459,6 +405,8 @@ namespace Game
 				m_importanceLevel = 250f;
 				IsActive = true;
 				m_spinTimer = 0.4f;
+				// BUG FIX: reset del flag al entrar para garantizar 1 solo golpe.
+				m_spinHitDone = false;
 			},
 			() =>
 			{
@@ -468,12 +416,14 @@ namespace Game
 					m_stateMachine.TransitionTo("Idle");
 					return;
 				}
-				// Golpe una sola vez al entrar, el timer es solo la animacion / ventana
-				if (m_spinTimer >= 0.39f)
+				// BUG FIX (multi-golpe a alto FPS): antes era "if (m_spinTimer >= 0.39f)"
+				// con ventana de 0.01s → a 120/240 Hz pegaba 2–3 veces. Ahora el flag
+				// m_spinHitDone garantiza UN solo HitWithMultiplier por spin.
+				if (!m_spinHitDone)
 				{
+					m_spinHitDone = true;
 					HitWithMultiplier(target, m_effect.SpinDamageMultiplier);
 					SpawnSpinEffect();
-					// Axel: thrust giratorio empuja hacia adelante. Sparkster: spin quieto.
 					if (m_knight == RocketKnight.AxelGear)
 					{
 						Vector3 fwd = m_componentBody.Matrix.Forward;
@@ -511,16 +461,12 @@ namespace Game
 				StopMovement();
 				m_parryTimer -= m_dt;
 				float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-				// BUG FIX: si el objetivo se alejo (> 3.5m), no esperar toda la ventana quieto.
-				// Abortar a Recovering para que Combat vuelva a Dash/Projectile y siga moviendose.
-				// Antes se quedaba los 0.45s en hover aunque el objetivo ya no estuviera cerca.
 				if (dist > 3.5f)
 				{
 					m_parryCooldown = 2f;
 					m_stateMachine.TransitionTo("Recovering");
 					return;
 				}
-				// Contraataque: si entra en rango de espada de frente durante la ventana, Dash-Slash
 				if (dist <= SwordSlashRange && IsTargetInFront(target))
 				{
 					SpawnParryEffect();
@@ -531,7 +477,6 @@ namespace Game
 				}
 				if (m_parryTimer <= 0f)
 				{
-					// Parry fallido: cooldown corto para no spamear
 					m_parryCooldown = 2f;
 					m_stateMachine.TransitionTo("Recovering");
 				}
@@ -551,13 +496,9 @@ namespace Game
 					m_stateMachine.TransitionTo("Idle");
 					return;
 				}
-				// Teletransporte con rayo detras del objetivo
 				Vector3 targetFwd = target.ComponentBody.Matrix.Forward;
 				targetFwd.Y = 0f;
-				if (targetFwd.LengthSquared() > 0.001f)
-				{
-					targetFwd = Vector3.Normalize(targetFwd);
-				}
+				if (targetFwd.LengthSquared() > 0.001f) targetFwd = Vector3.Normalize(targetFwd);
 				SpawnTeleportEffect(m_componentBody.Position);
 				Vector3 behind = target.ComponentBody.Position - targetFwd * 2f;
 				behind.Y = target.ComponentBody.Position.Y + 0.2f;
@@ -580,13 +521,9 @@ namespace Game
 				{
 					ComponentCreature target = GetTarget();
 					if (target == null || m_componentHealth.Health <= 0f)
-					{
 						m_stateMachine.TransitionTo("Idle");
-					}
 					else
-					{
 						m_stateMachine.TransitionTo("Combat");
-					}
 				}
 			}, null);
 
@@ -597,23 +534,17 @@ namespace Game
 		public virtual void Update(float dt)
 		{
 			m_dt = dt;
-			if (m_componentCreature == null || m_componentHealth == null)
-			{
-				return;
-			}
+			if (m_componentCreature == null || m_componentHealth == null) return;
+
 			if (m_componentHealth.Health <= 0f)
 			{
 				m_importanceLevel = 0f;
 				IsActive = false;
-				if (m_particleSystem != null)
-				{
-					m_particleSystem.Stopped = true;
-				}
-				// Muerto: apagar jetpack para que el cuerpo caiga.
+				if (m_particleSystem != null) m_particleSystem.Stopped = true;
 				ReleaseJetpack();
 				return;
 			}
-			// Puerta de la espada: se revisa cada frame. Sin espada, Rocket es totalmente pasivo.
+
 			m_hasSword = HasSwordInInventory();
 			if (!m_hasSword)
 			{
@@ -626,17 +557,10 @@ namespace Game
 				{
 					m_stateMachine.TransitionTo("Idle");
 				}
-				// BUG FIX: antes aqui se llamaba a UpdateJetpackFlight(), que ponia FlyOrder = hover
-				// en el sitio cada frame. Locomotion prioriza FlyOrder sobre WalkOrder, asi que
-				// WalkAround / otras actividades ponian su WalkOrder pero nunca se movia: quedaba
-				// flotando quieto. Ahora: soltar Locomotion por completo, no poner FlyOrder,
-				// restaurar FlySpeed original, y NO correr la state machine de combate.
-				// Asi el BehaviorSelector activa WalkAround / Chase / etc. y ellos caminan normal.
 				ReleaseJetpack();
 				return;
 			}
 
-			// Cooldowns
 			if (m_slashCooldown > 0f) m_slashCooldown -= dt;
 			if (m_projectileCooldown > 0f) m_projectileCooldown -= dt;
 			if (m_dashCooldown > 0f) m_dashCooldown -= dt;
@@ -644,32 +568,15 @@ namespace Game
 			if (m_parryCooldown > 0f) m_parryCooldown -= dt;
 			if (m_teleportCooldown > 0f) m_teleportCooldown -= dt;
 
-			// Armadura dorada de Sparkster
 			if (m_isGold)
 			{
 				m_goldTimer -= dt;
-				if (m_goldTimer <= 0f)
-				{
-					m_isGold = false;
-				}
+				if (m_goldTimer <= 0f) m_isGold = false;
 			}
-			if (m_isGold)
-			{
-				SpawnGoldAmbientEffect();
-			}
+			if (m_isGold) SpawnGoldAmbientEffect();
 
-			// Quemadura de Axel (FireSlash)
 			UpdateBurn(dt);
 
-			// Jetpack: solo cuando esta luchando. Puerta por OBJETIVO, no por IsActive.
-			// BUG FIX Sparkster congelado sin pelear: antes se llamaba a UpdateJetpackFlight() siempre,
-			// y sin objetivo ponia FlyOrder = hover (0, dy, 0) en el sitio. Locomotion prioriza FlyOrder
-			// sobre WalkOrder, asi que WalkAround nunca caminaba: quedaba flotando congelado.
-			// Ahora: si hay objetivo (GetTarget() != null) o esta en un movimiento especial
-			// (Charging/Dashing/Spinning/Parrying/Teleporting/Recovering), vuela con todos los efectos
-			// igual que el original. Si no hay objetivo y esta en Idle, suelta el jetpack y deja que
-			// WalkAround / otras actividades caminen. IsActive NO se usa: lo pelean Idle y Selector.
-			// La state machine igual corre siempre para que Idle pase a Combat cuando aparezca objetivo.
 			if (GetTarget() != null || m_stateMachine.CurrentState != "Idle")
 			{
 				UpdateJetpackFlight();
@@ -685,15 +592,8 @@ namespace Game
 		// ===== MOVES =====
 		private bool TrySwordSlash(ComponentCreature target)
 		{
-			if (target == null || m_slashCooldown > 0f)
-			{
-				return false;
-			}
-			if (!TryHitWithMultiplier(target, m_effect.SlashDamageMultiplier))
-			{
-				// Miner.Hit bloqueado por HitInterval / pending: no gastar el cooldown, reintentar al siguiente frame.
-				return false;
-			}
+			if (target == null || m_slashCooldown > 0f) return false;
+			if (!TryHitWithMultiplier(target, m_effect.SlashDamageMultiplier)) return false;
 			m_currentMove = RocketMove.Slash;
 			m_slashCooldown = m_knight == RocketKnight.AxelGear ? SwordSlashCooldown + 0.15f : SwordSlashCooldown;
 			SpawnSlashEffect(target);
@@ -702,18 +602,9 @@ namespace Game
 
 		private bool TrySwordProjectile(ComponentCreature target)
 		{
-			if (target == null || m_projectileCooldown > 0f)
-			{
-				return false;
-			}
-			if (!TryHitWithMultiplier(target, m_effect.ProjectileDamageMultiplier))
-			{
-				return false;
-			}
+			if (target == null || m_projectileCooldown > 0f) return false;
+			if (!TryHitWithMultiplier(target, m_effect.ProjectileDamageMultiplier)) return false;
 			m_currentMove = RocketMove.Projectile;
-			// Proyectil de espada: en Survivalcraft no hay proyectil fisico de criatura,
-			// se siente como hitscan con rango corto + efecto. Sparkster = energia circular,
-			// Axel = fuego por el cable del jetpack.
 			if (m_effect.BurnDuration > 0f)
 			{
 				m_burnTarget = target;
@@ -727,14 +618,8 @@ namespace Game
 
 		private void TryActivateGoldArmor()
 		{
-			if (m_knight != RocketKnight.Sparkster)
-			{
-				return;
-			}
-			if (m_isGold)
-			{
-				return;
-			}
+			if (m_knight != RocketKnight.Sparkster) return;
+			if (m_isGold) return;
 			if (m_successfulDashes >= DashesForGoldArmor)
 			{
 				m_isGold = true;
@@ -758,29 +643,16 @@ namespace Game
 				float dist = Vector3.Distance(m_componentBody.Position, m_burnTarget.ComponentBody.Position);
 				if (dist <= m_effect.ProjectileRange + 2f)
 				{
-					// Quemadura con Injure directo, no con Miner.Hit: si no, cada tick de quemadura consumia HitInterval y bloqueaba el slash / proyectil / dash siguiente.
 					float burnDamage = (m_componentMiner != null ? m_componentMiner.AttackPower : 10f) * 0.25f * (m_isGold ? 1.5f : 1f);
 					m_burnTarget.ComponentHealth.Injure(burnDamage, m_componentCreature, false, "FireSlash");
 					SpawnBurnEffect(m_burnTarget);
 				}
 				m_burnTick = 0.5f;
 			}
-			if (m_burnTimer <= 0f)
-			{
-				m_burnTarget = null;
-			}
+			if (m_burnTimer <= 0f) m_burnTarget = null;
 		}
 
-		// ===== JETPACK SIMULADO (vuelan como en los juegos, sin ropa) =====
-		// En la skin ya tienen el jetpack, asi que no se pone ropa de jetpack.
-		// Se simula con Locomotion.FlyOrder: si FlySpeed > 0 y FlyOrder != null,
-		// Locomotion apaga gravedad y vuela. Si FlyOrder es null, cae y camina.
-		// Por eso antes a veces no volaban: FlySpeed era 0 y Chase/Pilot al estar cerca
-		// dejaban de volar y se ponian a caminar para pegar.
-		// Ahora Rocket pone FlyOrder cada frame: siempre en el aire, incluso pegado,
-		// como en los juegos (hover y slash desde el aire, no desde el suelo).
-		// Soltar el jetpack: FlyOrder = null + FlySpeed original. Sin esto, Locomotion sigue volando
-		// aunque Rocket ya no quiera, y bloquea a WalkAround.
+		// ===== JETPACK =====
 		private void ReleaseJetpack()
 		{
 			if (m_componentCreature != null && m_componentCreature.ComponentLocomotion != null)
@@ -795,11 +667,7 @@ namespace Game
 
 		private void UpdateJetpackFlight()
 		{
-			if (m_componentCreature == null || m_componentCreature.ComponentLocomotion == null || m_componentBody == null)
-			{
-				return;
-			}
-			// Sin espada, nunca volar. Con espada este if nunca entra, no cambia nada del original.
+			if (m_componentCreature == null || m_componentCreature.ComponentLocomotion == null || m_componentBody == null) return;
 			if (!m_hasSword)
 			{
 				ReleaseJetpack();
@@ -807,26 +675,16 @@ namespace Game
 			}
 			var locomotion = m_componentCreature.ComponentLocomotion;
 			string state = m_stateMachine.CurrentState;
-			// Dashing ya puso su FlyOrder + FlySpeed = DashSpeed, no lo pises.
-			if (state == "Dashing")
-			{
-				return;
-			}
-			// Resto de estados: crucero con jetpack.
+			if (state == "Dashing") return;
+
 			locomotion.FlySpeed = m_jetpackFlySpeed;
 			ComponentCreature target = GetTarget();
 			Vector3 pos = m_componentBody.Position;
-			// Sin objetivo y en Idle: NO hover. Soltar y dejar caminar a WalkAround.
-			// BUG FIX: antes aqui ponia FlyOrder = hover (0, dy, 0) y congelaba a Sparkster/Axel
-			// sin pelear. El hover solo tiene sentido luchando (con objetivo) o en movimiento especial.
-			// Si esta en movimiento especial sin objetivo (ej. termina un Dash), igual suelta: ese
-			// movimiento ya termino y no hay a quien perseguir.
 			if (target == null || target.ComponentBody == null)
 			{
 				ReleaseJetpack();
 				return;
 			}
-			// Con objetivo: volar a la altura del objetivo + 1.6 (pecho + un poco arriba), como en los juegos.
 			Vector3 targetPos = target.ComponentBody.Position;
 			float desiredY = targetPos.Y + 1.6f;
 			Vector3 toTarget = new Vector3(targetPos.X - pos.X, 0f, targetPos.Z - pos.Z);
@@ -835,57 +693,40 @@ namespace Game
 			Vector3 fly;
 			if (distXZ > SwordSlashRange + 0.5f)
 			{
-				// Lejos: vuela hacia el objetivo (horizontal + correccion de altura).
 				Vector3 horiz = toTarget / MathUtils.Max(distXZ, 0.001f);
 				fly = new Vector3(horiz.X, Math.Clamp(dy2, -0.5f, 0.8f), horiz.Z);
 			}
 			else
 			{
-				// Pegado: no avanza, solo mantiene altura y orbita un poco. Asi pega desde el aire, no camina.
 				fly = new Vector3(0f, Math.Clamp(dy2, -0.5f, 0.8f), 0f);
 			}
-			// Teleporting / Parrying / Charging / Spinning: hover en el sitio, no persigue.
 			if (state == "Teleporting" || state == "Parrying" || state == "Charging" || state == "Spinning")
 			{
 				fly = new Vector3(0f, Math.Clamp(dy2, -0.5f, 0.8f), 0f);
 			}
 			locomotion.FlyOrder = fly;
-			// Chispas de jetpack mientras vuela (mas fuerte si va subiendo o avanzando).
 			SpawnJetpackHoverEffect();
 		}
 
-		// Chispas de jetpack debajo del cuerpo, cada frame que vuela.
 		private void SpawnJetpackHoverEffect()
 		{
 			Vector3 back = BodyCenter() - BodyForward() * 0.3f + new Vector3(0f, -0.5f, 0f);
 			Burst(back, m_effect.ChargeColor, 1, 0.2f, 0.25f, 1f, 0.15f, 0f, new Vector3(0f, -1f, 0f));
 		}
 
-		// ===== EFECTOS / PARTICULAS (como Shapeshifter, pero por movimiento) =====
-		// El sistema se crea en Load con AddParticleSystem, igual que ShapeshiftParticleSystem.
-		// Misma textura Textures/ShapeshiftParticle, el color es lo que da el detalle:
-		// Sparkster = energia azul (120,200,255), Axel = fuego morado (190,90,255) + naranja.
+		// ===== HELPERS DE POSICIÓN =====
 		private Vector3 BodyCenter()
 		{
-			if (m_componentBody == null)
-			{
-				return Vector3.Zero;
-			}
+			if (m_componentBody == null) return Vector3.Zero;
 			return m_componentBody.Position + new Vector3(0f, 0.8f, 0f);
 		}
 
 		private Vector3 BodyForward()
 		{
-			if (m_componentBody == null)
-			{
-				return new Vector3(0f, 0f, 1f);
-			}
+			if (m_componentBody == null) return new Vector3(0f, 0f, 1f);
 			Vector3 fwd = m_componentBody.Matrix.Forward;
 			fwd.Y = 0f;
-			if (fwd.LengthSquared() < 0.001f)
-			{
-				return new Vector3(0f, 0f, 1f);
-			}
+			if (fwd.LengthSquared() < 0.001f) return new Vector3(0f, 0f, 1f);
 			return Vector3.Normalize(fwd);
 		}
 
@@ -897,7 +738,7 @@ namespace Game
 			}
 		}
 
-		// Slash: arco circular frente al cuerpo, color de la espada. Axel suma fuego naranja.
+		// ===== EFECTOS =====
 		private void SpawnSlashEffect(ComponentCreature target)
 		{
 			Vector3 center = BodyCenter() + BodyForward() * 1f;
@@ -908,20 +749,13 @@ namespace Game
 			}
 		}
 
-		// Proyectil: linea de particulas del cuerpo al objetivo. En los juegos es un circulo de energia que viaja.
 		private void SpawnProjectileEffect(ComponentCreature target)
 		{
-			if (target == null)
-			{
-				return;
-			}
+			if (target == null) return;
 			Vector3 from = BodyCenter();
 			Vector3 to = target.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
 			Vector3 dir = to - from;
-			if (dir.LengthSquared() < 0.001f)
-			{
-				return;
-			}
+			if (dir.LengthSquared() < 0.001f) return;
 			dir = Vector3.Normalize(dir);
 			for (int i = 0; i < 8; i++)
 			{
@@ -934,7 +768,6 @@ namespace Game
 			}
 		}
 
-		// Carga: llama de jetpack detras del cuerpo, cada frame mientras carga. Como mantener ataque en el juego.
 		private void SpawnChargeEffect()
 		{
 			Vector3 back = BodyCenter() - BodyForward() * 0.7f + new Vector3(0f, -0.3f, 0f);
@@ -942,7 +775,6 @@ namespace Game
 			Burst(back, m_effect.SwordColor, 1, 0.2f, 0.2f, 1f, 0.15f, 0f, -BodyForward() * 2f);
 		}
 
-		// Dash: estela detras mientras vuela, color de la espada.
 		private void SpawnDashTrailEffect()
 		{
 			Vector3 center = BodyCenter() - BodyForward() * 0.5f;
@@ -953,7 +785,6 @@ namespace Game
 			}
 		}
 
-		// Spin: circulo alrededor del cuerpo. Sparkster quieto, Axel con thrust.
 		private void SpawnSpinEffect()
 		{
 			Vector3 center = BodyCenter();
@@ -970,7 +801,6 @@ namespace Game
 			}
 		}
 
-		// Parry: chispas blancas/amarillas al bloquear y contraatacar.
 		private void SpawnParryEffect()
 		{
 			Vector3 center = BodyCenter() + BodyForward() * 1f;
@@ -978,7 +808,6 @@ namespace Game
 			Burst(center, new Color(255, 215, 0), 4, 0.2f, 0.25f, 3f, 0.15f, 3f, BodyForward() * 1f);
 		}
 
-		// Teletransporte: rayo en salida y en llegada, morado claro para Axel.
 		private void SpawnTeleportEffect(Vector3 pos)
 		{
 			Vector3 center = pos + new Vector3(0f, 0.8f, 0f);
@@ -986,75 +815,48 @@ namespace Game
 			Burst(center, new Color(255, 255, 255), 4, 0.25f, 0.3f, 2f, 0.3f, 0f, new Vector3(0f, -1f, 0f));
 		}
 
-		// Dorado: explosion dorada al activarse (Keys to the Seal / Legendary Armor).
 		private void SpawnGoldBurstEffect()
 		{
 			Burst(BodyCenter(), new Color(255, 215, 0), 20, 0.35f, 0.6f, 4f, 0.6f, -0.5f, Vector3.Zero);
 			Burst(BodyCenter(), new Color(255, 255, 200), 8, 0.25f, 0.4f, 2f, 0.4f, 0f, Vector3.Zero);
 		}
 
-		// Dorado ambiental: 1 chispa por frame mientras dura, para que se vea que esta dorado.
 		private void SpawnGoldAmbientEffect()
 		{
 			Burst(BodyCenter(), new Color(255, 215, 0), 1, 0.25f, 0.5f, 1f, 0.5f, -0.5f, new Vector3(0f, 1f, 0f));
 		}
 
-		// Quemadura: fuego naranja en el objetivo en cada tick.
 		private void SpawnBurnEffect(ComponentCreature target)
 		{
-			if (target == null)
-			{
-				return;
-			}
+			if (target == null) return;
 			Vector3 center = target.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
 			Burst(center, new Color(255, 120, 20), 3, 0.3f, 0.4f, 1f, 0.3f, -1f, new Vector3(0f, 1.5f, 0f));
 			Burst(center, new Color(255, 60, 0), 2, 0.25f, 0.35f, 1f, 0.25f, -1f, new Vector3(0f, 1f, 0f));
 		}
 
 		// ===== ESPADA EN INVENTARIO =====
-		private int GetSwordBlockIndex()
-		{
-			// El Index ya viene directo en el enum (SparksterSwordBlock.Index / AxelGearSwordBlock.Index).
-			return m_effect.SwordBlockIndex;
-		}
-
+		// BUG FIX (duplicado de sword.index): antes había
+		//   int swordIndex = GetSwordBlockIndex();
+		//   if (swordIndex < 0) swordIndex = m_effect.SwordBlockIndex;  ← mismo valor
+		// Ahora solo m_swordBlockIndex, resuelto 1 vez en Load(). Sin duplicados.
 		public bool HasSwordInInventory()
 		{
-			if (m_componentMiner == null || m_componentMiner.Inventory == null)
-			{
-				return false;
-			}
-			int swordIndex = GetSwordBlockIndex();
-			if (swordIndex < 0)
-			{
-				swordIndex = m_effect.SwordBlockIndex;
-			}
-			if (swordIndex < 0)
-			{
-				return false;
-			}
+			if (m_componentMiner == null || m_componentMiner.Inventory == null) return false;
+			int swordIndex = m_swordBlockIndex;
+			if (swordIndex < 0) return false;
 			IInventory inventory = m_componentMiner.Inventory;
 			for (int i = 0; i < inventory.SlotsCount; i++)
 			{
-				if (inventory.GetSlotCount(i) <= 0)
-				{
-					continue;
-				}
-				if (Terrain.ExtractContents(inventory.GetSlotValue(i)) == swordIndex)
-				{
-					return true;
-				}
+				if (inventory.GetSlotCount(i) <= 0) continue;
+				if (Terrain.ExtractContents(inventory.GetSlotValue(i)) == swordIndex) return true;
 			}
 			return false;
 		}
 
-		// ===== FIX HELPERS =====
+		// ===== HELPERS =====
 		private void StopMovement()
 		{
-			if (m_componentPathfinding != null)
-			{
-				m_componentPathfinding.Stop();
-			}
+			if (m_componentPathfinding != null) m_componentPathfinding.Stop();
 			if (m_componentCreature != null && m_componentCreature.ComponentLocomotion != null)
 			{
 				m_componentCreature.ComponentLocomotion.WalkOrder = null;
@@ -1063,29 +865,15 @@ namespace Game
 
 		private bool CanMinerHit()
 		{
-			if (m_componentMiner == null || m_subsystemTime == null)
-			{
-				return false;
-			}
-			// SOLO Rocket: ya no usamos Miner.Hit, asi que no miramos su HitInterval (ese lo usa Chase).
-			// Solo anti-spam para no pegar 2 veces en el mismo frame.
-			if (m_subsystemTime.GameTime - m_lastMinerHitTime < 0.1)
-			{
-				return false;
-			}
+			if (m_componentMiner == null || m_subsystemTime == null) return false;
+			if (m_subsystemTime.GameTime - m_lastMinerHitTime < 0.1) return false;
 			return true;
 		}
 
 		private bool TryHitWithMultiplier(ComponentCreature target, float multiplier)
 		{
-			if (target == null || m_componentMiner == null || !m_hasSword)
-			{
-				return false;
-			}
-			if (!CanMinerHit())
-			{
-				return false;
-			}
+			if (target == null || m_componentMiner == null || !m_hasSword) return false;
+			if (!CanMinerHit()) return false;
 			EnsureSwordActive();
 			HitWithMultiplier(target, multiplier);
 			m_lastMinerHitTime = m_subsystemTime.GameTime;
@@ -1094,32 +882,16 @@ namespace Game
 
 		private void EnsureSwordActive()
 		{
-			if (m_componentMiner == null || m_componentMiner.Inventory == null)
-			{
-				return;
-			}
-			int swordIndex = GetSwordBlockIndex();
-			if (swordIndex < 0)
-			{
-				swordIndex = m_effect.SwordBlockIndex;
-			}
-			if (swordIndex < 0)
-			{
-				return;
-			}
+			if (m_componentMiner == null || m_componentMiner.Inventory == null) return;
+			int swordIndex = m_swordBlockIndex;
+			if (swordIndex < 0) return;
 			IInventory inventory = m_componentMiner.Inventory;
 			for (int i = 0; i < inventory.SlotsCount; i++)
 			{
-				if (inventory.GetSlotCount(i) <= 0)
-				{
-					continue;
-				}
+				if (inventory.GetSlotCount(i) <= 0) continue;
 				if (Terrain.ExtractContents(inventory.GetSlotValue(i)) == swordIndex)
 				{
-					if (inventory.ActiveSlotIndex != i)
-					{
-						inventory.ActiveSlotIndex = i;
-					}
+					if (inventory.ActiveSlotIndex != i) inventory.ActiveSlotIndex = i;
 					return;
 				}
 			}
@@ -1128,13 +900,7 @@ namespace Game
 		// ===== DANO / HELPERS =====
 		private void HitWithMultiplier(ComponentCreature target, float multiplier)
 		{
-			if (target == null || m_componentMiner == null || !m_hasSword)
-			{
-				return;
-			}
-			// SOLO Rocket: daño directo con Injure, NO con Miner.Hit.
-			// Con el Chase normal sin tocar, los dos usaban el mismo Miner.Hit y se bloqueaban por HitInterval.
-			// Asi Rocket pega siempre, y Chase sigue pegando aparte con su Miner.Hit (con la espada activa gracias a EnsureSwordActive).
+			if (target == null || m_componentMiner == null || !m_hasSword) return;
 			float goldMult = m_isGold ? 1.5f : 1f;
 			float damage = m_componentMiner.AttackPower * multiplier * goldMult * m_random.Float(0.8f, 1.2f);
 			if (target.ComponentHealth != null && target.ComponentHealth.Health > 0f)
@@ -1149,10 +915,7 @@ namespace Game
 
 		private void PushTarget(ComponentCreature target, Vector3 dir, float force)
 		{
-			if (target == null || target.ComponentBody == null)
-			{
-				return;
-			}
+			if (target == null || target.ComponentBody == null) return;
 			Vector3 v = target.ComponentBody.Velocity;
 			v.X += dir.X * force * 0.2f;
 			v.Z += dir.Z * force * 0.2f;
@@ -1162,42 +925,23 @@ namespace Game
 
 		private ComponentCreature GetTarget()
 		{
-			if (m_componentChase != null)
-			{
-				return m_componentChase.Target;
-			}
+			if (m_componentChase != null) return m_componentChase.Target;
 			return null;
 		}
 
 		private bool IsTargetInFront(ComponentCreature target)
 		{
-			if (target == null)
-			{
-				return false;
-			}
+			if (target == null) return false;
 			Vector3 toTarget = target.ComponentBody.Position - m_componentBody.Position;
 			toTarget.Y = 0f;
-			if (toTarget.LengthSquared() < 0.001f)
-			{
-				return true;
-			}
+			if (toTarget.LengthSquared() < 0.001f) return true;
 			toTarget = Vector3.Normalize(toTarget);
 			Vector3 fwd = m_componentBody.Matrix.Forward;
 			fwd.Y = 0f;
-			if (fwd.LengthSquared() < 0.001f)
-			{
-				return false;
-			}
+			if (fwd.LengthSquared() < 0.001f) return false;
 			fwd = Vector3.Normalize(fwd);
 			float dot = toTarget.X * fwd.X + toTarget.Z * fwd.Z;
 			return dot > 0.5f;
 		}
-
-		// Sin deteccion por nombre de template.
-
-		// Igual que ComponentCreature con CreatureCategory: el Type del parametro
-		// es el propio enum, no string. En el XML va Type="Game.ComponentRocketKnightBehavior+RocketKnight"
-		// (+ porque es enum anidado dentro de la clase).
-		// Sin TryLoad: solo el enum y los defaults en C#.
 	}
 }
