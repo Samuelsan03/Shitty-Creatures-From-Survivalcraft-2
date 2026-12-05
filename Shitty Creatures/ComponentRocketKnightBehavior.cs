@@ -313,6 +313,23 @@ namespace Game
 				{
 					TrySwordProjectile(target);
 				}
+				// ✅ FALLBACK (ahora sí: target y dist están en scope)
+				// Si estamos lejos y el dash no está listo, aseguramos que el
+				// jetpack siga acercándonos aunque UpdateJetpackFlight haya
+				// reseteado por algún motivo. No hace falta SetDestination:
+				// UpdateJetpackFlight ya vuela hacia el target.
+				if (dist > 14f && m_dashCooldown > 0f
+					&& m_componentCreature != null
+					&& m_componentCreature.ComponentLocomotion != null)
+				{
+					Vector3 toT = target.ComponentBody.Position - m_componentBody.Position;
+					toT.Y = 0f;
+					if (toT.LengthSquared() > 0.001f)
+					{
+						toT = Vector3.Normalize(toT);
+						m_componentCreature.ComponentLocomotion.FlyOrder = toT;
+					}
+				}
 			}, null);
 
 			m_stateMachine.AddState("Charging", () =>
