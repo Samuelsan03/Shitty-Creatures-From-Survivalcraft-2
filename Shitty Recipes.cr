@@ -1,5 +1,15 @@
 <ShittyRecipes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="CraftingRecipes.xsd">
     <Recipes>
+<Recipe Result="SparksterSwordBlock" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="5" a="diamondmachete" b="diamond" c="semiconductorblock" d="wire" Description="[0]">
+    " b "
+    " a "
+    "cdc"
+</Recipe>
+<Recipe Result="AxelGearSwordBlock" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="6" a="lavamachete" b="magmabucket" c="diamondblock" d="sulphurchunk" Description="[0]">
+    " b "
+    " a "
+    "cdc"
+</Recipe>
     <Recipe Result="SlingshotBlock" ResultCount="1" RequiredHeatLevel="0" a="stick" b="string" Description="[0]">
     "a a"
     "aba"
@@ -521,19 +531,19 @@
     "bab"
     " c "
 </Recipe>
-<Recipe Result="AppleSaplingBlock" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="appleleaves" Description="[0]">
+<Recipe Result="ShittyFruitSaplingBlock:0" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="appleleaves" Description="[0]">
     "a"
 </Recipe>
-<Recipe Result="PearSaplingBlock" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="pearleaves" Description="[0]">
+<Recipe Result="ShittyFruitSaplingBlock:1" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="pearleaves" Description="[0]">
     "a"
 </Recipe>
-<Recipe Result="CherrySaplingBlock" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="cherryleaves" Description="[0]">
+<Recipe Result="ShittyFruitSaplingBlock:2" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="orangeleaves" Description="[0]">
     "a"
 </Recipe>
-<Recipe Result="OrangeSaplingBlock" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="orangeleaves" Description="[0]">
+<Recipe Result="ShittyFruitSaplingBlock:3" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="cherryleaves" Description="[0]">
     "a"
 </Recipe>
-<Recipe Result="BananaSaplingBlock" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="bananaleaves" Description="[0]">
+<Recipe Result="ShittyFruitSaplingBlock:4" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="0" a="bananaleaves" Description="[0]">
     "a"
 </Recipe>
 <Recipe Result="BoiledWaterBucketBlock" ResultCount="1" RequiredHeatLevel="2" a="waterbucket" Description="[0]">
