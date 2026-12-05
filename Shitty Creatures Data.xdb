@@ -4339,6 +4339,19 @@
 </EntityTemplate>
 
 <EntityTemplate Name="Sparkster" Guid="f7e2a9c3-8d1b-4f5a-9b2c-6a3e7b1d4c0f" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+<MemberComponentTemplate Name="RocketKnightBehavior" Guid="dfdff476-c33d-4d21-82eb-8838939f4331" InheritanceParent="c9fb71ea-3b0e-4a88-bf96-d05e4972423d">
+  <Parameter Name="RocketKnightType" Guid="7a80d2e0-2c08-4b57-967b-5a81f6802e8d" Value="Sparkster" Type="Game.ComponentRocketKnightBehavior+RocketKnight" />
+  <Parameter Name="AutoDetectKnightType" Guid="25739821-d006-42cc-a79d-7b1bfd08fb18" Value="False" Type="bool" />
+  <Parameter Name="SwordSlashRange" Guid="797ce7f4-77fc-4533-9855-423d3a19193f" Value="2.2" Type="float" />
+  <Parameter Name="SpinRange" Guid="02a6137f-c0a6-43d9-adc6-e67375d27bba" Value="2" Type="float" />
+  <Parameter Name="RocketDashDuration" Guid="d17504b0-1c20-4866-9349-78c5767cc6d7" Value="0.35" Type="float" />
+  <Parameter Name="RocketDashCooldown" Guid="d747b41d-7d23-4eb7-9587-718e179ff9bc" Value="3" Type="float" />
+  <Parameter Name="SwordProjectileCooldown" Guid="11462f4a-a965-46e9-8988-73ded0d7f3c8" Value="1.1" Type="float" />
+  <Parameter Name="SwordSlashCooldown" Guid="53053d23-56a3-4033-bb10-5304791606e0" Value="0.65" Type="float" />
+  <Parameter Name="SpinCooldown" Guid="2e95a5f5-202a-4def-a424-8483b27038d4" Value="4" Type="float" />
+  <Parameter Name="GoldArmorDuration" Guid="5d8cd8cc-b071-4bc5-9c6a-c8a9fa3d087e" Value="12" Type="float" />
+  <Parameter Name="DashesForGoldArmor" Guid="79fb7c27-ba7c-4e6c-8c54-58e45a26ef7e" Value="3" Type="int" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="FarmerBehavior" Guid="f1727603-81b2-46d0-ae68-481018603bd6" InheritanceParent="4a244fdc-71c0-4e63-9f0e-0af1170138af"/>
 <MemberComponentTemplate Name="Rider" Guid="324a69c9-52c2-43cb-8681-a659785f17cc" InheritanceParent="894cdf33-9691-4320-a342-3aba1fd1c746">
               <Parameter Name="RiderOffset" Guid="a02b2b01-138c-41de-ad37-6fd0430b7c68" Value="0,-0.71,0" Type="Vector3" />
@@ -6828,6 +6841,20 @@
           </EntityTemplate>
 
           <EntityTemplate Name="AxelGear" Guid="fe987d8d-bdb4-4ccd-a7a2-6dc59d84dbf0" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+          <MemberComponentTemplate Name="RocketKnightBehavior" Guid="cc5e0932-7ea8-4a7f-9ab2-ae3340a35377" InheritanceParent="c9fb71ea-3b0e-4a88-bf96-d05e4972423d">
+  <Parameter Name="RocketKnightType" Guid="2ef13385-feab-4b0a-a23b-59fb44076c59" Value="AxelGear" Type="Game.ComponentRocketKnightBehavior+RocketKnight" />
+  <Parameter Name="AutoDetectKnightType" Guid="dfbcf759-d5b2-4992-9f1c-7ab56e80f4b3" Value="False" Type="bool" />
+  <Parameter Name="SwordSlashRange" Guid="fc898824-85f3-4b46-8bfd-868e6da82625" Value="2.6" Type="float" />
+  <Parameter Name="SpinRange" Guid="28c28a15-57b0-442f-8153-ccde7d6c265b" Value="2" Type="float" />
+  <Parameter Name="RocketDashDuration" Guid="437d9418-0109-4ceb-a3f8-4ed89e82d7c6" Value="0.35" Type="float" />
+  <Parameter Name="RocketDashCooldown" Guid="d35de92d-936d-4601-ada1-5f0ca19d9c77" Value="2.2" Type="float" />
+  <Parameter Name="SwordProjectileCooldown" Guid="e4e8a4e4-fd00-48e7-ad6b-d058a578fe66" Value="0.9" Type="float" />
+  <Parameter Name="SwordSlashCooldown" Guid="9c8b1e04-6db0-4b26-adc3-79fca9482d9c" Value="0.5" Type="float" />
+  <Parameter Name="SpinCooldown" Guid="ed73fafd-d734-4973-8ff6-e7aa8a6a0447" Value="3.5" Type="float" />
+  <Parameter Name="ParryCooldown" Guid="264778cb-6412-414b-b123-6bcbe6613d56" Value="6" Type="float" />
+  <Parameter Name="ParryWindow" Guid="d5ef1a32-b05c-40c3-823a-ad910eb42552" Value="0.45" Type="float" />
+  <Parameter Name="TeleportCooldown" Guid="94b0ec01-8ae4-4881-b8ce-ffa3187350fb" Value="12" Type="float" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="FarmerBehavior" Guid="9984747e-879d-49a7-b636-b1d9cb165740" InheritanceParent="4a244fdc-71c0-4e63-9f0e-0af1170138af"/>
 <MemberComponentTemplate Name="Rider" Guid="e346e9bf-da04-43c8-83cf-a9a0173781d0" InheritanceParent="894cdf33-9691-4320-a342-3aba1fd1c746">
               <Parameter Name="RiderOffset" Guid="bc828434-b8d5-4980-bbbb-e2acd284640c" Value="0,-0.71,0" Type="Vector3" />
