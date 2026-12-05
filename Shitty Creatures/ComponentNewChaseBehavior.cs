@@ -79,6 +79,17 @@ namespace Game
 		private float m_dt;
 		private float m_autoChaseSuppressionTime;
 		private bool m_isForcedTarget;
+		// Detección de RocketKnight (cache lazy: el componente puede no existir aún en Load)
+		private bool? m_isRocketKnightCache;
+		private bool IsRocketKnight
+		{
+			get
+			{
+				if (!m_isRocketKnightCache.HasValue)
+					m_isRocketKnightCache = Entity.FindComponent<ComponentRocketKnightBehavior>() != null;
+				return m_isRocketKnightCache.Value;
+			}
+		}
 
 		// Stuck detection / block destruction
 		private Vector3 m_lastStuckCheckPosition;
@@ -182,6 +193,16 @@ namespace Game
 			}
 
 			m_target = target;
+
+			// RocketKnight vuela y su pathfinding da falsos "stuck".
+			// No le dejamos abandonar un objetivo vivo con facilidad.
+			if (IsRocketKnight && target != null && target.ComponentHealth != null
+				&& target.ComponentHealth.Health > 0f)
+			{
+				isPersistent = true;
+				maxChaseTime = Math.Max(maxChaseTime, 60f);
+			}
+
 			m_nextUpdateTime = 0.0;
 			m_range = maxRange;
 			m_chaseTime = maxChaseTime;
@@ -869,8 +890,17 @@ namespace Game
 							m_range = GetProtectionRange();
 							return;
 						}
+
+						// RocketKnight: en vez de rendirse, extender la persecución.
+						if (IsRocketKnight && m_target != null && m_target.ComponentHealth.Health > 0f)
+						{
+							m_chaseTime = 30f;
+							m_isPersistent = true;
+							return;
+						}
+
 						m_isForcedTarget = false;
-						m_autoChaseSuppressionTime = m_random.Float(10f, 60f);
+						m_autoChaseSuppressionTime = m_random.Float(2f, 5f);  // antes: 10–60s
 						m_importanceLevel = 0f;
 					}
 					else if (m_target == null)
@@ -926,10 +956,24 @@ namespace Game
 							m_stateMachine.TransitionTo("RandomMoving");
 							return;
 						}
+
+						// RocketKnight: IsStuck es un falso positivo por volar.
+						// El propio RocketKnight mueve la criatura con FlyOrder.
+						if (IsRocketKnight)
+						{
+							m_isPersistent = true;   // pasar a persistente y NO rendirse
+							return;
+						}
+
 						m_importanceLevel = 0f;
 					}
 					else if (m_isPersistent && m_componentPathfinding.IsStuck)
 					{
+						if (IsRocketKnight)
+						{
+							// No entrar en RandomMoving: peleará con FlyOrder del jetpack.
+							return;
+						}
 						m_stateMachine.TransitionTo("RandomMoving");
 					}
 					else
