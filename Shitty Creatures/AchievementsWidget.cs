@@ -278,15 +278,16 @@ namespace Game
 				statusText = current + "/" + target;
 				statusColor = Color.Yellow;
 			}
+			float statusHeight = new LabelWidget { FontScale = 0.68f }.CalculateLineHeight();
 			var statusLabel = new LabelWidget
 			{
 				Text = statusText,
-				Color = statusColor,
 				FontScale = 0.68f,
 				HorizontalAlignment = WidgetAlignment.Near,
-				VerticalAlignment = WidgetAlignment.Center
+				VerticalAlignment = WidgetAlignment.Center,
+				Size = new Vector2(560, statusHeight),
+				Margin = new Vector2(30, 0) // mismo margen que la descripción
 			};
-			content.Children.Add(statusLabel);
 
 			// 2. Titulo
 			var titleLabel = new LabelWidget
