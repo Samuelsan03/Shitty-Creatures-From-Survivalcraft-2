@@ -18,6 +18,11 @@ namespace Game
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
 
 		public override float ImportanceLevel => m_importanceLevel;
+		/// <summary>
+		/// Si es true, el comportamiento no recolecta nada.
+		/// Se usa para bloquear la recolección de Infinite antes/durante el duelo.
+		/// </summary>
+		public bool CollectionSuppressed { get; set; } = false;
 
 		// ---- Campos ----
 
@@ -225,6 +230,26 @@ namespace Game
 
 			switch (templateName)
 			{
+				case "AxelGear":
+					{
+						// 75% de probabilidad de aparecer con su espada característica
+						if (m_random.Bool(0.75f))
+						{
+							Give(Item("AxelGearSwordBlock"), 1);
+						}
+						break;
+					}
+
+				case "Sparkster":
+					{
+						// 75% de probabilidad de aparecer con su espada característica
+						if (m_random.Bool(0.75f))
+						{
+							Give(Item("SparksterSwordBlock"), 1);
+						}
+						break;
+					}
+
 				case "CapitanPirata":
 					{
 						// 10 huevos: 50% PirataElite / 50% PirataNormal
@@ -302,9 +327,22 @@ namespace Game
 			{
 				if (m_componentMiner != null && m_componentMiner.Inventory != null)
 				{
-					ApplyStartingInventory();   // <-- ESTO ES LO QUE FALTABA
+					ApplyStartingInventory();
 					m_inventoryApplied = true;
 				}
+			}
+
+			// ===== Supresión externa (Infinite antes/durante el duelo) =====
+			// Debe ir ANTES de IsAnyChaseActive para que el estado quede realmente inactivo.
+			if (CollectionSuppressed)
+			{
+				if (m_stateMachine.CurrentState != "Inactive")
+				{
+					m_stateMachine.TransitionTo("Inactive");
+					m_importanceLevel = 0f;
+					m_targetPickable = null;
+				}
+				return;
 			}
 
 			if (IsAnyChaseActive)
