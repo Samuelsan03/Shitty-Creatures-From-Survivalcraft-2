@@ -18,6 +18,24 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+    <ComponentTemplate Name="RocketKnightBehavior" Description="Comportamiento de espada y jetpack para Sparkster y AxelGear. Slash, proyectil de espada, Rocket Dash, Spin, Parry de AxelGear y teletransporte. Sin su espada en el inventario no ataca." Guid="c9fb71ea-3b0e-4a88-bf96-d05e4972423d" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+  <Parameter Name="Class" Description="Clase C# que ejecuta este comportamiento." Guid="8d647b9b-b923-4b97-889a-57bbeec26078" Value="Game.ComponentRocketKnightBehavior" Type="string" />
+  <Parameter Name="RocketKnightType" Description="Tipo de caballero cohete. Sparkster usa EnergySlash y AxelGear usa FireSlash." Guid="d1b02c5e-5d70-48c6-8406-0db8ec6f4988" Value="Sparkster" Type="Game.ComponentRocketKnightBehavior+RocketKnight" />
+  <Parameter Name="AutoDetectKnightType" Description="Si esta activado, detecta Sparkster o AxelGear por el nombre del EntityTemplate cuando no hay RocketKnightType explicito." Guid="20df7b7c-3cb5-44a8-9f7b-076abb37d7fb" Value="True" Type="bool" />
+  <Parameter Name="SwordSlashRange" Description="Distancia maxima para pegar con Slash de espada." Guid="0d7d406b-751d-4cf5-9dc8-b48d9b0e6296" Value="2.2" Type="float" />
+  <Parameter Name="SpinRange" Description="Distancia maxima para hacer Spin Attack." Guid="fefe22e1-5b62-4c35-898b-0de24024ec3a" Value="2" Type="float" />
+  <Parameter Name="RocketDashDuration" Description="Duracion del Rocket Dash una vez que termina la carga." Guid="f0e6c954-6b61-406f-9400-7a5d65e20035" Value="0.35" Type="float" />
+  <Parameter Name="RocketDashCooldown" Description="Tiempo de espera entre un Rocket Dash y el siguiente." Guid="926d876e-0227-497f-a59e-6d4bcd140220" Value="3" Type="float" />
+  <Parameter Name="SwordProjectileCooldown" Description="Tiempo de espera entre un proyectil de espada y el siguiente." Guid="37c1c0d3-c128-4bc9-95fe-65ee1cffdea5" Value="1.1" Type="float" />
+  <Parameter Name="SwordSlashCooldown" Description="Tiempo de espera entre un Slash de espada y el siguiente." Guid="56f0a645-71bd-4884-98e5-7c053ec0a422" Value="0.65" Type="float" />
+  <Parameter Name="SpinCooldown" Description="Tiempo de espera entre un Spin Attack y el siguiente." Guid="e13d8c93-c82b-47f3-85da-71aded726604" Value="4" Type="float" />
+  <Parameter Name="ParryCooldown" Description="Tiempo de espera entre un Parry de AxelGear y el siguiente." Guid="0461fc21-101c-4a58-893f-b1c7a4b088b9" Value="6" Type="float" />
+  <Parameter Name="ParryWindow" Description="Ventana en la que AxelGear puede bloquear y contraatacar con Dash-Slash." Guid="75b60c65-5f3c-4a0b-8178-31d2ef72c7ce" Value="0.45" Type="float" />
+  <Parameter Name="TeleportCooldown" Description="Tiempo de espera entre un teletransporte con rayo de AxelGear y el siguiente." Guid="a7780da5-deb0-4a65-8d6d-c08a87625544" Value="12" Type="float" />
+  <Parameter Name="GoldArmorDuration" Description="Duracion de la armadura dorada de Sparkster una vez activada." Guid="8423542a-6258-409c-990b-636f9cc44ad8" Value="12" Type="float" />
+  <Parameter Name="DashesForGoldArmor" Description="Cantidad de dashes buenos que necesita Sparkster para activar la armadura dorada." Guid="3efbae92-98df-466a-b294-2229a5df15df" Value="3" Type="int" />
+</ComponentTemplate>
+
     <ComponentTemplate Name="SpecialInfectedAbilityBehavior" Description="Comportamiento de habilidades de los infectados especiales." Guid="44799965-acc8-459a-9662-ccdbab55ff13" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
   <Parameter Name="Class" Guid="55de4fff-f6a4-4579-9534-dd204a2e424a" Value="Game.ComponentSpecialInfectedAbilityBehavior" Type="string" />
   <Parameter Name="AbilityType" Description="Tipo de habilidad del infectado especial: Tank, Charger o Boomer." Guid="37a9db6e-0ad5-443a-81c2-1c8bd014189a" Value="None" Type="Game.SpecialInfectedType" />
