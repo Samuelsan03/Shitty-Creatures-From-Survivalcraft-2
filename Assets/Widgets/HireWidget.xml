@@ -1,20 +1,49 @@
-<CanvasWidget xmlns="runtime-namespace:Game" Size="600, 400">
-    <BevelledRectangleWidget BevelSize="3" CenterColor="0,0,0,200" BevelColor="128,128,128" />
+<CanvasWidget xmlns="runtime-namespace:Game" Size="660, 520">
+  <BevelledRectangleWidget BevelSize="3" CenterColor="16, 16, 20, 245" BevelColor="110, 110, 110" />
 
-    <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="30,30">
-        <LabelWidget Name="HireTitleLabel" Color="255,255,255" FontScale="1.8" HorizontalAlignment="Center" />
-        <CanvasWidget Size="0,15" />
+  <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20, 14">
 
-        <LabelWidget Name="HireLoreLabel" Color="255,255,255" HorizontalAlignment="Center" WordWrap="true" FontScale="0.9" />
-        <CanvasWidget Size="0,20" />
+    <!-- HEADER: titulo con ancho limitado para que la X no tape la ultima letra -->
+    <CanvasWidget Size="600, 44">
+      <LabelWidget Name="HireTitleLabel" Size="512, 44" Color="255, 210, 80" FontScale="1.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <BevelledButtonWidget Name="CloseButton" Size="44, 44" Text="X" FontScale="1.2" CanvasWidget.Position="556, 0" />
+    </CanvasWidget>
 
+    <CanvasWidget Size="0, 10" />
+    <RectangleWidget Size="Infinity, 2" FillColor="255, 210, 80, 110" />
+    <CanvasWidget Size="0, 12" />
+
+    <!-- LORE CON SCROLL: si el texto es largo en ES / EN se recorta dentro de la caja y se baja con drag / rueda, no invade la barra de precio -->
+    <CanvasWidget Size="600, 210">
+      <BevelledRectangleWidget BevelSize="2" CenterColor="0, 0, 0, 150" BevelColor="70, 70, 70" />
+      <ScrollPanelWidget Name="LoreScrollPanel" Direction="Vertical" Margin="16, 12">
+        <LabelWidget Name="HireLoreLabel" Color="235, 235, 235" FontScale="0.95" WordWrap="true" HorizontalAlignment="Stretch" VerticalAlignment="Near" />
+      </ScrollPanelWidget>
+    </CanvasWidget>
+
+    <CanvasWidget Size="0, 14" />
+
+    <!-- PRECIO EN 2 FILAS: en 1 fila el texto en ES + 536870911 nunca cabe en 600px -->
+    <CanvasWidget Size="600, 84">
+      <BevelledRectangleWidget BevelSize="2" CenterColor="28, 28, 32, 255" BevelColor="80, 80, 80" />
+      <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <LabelWidget Name="HireInfoLabel" Color="255,255,255" FontScale="1.2" VerticalAlignment="Center" />
-            <CanvasWidget Size="10,0" />
-            <BlockIconWidget Name="CoinIcon" Size="32,32" VerticalAlignment="Center" />
+          <BlockIconWidget Name="CoinIcon" Size="30, 30" VerticalAlignment="Center" />
+          <CanvasWidget Size="8, 0" />
+          <LabelWidget Name="HireInfoLabel" Color="255, 255, 255" FontScale="1.1" VerticalAlignment="Center" />
         </StackPanelWidget>
+        <CanvasWidget Size="0, 6" />
+        <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <LabelWidget Name="PlayerCoinsLabel" Color="255, 210, 80" FontScale="1.0" VerticalAlignment="Center" />
+          <CanvasWidget Size="8, 0" />
+          <BlockIconWidget Name="PlayerCoinIcon" Size="26, 26" VerticalAlignment="Center" />
+        </StackPanelWidget>
+      </StackPanelWidget>
+    </CanvasWidget>
 
-        <CanvasWidget Size="0,25" />
-        <BevelledButtonWidget Name="HireButton" FontScale="1.3" HorizontalAlignment="Center" Size="220,45" />
-    </StackPanelWidget>
+    <CanvasWidget Size="0, 16" />
+
+    <BevelledButtonWidget Name="HireButton" Size="280, 54" FontScale="1.4" HorizontalAlignment="Center" />
+
+  </StackPanelWidget>
 </CanvasWidget>
