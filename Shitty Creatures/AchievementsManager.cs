@@ -9,7 +9,7 @@ namespace Game
 {
 	public static class AchievementsManager
 	{
-		private static readonly (string Path, double Duration) s_celebrationMusic = ("MenuMusic/Lost Sky - Fearless pt.II (feat. Chris Linton)", 194.0);
+		private static readonly (string Path, double Duration) s_celebrationMusic = ("MenuMusic/Sparkster (Rocket Knight Adventures 2) Music - Credits", 197.0);
 		private static SubsystemAchievements s_subsystemAchievements;
 		private static Project s_currentProject;
 		private static SubsystemTime s_subsystemTime;
