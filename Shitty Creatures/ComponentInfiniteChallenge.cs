@@ -13,6 +13,8 @@ namespace Game
 		private SubsystemTime m_subsystemTime;
 		private SubsystemAudio m_subsystemAudio;
 		private ComponentCreature m_infiniteCreature;
+		private ComponentCollectPickableBehavior m_collectBehavior;
+		private ComponentCreatureCollect m_creatureCollect;
 
 		private enum ChallengeState
 		{
@@ -41,6 +43,7 @@ namespace Game
 		private bool m_valuesSaved = false;
 
 		private ComponentNewHerdBehavior m_herd;
+		private ComponentInfiniteBossCombat m_bossCombat;
 		private ComponentNewChaseBehavior m_newChase;
 		private ComponentChaseBehavior m_baseChase;
 		private ComponentHealth m_health;
@@ -70,6 +73,7 @@ namespace Game
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
 		public bool HasBeenDefeated => m_hasBeenDefeated;
 		public bool IsDuelActive => m_state == ChallengeState.Countdown || m_state == ChallengeState.DuelInProgress;
+		public ComponentPlayer Challenger => m_challenger;
 
 		private ComponentPlayer m_challenger;
 
@@ -205,6 +209,9 @@ namespace Game
 			m_herd = m_infiniteCreature.Entity.FindComponent<ComponentNewHerdBehavior>();
 			m_newChase = m_infiniteCreature.Entity.FindComponent<ComponentNewChaseBehavior>();
 			m_baseChase = m_infiniteCreature.Entity.FindComponent<ComponentChaseBehavior>();
+			m_bossCombat = m_infiniteCreature.Entity.FindComponent<ComponentInfiniteBossCombat>();
+			m_collectBehavior = m_infiniteCreature.Entity.FindComponent<ComponentCollectPickableBehavior>();
+			m_creatureCollect = m_infiniteCreature.Entity.FindComponent<ComponentCreatureCollect>();
 			m_health = m_infiniteCreature.ComponentHealth;
 			m_miner = m_infiniteCreature.Entity.FindComponent<ComponentMiner>();
 			m_locomotion = m_infiniteCreature.ComponentLocomotion;
@@ -306,6 +313,10 @@ namespace Game
 				m_herd.HerdName = "duel_enemy";
 
 			ApplyBossStats();
+
+			if (m_bossCombat != null)
+				m_bossCombat.StartCombat(m_challenger);
+
 			SetAllyAttackBlock(true);
 
 			// Reproducir sonido de inicio del duelo
@@ -450,6 +461,8 @@ namespace Game
 		private void EndDuel(bool playerWon, bool playerDied)
 		{
 			if (m_state == ChallengeState.Finished) return;
+			if (m_bossCombat != null)
+				m_bossCombat.StopCombat();
 
 			// Detener ataques
 			if (m_baseChase != null)
@@ -465,6 +478,9 @@ namespace Game
 			if (playerWon)
 			{
 				m_hasBeenDefeated = true;
+
+				// ✅ Permitir recolección tras ganar el duelo
+				SetCollectionSuppressed(false);
 				RestoreOriginalStats();
 				if (m_herd != null)
 					m_herd.HerdName = "player";
@@ -519,6 +535,7 @@ namespace Game
 
 			m_challenger = null;
 		}
+
 
 		private void RestoreChaseBehavior()
 		{
@@ -583,6 +600,22 @@ namespace Game
 				BossFightBlocker.BlockAttacksOnCreature(m_infiniteCreature);
 			else
 				BossFightBlocker.UnblockAttacksOnCreature(m_infiniteCreature);
+		}
+
+		private void SetCollectionSuppressed(bool suppressed)
+		{
+			try
+			{
+				if (m_collectBehavior != null)
+					m_collectBehavior.CollectionSuppressed = suppressed;
+
+				if (m_creatureCollect != null)
+					m_creatureCollect.CollectionSuppressed = suppressed;
+			}
+			catch (Exception ex)
+			{
+				Log.Error($"[InfiniteChallenge] Error al cambiar supresión de recolección: {ex.Message}");
+			}
 		}
 
 		private void DisableAlliesChase()
@@ -752,6 +785,10 @@ namespace Game
 			}
 
 			CacheComponents();
+
+			// ✅ Si nunca ha sido derrotado, Infinite NO debe recolectar pickables
+			// hasta que el jugador gane el duelo (o salte con Skip).
+			SetCollectionSuppressed(!m_hasBeenDefeated);
 
 			// Limpieza para estados de duelo activo (cuando la partida se guardó en medio del duelo)
 			if (m_state == ChallengeState.Countdown || m_state == ChallengeState.DuelInProgress)
