@@ -21,6 +21,12 @@ namespace Game
 	// 2. En la plantilla de Infinite agrega <ComponentInfiniteBossCombat /> al lado de ComponentInfiniteChallenge.
 	// 3. Aplica el parche de ComponentInfiniteChallenge_Patch.txt (expone Challenger y conecta Start/Stop).
 	// 4. No necesitas textura nueva: las particulas usan la de Shapeshift tenida de rojo.
+	//
+	// CAUSAS DE MUERTE CON LANG:
+	// La causa que se pasa a Injure es lo que el juego guarda como CauseOfDeath y en el DeathRecord.
+	// No es un mensaje extra, es solo la causa. Claves en ComponentInfiniteBossCombat (ver ComponentInfiniteBossCombat_lang.json):
+	// 0 Cubos, 1 Lanza, 2 Muro, 3 Tajo, 4 Rift, 5 Overdrive.
+	// Si falta la clave en el json, LanguageControl devuelve "ComponentInfiniteBossCombat:N" como fallback.
 	public class ComponentInfiniteBossCombat : Component, IUpdateable
 	{
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
@@ -296,8 +302,8 @@ namespace Game
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, safePos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Ring, PhantomRed, 40, 5f, 0.5f, 1f);
 			PlaySoundAt("Audio/Shapeshift", safePos);
 			string msg = newPhase == BossPhase.Phase2
-					? "Infinite desata el poder del Phantom Ruby... sus copias te engañaran!"
-					: "Infinite esta furioso! Esquiva el Overdrive y castigalo cuando se canse!";
+	? LanguageControl.Get("ComponentInfiniteBossCombat", 6)
+	: LanguageControl.Get("ComponentInfiniteBossCombat", 7);
 			try { m_challenger.ComponentGui.DisplaySmallMessage(msg, new Color(255, 60, 60), false, true); } catch { }
 		}
 
@@ -324,7 +330,7 @@ namespace Game
 					IsHoming = true,
 					Radius = 1.2f,
 					TrailTimer = 0f,
-					Cause = "Phantom Ruby - Cubos"
+					Cause = LanguageControl.Get("ComponentInfiniteBossCombat", 0)
 				});
 			}
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 20, 4f, 0.4f, 0.6f);
@@ -349,7 +355,7 @@ namespace Game
 				IsHoming = false,
 				Radius = 1f,
 				TrailTimer = 0f,
-				Cause = "Phantom Ruby - Lanza"
+				Cause = LanguageControl.Get("ComponentInfiniteBossCombat", 1)
 			});
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 15, 5f, 0.4f, 0.5f);
 			PlaySoundAt("Audio/UI/Attack", start);
@@ -404,7 +410,7 @@ namespace Game
 			if (MathF.Abs(along) <= 4.5f && perp <= 1.4f)
 			{
 				Vector3 knock = new Vector3(m_wallNormal.X, 0.8f, m_wallNormal.Z);
-				DealDamageToPlayer(CubeWallDamage, "Phantom Ruby - Muro de cubos", knock, 8f);
+				DealDamageToPlayer(CubeWallDamage, LanguageControl.Get("ComponentInfiniteBossCombat", 2), knock, 8f);
 			}
 			PlaySoundAt("Audio/UI/Attack", m_wallCenter);
 			m_wallTelegraphing = false;
@@ -498,7 +504,7 @@ namespace Game
 				Vector3 knock = playerPos - behind;
 				knock.Y = 0.4f;
 				if (knock.LengthSquared() > 0.01f) knock = Vector3.Normalize(knock);
-				DealDamageToPlayer(TeleportSlashDamage, "Phantom Ruby - Tajo", knock, 7f);
+				DealDamageToPlayer(TeleportSlashDamage, LanguageControl.Get("ComponentInfiniteBossCombat", 3), knock, 7f);
 			}
 		}
 
@@ -549,7 +555,7 @@ namespace Game
 					away.Y = 0.6f;
 					if (away.LengthSquared() < 0.01f) away = new Vector3(0f, 1f, 0f);
 					away = Vector3.Normalize(away);
-					DealDamageToPlayer(RiftDamage, "Phantom Ruby - Null Space", away, 10f);
+					DealDamageToPlayer(RiftDamage, LanguageControl.Get("ComponentInfiniteBossCombat", 4), away, 10f);
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_riftCenter, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomDark, 40, 5f, 0.5f, 0.8f);
 					m_riftActive = false;
 					return;
@@ -620,7 +626,7 @@ namespace Game
 					Vector3 knock = m_challenger.ComponentBody.Position - m_infiniteBody.Position;
 					knock.Y = 0.5f;
 					if (knock.LengthSquared() > 0.01f) knock = Vector3.Normalize(knock);
-					DealDamageToPlayer(OverdriveDamage, "Phantom Ruby - Maximum Overdrive", knock, 12f);
+					DealDamageToPlayer(OverdriveDamage, LanguageControl.Get("ComponentInfiniteBossCombat", 5), knock, 12f);
 					EnterOverdriveRecover();
 					return;
 				}
