@@ -58,6 +58,10 @@ namespace Game
 			// Espada = machete recoloreado, sin modelo nuevo. Index directo del Block.
 			public int SwordBlockIndex;
 			public Color SwordColor;
+			// Colores de particulas (mismo diccionario, sin database): slash/proyectil usa SwordColor,
+			// carga del jetpack usa ChargeColor, teletransporte usa TeleportColor.
+			public Color ChargeColor;
+			public Color TeleportColor;
 		}
 
 		// ===== DICCIONARIO CON EL TYPE DEL ENUM COMO KEY (como CreatureCategory) =====
@@ -77,7 +81,9 @@ namespace Game
 					SlashDamageMultiplier = 1f,
 					SpinDamageMultiplier = 1.2f,
 						SwordBlockIndex = SparksterSwordBlock.Index,
-					SwordColor = new Color(120, 200, 255)
+					SwordColor = new Color(120, 200, 255),
+					ChargeColor = new Color(255, 180, 40),
+					TeleportColor = new Color(120, 200, 255)
 				}
 			},
 			{
@@ -93,7 +99,9 @@ namespace Game
 					SlashDamageMultiplier = 1.3f,
 					SpinDamageMultiplier = 1.4f,
 						SwordBlockIndex = AxelGearSwordBlock.Index,
-					SwordColor = new Color(190, 90, 255)
+					SwordColor = new Color(190, 90, 255),
+					ChargeColor = new Color(255, 90, 20),
+					TeleportColor = new Color(220, 180, 255)
 				}
 			}
 		};
@@ -139,6 +147,8 @@ namespace Game
 		private ComponentHealth m_componentHealth;
 		private ComponentNewChaseBehavior m_componentChase;
 		private ComponentPathfinding m_componentPathfinding;
+		private SubsystemParticles m_subsystemParticles;
+		private RocketKnightParticleSystem m_particleSystem;
 
 		// ===== PRIVADOS - ESTADO =====
 		private RocketKnight m_knight = RocketKnight.Sparkster;
@@ -188,6 +198,12 @@ namespace Game
 			m_componentChase = Entity.FindComponent<ComponentNewChaseBehavior>();
 			m_componentPathfinding = Entity.FindComponent<ComponentPathfinding>();
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
+			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
+			if (m_subsystemParticles != null)
+			{
+				m_particleSystem = new RocketKnightParticleSystem();
+				m_subsystemParticles.AddParticleSystem(m_particleSystem, false);
+			}
 
 			// Solo basta el enum: m_knight = KnightType.
 			// valuesDictionary se ignora a proposito.
@@ -297,6 +313,7 @@ namespace Game
 					m_stateMachine.TransitionTo("Idle");
 					return;
 				}
+				SpawnChargeEffect();
 				m_chargeTimer -= m_dt;
 				if (m_chargeTimer <= 0f)
 				{
@@ -321,6 +338,7 @@ namespace Game
 				}
 				StopMovement();
 				m_dashTimer -= m_dt;
+				SpawnDashTrailEffect();
 
 				// Burst hacia el objetivo (8 direcciones en el juego, aqui hacia el objetivo + un poco arriba)
 				Vector3 dir = target.ComponentBody.Position - m_componentBody.Position;
@@ -377,6 +395,7 @@ namespace Game
 				if (m_spinTimer >= 0.39f)
 				{
 					HitWithMultiplier(target, m_effect.SpinDamageMultiplier);
+					SpawnSpinEffect();
 					// Axel: thrust giratorio empuja hacia adelante. Sparkster: spin quieto.
 					if (m_knight == RocketKnight.AxelGear)
 					{
@@ -418,6 +437,7 @@ namespace Game
 				// Contraataque: si entra en rango de espada de frente durante la ventana, Dash-Slash
 				if (dist <= SwordSlashRange && IsTargetInFront(target))
 				{
+					SpawnParryEffect();
 					m_isCounterDash = true;
 					m_parryCooldown = ParryCooldown;
 					m_stateMachine.TransitionTo("Dashing");
@@ -452,10 +472,12 @@ namespace Game
 				{
 					targetFwd = Vector3.Normalize(targetFwd);
 				}
+				SpawnTeleportEffect(m_componentBody.Position);
 				Vector3 behind = target.ComponentBody.Position - targetFwd * 2f;
 				behind.Y = target.ComponentBody.Position.Y + 0.2f;
 				m_componentBody.Position = behind;
 				m_componentBody.Velocity = Vector3.Zero;
+				SpawnTeleportEffect(behind);
 				m_teleportCooldown = TeleportCooldown;
 				m_stateMachine.TransitionTo("Combat");
 			}, null);
@@ -497,6 +519,10 @@ namespace Game
 			{
 				m_importanceLevel = 0f;
 				IsActive = false;
+				if (m_particleSystem != null)
+				{
+					m_particleSystem.Stopped = true;
+				}
 				return;
 			}
 			// Puerta de la espada: se revisa cada frame. Sin espada en inventario, nada.
@@ -533,6 +559,10 @@ namespace Game
 					m_isGold = false;
 				}
 			}
+			if (m_isGold)
+			{
+				SpawnGoldAmbientEffect();
+			}
 
 			// Quemadura de Axel (FireSlash)
 			UpdateBurn(dt);
@@ -554,6 +584,7 @@ namespace Game
 			}
 			m_currentMove = RocketMove.Slash;
 			m_slashCooldown = m_knight == RocketKnight.AxelGear ? SwordSlashCooldown + 0.15f : SwordSlashCooldown;
+			SpawnSlashEffect(target);
 			return true;
 		}
 
@@ -578,6 +609,7 @@ namespace Game
 				m_burnTick = 0f;
 			}
 			m_projectileCooldown = SwordProjectileCooldown;
+			SpawnProjectileEffect(target);
 			return true;
 		}
 
@@ -596,6 +628,7 @@ namespace Game
 				m_isGold = true;
 				m_goldTimer = GoldArmorDuration;
 				m_successfulDashes = 0;
+				SpawnGoldBurstEffect();
 			}
 		}
 
@@ -616,6 +649,7 @@ namespace Game
 					// Quemadura con Injure directo, no con Miner.Hit: si no, cada tick de quemadura consumia HitInterval y bloqueaba el slash / proyectil / dash siguiente.
 					float burnDamage = (m_componentMiner != null ? m_componentMiner.AttackPower : 10f) * 0.25f * (m_isGold ? 1.5f : 1f);
 					m_burnTarget.ComponentHealth.Injure(burnDamage, m_componentCreature, false, "FireSlash");
+					SpawnBurnEffect(m_burnTarget);
 				}
 				m_burnTick = 0.5f;
 			}
@@ -623,6 +657,156 @@ namespace Game
 			{
 				m_burnTarget = null;
 			}
+		}
+
+		// ===== EFECTOS / PARTICULAS (como Shapeshifter, pero por movimiento) =====
+		// El sistema se crea en Load con AddParticleSystem, igual que ShapeshiftParticleSystem.
+		// Misma textura Textures/ShapeshiftParticle, el color es lo que da el detalle:
+		// Sparkster = energia azul (120,200,255), Axel = fuego morado (190,90,255) + naranja.
+		private Vector3 BodyCenter()
+		{
+			if (m_componentBody == null)
+			{
+				return Vector3.Zero;
+			}
+			return m_componentBody.Position + new Vector3(0f, 0.8f, 0f);
+		}
+
+		private Vector3 BodyForward()
+		{
+			if (m_componentBody == null)
+			{
+				return new Vector3(0f, 0f, 1f);
+			}
+			Vector3 fwd = m_componentBody.Matrix.Forward;
+			fwd.Y = 0f;
+			if (fwd.LengthSquared() < 0.001f)
+			{
+				return new Vector3(0f, 0f, 1f);
+			}
+			return Vector3.Normalize(fwd);
+		}
+
+		private void Burst(Vector3 center, Color color, int count, float size, float duration, float speed, float spread, float gravity, Vector3 bias)
+		{
+			if (m_particleSystem != null && !m_particleSystem.Stopped)
+			{
+				m_particleSystem.Burst(center, color, count, size, duration, speed, spread, gravity, bias);
+			}
+		}
+
+		// Slash: arco circular frente al cuerpo, color de la espada. Axel suma fuego naranja.
+		private void SpawnSlashEffect(ComponentCreature target)
+		{
+			Vector3 center = BodyCenter() + BodyForward() * 1f;
+			Burst(center, m_effect.SwordColor, 10, 0.35f, 0.25f, 4f, 0.6f, 0f, BodyForward() * 2f);
+			if (m_knight == RocketKnight.AxelGear)
+			{
+				Burst(center, new Color(255, 120, 20), 6, 0.3f, 0.3f, 3f, 0.5f, -1f, BodyForward() * 1f);
+			}
+		}
+
+		// Proyectil: linea de particulas del cuerpo al objetivo. En los juegos es un circulo de energia que viaja.
+		private void SpawnProjectileEffect(ComponentCreature target)
+		{
+			if (target == null)
+			{
+				return;
+			}
+			Vector3 from = BodyCenter();
+			Vector3 to = target.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
+			Vector3 dir = to - from;
+			if (dir.LengthSquared() < 0.001f)
+			{
+				return;
+			}
+			dir = Vector3.Normalize(dir);
+			for (int i = 0; i < 8; i++)
+			{
+				Vector3 p = from + dir * (0.5f + i * 0.8f);
+				Burst(p, m_effect.SwordColor, 2, 0.3f, 0.4f, 1f, 0.15f, 0f, dir * 3f);
+			}
+			if (m_knight == RocketKnight.AxelGear)
+			{
+				Burst(to, new Color(255, 120, 20), 6, 0.3f, 0.35f, 2f, 0.4f, -1f, Vector3.Zero);
+			}
+		}
+
+		// Carga: llama de jetpack detras del cuerpo, cada frame mientras carga. Como mantener ataque en el juego.
+		private void SpawnChargeEffect()
+		{
+			Vector3 back = BodyCenter() - BodyForward() * 0.7f + new Vector3(0f, -0.3f, 0f);
+			Burst(back, m_effect.ChargeColor, 2, 0.25f, 0.3f, 2f, 0.2f, 0f, -BodyForward() * 3f + new Vector3(0f, -0.5f, 0f));
+			Burst(back, m_effect.SwordColor, 1, 0.2f, 0.2f, 1f, 0.15f, 0f, -BodyForward() * 2f);
+		}
+
+		// Dash: estela detras mientras vuela, color de la espada.
+		private void SpawnDashTrailEffect()
+		{
+			Vector3 center = BodyCenter() - BodyForward() * 0.5f;
+			Burst(center, m_effect.SwordColor, 3, 0.3f, 0.35f, 1f, 0.25f, 0f, -BodyForward() * 2f);
+			if (m_isGold)
+			{
+				Burst(center, new Color(255, 215, 0), 2, 0.25f, 0.3f, 1f, 0.2f, 0f, -BodyForward() * 1f);
+			}
+		}
+
+		// Spin: circulo alrededor del cuerpo. Sparkster quieto, Axel con thrust.
+		private void SpawnSpinEffect()
+		{
+			Vector3 center = BodyCenter();
+			for (int i = 0; i < 12; i++)
+			{
+				float a = i * 6.28318f / 12f;
+				Vector3 p = center + new Vector3((float)System.Math.Cos(a) * 1.2f, 0f, (float)System.Math.Sin(a) * 1.2f);
+				Vector3 tangent = new Vector3((float)-System.Math.Sin(a), 0f, (float)System.Math.Cos(a));
+				Burst(p, m_effect.SwordColor, 1, 0.35f, 0.3f, 1f, 0.1f, 0f, tangent * 4f);
+			}
+			if (m_knight == RocketKnight.AxelGear)
+			{
+				Burst(center, new Color(255, 120, 20), 6, 0.3f, 0.3f, 2f, 0.5f, -1f, BodyForward() * 2f);
+			}
+		}
+
+		// Parry: chispas blancas/amarillas al bloquear y contraatacar.
+		private void SpawnParryEffect()
+		{
+			Vector3 center = BodyCenter() + BodyForward() * 1f;
+			Burst(center, new Color(255, 255, 200), 8, 0.25f, 0.3f, 5f, 0.2f, 3f, BodyForward() * 2f);
+			Burst(center, new Color(255, 215, 0), 4, 0.2f, 0.25f, 3f, 0.15f, 3f, BodyForward() * 1f);
+		}
+
+		// Teletransporte: rayo en salida y en llegada, morado claro para Axel.
+		private void SpawnTeleportEffect(Vector3 pos)
+		{
+			Vector3 center = pos + new Vector3(0f, 0.8f, 0f);
+			Burst(center, m_effect.TeleportColor, 12, 0.4f, 0.5f, 3f, 0.5f, 0f, new Vector3(0f, 1f, 0f));
+			Burst(center, new Color(255, 255, 255), 4, 0.25f, 0.3f, 2f, 0.3f, 0f, new Vector3(0f, -1f, 0f));
+		}
+
+		// Dorado: explosion dorada al activarse (Keys to the Seal / Legendary Armor).
+		private void SpawnGoldBurstEffect()
+		{
+			Burst(BodyCenter(), new Color(255, 215, 0), 20, 0.35f, 0.6f, 4f, 0.6f, -0.5f, Vector3.Zero);
+			Burst(BodyCenter(), new Color(255, 255, 200), 8, 0.25f, 0.4f, 2f, 0.4f, 0f, Vector3.Zero);
+		}
+
+		// Dorado ambiental: 1 chispa por frame mientras dura, para que se vea que esta dorado.
+		private void SpawnGoldAmbientEffect()
+		{
+			Burst(BodyCenter(), new Color(255, 215, 0), 1, 0.25f, 0.5f, 1f, 0.5f, -0.5f, new Vector3(0f, 1f, 0f));
+		}
+
+		// Quemadura: fuego naranja en el objetivo en cada tick.
+		private void SpawnBurnEffect(ComponentCreature target)
+		{
+			if (target == null)
+			{
+				return;
+			}
+			Vector3 center = target.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
+			Burst(center, new Color(255, 120, 20), 3, 0.3f, 0.4f, 1f, 0.3f, -1f, new Vector3(0f, 1.5f, 0f));
+			Burst(center, new Color(255, 60, 0), 2, 0.25f, 0.35f, 1f, 0.25f, -1f, new Vector3(0f, 1f, 0f));
 		}
 
 		// ===== ESPADA EN INVENTARIO =====
