@@ -71,6 +71,7 @@ namespace Game
 		private enum AttackType { HomingCubes, CubeWall, EnergySpear, PhantomCopies, TeleportSlash, NullRift, MaximumOverdrive }
 
 		private BossPhase m_phase = BossPhase.Phase1;
+		// Referencia de vida maxima (Health es 0-1, max = 1f). NO es la vida al empezar el duelo.
 		private float m_duelStartHealth = 1f;
 		private float m_attackTimer = 2f;
 		private float m_phaseShiftTimer;
@@ -143,8 +144,14 @@ namespace Game
 		{
 			m_challenger = challenger;
 			m_isActive = true;
-			m_phase = BossPhase.Phase1;
-			m_duelStartHealth = (m_infiniteHealth != null && m_infiniteHealth.Health > 0f) ? m_infiniteHealth.Health : 1f;
+			// BUG FIX: no forzar Phase1. La fase inicial se calcula de la barra de vida REAL.
+			// Si moriste con Infinite al 40%, la revancha empieza en Fase 2, no en Fase 1.
+			// Y NO se usa la vida danada como denominador: Health en Survivalcraft es 0-1, el max es 1f.
+			// Antes: m_duelStartHealth = Health actual -> 0.4 / 0.4 = 100% y creia que estaba full.
+			m_duelStartHealth = 1f;
+			float startFraction = (m_infiniteHealth != null) ? MathUtils.Clamp(m_infiniteHealth.Health / 1f, 0f, 1f) : 1f;
+			m_phase = PhaseForFraction(startFraction);
+			// Sin TriggerPhaseShift aqui: no queremos teletransporte ni mensaje al empezar la revancha.
 			m_attackTimer = 1.5f; // primer ataque rapido para que no se sienta pasivo
 			m_phaseShiftTimer = 0f;
 			m_overdriveCooldown = 8f;
@@ -189,8 +196,10 @@ namespace Game
 			if (m_overdriveCooldown > 0f) m_overdriveCooldown -= dt;
 
 			// ===== FASES POR VIDA =====
+			// Denominador = 1f (max de Health), no la vida al empezar el duelo.
+			// Asi la fase siempre refleja la barra real, incluso en revancha.
 			float fraction = MathUtils.Clamp(m_infiniteHealth.Health / MathUtils.Max(m_duelStartHealth, 0.01f), 0f, 1f);
-			BossPhase newPhase = fraction > 0.66f ? BossPhase.Phase1 : (fraction > 0.33f ? BossPhase.Phase2 : BossPhase.Phase3);
+			BossPhase newPhase = PhaseForFraction(fraction);
 			if (newPhase != m_phase)
 			{
 				TriggerPhaseShift(newPhase);
@@ -285,6 +294,13 @@ namespace Game
 					else StartHomingCubes();
 					break;
 			}
+		}
+
+		// Fase segun fraccion de vida real: >66% Fase1, >33% Fase2, resto Fase3.
+		// Misma regla en StartCombat y en Update, para que no se desincronice.
+		private static BossPhase PhaseForFraction(float fraction)
+		{
+			return fraction > 0.66f ? BossPhase.Phase1 : (fraction > 0.33f ? BossPhase.Phase2 : BossPhase.Phase3);
 		}
 
 		private void TriggerPhaseShift(BossPhase newPhase)
