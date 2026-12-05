@@ -398,6 +398,14 @@
     "ExitButton": "Salir"
   },
   "ShittyCreaturesLog": {
+    "1.0.7": [
+      "• Se añadieron hojas estacionales personalizadas para los árboles frutales: manzano, cerezo, naranjo, peral y banano. Ahora sus hojas cambian de color según las cuatro estaciones del año, con transiciones de color propias para cada fruta. También se añadieron variantes estacionales en el inventario, drops que conservan la estación y la mecánica de sacudir las hojas durante el otoño. El banano conserva sus hojas durante todo el año.",
+      "• Se mejoró el sistema de generación natural de árboles frutales, incorporando perfiles climáticos y de altitud específicos para cada especie, generación ponderada, zonas naturales de huertos, mejor separación entre árboles y una distribución más inteligente de las frutas según el tamaño de sus copas y las condiciones del entorno. También se optimizó el rendimiento general del sistema.",
+      "• Se unificó el sistema de plantones de árboles frutales en un único bloque y comportamiento, compatible con las cinco especies (manzano, peral, naranjo, cerezo y banano). Ahora cada plantón conserva su especie, tiene su propio tiempo de crecimiento y genera el árbol correspondiente según las condiciones climáticas, reduciendo la dependencia de códigos separados para cada tipo de plantón.",
+      "• Se corrigió la serialización de la dificultad, reemplazando el almacenamiento mediante valores int por el uso directo del enumerador DifficultyMode, tanto al guardar como al cargar la configuración. También se actualizó su definición en el XML para utilizar el tipo Game.DifficultyMode, mejorando la compatibilidad y conservación de los ajustes del mundo.",
+      "• Se unificaron los bloques de semillas de sandía y arándano en una sola clase ShittySeedsBlock, utilizando el enumerador ShittySeedType para diferenciar ambos tipos de semillas. Se centralizó la lógica de obtención de variantes creativas, colocación, texturas, apariencia visual y nombres localizados, manteniendo sus respectivos comportamientos de plantación y compatibilidad con los bloques de suelo.",
+      "• Se mejoró y amplió el comportamiento de los granjeros, incorporando un sistema de tareas prioritarias para cosechar cultivos maduros, eliminar plantas muertas, silvestres o improductivas, recuperar terrenos pisoteados, arar y sembrar automáticamente. Se añadió la aplicación opcional de fertilizante (salitre) antes de plantar, rotación entre distintos tipos de semillas, recolección automática de objetos y experiencia de cosecha, y conversión automática de productos recolectados en semillas mediante recetas equivalentes a las de la mesa de crafteo. También se mejoró la persistencia del comportamiento para evitar interrupciones entre tareas, la gestión de herramientas y ranuras del inventario, la recuperación ante bloqueos de navegación, la exclusión temporal de celdas problemáticas y el patrullaje dentro del área de cultivo asignada. Además, ahora los granjeros pueden recolectar plantas silvestres, como pasto alto y flores, incluso cuando no disponen de herramientas de agricultura."
+    ],
     "1.0.6": [
         "• Se ha añadido la Cámara Libre. Este modo solo está disponible en Pacífico (Inofensivo), Supervivencia (Supervivencia), Desafiante (Desafiante), Cruel (Cruel) y Aventura (Aventura); no funciona en el modo Creativo. Su comportamiento es similar al de la cámara de depuración, permitiéndote moverte libremente por el mundo para observar el entorno y las criaturas sin restricciones.",
         "• Se ha añadido el evento especial \"Noche Verde\". Puedes activarlo o desactivarlo, configurar cada cuánto ocurre (en días) y elegir entre siete Estados Mentales: Jubilación Anticipada, Lista de Espera para Terapia, Lunes por la Mañana, Daño Estructural, El Último Arquitecto, Error de Carga de la Cordura y un séptimo estado secreto. Cada Estado Mental modifica las tasas de aparición de enemigos, su agresividad, su capacidad de destrucción del entorno y su comportamiento táctico. El evento tiene lugar durante la noche según el intervalo configurado.",
@@ -1785,18 +1793,21 @@
   "2": "Inventario",
   "3": "Munición: {0}/2"
 },
-    "Trader": {
+"Trader": {
     "BuyButton": "Comprar",
-    "CoinSlotHint": "Moneda",
-    "SelectItemFirst": "Selecciona primero un objeto para comprar.",
-    "SlotEmpty": "Esta ranura está vacía.",
+    "Offers": "Ofertas",
+    "YourCoins": "Monedas",
+    "RestockIn": "Reabastecimiento en",
+    "Hint": "Las monedas se descuentan de tu inventario al comprar.",
+    "SelectItemFirst": "Primero selecciona un artículo para comprar.",
+    "SlotEmpty": "Este espacio está vacío.",
     "InfoLabelFormat": "Precio: {0} monedas nucleares",
-    "ItemNoLongerAvailable": "Este objeto ya no está disponible.",
-    "ItemCannotBeBought": "Este objeto no se puede comprar.",
+    "ItemNoLongerAvailable": "Este artículo ya no está disponible.",
+    "ItemCannotBeBought": "Este artículo no se puede comprar.",
     "InsufficientCoins": "Necesitas {0} monedas nucleares para comprar {1}.",
     "NotEnoughSpace": "No hay suficiente espacio en el inventario.",
-    "PurchaseSuccessful": "¡Compra exitosa! ¡Gracias por tu compra!"
-},
+    "PurchaseSuccessful": "¡Compra realizada con éxito! ¡Gracias por tu compra!"
+  },
     "HireWidget": {
         "Title": "CONTRATAR MERCENARIO",
         "HireButton": "CONTRATAR",
@@ -1807,13 +1818,15 @@
         "SuccessMessage": "¡Has contratado a esta persona! Ahora te seguirá."
     },
     "PirateTraderWidget": {
-    "Title": "Comerciante Pirata",
+    "Title": "Comerciante pirata",
+    "Subtitle": "Mercancía de contrabando, existencias renovadas",
     "Inventory": "Inventario"
-},
-"GunsTraderWidget": {
-    "Title": "Comerciante de Armas",
+  },
+  "GunsTraderWidget": {
+    "Title": "Comerciante de armas",
+    "Subtitle": "Armas y munición, existencias renovadas",
     "Inventory": "Inventario"
-},
+  },
     "CreatureInventoryWidget": {
       "0": "Inventario de la Criatura",
       "1": "Agricultor",
