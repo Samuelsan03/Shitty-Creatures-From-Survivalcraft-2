@@ -24,9 +24,7 @@ namespace Game
 		private double m_restockInterval = 300.0;
 		private Random m_random = new Random();
 
-		public bool IsDragInProgress { get; set; }
-
-		public override int SlotsCount => 9;
+		public override int SlotsCount => 8;
 
 		public override int ActiveSlotIndex
 		{
@@ -85,6 +83,13 @@ namespace Game
 
 			if (valuesDictionary.ContainsKey("Slots"))
 				base.Load(valuesDictionary, idToEntityMap);
+
+			// Migracion: partidas viejas tenian 9 slots (el 8 era la casilla de monedas). Se recorta a 8.
+			// Mueve tus monedas del trader antes de actualizar: esas del slot 8 se pierden.
+			while (m_slots.Count > SlotsCount)
+				m_slots.RemoveAt(m_slots.Count - 1);
+			while (m_slots.Count < SlotsCount)
+				m_slots.Add(new Slot());
 
 			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
 			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
@@ -202,16 +207,7 @@ namespace Game
 
 		public override void DropAllItems(Vector3 position)
 		{
-			// Soltar solo las monedas del slot 8
-			int coinValue = GetSlotValue(8);
-			int coinCount = GetSlotCount(8);
-			if (coinValue != 0 && coinCount > 0)
-			{
-				SubsystemPickables subsystemPickables = Project.FindSubsystem<SubsystemPickables>(true);
-				subsystemPickables.AddPickable(coinValue, coinCount, position, null, null, Entity);
-				RemoveSlotItems(8, coinCount);
-			}
-			// Los items de venta no se sueltan
+			// Sin casilla de monedas: no hay nada que soltar. Los items de venta nunca se sueltan.
 		}
 
 		private void Restock()
@@ -263,96 +259,49 @@ namespace Game
 		}
 		public override void AddSlotItems(int slotIndex, int value, int count)
 		{
-			bool isCreative = (m_subsystemGameInfo.WorldSettings.GameMode == GameMode.Creative);
-
-			if (slotIndex == 8)
-			{
-				// Comportamiento especial para el slot de monedas (arrastrar en creativo)
-				if (isCreative && count == 1 && GetSlotCount(slotIndex) == 0 && IsDragInProgress)
-				{
-					int tempCapacity = GetSlotCapacity(slotIndex, value);
-					if (tempCapacity > 1)
-						count = tempCapacity;
-				}
-
-				int currentCount = GetSlotCount(slotIndex);
-				int maxCapacity = GetSlotCapacity(slotIndex, value);
-
-				if (currentCount + count > maxCapacity)
-				{
-					count = maxCapacity - currentCount;
-					if (count <= 0) return;
-				}
-
-				base.AddSlotItems(slotIndex, value, count);
-			}
-			else if (m_modificationLock > 0)
+			if (m_modificationLock > 0)
 			{
 				// Solo durante reabastecimiento o compra se modifican los slots de venta
 				int currentCount = GetSlotCount(slotIndex);
 				int maxCapacity = GetSlotCapacity(slotIndex, value);
-
 				if (currentCount + count > maxCapacity)
 				{
 					count = maxCapacity - currentCount;
 					if (count <= 0) return;
 				}
-
 				base.AddSlotItems(slotIndex, value, count);
 			}
 			// En cualquier otro caso, no se hace nada
 		}
 		public override int RemoveSlotItems(int slotIndex, int count)
 		{
-			if (slotIndex == 8 || m_modificationLock > 0)
+			if (m_modificationLock > 0)
 				return base.RemoveSlotItems(slotIndex, count);
 			return 0;
 		}
 
 		public override int GetSlotCapacity(int slotIndex, int value)
 		{
-			if (slotIndex == 8)
+			if (m_modificationLock == 0)
+				return 0;
+			if (m_itemDataMap != null && m_itemDataMap.TryGetValue(value, out TradeItem tradeItem))
 			{
-				int coinIndex = BlocksManager.GetBlockIndex(typeof(NuclearCoinBlock).Name, true);
-				if (Terrain.ExtractContents(value) != coinIndex)
-					return 0;
-				return 100000;
+				return tradeItem.MaxCount;
 			}
-			else
-			{
-				if (m_modificationLock == 0)
-					return 0;
-
-				if (m_itemDataMap != null && m_itemDataMap.TryGetValue(value, out TradeItem tradeItem))
-				{
-					return tradeItem.MaxCount;
-				}
-
-				int baseCapacity = base.GetSlotCapacity(slotIndex, value);
-				return baseCapacity <= 1 ? baseCapacity : 100000;
-			}
+			int baseCapacity = base.GetSlotCapacity(slotIndex, value);
+			return baseCapacity <= 1 ? baseCapacity : 100000;
 		}
 
 		public override int GetSlotProcessCapacity(int slotIndex, int value)
 		{
-			if (slotIndex == 8)
-			{
-				int coinIndex = BlocksManager.GetBlockIndex(typeof(NuclearCoinBlock).Name, true);
-				if (Terrain.ExtractContents(value) != coinIndex)
-					return 0;
+			if (m_modificationLock > 0)
 				return base.GetSlotProcessCapacity(slotIndex, value);
-			}
-			else
-			{
-				if (m_modificationLock > 0)
-					return base.GetSlotProcessCapacity(slotIndex, value);
-				return 0;
-			}
+			return 0;
 		}
 
 		public virtual int GetPrice(int slotIndex)
 		{
-			if (slotIndex == 8) return 0;
+			if (slotIndex < 0 || slotIndex >= 8) return 0;
 			int value = GetSlotValue(slotIndex);
 			if (value == 0) return 0;
 			if (m_itemDataMap != null && m_itemDataMap.TryGetValue(value, out TradeItem tradeItem))
@@ -370,9 +319,59 @@ namespace Game
 				return remaining > 0.0 ? remaining : 0.0;
 			}
 		}
+		// Monedas: ya no hay casilla en el trader. Se buscan en todo el inventario del jugador con BlocksManager.
+		public static int GetCoinBlockIndex()
+		{
+			return BlocksManager.GetBlockIndex(typeof(NuclearCoinBlock).Name, true);
+		}
+
+		public static int CountCoins(IInventory inventory)
+		{
+			if (inventory == null) return 0;
+			int coinIndex = GetCoinBlockIndex();
+			int total = 0;
+			for (int i = 0; i < inventory.SlotsCount; i++)
+			{
+				int slotValue = inventory.GetSlotValue(i);
+				if (slotValue != 0 && Terrain.ExtractContents(slotValue) == coinIndex)
+					total += inventory.GetSlotCount(i);
+			}
+			return total;
+		}
+
+		public static bool TryRemoveCoins(IInventory inventory, int amount)
+		{
+			if (amount <= 0) return true;
+			if (inventory == null || CountCoins(inventory) < amount) return false;
+			int coinIndex = GetCoinBlockIndex();
+			int remaining = amount;
+			for (int i = 0; i < inventory.SlotsCount && remaining > 0; i++)
+			{
+				int slotValue = inventory.GetSlotValue(i);
+				if (slotValue != 0 && Terrain.ExtractContents(slotValue) == coinIndex)
+				{
+					int toRemove = Math.Min(remaining, inventory.GetSlotCount(i));
+					remaining -= inventory.RemoveSlotItems(i, toRemove);
+				}
+			}
+			return remaining == 0;
+		}
+
+		private static int GetCoinBlockValue(IInventory inventory)
+		{
+			int coinIndex = GetCoinBlockIndex();
+			for (int i = 0; i < inventory.SlotsCount; i++)
+			{
+				int slotValue = inventory.GetSlotValue(i);
+				if (slotValue != 0 && Terrain.ExtractContents(slotValue) == coinIndex)
+					return slotValue;
+			}
+			return Terrain.MakeBlockValue(coinIndex);
+		}
+
 		public virtual bool TryBuy(int slotIndex, ComponentPlayer buyer)
 		{
-			if (slotIndex == 8) return false;
+			if (slotIndex < 0 || slotIndex >= 8) return false;
 
 			int value = GetSlotValue(slotIndex);
 			int count = GetSlotCount(slotIndex);
@@ -396,11 +395,9 @@ namespace Game
 			}
 
 			int totalPrice = pricePerItem; // Precio fijo por todo el stack
-			int coinIndex = BlocksManager.GetBlockIndex(typeof(NuclearCoinBlock).Name, true);
+			IInventory playerInventory = buyer.ComponentMiner.Inventory;
 
-			int coinSlotValue = GetSlotValue(8);
-			int coinSlotCount = GetSlotCount(8);
-			if (Terrain.ExtractContents(coinSlotValue) != coinIndex || coinSlotCount < totalPrice)
+			if (CountCoins(playerInventory) < totalPrice)
 			{
 				Block block = BlocksManager.Blocks[Terrain.ExtractContents(value)];
 				string itemName = block.GetDisplayName(m_subsystemTerrain, value);
@@ -412,13 +409,36 @@ namespace Game
 				return false;
 			}
 
+			// Cobrar primero: asi si las monedas ocupaban un slot, ese slot queda libre para el item comprado.
+			int coinValue = GetCoinBlockValue(playerInventory);
+			if (!TryRemoveCoins(playerInventory, totalPrice))
+			{
+				buyer.ComponentGui.DisplaySmallMessage(
+					LanguageControl.GetContentWidgets("Trader", "InsufficientCoins"),
+					Color.Red, true, false);
+				m_subsystemAudio.PlaySound("Audio/UI/warning", 1f, 0f, 0f, 0f);
+				return false;
+			}
+
 			int itemsToAdd = count;
 			int tmpValue = value;
 			while (itemsToAdd > 0)
 			{
-				int slot = ComponentInventoryBase.FindAcquireSlotForItem(buyer.ComponentMiner.Inventory, tmpValue);
+				int slot = ComponentInventoryBase.FindAcquireSlotForItem(playerInventory, tmpValue);
 				if (slot < 0)
 				{
+					// Sin espacio: reembolsar las monedas cobradas y cancelar.
+					int toRefund = totalPrice;
+					while (toRefund > 0)
+					{
+						int refundSlot = ComponentInventoryBase.FindAcquireSlotForItem(playerInventory, coinValue);
+						if (refundSlot < 0) break;
+						int free = playerInventory.GetSlotCapacity(refundSlot, coinValue) - playerInventory.GetSlotCount(refundSlot);
+						int add = Math.Min(toRefund, free);
+						if (add <= 0) break;
+						playerInventory.AddSlotItems(refundSlot, coinValue, add);
+						toRefund -= add;
+					}
 					buyer.ComponentGui.DisplaySmallMessage(
 						LanguageControl.GetContentWidgets("Trader", "NotEnoughSpace"),
 						Color.Red, true, false);
@@ -430,13 +450,11 @@ namespace Game
 
 			BeginModification();
 
-			RemoveSlotItems(8, totalPrice);
-
 			itemsToAdd = count;
 			while (itemsToAdd-- > 0)
 			{
-				int slot = ComponentInventoryBase.FindAcquireSlotForItem(buyer.ComponentMiner.Inventory, value);
-				buyer.ComponentMiner.Inventory.AddSlotItems(slot, value, 1);
+				int slot = ComponentInventoryBase.FindAcquireSlotForItem(playerInventory, value);
+				playerInventory.AddSlotItems(slot, value, 1);
 			}
 
 			RemoveSlotItems(slotIndex, count);
