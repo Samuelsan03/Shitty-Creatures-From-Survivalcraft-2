@@ -1,39 +1,37 @@
 <CanvasWidget xmlns="runtime-namespace:Game" Size="614, 422">
-  <BevelledRectangleWidget Size="614, 422" BevelSize="3" />
-  
-  <!-- Títulos -->
-  <LabelWidget CanvasWidget.Position="12, 14" Name="PirateTraderTitle" Text="[PirateTraderWidget:Title]" Color="255,255,255,192"/>
-  <LabelWidget CanvasWidget.Position="306, 14" Name="InventoryTitle" Text="[PirateTraderWidget:Inventory]" Color="255,255,255,192"/>
-  
-  <!-- Grids de slots -->
-  <GridPanelWidget CanvasWidget.Position="12, 52" Name="TraderGrid" ColumnsCount="4" RowsCount="2"/>
-  <GridPanelWidget CanvasWidget.Position="306, 52" Name="InventoryGrid" ColumnsCount="4" RowsCount="4"/>
-  
-  <!-- Slot de monedas -->
-  <CanvasWidget CanvasWidget.Position="12, 200" Size="68, 68">
-    <LabelWidget Name="CoinSlotHint" Text="[Trader:CoinSlotHint]" 
-                 Color="128,128,128,255" FontScale="0.7"
-                 HorizontalAlignment="Center" VerticalAlignment="Center"
-                 IsHitTestVisible="false" />
-    <InventorySlotWidget Name="CoinSlot" Size="68, 68" />
+  <BevelledRectangleWidget Size="614, 422" BevelSize="3" CenterColor="22, 28, 42, 255" />
+
+  <!-- CABECERA PIRATA: titulo + subtitulo + pill de restock -->
+  <CanvasWidget CanvasWidget.Position="0, 0" Size="614, 50">
+    <LabelWidget CanvasWidget.Position="14, 6" Size="380, 24" Name="PirateTraderTitle" Text="[PirateTraderWidget:Title]" Color="255, 205, 70" FontScale="1.1" />
+    <LabelWidget CanvasWidget.Position="14, 30" Size="380, 16" Name="PirateTraderSubtitle" Text="[PirateTraderWidget:Subtitle]" Color="150, 165, 190" FontScale="0.7" />
+    <CanvasWidget CanvasWidget.Position="410, 8" Size="190, 34">
+      <BevelledRectangleWidget BevelSize="2" CenterColor="30, 38, 58, 255" />
+      <LabelWidget CanvasWidget.Position="8, 0" Size="130, 34" Text="[Trader:RestockIn]" Color="150, 165, 190" FontScale="0.7" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <LabelWidget CanvasWidget.Position="138, 0" Size="44, 34" Name="TimerLabel" Text="00:00" Color="255, 170, 60" FontScale="0.8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </CanvasWidget>
   </CanvasWidget>
-  
-  <!-- Panel inferior izquierdo -->
-  <CanvasWidget CanvasWidget.Position="12, 255" Size="288, 140">
-    <LabelWidget CanvasWidget.Position="10, 10"
-                 Name="InfoLabel" 
-                 Text="[Trader:SelectItemFirst]" 
-                 Color="255,255,0"/>
-    <LabelWidget CanvasWidget.Position="10, 35"
-                 Name="TimerLabel"
-                 Text="00:00"
-                 Color="255,140,0"
-                 FontScale="0.8"
-                 HorizontalAlignment="Center"
-                 VerticalAlignment="Center"/>
-    <BevelledButtonWidget CanvasWidget.Position="60, 70"
-                          Name="BuyButton" 
-                          Text="[Trader:BuyButton]" 
-                          Style="{Styles/ButtonStyle_160x60}" />
+
+  <!-- PANEL IZQUIERDO: OFERTAS PIRATA -->
+  <CanvasWidget CanvasWidget.Position="12, 58" Size="288, 352">
+    <BevelledRectangleWidget BevelSize="2" CenterColor="30, 38, 58, 255" />
+    <LabelWidget CanvasWidget.Position="12, 10" Size="264, 20" Text="[Trader:Offers]" Color="255, 205, 70" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <GridPanelWidget CanvasWidget.Position="8, 34" Name="TraderGrid" ColumnsCount="4" RowsCount="2" />
+    <LabelWidget CanvasWidget.Position="12, 178" Size="264, 22" Name="ItemNameLabel" Text="[Trader:SelectItemFirst]" Color="235, 225, 190" HorizontalAlignment="Center" VerticalAlignment="Center" FontScale="0.9" />
+    <LabelWidget CanvasWidget.Position="12, 200" Size="264, 20" Name="InfoLabel" Text="" Color="255, 205, 70" HorizontalAlignment="Center" VerticalAlignment="Center" FontScale="0.8" />
+    <!-- Fila de pago SIN casilla: solo saldo. El unico consejo queda abajo en Hint. -->
+    <CanvasWidget CanvasWidget.Position="12, 228" Size="264, 56">
+      <LabelWidget CanvasWidget.Position="0, 0" Size="80, 56" Text="[Trader:YourCoins]" Color="150, 165, 190" FontScale="0.7" HorizontalAlignment="Near" VerticalAlignment="Center" />
+      <LabelWidget CanvasWidget.Position="88, 0" Size="176, 56" Name="CoinsLabel" Text="0" Color="255, 255, 255" HorizontalAlignment="Near" VerticalAlignment="Center" />
+    </CanvasWidget>
+    <BevelledButtonWidget CanvasWidget.Position="64, 292" Name="BuyButton" Text="[Trader:BuyButton]" Style="{Styles/ButtonStyle_160x60}" />
+  </CanvasWidget>
+
+  <!-- PANEL DERECHO: INVENTARIO -->
+  <CanvasWidget CanvasWidget.Position="314, 58" Size="288, 352">
+    <BevelledRectangleWidget BevelSize="2" CenterColor="30, 38, 58, 255" />
+    <LabelWidget CanvasWidget.Position="12, 10" Size="264, 20" Name="InventoryTitle" Text="[PirateTraderWidget:Inventory]" Color="255, 205, 70" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <GridPanelWidget CanvasWidget.Position="8, 34" Name="InventoryGrid" ColumnsCount="4" RowsCount="4" />
+    <LabelWidget CanvasWidget.Position="12, 314" Size="264, 28" Text="[Trader:Hint]" Color="150, 165, 190" FontScale="0.7" HorizontalAlignment="Center" VerticalAlignment="Center" />
   </CanvasWidget>
 </CanvasWidget>
