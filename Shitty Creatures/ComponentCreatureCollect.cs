@@ -14,6 +14,11 @@ namespace Game
 
 		public ComponentBody m_componentBody;
 		public ComponentInventoryBase m_inventory;
+		/// <summary>
+		/// Si es true, este componente no recogerá pickables automáticamente.
+		/// Se usa para bloquear la recolección de Infinite antes/durante el duelo.
+		/// </summary>
+		public bool CollectionSuppressed { get; set; } = false;
 
 		public bool CanCollect = true;
 		public readonly List<string> CollectableItems = new List<string>();
@@ -61,6 +66,9 @@ namespace Game
 				m_initialItemsGiven = true;
 				GiveInitialItems();
 			}
+
+			// ✅ Supresión externa (Infinite antes/durante el duelo)
+			if (CollectionSuppressed) return;
 
 			// Recogida automática
 			if (!CanCollect) return;
