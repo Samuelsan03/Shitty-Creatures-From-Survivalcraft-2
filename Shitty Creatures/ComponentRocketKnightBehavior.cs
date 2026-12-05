@@ -23,8 +23,7 @@ namespace Game
 	// No se usa canon de personajes, solo como se SIENTEN las habilidades en los juegos.
 	// El tipo se lee como el propio enum RocketKnight (no string), como CreatureCategory en ComponentCreature.
 	// La espada es un MacheteBlock recoloreado (SparksterSwordBlock / AxelGearSwordBlock), mismo modelo Models/Machete.
-	// El tipo de criatura se detecta por el parametro RocketKnightType o por el nombre
-	// del EntityTemplate (Sparkster / AxelGear), asi el mismo componente sirve para los 2.
+	// Solo basta el enum KnightType. El mismo componente sirve para los 2.
 	public class ComponentRocketKnightBehavior : ComponentBehavior, IUpdateable
 	{
 		// ===== ENUM DENTRO DE LA CLASE (no afuera, no enum independiente) =====
@@ -56,9 +55,8 @@ namespace Game
 			public float ChargeTime;
 			public float SlashDamageMultiplier;
 			public float SpinDamageMultiplier;
-			// Espada = machete recoloreado, sin modelo nuevo. Index del Block + tinte que usa su DrawBlock.
+			// Espada = machete recoloreado, sin modelo nuevo. Index directo del Block.
 			public int SwordBlockIndex;
-			public string SwordBlockName;
 			public Color SwordColor;
 		}
 
@@ -78,7 +76,6 @@ namespace Game
 					ChargeTime = 0.9f,
 					SlashDamageMultiplier = 1f,
 					SpinDamageMultiplier = 1.2f,
-					SwordBlockName = "SparksterSwordBlock",
 						SwordBlockIndex = SparksterSwordBlock.Index,
 					SwordColor = new Color(120, 200, 255)
 				}
@@ -95,7 +92,6 @@ namespace Game
 					ChargeTime = 0.7f,
 					SlashDamageMultiplier = 1.3f,
 					SpinDamageMultiplier = 1.4f,
-					SwordBlockName = "AxelGearSwordBlock",
 						SwordBlockIndex = AxelGearSwordBlock.Index,
 					SwordColor = new Color(190, 90, 255)
 				}
@@ -105,20 +101,22 @@ namespace Game
 		// ===== PUBLICAS =====
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
 		public override float ImportanceLevel => m_importanceLevel;
-		public RocketKnight KnightType => m_knight;
+		// SOLO BASTA EL ENUM. Este campo es el tipo.
+		// En el XML: <Parameter Name="KnightType" Type="Game.ComponentRocketKnightBehavior+RocketKnight" Value="AxelGear" />
+		// Si no pones nada, queda Sparkster.
 		public string CurrentEffect => m_effect.EffectName;
 		public int CurrentSwordBlockIndex => m_effect.SwordBlockIndex;
 		public Color CurrentSwordColor => m_effect.SwordColor;
-		public string CurrentSwordBlockName => m_effect.SwordBlockName;
+		public string CurrentSwordBlockName => m_knight == RocketKnight.AxelGear ? "AxelGearSwordBlock" : "SparksterSwordBlock";
 		public bool HasSword => m_hasSword;
 		public bool IsGoldArmor => m_isGold;
 		public RocketMove CurrentMove => m_currentMove;
 		public string CurrentState => m_stateMachine.CurrentState;
 		public bool IsInSpecialMove => CurrentState == "Charging" || CurrentState == "Dashing" || CurrentState == "Spinning" || CurrentState == "Parrying" || CurrentState == "Teleporting";
 
-		// ===== PARAMETROS CONFIGURABLES (desde XML, con defaults si no vienen) =====
-		public RocketKnight ConfigKnightType = RocketKnight.Sparkster;
-		public bool AutoDetectKnightType = true;
+		// ===== PARAMETROS EN C# =====
+		// El UNICO que elige el personaje es el enum de arriba. Lo demas son defaults en codigo.
+		public RocketKnight KnightType = RocketKnight.Sparkster;
 		public float SwordSlashRange = 2.2f;
 		public float SpinRange = 2f;
 		public float RocketDashDuration = 0.35f;
@@ -191,46 +189,15 @@ namespace Game
 			m_componentPathfinding = Entity.FindComponent<ComponentPathfinding>();
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
 
-			// Parametros opcionales: si no estan en el XML, quedan los defaults de arriba.
-			TryLoadFloat(valuesDictionary, "SwordSlashRange", ref SwordSlashRange);
-			TryLoadFloat(valuesDictionary, "SpinRange", ref SpinRange);
-			TryLoadFloat(valuesDictionary, "RocketDashDuration", ref RocketDashDuration);
-			TryLoadFloat(valuesDictionary, "RocketDashCooldown", ref RocketDashCooldown);
-			TryLoadFloat(valuesDictionary, "SwordProjectileCooldown", ref SwordProjectileCooldown);
-			TryLoadFloat(valuesDictionary, "SwordSlashCooldown", ref SwordSlashCooldown);
-			TryLoadFloat(valuesDictionary, "SpinCooldown", ref SpinCooldown);
-			TryLoadFloat(valuesDictionary, "ParryCooldown", ref ParryCooldown);
-			TryLoadFloat(valuesDictionary, "ParryWindow", ref ParryWindow);
-			TryLoadFloat(valuesDictionary, "TeleportCooldown", ref TeleportCooldown);
-			TryLoadFloat(valuesDictionary, "GoldArmorDuration", ref GoldArmorDuration);
-			TryLoadInt(valuesDictionary, "DashesForGoldArmor", ref DashesForGoldArmor);
-			TryLoadBool(valuesDictionary, "AutoDetectKnightType", ref AutoDetectKnightType);
-
-			// Tipo: 1) parametro RocketKnightType si viene, 2) auto-detect por nombre del template.
-			m_knight = ConfigKnightType;
-			bool hasParam = TryLoadKnight(valuesDictionary, "RocketKnightType", ref m_knight);
-			if (AutoDetectKnightType || !hasParam)
-			{
-				RocketKnight detected;
-				if (TryDetectKnightFromTemplate(out detected))
-				{
-					// Si el XML ya dijo explicitamente el tipo, ese manda. Si no, usa el detectado.
-					if (!hasParam)
-					{
-						m_knight = detected;
-					}
-				}
-			}
-			ConfigKnightType = m_knight;
+			// Solo basta el enum: m_knight = KnightType.
+			// valuesDictionary se ignora a proposito.
+			m_knight = KnightType;
 			m_effect = SwordEffects[m_knight];
 
 			SetupStateMachine();
 		}
 
-		public override void Save(ValuesDictionary valuesDictionary, EntityToIdMap entityToIdMap)
-		{
-			valuesDictionary.SetValue<RocketKnight>("RocketKnightType", m_knight);
-		}
+		// Sin Save de tipo: el tipo vive en el campo KnightType (enum).
 
 		// ===== STATE MACHINE =====
 		private void SetupStateMachine()
@@ -661,11 +628,8 @@ namespace Game
 		// ===== ESPADA EN INVENTARIO =====
 		private int GetSwordBlockIndex()
 		{
-			if (string.IsNullOrEmpty(m_effect.SwordBlockName))
-			{
-				return -1;
-			}
-			return BlocksManager.GetBlockIndex(m_effect.SwordBlockName, false);
+			// El Index ya viene directo en el enum (SparksterSwordBlock.Index / AxelGearSwordBlock.Index).
+			return m_effect.SwordBlockIndex;
 		}
 
 		public bool HasSwordInInventory()
@@ -843,80 +807,11 @@ namespace Game
 			return dot > 0.5f;
 		}
 
-		// ===== DETECCION / LOAD HELPERS =====
-		private bool TryDetectKnightFromTemplate(out RocketKnight knight)
-		{
-			knight = RocketKnight.Sparkster;
-			try
-			{
-				string name = Entity.ValuesDictionary.DatabaseObject.Name;
-				if (!string.IsNullOrEmpty(name))
-				{
-					if (name.IndexOf("Axel", StringComparison.OrdinalIgnoreCase) >= 0)
-					{
-						knight = RocketKnight.AxelGear;
-						return true;
-					}
-					if (name.IndexOf("Sparkster", StringComparison.OrdinalIgnoreCase) >= 0)
-					{
-						knight = RocketKnight.Sparkster;
-						return true;
-					}
-				}
-			}
-			catch
-			{
-			}
-			return false;
-		}
+		// Sin deteccion por nombre de template.
 
 		// Igual que ComponentCreature con CreatureCategory: el Type del parametro
 		// es el propio enum, no string. En el XML va Type="Game.ComponentRocketKnightBehavior+RocketKnight"
-		// (+ porque es enum anidado dentro de la clase) y aqui se lee con GetValue<RocketKnight>.
-		private bool TryLoadKnight(ValuesDictionary valuesDictionary, string key, ref RocketKnight value)
-		{
-			try
-			{
-				value = valuesDictionary.GetValue<RocketKnight>(key);
-				return true;
-			}
-			catch
-			{
-			}
-			return false;
-		}
-
-		private void TryLoadFloat(ValuesDictionary valuesDictionary, string key, ref float value)
-		{
-			try
-			{
-				value = valuesDictionary.GetValue<float>(key);
-			}
-			catch
-			{
-			}
-		}
-
-		private void TryLoadInt(ValuesDictionary valuesDictionary, string key, ref int value)
-		{
-			try
-			{
-				value = valuesDictionary.GetValue<int>(key);
-			}
-			catch
-			{
-			}
-		}
-
-		private void TryLoadBool(ValuesDictionary valuesDictionary, string key, ref bool value)
-		{
-			try
-			{
-				value = valuesDictionary.GetValue<bool>(key);
-			}
-			catch
-			{
-			}
-		}
+		// (+ porque es enum anidado dentro de la clase).
+		// Sin TryLoad: solo el enum y los defaults en C#.
 	}
 }
