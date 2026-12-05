@@ -7,11 +7,15 @@ namespace Game
 {
 	public class ComponentNoiseAttraction : ComponentBehavior, INoiseAttractListener, IUpdateable
 	{
-		// ComponentBehavior requirements
-		public override float ImportanceLevel { get { return 10f; } }
+		// Importancia dinámica: 0 en Idle (deja ganar a WalkAround/Eat/Chase),
+		// 10 cuando realmente está investigando un ruido.
+		private float m_importanceLevel = 0f;
+		public override float ImportanceLevel { get { return m_importanceLevel; } }
 
-		// Solo es true DURANTE un evento de ruido activo. Fuera de él, la IA
-		// (HandleMountedCombat, persecuciones, etc.) corre exactamente como siempre.
+		// ¿Hemos aplicado ya el boost de FlySpeed? (evita dividir por error al cargar)
+		private bool m_flyingBoosted = false;
+
+		// Solo es true DURANTE un evento de ruido activo.
 		public bool IsInvestigatingNoise
 		{
 			get
@@ -20,17 +24,9 @@ namespace Game
 			}
 		}
 
-		// OPCIONAL: ponlo en false si algún día quieres que la persecución montada
-		// gane al ruido (el ruido no la interrumpirá). Por defecto el ruido SÍ interrumpe.
 		public bool NoiseInterruptsChase = true;
 
-		public UpdateOrder UpdateOrder
-		{
-			get
-			{
-				return UpdateOrder.Default;
-			}
-		}
+		public UpdateOrder UpdateOrder { get { return UpdateOrder.Default; } }
 
 		// Dependencies
 		private SubsystemTime m_subsystemTime;
@@ -41,18 +37,14 @@ namespace Game
 		private ComponentRider m_componentRider;
 		private ComponentZombieChaseBehavior m_componentChaseBehavior;
 
-		// State Machine
 		private StateMachine m_stateMachine = new StateMachine();
 
-		// Logic Variables
 		private Vector3? m_noisePosition;
 		private double m_investigationEndTime;
-		private float m_investigationDuration = 4f; // Seconds to look around
+		private float m_investigationDuration = 4f;
 		private float m_attractRange = 20f;
 
-		// =====================================================
-		// Variables de montura (SOLO se usan durante un evento de ruido)
-		// =====================================================
+		// Variables de montura
 		private bool m_wasMounted;
 		private double m_mountedTravelEndTime;
 		private float m_mountedStuckTime;
@@ -63,15 +55,13 @@ namespace Game
 		private ComponentMount m_cachedMount;
 		private ComponentLocomotion m_mountLocomotion;
 
-		private float m_mountedMaxTravelTime = 25f;      // Segundos máx. de viaje al ruido
-		private float m_mountedArriveDistanceSq = 9f;    // Distancia² de llegada (3 m)
-		private float m_mountedSlowDownDistanceSq = 49f; // Distancia² para reducir (7 m)
-		private float m_mountedTurnSign = 1f;            // Verificado con Vector2.Angle (como ComponentPilot)
+		private float m_mountedMaxTravelTime = 25f;
+		private float m_mountedArriveDistanceSq = 9f;
+		private float m_mountedSlowDownDistanceSq = 49f;
+		private float m_mountedTurnSign = 1f;
 
-		// Load method: No dictionaries for values, just normal initialization
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
-			// Find dependencies
 			m_subsystemTime = Project.FindSubsystem<SubsystemTime>(true);
 			m_subsystemAttractNoise = Project.FindSubsystem<SubsystemAttractNoise>(true);
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -80,28 +70,31 @@ namespace Game
 			m_componentRider = Entity.FindComponent<ComponentRider>(false);
 			m_componentChaseBehavior = Entity.FindComponent<ComponentZombieChaseBehavior>(false);
 
-			// --- Define States ---
-
-			// State: Idle (Waiting for noise) — ORIGINAL, SIN TOCAR LA MONTURA NUNCA
+			// =====================================================
+			// Idle: importancia 0 → deja ganar a WalkAround / Eat / Chase
+			// =====================================================
 			m_stateMachine.AddState("Idle", delegate
 			{
-				// Si veníamos de un evento de ruido como volador, devolver FlySpeed original
+				m_importanceLevel = 0f;   // <-- CLAVE DEL FIX
 				EndFlyingAttraction();
 			}, delegate
 			{
-				// If we have a target, start moving
 				if (m_noisePosition.HasValue)
 				{
 					m_stateMachine.TransitionTo("Attracted");
 				}
 			}, null);
 
-			// State: Attracted (Moving towards the noise)
+			// =====================================================
+			// Attracted: importancia 10 → compite con Eat, gana a WalkAround,
+			// pierde contra Chase (200)
+			// =====================================================
 			m_stateMachine.AddState("Attracted", delegate
 			{
+				m_importanceLevel = 10f;  // <-- sube al empezar a perseguir el ruido
+
 				if (m_noisePosition.HasValue)
 				{
-					// Montado -> conducir la MONTURA (solo durante este evento de ruido)
 					if (IsMounted())
 					{
 						m_wasMounted = true;
@@ -119,28 +112,19 @@ namespace Game
 					}
 					else if (IsFlyer())
 					{
-						// Volador -> boost de FlySpeed + conducción directa con FlyOrder
 						m_wasMounted = false;
 						m_componentPathfinding.Stop();
 						BeginFlyingAttraction();
 					}
 					else
 					{
-						// Terrestre -> pathfinding con WalkSpeed escalado por dificultad
 						m_wasMounted = false;
 						float speed = m_componentCreature.ComponentLocomotion.WalkSpeed
 									  * GetDifficultySpeedMultiplier();
 
 						m_componentPathfinding.SetDestination(
-							m_noisePosition,
-							speed,
-							0.5f,
-							100, // Max pathfinding nodes
-							false,
-							false,
-							true, // Raycast destination
-							null
-						);
+							m_noisePosition, speed, 0.5f, 100,
+							false, false, true, null);
 					}
 				}
 				else
@@ -158,14 +142,12 @@ namespace Game
 					}
 					else if (IsFlyer())
 					{
-						// Se desmontó a mitad -> retomar vuelo con boost
 						if (m_wasMounted) m_wasMounted = false;
 						BeginFlyingAttraction();
 						UpdateFlyingAttraction();
 					}
 					else
 					{
-						// Se desmontó a mitad de camino -> retomar a pie
 						if (m_wasMounted)
 						{
 							m_wasMounted = false;
@@ -173,21 +155,15 @@ namespace Game
 										  * GetDifficultySpeedMultiplier();
 
 							m_componentPathfinding.SetDestination(
-								m_noisePosition,
-								speed,
-								0.5f,
-								100,
-								false,
-								false,
-								true,
-								null
-							);
+								m_noisePosition, speed, 0.5f, 100,
+								false, false, true, null);
 						}
 
-						// ORIGINAL: comprobación de llegada / atasco
 						float distanceSquared = Vector3.DistanceSquared(m_componentBody.Position, m_noisePosition.Value);
 
-						if (distanceSquared < 2f || m_componentPathfinding.Destination == null || m_componentPathfinding.IsStuck)
+						if (distanceSquared < 2f
+							|| m_componentPathfinding.Destination == null
+							|| m_componentPathfinding.IsStuck)
 						{
 							m_stateMachine.TransitionTo("Investigating");
 						}
@@ -200,93 +176,70 @@ namespace Game
 				}
 			}, delegate
 			{
-				// Al salir de "Attracted": preparar frenado (lo ejecuta "Investigating")
 				BeginMountedStop();
 			});
 
-			// State: Investigating (Looking around at the source) — ORIGINAL + frenar montura
-			// (aquí es seguro frenar: durante este estado la IA está en modo ruido
-			//  y HandleMountedCombat no emite órdenes)
+			// =====================================================
+			// Investigating: mantiene importancia 10 (sigue siendo
+			// "modo ruido" hasta terminar de mirar)
+			// =====================================================
 			m_stateMachine.AddState("Investigating", delegate
 			{
-				// Stop moving and set timer (ORIGINAL)
+				m_importanceLevel = 10f;
+
 				m_componentPathfinding.Stop();
 				m_investigationEndTime = m_subsystemTime.GameTime + m_investigationDuration;
 			}, delegate
 			{
-				// Mientras investigamos montados, mantener la montura quieta
 				if (IsMounted())
 				{
 					HoldMountedStill();
 				}
 
-				// Check if time is up
 				if (m_subsystemTime.GameTime >= m_investigationEndTime)
 				{
-					// Clear the target and go back to idle
 					m_noisePosition = null;
 					m_stateMachine.TransitionTo("Idle");
 				}
 			}, null);
 
-			// Start state
 			m_stateMachine.TransitionTo("Idle");
 		}
 
-		// Implementation of INoiseAttractListener
 		public void AttractedToNoise(ComponentBody sourceBody, Vector3 sourcePosition, float lureStrength)
 		{
-			// Si esta criatura ES una montura y alguien la monta, ignorar (conduce el jinete)
-			if (IsBeingRidden())
-			{
-				return;
-			}
+			if (IsBeingRidden()) return;
 
-			// Opcional (por defecto desactivado): la persecución gana al ruido
-			if (!NoiseInterruptsChase && IsMounted() && RiderIsPursuing())
-			{
-				return;
-			}
+			if (!NoiseInterruptsChase && IsMounted() && RiderIsPursuing()) return;
 
-			// Set the target (ORIGINAL)
 			m_noisePosition = sourcePosition;
 
-			// Refrescar tiempo de viaje si ya íbamos montados a otro ruido
+			// Refrescar viaje si ya estábamos montados persiguiendo otro ruido
 			if (IsMounted() && m_stateMachine.CurrentState == "Attracted")
 			{
 				m_mountedTravelEndTime = m_subsystemTime.GameTime + m_mountedMaxTravelTime;
 				m_mountedStuckTime = 0f;
 			}
 
-			// If we are doing nothing, start moving immediately
+			// Aseguramos que la importancia sube ANTES de que el framework re-evalúe
+			m_importanceLevel = 10f;
+
 			if (m_stateMachine.CurrentState == "Idle")
 			{
 				m_stateMachine.TransitionTo("Attracted");
 			}
-			// If we are already investigating but hear a new noise, interrupt and go to it
 			else if (m_stateMachine.CurrentState == "Investigating")
 			{
 				m_stateMachine.TransitionTo("Attracted");
 			}
-			// If already Attracted, the Update loop will recalculate path automatically
 		}
 
-		// IUpdateable implementation
 		public void Update(float dt)
 		{
 			m_stateMachine.Update();
 		}
 
-		// =====================================================
-		// Escalado de velocidad por dificultad (SOLO durante evento de ruido)
-		// - Terrestres: WalkSpeed
-		// - Voladores : FlySpeed (se boostea temporalmente)
-		// =====================================================
-
-		/// <summary>
-		/// Multiplicador aplicado a la velocidad del evento de ruido según dificultad.
-		/// A mayor dificultad, el Boomer llega más rápido.
-		/// </summary>
+		// ============ Escalado de velocidad por dificultad ============
 		private float GetDifficultySpeedMultiplier()
 		{
 			DifficultyMode difficulty = DifficultyMode.Normal;
@@ -306,38 +259,34 @@ namespace Game
 			}
 		}
 
-		/// <summary>
-		/// ¿La criatura es voladora? (tiene FlySpeed propio y no camina por terreno)
-		/// </summary>
 		private bool IsFlyer()
 		{
 			ComponentLocomotion loco = m_componentCreature.ComponentLocomotion;
 			return loco.FlySpeed > 0f && loco.WalkSpeed <= 0.01f;
 		}
 
-		/// <summary>
-		/// Boost temporal de FlySpeed mientras el volador va al ruido. Se restaura en Idle.
-		/// </summary>
 		private void BeginFlyingAttraction()
 		{
+			// Idempotente: no multiplicar dos veces
+			if (m_flyingBoosted) return;
+			if (!IsFlyer()) return;
+
 			ComponentLocomotion loco = m_componentCreature.ComponentLocomotion;
 			loco.FlySpeed *= GetDifficultySpeedMultiplier();
+			m_flyingBoosted = true;
 		}
 
 		private void EndFlyingAttraction()
 		{
-			// Solo deshacemos el boost si efectivamente lo aplicamos (IsFlyer).
-			// Si nunca fue volador, esta llamada no hace nada.
-			if (!IsFlyer()) return;
+			// Sólo deshacemos si realmente lo aplicamos
+			if (!m_flyingBoosted) return;
 
 			ComponentLocomotion loco = m_componentCreature.ComponentLocomotion;
 			loco.FlySpeed /= GetDifficultySpeedMultiplier();
 			loco.FlyOrder = null;
+			m_flyingBoosted = false;
 		}
 
-		/// <summary>
-		/// Conduce al volador hacia el ruido usando FlyOrder (cada tick hay que reasignar).
-		/// </summary>
 		private void UpdateFlyingAttraction()
 		{
 			Vector3 pos = m_componentBody.Position;
@@ -357,10 +306,6 @@ namespace Game
 			}
 		}
 
-		// =====================================================
-		// Utilidades
-		// =====================================================
-
 		private bool IsMounted()
 		{
 			return m_componentRider != null && m_componentRider.Mount != null;
@@ -372,13 +317,9 @@ namespace Game
 			return mount != null && mount.Rider != null;
 		}
 
-		// ¿El jinete tiene un objetivo de caza vivo? (solo para el interruptor opcional)
 		private bool RiderIsPursuing()
 		{
-			if (m_componentChaseBehavior == null)
-			{
-				return false;
-			}
+			if (m_componentChaseBehavior == null) return false;
 			ComponentCreature target = m_componentChaseBehavior.Target;
 			return target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f;
 		}
@@ -386,20 +327,14 @@ namespace Game
 		private ComponentSteedBehavior GetMountSteedBehavior()
 		{
 			ComponentMount mount = (m_componentRider != null) ? m_componentRider.Mount : null;
-			if (mount == null || mount.Entity == null)
-			{
-				return null;
-			}
+			if (mount == null || mount.Entity == null) return null;
 			return mount.Entity.FindComponent<ComponentSteedBehavior>(false);
 		}
 
 		private float GetMountWalkSpeed()
 		{
 			ComponentMount mount = (m_componentRider != null) ? m_componentRider.Mount : null;
-			if (mount == null)
-			{
-				return 4f;
-			}
+			if (mount == null) return 4f;
 			if (m_cachedMount != mount || m_mountLocomotion == null)
 			{
 				m_cachedMount = mount;
@@ -421,10 +356,8 @@ namespace Game
 		private void HoldMountedStill()
 		{
 			ComponentSteedBehavior steed = GetMountSteedBehavior();
-			if (steed == null)
-			{
-				return;
-			}
+			if (steed == null) return;
+
 			steed.TurnOrder = 0f;
 			steed.JumpOrder = 0f;
 			ComponentZombieSteedBehavior zombieSteed = steed as ComponentZombieSteedBehavior;
@@ -445,7 +378,6 @@ namespace Game
 			}
 		}
 
-		// Conduce la montura al ruido a VELOCIDAD ALTA (solo durante el evento de ruido)
 		private void UpdateMountedMovementToNoise()
 		{
 			ComponentMount mount = m_componentRider.Mount;
@@ -469,7 +401,6 @@ namespace Game
 				return;
 			}
 
-			// ---------- Dirección horizontal ----------
 			Vector3 toNoise = noisePos - mountBody.Position;
 			Vector2 flat = toNoise.XZ;
 			bool hasHorizontalDirection = flat.LengthSquared() > 0.01f;
@@ -486,7 +417,6 @@ namespace Game
 				steed.TurnOrder = m_mountedTurnSign * Math.Clamp(deltaAngle, -0.5f, 0.5f);
 			}
 
-			// ---------- Control vertical (monturas voladoras) ----------
 			float heightDiff = noisePos.Y - mountBody.Position.Y;
 			ComponentZombieSteedBehavior zombieSteed = steed as ComponentZombieSteedBehavior;
 			if (zombieSteed != null)
@@ -499,7 +429,6 @@ namespace Game
 				steed.JumpOrder = 1f;
 			}
 
-			// ---------- Velocidad ----------
 			float walkSpeed = GetMountWalkSpeed();
 			float horizontalSpeed = mountBody.Velocity.XZ.Length();
 
@@ -513,12 +442,10 @@ namespace Game
 			}
 			else if (distanceSquared > m_mountedSlowDownDistanceSq)
 			{
-				// Lejos: acelerar cada frame (como mantener W) -> GALOPE
 				steed.SpeedOrder = 1;
 			}
 			else
 			{
-				// Cerca: llegar controlado
 				if (horizontalSpeed < 0.45f * walkSpeed)
 				{
 					if (m_subsystemTime.GameTime >= m_nextMountedSpeedOrderTime)
@@ -535,7 +462,6 @@ namespace Game
 				}
 			}
 
-			// ---------- Atasco ----------
 			if (mountBody.Velocity.Length() > 0.15f * walkSpeed)
 			{
 				m_mountedStuckTime = 0f;
