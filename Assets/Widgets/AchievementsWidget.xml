@@ -1,15 +1,32 @@
-<CanvasWidget xmlns="runtime-namespace:Game" Size="600, 400" HorizontalAlignment="Center" VerticalAlignment="Center">
-  <BevelledRectangleWidget Name="Background" BevelSize="3" />
-  <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center">
-    <CanvasWidget Size="0, 12"/>
-    <LabelWidget Name="TitleLabel" Text="[AchievementsWidget:0]" Color="255,255,255" HorizontalAlignment="Center" FontScale="1"/>
-    <CanvasWidget Size="0, 12"/>
-    <CanvasWidget Size="550, 280">
-      <ScrollPanelWidget Name="AchievementsScroll" Direction="Vertical" ClampToBounds="true">
-        <StackPanelWidget Name="AchievementsStack" Direction="Vertical"/>
-      </ScrollPanelWidget>
-    </CanvasWidget>
-    <CanvasWidget Size="0, 12"/>
-    <BevelledButtonWidget Name="CloseButton" Text="[AchievementsWidget:1]" Size="120, 40" HorizontalAlignment="Center"/>
-  </StackPanelWidget>
+<CanvasWidget xmlns="runtime-namespace:Game" Size="720, 560" HorizontalAlignment="Center" VerticalAlignment="Center">
+<BevelledRectangleWidget Name="Background" Size="720, 560" HorizontalAlignment="Center" VerticalAlignment="Center" BevelSize="3" CenterColor="14, 14, 18, 245" BevelColor="90, 90, 110"/>
+<StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
+<CanvasWidget Size="0, 10"/>
+<LabelWidget Name="TitleLabel" Text="[AchievementsWidget:0]" Color="255, 255, 255" HorizontalAlignment="Center" FontScale="1.1"/>
+<CanvasWidget Size="0, 6"/>
+<StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+<LabelWidget Name="ProgressLabel" Text="" Color="255, 215, 0" HorizontalAlignment="Center" FontScale="0.7"/>
+<CanvasWidget Size="18, 0"/>
+<LabelWidget Name="UnlockedLabel" Text="" Color="200, 200, 200" HorizontalAlignment="Center" FontScale="0.7"/>
+</StackPanelWidget>
+<CanvasWidget Size="0, 8"/>
+<StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+<BevelledButtonWidget Name="FilterAllButton" Text="[AchievementsWidget:FilterAll]" Size="110, 32" HorizontalAlignment="Center" FontScale="0.7"/>
+<CanvasWidget Size="8, 0"/>
+<BevelledButtonWidget Name="FilterCompletedButton" Text="[AchievementsWidget:2]" Size="120, 32" HorizontalAlignment="Center" FontScale="0.7"/>
+<CanvasWidget Size="8, 0"/>
+<BevelledButtonWidget Name="FilterPendingButton" Text="[AchievementsWidget:3]" Size="110, 32" HorizontalAlignment="Center" FontScale="0.7"/>
+<CanvasWidget Size="8, 0"/>
+<BevelledButtonWidget Name="FilterClaimableButton" Text="[AchievementsWidget:5]" Size="110, 32" HorizontalAlignment="Center" FontScale="0.7"/>
+</StackPanelWidget>
+<CanvasWidget Size="0, 8"/>
+<CanvasWidget Size="660, 360">
+<ScrollPanelWidget Name="AchievementsScroll" Direction="Vertical" ClampToBounds="true">
+<StackPanelWidget Name="AchievementsStack" Direction="Vertical" HorizontalAlignment="Center"/>
+</ScrollPanelWidget>
+</CanvasWidget>
+<CanvasWidget Size="0, 10"/>
+<BevelledButtonWidget Name="CloseButton" Text="[AchievementsWidget:1]" Size="130, 40" HorizontalAlignment="Center" FontScale="0.85"/>
+<CanvasWidget Size="0, 10"/>
+</StackPanelWidget>
 </CanvasWidget>
