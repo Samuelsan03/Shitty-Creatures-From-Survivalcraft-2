@@ -380,6 +380,13 @@ namespace Game
 
 			SetAllyAttackBlock(true);
 
+			// Sin esto los aliados pegan: DisableAlliesChase estaba definido pero NUNCA
+			// se llamaba en StartDuel (solo RestoreAlliesChase en EndDuel, con el
+			// diccionario vacio). Y BossFightBlocker no sirve: IsAttackBlocked() no lo
+			// lee nadie en estos archivos, es una bandera muerta. La supresion del Chase
+			// es lo unico real, y hay que llamarla.
+			DisableAlliesChase();
+
 			// UNICO anuncio 'a luchar!': suena solo aqui, junto con el mensaje de inicio.
 			// No usar Audio/UI/Attack en Combat: ahi sonaba 'por Infinite' a cada ataque.
 			if (m_subsystemAudio != null)
@@ -512,6 +519,16 @@ namespace Game
 				EndDuel(false, true);
 				return;
 			}
+
+			// REGLA DEL DUELO: Infinite contra el jugador, SIN aliados. Cada frame, no solo en StartDuel.
+			// Por que cada frame: al cambiar la manada de Infinite a "duel_enemy" en StartDuel,
+			// ShouldAttackCreature(Infinite) pasa a true para toda la manada "player" (antes era
+			// la misma manada, por eso no lo atacaban). Y cada vez que Infinite te pega,
+			// el OnPlayerInjured de cada aliado + Herd.CallNearbyCreaturesHelp(Infinite)
+			// re-arma a toda la manada. Y un aliado que aparece / se doma / se contrata a
+			// mitad del duelo nunca paso por StartDuel. Todo eso pasa por Chase.Attack(),
+			// que respeta Suppressed=true, asi que mantenerlo suprimido tapa todos los caminos.
+			DisableAlliesChase();
 
 			if (m_infiniteCreature != null && m_health != null)
 			{
@@ -726,8 +743,11 @@ namespace Game
 			var creatureSpawn = Project.FindSubsystem<SubsystemCreatureSpawn>(true);
 			if (creatureSpawn == null) return;
 
-			m_alliesOriginalSuppressed.Clear();
-
+			// SIN Clear(): se llama en StartDuel Y cada frame del duelo (UpdateDuel).
+			// Clear() borraria los originales guardados y RestoreAlliesChase devolveria
+			// Suppressed=true para siempre. Solo se guarda el original la primera vez
+			// que se ve la criatura: si ya esta en el diccionario, su valor ES el original,
+			// no el Suppressed=true que le pusimos nosotros.
 			foreach (ComponentCreature creature in creatureSpawn.Creatures)
 			{
 				if (creature == null || creature == m_infiniteCreature) continue;
@@ -750,7 +770,8 @@ namespace Game
 				ComponentNewChaseBehavior chase = creature.Entity.FindComponent<ComponentNewChaseBehavior>();
 				if (chase != null)
 				{
-					m_alliesOriginalSuppressed[creature] = chase.Suppressed;
+					if (!m_alliesOriginalSuppressed.ContainsKey(creature))
+						m_alliesOriginalSuppressed[creature] = chase.Suppressed;
 					chase.Suppressed = true;
 					chase.StopAttack();
 				}
