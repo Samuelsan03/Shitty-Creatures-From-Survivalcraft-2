@@ -382,8 +382,8 @@ namespace Game
 
 			// Sin esto los aliados pegan: DisableAlliesChase estaba definido pero NUNCA
 			// se llamaba en StartDuel (solo RestoreAlliesChase en EndDuel, con el
-			// diccionario vacio). Y BossFightBlocker no sirve: IsAttackBlocked() no lo
-			// lee nadie en estos archivos, es una bandera muerta. La supresion del Chase
+			// diccionario vacio). Y BossFightBlocker solo anota una bandera que nadie lee:
+			// IsAttackBlocked() no lo lee nadie en estos archivos. La supresion del Chase
 			// es lo unico real, y hay que llamarla.
 			DisableAlliesChase();
 
@@ -721,6 +721,31 @@ namespace Game
 				BossFightBlocker.UnblockAttacksOnCreature(m_infiniteCreature);
 		}
 
+		// BossFightBlocker vive ADENTRO de ComponentInfiniteChallenge: antes estaba metido
+		// adentro de InventoryBlocker, por eso el compilador decia que ComponentInfiniteChallenge
+		// no lo contenia (CS0117) en SetAllyAttackBlock. Ahora si es miembro de esta clase.
+		// OJO: solo anota en un HashSet que nadie lee (IsAttackBlocked). No bloquea nada por
+		// si solo: lo que de verdad frena a los aliados es DisableAlliesChase().
+		public static class BossFightBlocker
+		{
+			private static HashSet<ComponentCreature> s_blockedCreatures = new HashSet<ComponentCreature>();
+
+			public static void BlockAttacksOnCreature(ComponentCreature creature)
+			{
+				s_blockedCreatures.Add(creature);
+			}
+
+			public static void UnblockAttacksOnCreature(ComponentCreature creature)
+			{
+				s_blockedCreatures.Remove(creature);
+			}
+
+			public static bool IsAttackBlocked(ComponentCreature creature)
+			{
+				return s_blockedCreatures.Contains(creature);
+			}
+		}
+
 		private void SetCollectionSuppressed(bool suppressed)
 		{
 			try
@@ -979,26 +1004,6 @@ namespace Game
 		public static bool IsInventoryLocked(ComponentPlayer player)
 		{
 			return s_lockedPlayers.ContainsKey(player);
-		}
-	}
-
-	public static class BossFightBlocker
-	{
-		private static HashSet<ComponentCreature> s_blockedCreatures = new HashSet<ComponentCreature>();
-
-		public static void BlockAttacksOnCreature(ComponentCreature creature)
-		{
-			s_blockedCreatures.Add(creature);
-		}
-
-		public static void UnblockAttacksOnCreature(ComponentCreature creature)
-		{
-			s_blockedCreatures.Remove(creature);
-		}
-
-		public static bool IsAttackBlocked(ComponentCreature creature)
-		{
-			return s_blockedCreatures.Contains(creature);
 		}
 	}
 }
