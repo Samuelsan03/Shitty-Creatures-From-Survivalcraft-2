@@ -12,7 +12,9 @@ namespace Game
 	//
 	// COMO FUNCIONA EN EL JUEGO:
 	// - Solo corre cuando ComponentInfiniteChallenge.IsDuelActive es true.
-	// - El melee viejo del ChaseBehavior sigue activo, esto lo COMPLEMENTA con ataques a distancia.
+	// - El melee viejo del ChaseBehavior esta APAGADO todo el duelo (StartDuel + SetChaseSuppressed
+	//   cada frame): esto NO lo complementa, lo REEMPLAZA. Por eso el AttackPower x2.5 de
+	//   ApplyBossStats nunca pega en el duelo; lo que pega de cerca son estos ataques.
 	// - Cada ataque tiene AVISO (particulas + sonido + tiempo) para que el jugador pueda esquivar.
 	//   Sin aviso seria injusto, con aviso es un boss fight, no un pegarle a un saco.
 	//
@@ -89,6 +91,10 @@ namespace Game
 		private float m_hoverTime;
 		private float m_hoverStrafeDir = 1f;
 		private float m_hoverStrafeTimer = 3f;
+		// Ventana de melee: cuando logras pegarte, Infinite se planta para que le pegues.
+		private float m_meleeStandTimer;
+		// Flanco: la ventana solo se abre al ENTRAR a melee, no por quedarte pegado.
+		private bool m_wasInMelee;
 		// Lanza / Cubos con delay: el proyectil sale CUANDO la mano ya esta adelante, no antes.
 		private bool m_spearPending;
 		private float m_spearTimer;
@@ -219,6 +225,8 @@ namespace Game
 			m_faceLocked = false;
 			m_hoverTime = 0f;
 			m_hoverStrafeTimer = 3f;
+			m_meleeStandTimer = 0f; // sin ventana heredada del duelo anterior
+			m_wasInMelee = false;
 			if (m_locomotion != null) { try { m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } catch { } }
 			PlayPose(InfinitePose.LevitateIdle, 9999f);
 		}
@@ -335,15 +343,24 @@ namespace Game
 		// ===== SELECCION DE ATAQUE =====
 		private AttackType PickNextAttack()
 		{
+			// De CERCA no salen los dos ataques sin ventana de esquiva. Por que pegaba tan fuerte al acercarte:
+			// - Cubos: a < 5 bloques llegan en ~0.5s, no da tiempo a salirte de lado.
+			// - Tajo: cae a 2.5 bloques DELANTE de ti, justo donde corres para pegarle en melee.
+			// De cerca Infinite usa Muro / Rift / Lanza / Fantasmas: todos con aviso y esquive.
+			// Cuando te alejas, vuelve el kit completo. El fallback tambien respeta esto.
+			float distToPlayer = Vector3.Distance(m_infiniteBody.Position, m_challenger.ComponentBody.Position);
+			bool closeRange = distToPlayer < 5f;
 			// No repetir el mismo ataque dos veces seguidas si hay otra opcion.
 			for (int tries = 0; tries < 3; tries++)
 			{
 				AttackType pick = PickWeighted();
+				if (closeRange && (pick == AttackType.HomingCubes || pick == AttackType.TeleportSlash)) continue;
 				if (pick != m_lastAttack || tries == 2) return pick;
 				if (pick == AttackType.MaximumOverdrive && m_overdriveCooldown > 0f) continue;
 				if (pick == AttackType.NullRift && m_phase == BossPhase.Phase1) continue;
 			}
-			return AttackType.HomingCubes;
+			// Fallback: de cerca, Muro (aviso 1.2s, hueco visible). Si no, Cubos como antes.
+			return closeRange ? AttackType.CubeWall : AttackType.HomingCubes;
 		}
 
 		private AttackType PickWeighted()
@@ -1021,11 +1038,30 @@ namespace Game
 			Vector3 toward = new Vector3(toPlayer.X, 0f, toPlayer.Z);
 			toward = Vector3.Normalize(toward);
 			Vector3 strafe = new Vector3(-toward.Z, 0f, toward.X);
-			float ideal = m_phase == BossPhase.Phase1 ? 8.5f : (m_phase == BossPhase.Phase2 ? 8f : 7f);
+			// Ventana de melee: cuando logras pegarte (< 3.5), Infinite SE PLANTA 1.2s para que le pegues.
+			// Antes, en cuanto te acercabas el Hover lo alejaba y nunca podias quedarte a melee:
+			// todo el duelo era correr detras de el sin poder pegar un poke quieto. Solo se abre al
+			// ENTRAR a melee: si te quedas pegado no se reabre, asi despues de la ventana si huye
+			// y tenes que volver a entrar para otra. Si te empuja fuera con un golpe, tambien cuenta.
+			bool inMelee = dist < 3.5f;
+			if (inMelee && !m_wasInMelee) m_meleeStandTimer = 1.2f;
+			m_wasInMelee = inMelee;
 			Vector3 desired = Vector3.Zero;
-			if (dist < ideal - 1f) desired += away * 2.6f;
-			else if (dist > ideal + 1f) desired += toward * 2.6f;
-			desired += strafe * (1.6f * m_hoverStrafeDir);
+			if (m_meleeStandTimer > 0f)
+			{
+				m_meleeStandTimer -= dt;
+				// Solo deriva lento de lado + bob, SIN huir ni acercarse. Que se quede ahi para que le pegues.
+				desired += strafe * 0.8f;
+			}
+			else
+			{
+				// Mas cerca que antes (7 / 6.5 / 6 en vez de 8.5 / 8 / 7): menos carrera para llegar a melee.
+				// Huida mas lenta (2.0 en vez de 2.6): si te acercas, lo alcanzas; no te hace correr todo el duelo.
+				float ideal = m_phase == BossPhase.Phase1 ? 7f : (m_phase == BossPhase.Phase2 ? 6.5f : 6f);
+				if (dist < ideal - 1f) desired += away * 2.0f;
+				else if (dist > ideal + 1f) desired += toward * 2.0f;
+				desired += strafe * (1.6f * m_hoverStrafeDir);
+			}
 			float targetY = playerPos.Y + 1f;
 			float yDiff = targetY - myPos.Y;
 			desired.Y = yDiff * 1.5f + MathF.Sin(m_hoverTime * 2.2f) * 0.6f;
