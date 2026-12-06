@@ -1,4 +1,7 @@
 {
+  "BossHealthBarWidget": {
+  "0": "生命值"
+},
   "SubsystemRocketKnightSword": {
     "0": "黄金铠甲效果已结束",
     "1": "蓄力完成！松开即可冲刺",
