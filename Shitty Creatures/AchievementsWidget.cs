@@ -50,6 +50,83 @@ namespace Game
 		private bool m_needsReorder = false;
 		private int m_totalAchievements = 0;
 
+		// ===== RESPONSIVE MOVIL (misma idea que VitalStats) =====
+		// VitalStats es 614x382 y deja aire para botones tactiles + inventario.
+		// Estos dialogos eran 660-720 x 520-560 y en celular tapaban el inventario (CERRAR / CONTRATAR).
+		// En PC (pantalla grande) no se toca nada. En celular se encoge el dialogo para que quepa
+		// en: ancho - 100 (botones laterales) x alto - 140 (HUD arriba + inventario abajo).
+		// API REAL verificada en ButtonWidget.cs / ComponentGui.cs:
+		// - ComponentGui NO tiene GuiWidget. El que existe es ComponentPlayer.GuiWidget (ContainerWidget).
+		// - Widget NO tiene Children ni Size. Children es de ContainerWidget, Size es de CanvasWidget.
+		// - El tamano de pantalla es GuiWidget.ActualSize (lo usa ComponentGui para posicionar controles).
+		// - FontScale NO existe en ButtonWidget abstracto (solo Font/Text/Color). Solo existe en LabelWidget y BevelledButtonWidget.
+		private float m_scaleX = 1f;
+		private float m_scaleY = 1f;
+		private float m_fontScale = 1f;
+
+		private Vector2 GetScreenSize()
+		{
+			ContainerWidget guiWidget = m_componentPlayer != null ? m_componentPlayer.GuiWidget : null;
+			if (guiWidget != null && guiWidget.ActualSize.X > 100f && guiWidget.ActualSize.Y > 100f)
+				return guiWidget.ActualSize;
+			return new Vector2(1280f, 720f);
+		}
+
+		private void ApplyResponsiveLayout()
+		{
+			Vector2 screen = GetScreenSize();
+			float availW = screen.X - 100f;
+			float availH = screen.Y - 140f;
+			float sx = availW / Size.X;
+			float sy = availH / Size.Y;
+			if (sx >= 0.98f && sy >= 0.98f) { m_scaleX = 1f; m_scaleY = 1f; m_fontScale = 1f; return; }
+			m_scaleX = Math.Max(0.62f, Math.Min(1f, sx));
+			m_scaleY = Math.Max(0.55f, Math.Min(1f, sy));
+			m_fontScale = Math.Max(0.72f, Math.Min(m_scaleX, m_scaleY));
+			Size = new Vector2(Size.X * m_scaleX, Size.Y * m_scaleY);
+			ScaleWidgetTree(this);
+		}
+
+		private void ScaleWidgetTree(ContainerWidget widget)
+		{
+			foreach (Widget child in widget.Children)
+			{
+				// Size solo en CanvasWidget (Label, botones, rectangulos, Canvas...), no en Widget ni en ContainerWidget/StackPanel/ScrollPanel.
+				if (child is CanvasWidget canvas)
+				{
+					float ox = canvas.Size.X;
+					float oy = canvas.Size.Y;
+					float nx = ox;
+					float ny = oy;
+					if (ox > 0f && ox < 10000f) nx = ox * m_scaleX;
+					if (oy > 0f && oy < 10000f) ny = oy * m_scaleY;
+					if (nx != ox || ny != oy) canvas.Size = new Vector2(nx, ny);
+					// MarginLeft/Right/Top/Bottom via CanvasWidget (BevelledButtonWidget los usa, ej. boton BG)
+					if (canvas.MarginLeft != 0f) canvas.MarginLeft *= m_scaleX;
+					if (canvas.MarginRight != 0f) canvas.MarginRight *= m_scaleX;
+					if (canvas.MarginTop != 0f) canvas.MarginTop *= m_scaleY;
+					if (canvas.MarginBottom != 0f) canvas.MarginBottom *= m_scaleY;
+				}
+				// Margin (Vector2) es de ContainerWidget (lo usa ComponentGui: m_moveContainerWidget.Margin, GuiWidget.MarginLeft).
+				// Como CanvasWidget tambien es ContainerWidget, esto cubre Canvas + StackPanel + ScrollPanel sin duplicar.
+				if (child is ContainerWidget containerForMargin)
+				{
+					if (containerForMargin.Margin.X != 0f || containerForMargin.Margin.Y != 0f)
+						containerForMargin.Margin = new Vector2(containerForMargin.Margin.X * m_scaleX, containerForMargin.Margin.Y * m_scaleY);
+				}
+				// FontScale SOLO en LabelWidget y BevelledButtonWidget. ButtonWidget abstracto NO lo tiene.
+				if (child is LabelWidget label)
+					label.FontScale = Math.Max(0.6f, label.FontScale * m_fontScale);
+				else if (child is BevelledButtonWidget bevelled)
+					bevelled.FontScale = Math.Max(0.6f, bevelled.FontScale * m_fontScale);
+				// Recursion solo si es contenedor, porque Widget no tiene Children.
+				if (child is ContainerWidget container)
+					ScaleWidgetTree(container);
+			}
+		}
+
+
+
 		public AchievementsWidget(ComponentPlayer player)
 		{
 			m_componentPlayer = player;
@@ -94,7 +171,7 @@ namespace Game
 			{
 				Text = "BG",
 				Size = new Vector2(40, 32),
-				FontScale = 0.7f,
+				FontScale = 0.7f * m_fontScale,
 				HorizontalAlignment = WidgetAlignment.Far,
 				VerticalAlignment = WidgetAlignment.Near,
 				MarginLeft = 0,
@@ -103,6 +180,7 @@ namespace Game
 				MarginBottom = 0
 			};
 			Children.Add(m_paintButton);
+			ApplyResponsiveLayout();
 
 			if (m_titleLabel != null) m_titleLabel.Text = LanguageControl.Get(fName, 0);
 			if (m_closeButton != null) m_closeButton.Text = LanguageControl.Get(fName, 1);
@@ -118,11 +196,11 @@ namespace Game
 			{
 				Text = "",
 				Color = new Color(170, 170, 170),
-				FontScale = 0.8f,
+				FontScale = 0.8f * m_fontScale,
 				HorizontalAlignment = WidgetAlignment.Center,
 				VerticalAlignment = WidgetAlignment.Center,
 				WordWrap = true,
-				Size = new Vector2(580, -1),
+				Size = new Vector2(580f * m_scaleX, -1),
 				Margin = new Vector2(40, 80)
 			};
 
@@ -222,15 +300,15 @@ namespace Game
 			// Antes se media con BitmapFont y con ancho 620 del StackPanel, no 560/580.
 			// Por eso en es-419/zh el texto real era mas ancho y se cortaba.
 			BitmapFont font = LabelWidget.BitmapFont;
-			float descScale = 0.68f;
-			float descWidth = 560f;
+			float descScale = 0.68f * m_fontScale;
+			float descWidth = 560f * m_scaleX;
 			List<string> wrapped = WrapText(font, baseDescription, descWidth, descScale);
 			float lineHeight = new LabelWidget { FontScale = descScale }.CalculateLineHeight();
 			float descHeight = Math.Max(lineHeight, wrapped.Count * lineHeight + (wrapped.Count - 1) * 4f);
 
 			// Titulo: antes era fijo 28 (1 linea). Si en otro idioma necesita 2, se cortaba.
-			float titleScale = 0.88f;
-			float titleWidth = 580f;
+			float titleScale = 0.88f * m_fontScale;
+			float titleWidth = 580f * m_scaleX;
 			List<string> titleWrapped = WrapText(font, title, titleWidth, titleScale);
 			float titleLineHeight = new LabelWidget { FontScale = titleScale }.CalculateLineHeight();
 			float titleHeight = Math.Max(titleLineHeight, titleWrapped.Count * titleLineHeight + (titleWrapped.Count - 1) * 4f);
@@ -240,22 +318,22 @@ namespace Game
 			if (Enum.TryParse<AchievementCategory>(typeOfAchievement, true, out var categoryEarly))
 				categoryKeyEarly = ((int)categoryEarly).ToString();
 			string typeTextEarly = LanguageControl.Get("TypesOfAchievements", "Type") + ": " + LanguageControl.Get("TypesOfAchievements", "Categories", categoryKeyEarly);
-			float categoryScale = 0.62f;
+			float categoryScale = 0.62f * m_fontScale;
 			List<string> categoryWrapped = WrapText(font, typeTextEarly, titleWidth, categoryScale);
 			float categoryLineHeight = new LabelWidget { FontScale = categoryScale }.CalculateLineHeight();
 			float categoryHeight = Math.Max(categoryLineHeight, categoryWrapped.Count * categoryLineHeight + (categoryWrapped.Count - 1) * 4f);
 
-			float cardHeight = 30f + titleHeight + categoryHeight + descHeight + (hasProgress ? 28f : 0f) + 44f + 18f;
+			float cardHeight = 30f * m_scaleY + titleHeight + categoryHeight + descHeight + (hasProgress ? 28f * m_scaleY : 0f) + 44f * m_scaleY + 18f * m_scaleY;
 			cardHeight = Math.Max(128f, cardHeight);
 
 			var card = new CanvasWidget
 			{
-				Size = new Vector2(620, cardHeight),
+				Size = new Vector2(620f * m_scaleX, cardHeight),
 				Margin = new Vector2(0, 4)
 			};
 			var bg = new BevelledRectangleWidget
 			{
-				Size = new Vector2(620, cardHeight),
+				Size = new Vector2(620f * m_scaleX, cardHeight),
 				BevelSize = 2,
 				CenterColor = unlocked ? new Color(0, 40, 0, 200) : new Color(38, 38, 44, 200),
 				BevelColor = unlocked ? new Color(0, 110, 0) : new Color(80, 80, 90)
@@ -278,15 +356,15 @@ namespace Game
 				statusText = current + "/" + target;
 				statusColor = Color.Yellow;
 			}
-			float statusHeight = new LabelWidget { FontScale = 0.68f }.CalculateLineHeight();
+			float statusHeight = new LabelWidget { FontScale = 0.68f * m_fontScale }.CalculateLineHeight();
 			var statusLabel = new LabelWidget
 			{
 				Text = statusText,
-				FontScale = 0.68f,
+				FontScale = 0.68f * m_fontScale,
 				HorizontalAlignment = WidgetAlignment.Near,
 				VerticalAlignment = WidgetAlignment.Center,
-				Size = new Vector2(560, statusHeight),
-				Margin = new Vector2(30, 0) // mismo margen que la descripción
+				Size = new Vector2(560f * m_scaleX, statusHeight),
+				Margin = new Vector2(30f * m_scaleX, 0) // mismo margen que la descripción
 			};
 
 			// 2. Titulo
@@ -298,8 +376,8 @@ namespace Game
 				HorizontalAlignment = WidgetAlignment.Center,
 				VerticalAlignment = WidgetAlignment.Center,
 				WordWrap = true,
-				Size = new Vector2(580, titleHeight),
-				Margin = new Vector2(20, 0)
+				Size = new Vector2(580f * m_scaleX, titleHeight),
+				Margin = new Vector2(20f * m_scaleX, 0)
 			};
 			content.Children.Add(titleLabel);
 
@@ -313,8 +391,8 @@ namespace Game
 				HorizontalAlignment = WidgetAlignment.Center,
 				VerticalAlignment = WidgetAlignment.Center,
 				WordWrap = true,
-				Size = new Vector2(580, categoryHeight),
-				Margin = new Vector2(20, 0)
+				Size = new Vector2(580f * m_scaleX, categoryHeight),
+				Margin = new Vector2(20f * m_scaleX, 0)
 			};
 			content.Children.Add(categoryLabel);
 
@@ -327,8 +405,8 @@ namespace Game
 				HorizontalAlignment = WidgetAlignment.Center,
 				VerticalAlignment = WidgetAlignment.Center,
 				WordWrap = true,
-				Size = new Vector2(560, descHeight),
-				Margin = new Vector2(30, 0)
+				Size = new Vector2(560f * m_scaleX, descHeight),
+				Margin = new Vector2(30f * m_scaleX, 0)
 			};
 			content.Children.Add(descLabel);
 
@@ -347,7 +425,7 @@ namespace Game
 
 				progressBar = new ProgressBarWidget
 				{
-					BarSize = new Vector2(380, 14),
+					BarSize = new Vector2(380f * m_scaleX, 14f * m_scaleY),
 					BackgroundColor = new Color(60, 60, 60),
 					HorizontalAlignment = WidgetAlignment.Center,
 					VerticalAlignment = WidgetAlignment.Center,
@@ -360,10 +438,10 @@ namespace Game
 				{
 					Text = Math.Min(current, target) + "/" + target + "  -  " + percent + "%",
 					Color = Color.White,
-					FontScale = 0.68f,
+					FontScale = 0.68f * m_fontScale,
 					HorizontalAlignment = WidgetAlignment.Center,
 					VerticalAlignment = WidgetAlignment.Center,
-					Margin = new Vector2(10, 0)
+					Margin = new Vector2(10f * m_scaleX, 0)
 				};
 				progressRow.Children.Add(countLabel);
 			}
@@ -382,7 +460,7 @@ namespace Game
 			var coinIcon = new BlockIconWidget
 			{
 				Value = coinValue,
-				Size = new Vector2(20, 20),
+				Size = new Vector2(20f * m_fontScale, 20f * m_fontScale),
 				HorizontalAlignment = WidgetAlignment.Center,
 				VerticalAlignment = WidgetAlignment.Center
 			};
@@ -392,23 +470,23 @@ namespace Game
 			{
 				Text = string.Format(LanguageControl.Get(fName, 4), rewardAmount),
 				Color = unlocked ? new Color(255, 215, 0) : new Color(150, 150, 150),
-				FontScale = 0.7f,
+				FontScale = 0.7f * m_fontScale,
 				HorizontalAlignment = WidgetAlignment.Center,
 				VerticalAlignment = WidgetAlignment.Center,
-				Margin = new Vector2(6, 0)
+				Margin = new Vector2(6f * m_scaleX, 0)
 			};
 			footer.Children.Add(rewardLabel);
 
-			footer.Children.Add(new CanvasWidget { Size = new Vector2(20, 0) });
+			footer.Children.Add(new CanvasWidget { Size = new Vector2(20f * m_scaleX, 0) });
 
 			bool buttonEnabled = unlocked && !rewardClaimed;
 			var claimButton = new BevelledButtonWidget
 			{
 				Name = "ClaimButton_" + achievementNumber,
 				Text = LanguageControl.Get(fName, 5),
-				Size = new Vector2(100, 32),
-				FontScale = 0.75f,
-				Margin = new Vector2(8, 0),
+				Size = new Vector2(100f * m_scaleX, 32f * m_scaleY),
+				FontScale = 0.75f * m_fontScale,
+				Margin = new Vector2(8f * m_scaleX, 0),
 				HorizontalAlignment = WidgetAlignment.Center,
 				VerticalAlignment = WidgetAlignment.Center,
 				IsEnabled = buttonEnabled,
@@ -507,7 +585,7 @@ namespace Game
 				if (m_currentFilter == AchievementFilter.Completed) m_emptyLabel.Text = LanguageControl.Get(fName, "EmptyCompleted");
 				else if (m_currentFilter == AchievementFilter.Pending) m_emptyLabel.Text = LanguageControl.Get(fName, "EmptyPending");
 				else if (m_currentFilter == AchievementFilter.Claimable) m_emptyLabel.Text = LanguageControl.Get(fName, "EmptyClaimable");
-				m_emptyLabel.Size = new Vector2(580, MeasureWrappedHeight(m_emptyLabel.Text, 0.8f, 580) + 8f);
+				m_emptyLabel.Size = new Vector2(580f * m_scaleX, MeasureWrappedHeight(m_emptyLabel.Text, 0.8f * m_fontScale, 580f * m_scaleX) + 8f);
 				m_achievementsStack.Children.Add(m_emptyLabel);
 			}
 		}
