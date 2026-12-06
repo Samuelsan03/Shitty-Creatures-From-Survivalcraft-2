@@ -78,6 +78,7 @@ namespace Game
 		private ComponentNewChaseBehavior m_newChase;
 		private ComponentCreatureModel m_creatureModel;
 		private ComponentLocomotion m_locomotion;
+		private ComponentPathfinding m_pathfinding;
 		private float m_hoverTime;
 		private float m_hoverStrafeDir = 1f;
 		private float m_hoverStrafeTimer = 3f;
@@ -170,6 +171,7 @@ namespace Game
 			m_newChase = Entity.FindComponent<ComponentNewChaseBehavior>();
 			m_creatureModel = Entity.FindComponent<ComponentCreatureModel>();
 			m_locomotion = Entity.FindComponent<ComponentLocomotion>();
+			m_pathfinding = Entity.FindComponent<ComponentPathfinding>();
 		}
 
 		public void StartCombat(ComponentPlayer challenger)
@@ -197,6 +199,8 @@ namespace Game
 			m_spearPending = false;
 			m_cubesPending = false;
 			SetChaseSuppressed(true);
+			try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
+			m_faceLocked = false;
 			m_hoverTime = 0f;
 			m_hoverStrafeTimer = 3f;
 			if (m_locomotion != null) { try { m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } catch { } }
@@ -219,6 +223,7 @@ namespace Game
 			try { if (m_infiniteBody != null) m_infiniteBody.IsGravityEnabled = true; } catch { }
 			SetChaseSuppressed(false);
 			PlayPose(InfinitePose.None, 0f);
+			m_faceLocked = false;
 			m_challenger = null;
 			// Se resetea en el proximo StartCombat.
 		}
@@ -243,7 +248,8 @@ namespace Game
 			if (m_infiniteHealth.Health <= 0f) return;
 
 			if (m_overdriveCooldown > 0f) m_overdriveCooldown -= dt;
-			SetChaseSuppressed(true);
+			SetChaseSuppressed(true); // PRIMERO: matar Pathfinding/Locomotion antes de que pisen la cara
+			UpdateHeadLook();
 			UpdatePose(dt);
 			DriveLegacyModel();
 
@@ -265,6 +271,7 @@ namespace Game
 				if (m_phaseShiftTimer <= 0f) SetChaseSuppressed(true);
 				if (m_random.Float(0f, 1f) < 0.5f)
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Ring, PhantomRed, 30, 4f, 0.5f, 0.8f);
+				if (!m_faceLocked) LockFaceNow(); else HoldFaceLocked();
 				UpdateProjectiles(dt);
 				return;
 			}
@@ -278,6 +285,7 @@ namespace Game
 				if (m_attackTimer <= 0f)
 				{
 					AttackType next = PickNextAttack();
+					LockFaceNow();
 					ExecuteAttack(next);
 					m_lastAttack = next;
 					float cooldown = m_phase == BossPhase.Phase1 ? AttackCooldownPhase1 : (m_phase == BossPhase.Phase2 ? AttackCooldownPhase2 : AttackCooldownPhase3);
@@ -294,6 +302,10 @@ namespace Game
 			UpdatePendingSpear(dt);
 			UpdatePendingCubes(dt);
 			UpdateHover(dt);
+			// Cara: en idle te sigue suave, en ataque SE QUEDA mirando (no gira).
+			bool busyNow = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending;
+			if (busyNow) { if (!m_faceLocked) LockFaceNow(); else HoldFaceLocked(); }
+			else { m_faceLocked = false; FacePlayerSmooth(dt, 10f); }
 		}
 
 		// ===== SELECCION DE ATAQUE =====
@@ -388,6 +400,9 @@ namespace Game
 			SetChaseSuppressed(true);
 			Vector3 oldPos = m_infiniteBody.Position;
 			m_infiniteBody.Position = safePos;
+			FacePlayer();
+			m_lockedYaw = m_infiniteBody.Rotation.ToYawPitchRoll().X;
+			m_faceLocked = true;
 			m_infiniteBody.Velocity = Vector3.Zero;
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 50, 5f, 0.5f, 0.8f);
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, safePos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Ring, PhantomRed, 40, 5f, 0.5f, 1f);
@@ -457,7 +472,7 @@ namespace Game
 		}
 		private void FireEnergySpear()
 		{
-			FacePlayer();
+			// NO FacePlayer() aqui: rompia el lock y pegaba un snap en medio del cast. La cara ya esta bloqueada desde el inicio.
 			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
 			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
 			Vector3 dir = playerChest - start;
@@ -586,6 +601,7 @@ namespace Game
 					Vector3 oldPos = m_infiniteBody.Position;
 					Vector3 target = m_phantoms[(int)m_random.Float(0f, (float)m_phantoms.Count - 0.001f)];
 					m_infiniteBody.Position = target;
+					FacePlayer();
 					m_infiniteBody.Velocity = Vector3.Zero;
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, target + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
@@ -642,6 +658,7 @@ namespace Game
 			// Ahora si teletransporta y pega SOLO si sigues cerca. Si corriste, no te pega.
 			Vector3 oldPos = m_infiniteBody.Position;
 			m_infiniteBody.Position = m_slashPos;
+			FacePlayer();
 			m_infiniteBody.Velocity = Vector3.Zero;
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomDark, 25, 4f, 0.4f, 0.6f);
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_slashPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 30, 5f, 0.45f, 0.7f);
@@ -760,6 +777,7 @@ namespace Game
 					dir.Y = 0f;
 					if (dir.LengthSquared() > 0.01f) m_overdriveDir = Vector3.Normalize(dir);
 					m_infiniteBody.Velocity = m_overdriveDir * 22f;
+					LockFaceToDir(m_overdriveDir);
 					PlaySoundAt("Audio/Shapeshift", m_infiniteBody.Position);
 				}
 				return;
@@ -931,17 +949,92 @@ namespace Game
 			if (m_wallTelegraphing || m_riftActive) desired *= 0.5f;
 			try
 			{
-				if (m_locomotion != null && m_locomotion.FlySpeed > 0.01f)
-				{
-					Vector3 fly = desired / MathUtils.Max(m_locomotion.FlySpeed, 0.01f);
-					if (fly.LengthSquared() > 1f) fly = Vector3.Normalize(fly);
-					m_locomotion.FlyOrder = fly;
-					m_locomotion.WalkOrder = null;
-				}
+				// NO poner Locomotion.FlyOrder: eso le devuelve el giro a Locomotion y
+				// Locomotion.Update (despues de nosotros) reescribe Rotation y nos gira.
+				// Solo Body.Velocity directo: BossCombat es el unico que mueve.
+				if (m_locomotion != null) { m_locomotion.FlyOrder = null; m_locomotion.WalkOrder = null; m_locomotion.TurnOrder = Vector2.Zero; }
+				if (m_pathfinding != null) m_pathfinding.Stop();
 				m_infiniteBody.Velocity = desired;
 				m_infiniteBody.IsGravityEnabled = false;
 			}
 			catch { }
+		}
+
+
+		// ===== MIRAR AL JUGADOR TODO EL TIEMPO (no solo al castear) =====
+		// ANTES: FacePlayer() solo se llamaba al empezar un cast + 0.35s de Spear / 0.15s de Cubos.
+		// Entre ataques (2.8s en Fase 1), durante Muro (1.2s), Rift (3.5s) y Hover, NADIE lo giraba.
+		// El Hover lo movia de lado, pero la cara quedaba con el yaw viejo -> se veia mirando a otro lado
+		// aunque los proyectiles si iban a ti. Despues de cada teleport (PhaseShift, Phantom, Slash)
+		// tampoco lo giraba, asi que quedaba mirando para atras.
+		// AHORA: FacePlayerSmooth corre CADA frame al final de Update (ultima escritura de Rotation),
+		// con giro suave (10 rad/s) para que no haga snap brusco. En Dash de Overdrive mira a la
+		// direccion del dash, no al jugador (si no, se ve cruzado mientras embiste).
+		// ===== CARA FIJA DURANTE ATAQUES (no girar mientras castea) =====
+		// ANTES: FacePlayerSmooth corria CADA frame, tambien durante Muro (1.2s), Rift (3.5s), Overdrive, etc.
+		// Si te movias de lado en medio del cast, Infinite te seguia girando el cuerpo entero -> se veia
+		// que "se gira cuando hace sus ataques en vez de estar viendo".
+		// En Forces cuando castea SE PLANTA: mira al jugador al empezar el cast y SE QUEDA mirando ahi,
+		// no lo persigue con la cara. El giro suave solo va en idle / Hover.
+		// AHORA: al empezar un ataque se hace LockFaceNow() (snap a ti + guarda ese yaw). Mientras busy,
+		// HoldFaceLocked() mantiene ese yaw fijo y pone TurnOrder en Zero para que Locomotion no lo gire.
+		// Cuando termina el ataque se desbloquea y vuelve a seguirte suave en idle.
+		// Excepcion Overdrive: en Dash el yaw bloqueado es la direccion del dash, no tu posicion,
+		// para que no se cruce mientras embiste. En Recover se queda mirando a donde embistio, vendido.
+		private bool m_faceLocked;
+		private float m_lockedYaw;
+		private void LockFaceNow()
+		{
+			FacePlayer();
+			m_lockedYaw = m_infiniteBody.Rotation.ToYawPitchRoll().X;
+			m_faceLocked = true;
+		}
+		private void HoldFaceLocked()
+		{
+			if (m_infiniteBody == null) return;
+			m_infiniteBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, m_lockedYaw);
+			try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
+			try { if (m_locomotion != null) { m_locomotion.TurnOrder = Vector2.Zero; m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } } catch { }
+			UpdateHeadLook();
+		}
+		private void LockFaceToDir(Vector3 dir)
+		{
+			dir.Y = 0f;
+			if (dir.LengthSquared() < 0.01f) return;
+			dir = Vector3.Normalize(dir);
+			m_lockedYaw = MathF.Atan2(-dir.X, -dir.Z);
+			m_faceLocked = true;
+			HoldFaceLocked();
+		}
+
+
+		private void FacePlayerSmooth(float dt, float turnSpeed)
+		{
+			if (m_challenger == null || m_infiniteBody == null) return;
+			Vector3 dir;
+			if (m_overdriveStage == OverdriveStage.Dashing)
+			{
+				dir = m_overdriveDir;
+				dir.Y = 0f;
+				if (dir.LengthSquared() < 0.01f) return;
+				dir = Vector3.Normalize(dir);
+			}
+			else
+			{
+				dir = m_challenger.ComponentBody.Position - m_infiniteBody.Position;
+				dir.Y = 0f;
+				if (dir.LengthSquared() < 0.01f) return;
+				dir = Vector3.Normalize(dir);
+			}
+			float targetYaw = MathF.Atan2(-dir.X, -dir.Z);
+			float currentYaw = m_infiniteBody.Rotation.ToYawPitchRoll().X;
+			float delta = MathUtils.Remainder(targetYaw - currentYaw, MathF.PI * 2f);
+			float step = MathUtils.Clamp(delta, -turnSpeed * dt, turnSpeed * dt);
+			float newYaw = currentYaw + step;
+			m_infiniteBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, newYaw);
+			try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
+			try { if (m_locomotion != null) { m_locomotion.TurnOrder = Vector2.Zero; m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } } catch { }
+			UpdateHeadLook();
 		}
 
 
@@ -960,14 +1053,15 @@ namespace Game
 				toPlayer = Vector3.Normalize(toPlayer);
 				float yaw = MathF.Atan2(-toPlayer.X, -toPlayer.Z);
 				m_infiniteBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
-				try { if (m_infinite != null && m_infinite.ComponentLocomotion != null) m_infinite.ComponentLocomotion.TurnOrder = Vector2.Zero; } catch { }
+				try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
+				try { if (m_locomotion != null) { m_locomotion.TurnOrder = Vector2.Zero; m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } } catch { }
 			}
 			catch { }
 		}
 		private void UpdatePendingSpear(float dt)
 		{
 			if (!m_spearPending) return;
-			FacePlayer();
+			// No FacePlayer() aqui: si no, gira persiguiendo en medio de la carga. Se queda con la cara del inicio del cast.
 			m_spearTimer -= dt;
 			if (m_spearTimer > 0f) return;
 			m_spearPending = false;
@@ -977,7 +1071,7 @@ namespace Game
 		private void UpdatePendingCubes(float dt)
 		{
 			if (!m_cubesPending) return;
-			FacePlayer();
+			// No FacePlayer() aqui: cara bloqueada durante el cast.
 			m_cubesTimer -= dt;
 			if (m_cubesTimer > 0f) return;
 			m_cubesPending = false;
@@ -1000,10 +1094,48 @@ namespace Game
 			}
 		}
 
+		// ===== MATAR MOVIMIENTO VANILLA (la causa real del "se gira") =====
+		// Antes SetChaseSuppressed solo ponia Suppressed=true. Eso NO basta:
+		// - StopAttack() en NewChase NO llama Pathfinding.Stop(). El Destination queda en la
+		//   ultima posicion del jugador y Pathfinding.Update sigue poniendo
+		//   Locomotion.TurnOrder / WalkOrder cada frame para girar hacia ahi.
+		// - Locomotion.Update corre DESPUES de BossCombat (mismo UpdateOrder.Default) y
+		//   reescribe Body.Rotation desde ese TurnOrder. Por eso HoldFaceLocked se perdia:
+		//   nosotros poniamos Rotation + TurnOrder=Zero, y Pathfinding/Locomotion lo
+		//   pisaban despues en el mismo frame.
+		// - Hover ponia Locomotion.FlyOrder = strafe, devolviendole el control de giro a Locomotion.
+		// AHORA: cada frame se mata todo lo vanilla y solo BossCombat mueve (Body.Velocity directo).
 		private void SetChaseSuppressed(bool suppressed)
 		{
 			try { if (m_baseChase != null) m_baseChase.Suppressed = suppressed; } catch { }
 			try { if (m_newChase != null) m_newChase.Suppressed = suppressed; } catch { }
+			if (!suppressed) return;
+			// Si lo suprimimos, que sea de verdad: sin target, sin AttackOrder, sin Pathfinding.
+			try { if (m_baseChase != null) m_baseChase.StopAttack(); } catch { }
+			try { if (m_newChase != null) m_newChase.StopAttack(); } catch { }
+			try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
+			try
+			{
+				if (m_locomotion != null)
+				{
+					m_locomotion.TurnOrder = Vector2.Zero;
+					m_locomotion.WalkOrder = null;
+					m_locomotion.FlyOrder = null;
+					m_locomotion.SwimOrder = null;
+				}
+			}
+			catch { }
+			try { if (m_creatureModel != null) m_creatureModel.AttackOrder = false; } catch { }
+		}
+		// Cabeza mira al jugador sin girar el cuerpo. Body.Rotation es lo que bloqueamos, LookAtOrder solo mueve la cabeza.
+		private void UpdateHeadLook()
+		{
+			try
+			{
+				if (m_creatureModel != null && m_challenger != null && m_challenger.ComponentBody != null)
+					m_creatureModel.LookAtOrder = new Vector3?(m_challenger.ComponentBody.Position + new Vector3(0f, 1.4f, 0f));
+			}
+			catch { }
 		}
 
 		private void PlaySoundAt(string sound, Vector3 pos)
