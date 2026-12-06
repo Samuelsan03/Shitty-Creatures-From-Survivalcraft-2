@@ -77,6 +77,10 @@ namespace Game
 		private ComponentChaseBehavior m_baseChase;
 		private ComponentNewChaseBehavior m_newChase;
 		private ComponentCreatureModel m_creatureModel;
+		private ComponentLocomotion m_locomotion;
+		private float m_hoverTime;
+		private float m_hoverStrafeDir = 1f;
+		private float m_hoverStrafeTimer = 3f;
 		// Lanza / Cubos con delay: el proyectil sale CUANDO la mano ya esta adelante, no antes.
 		private bool m_spearPending;
 		private float m_spearTimer;
@@ -165,6 +169,7 @@ namespace Game
 			m_baseChase = Entity.FindComponent<ComponentChaseBehavior>();
 			m_newChase = Entity.FindComponent<ComponentNewChaseBehavior>();
 			m_creatureModel = Entity.FindComponent<ComponentCreatureModel>();
+			m_locomotion = Entity.FindComponent<ComponentLocomotion>();
 		}
 
 		public void StartCombat(ComponentPlayer challenger)
@@ -191,6 +196,10 @@ namespace Game
 			m_slashTimer = 0f;
 			m_spearPending = false;
 			m_cubesPending = false;
+			SetChaseSuppressed(true);
+			m_hoverTime = 0f;
+			m_hoverStrafeTimer = 3f;
+			if (m_locomotion != null) { try { m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } catch { } }
 			PlayPose(InfinitePose.LevitateIdle, 9999f);
 		}
 
@@ -206,6 +215,8 @@ namespace Game
 			m_slashTimer = 0f;
 			m_spearPending = false;
 			m_cubesPending = false;
+			if (m_locomotion != null) { try { m_locomotion.FlyOrder = null; m_locomotion.WalkOrder = null; } catch { } }
+			try { if (m_infiniteBody != null) m_infiniteBody.IsGravityEnabled = true; } catch { }
 			SetChaseSuppressed(false);
 			PlayPose(InfinitePose.None, 0f);
 			m_challenger = null;
@@ -232,6 +243,7 @@ namespace Game
 			if (m_infiniteHealth.Health <= 0f) return;
 
 			if (m_overdriveCooldown > 0f) m_overdriveCooldown -= dt;
+			SetChaseSuppressed(true);
 			UpdatePose(dt);
 			DriveLegacyModel();
 
@@ -250,7 +262,7 @@ namespace Game
 			if (m_phaseShiftTimer > 0f)
 			{
 				m_phaseShiftTimer -= dt;
-				if (m_phaseShiftTimer <= 0f) SetChaseSuppressed(false);
+				if (m_phaseShiftTimer <= 0f) SetChaseSuppressed(true);
 				if (m_random.Float(0f, 1f) < 0.5f)
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Ring, PhantomRed, 30, 4f, 0.5f, 0.8f);
 				UpdateProjectiles(dt);
@@ -281,6 +293,7 @@ namespace Game
 			UpdatePendingSlash(dt);
 			UpdatePendingSpear(dt);
 			UpdatePendingCubes(dt);
+			UpdateHover(dt);
 		}
 
 		// ===== SELECCION DE ATAQUE =====
@@ -786,7 +799,7 @@ namespace Game
 				{
 					m_overdriveStage = OverdriveStage.None;
 					m_overdriveCooldown = 10f;
-					SetChaseSuppressed(false);
+					SetChaseSuppressed(true);
 				}
 				return;
 			}
@@ -879,6 +892,59 @@ namespace Game
 			catch { }
 		}
 
+		// ===== HOVER (Forces) : flotar, mantener distancia, derivar de lado =====
+		// En Forces Infinite NUNCA camina a pegarte. Bout 1: flota delante de Sonic mientras tu lo persigues.
+		// Bout 2 Metropolis: flota encima del Avatar, tira cubos teledirigidos y muros, se va al fondo.
+		// Bout 3 Fortress: flota delante y a veces se queda flotando sin enemigos alrededor.
+		// Por eso "no se mueve" en Fase 1 y 2 ES casi canon. Lo que estaba mal en el mod era:
+		// - el Chase lo hacia CORRER a melee (no Forces) y luego frenar en seco en Wall/Rift/PhaseShift,
+		// - con Velocity = Zero, sin deriva ni bob, se veia pegado / glitcheado, no flotando.
+		// Ahora el Hover corre SIEMPRE (incluso durante Muro y Rift, a mitad de velocidad) y el Chase queda OFF todo el duelo.
+		// Solo se pausa en: cambio de fase (power-up quieto, canon), carga de Spear (apuntar quieto) y Overdrive (su propio dash).
+		private void UpdateHover(float dt)
+		{
+			if (m_challenger == null || m_infiniteBody == null) return;
+			if (m_phaseShiftTimer > 0f) return;
+			if (m_overdriveStage != OverdriveStage.None) return;
+			if (m_spearPending) return;
+			m_hoverTime += dt;
+			m_hoverStrafeTimer -= dt;
+			if (m_hoverStrafeTimer <= 0f) { m_hoverStrafeDir = -m_hoverStrafeDir; m_hoverStrafeTimer = 2.5f + m_random.Float(0f, 2f); }
+			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 myPos = m_infiniteBody.Position;
+			Vector3 toPlayer = playerPos - myPos;
+			float dist = new Vector3(toPlayer.X, 0f, toPlayer.Z).Length();
+			if (dist < 0.01f) return;
+			Vector3 away = new Vector3(-toPlayer.X, 0f, -toPlayer.Z);
+			away = Vector3.Normalize(away);
+			Vector3 toward = new Vector3(toPlayer.X, 0f, toPlayer.Z);
+			toward = Vector3.Normalize(toward);
+			Vector3 strafe = new Vector3(-toward.Z, 0f, toward.X);
+			float ideal = m_phase == BossPhase.Phase1 ? 8.5f : (m_phase == BossPhase.Phase2 ? 8f : 7f);
+			Vector3 desired = Vector3.Zero;
+			if (dist < ideal - 1f) desired += away * 2.6f;
+			else if (dist > ideal + 1f) desired += toward * 2.6f;
+			desired += strafe * (1.6f * m_hoverStrafeDir);
+			float targetY = playerPos.Y + 1f;
+			float yDiff = targetY - myPos.Y;
+			desired.Y = yDiff * 1.5f + MathF.Sin(m_hoverTime * 2.2f) * 0.6f;
+			if (m_wallTelegraphing || m_riftActive) desired *= 0.5f;
+			try
+			{
+				if (m_locomotion != null && m_locomotion.FlySpeed > 0.01f)
+				{
+					Vector3 fly = desired / MathUtils.Max(m_locomotion.FlySpeed, 0.01f);
+					if (fly.LengthSquared() > 1f) fly = Vector3.Normalize(fly);
+					m_locomotion.FlyOrder = fly;
+					m_locomotion.WalkOrder = null;
+				}
+				m_infiniteBody.Velocity = desired;
+				m_infiniteBody.IsGravityEnabled = false;
+			}
+			catch { }
+		}
+
+
 		// ===== CARGA / DISPARO RETRASADO + MIRAR AL JUGADOR =====
 		// Si el cuerpo esta girado cuando castea, "adelante" del modelo apunta a otro lado y se ve atras.
 		// Por eso cada cast hace FacePlayer() al empezar y, en la lanza, cada frame durante la carga.
@@ -905,7 +971,7 @@ namespace Game
 			m_spearTimer -= dt;
 			if (m_spearTimer > 0f) return;
 			m_spearPending = false;
-			SetChaseSuppressed(false);
+			SetChaseSuppressed(true);
 			FireEnergySpear();
 		}
 		private void UpdatePendingCubes(float dt)
