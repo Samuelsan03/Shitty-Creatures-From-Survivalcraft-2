@@ -191,11 +191,8 @@ namespace Game
 
 				if (m_countdownValue <= 0)
 				{
-					// Sonido de inicio del duelo al llegar a 0
-					if (m_subsystemAudio != null)
-					{
-						m_subsystemAudio.PlaySound("Audio/UI/Attack", 1f, 0f, 0f, 0f);
-					}
+					// Sin sonido aqui: el anuncio suena UNA sola vez en StartDuel, junto con el mensaje.
+					// Antes sonaba aqui Y en StartDuel (doble).
 					StartDuel();
 					return;
 				}
@@ -319,7 +316,8 @@ namespace Game
 
 			SetAllyAttackBlock(true);
 
-			// Reproducir sonido de inicio del duelo
+			// UNICO anuncio 'a luchar!': suena solo aqui, junto con el mensaje de inicio.
+			// No usar Audio/UI/Attack en Combat: ahi sonaba 'por Infinite' a cada ataque.
 			if (m_subsystemAudio != null)
 			{
 				m_subsystemAudio.PlaySound("Audio/UI/Attack", 1f, 0f, 0f, 0f);
@@ -336,21 +334,43 @@ namespace Game
 					false);
 			}
 
+			// ===== CHASE OFF DURANTE TODO EL DUELO (causa real del "se gira") =====
+			// ANTES: aqui se hacia Suppressed=false + Attack(50,600) + ForceImmediateChase().
+			// Eso encendia el Chase melee justo cuando BossCombat lo quiere apagado.
+			// BossCombat ponia Suppressed=true cada frame, pero si Chase.Update corria
+			// despues de BossCombat en ese frame, Chase ponia Pathfinding.Destination = jugador
+			// y Locomotion.TurnOrder para girar hacia ahi. Y Pathfinding nunca se paraba con
+			// StopAttack(), asi que seguia girandolo hacia la posicion vieja aunque ya estuviera suprimido.
+			// AHORA: Chase queda APAGADO todo el duelo. BossCombat es el unico que mueve y gira
+			// (Body.Velocity + Body.Rotation directos). El melee vanilla no debe pelear con el boss.
+			// Al terminar el duelo, RestoreChaseBehavior() devuelve los valores originales.
 			if (m_baseChase != null)
 			{
-				m_baseChase.Suppressed = false;
-				m_baseChase.AttacksPlayer = true;
+				m_baseChase.Suppressed = true;
+				m_baseChase.AttacksPlayer = false;
 				m_baseChase.AttacksNonPlayerCreature = false;
-				m_baseChase.Attack(m_challenger, 50f, 600f, true);
-				ForceImmediateChase();
+				m_baseChase.StopAttack();
 			}
 
 			if (m_newChase != null)
 			{
-				m_newChase.Suppressed = false;
-				m_newChase.AttacksPlayer = true;
+				m_newChase.Suppressed = true;
+				m_newChase.AttacksPlayer = false;
 				m_newChase.AttacksNonPlayerCreature = false;
-				m_newChase.Attack(m_challenger, 50f, 600f, true);
+				m_newChase.StopAttack();
+			}
+			// Pathfinding y Locomotion a cero: si queda un Destination viejo, Pathfinding lo sigue girando.
+			try
+			{
+				ComponentPathfinding pf = m_infiniteCreature?.Entity?.FindComponent<ComponentPathfinding>();
+				if (pf != null) pf.Stop();
+			}
+			catch { }
+			if (m_locomotion != null)
+			{
+				m_locomotion.FlyOrder = null;
+				m_locomotion.WalkOrder = null;
+				m_locomotion.SwimOrder = null;
 			}
 		}
 
