@@ -825,12 +825,14 @@
       <Parameter Name="Class" Guid="d33cfb29-2b47-4086-8667-5ae31fce0114" Value="Game.SubsystemFreezeBombBlockBehavior" Type="string"/>
     </MemberSubsystemTemplate>
 <MemberSubsystemTemplate Name="SkyGreen" Guid="280f1c5a-7c84-4149-9809-8a28b85bae1f" InheritanceParent="a3914c13-7801-46a6-b23a-9e2b36e9defb">
-    <Parameter Name="Class" Value="Game.SubsystemGreenNightSky" Type="string" Guid="52c94fa8-b6d9-4c23-8bed-d7b9f76fce19"/>
-    <Parameter Name="IsGreenNightActive" Value="false" Type="bool" Guid="98867be9-88bd-4027-9b4b-7c749a4a7e7a"/>
-    <Parameter Name="HasRolledTonight" Value="false" Type="bool" Guid="e88cdbbd-dcb7-4263-ab28-9ca046f8e07f"/>
-    <Parameter Name="LastCheckedDay" Value="0" Type="double" Guid="5b412878-76c4-4031-b90a-dceb01c4e203"/>
-    <Parameter Name="DaysSinceLastGreenNight" Value="0" Type="int" Guid="97154c9c-9b04-4464-9cd1-4cf799adc5eb"/>
-    <Parameter Name="DifficultyMode" Value="Normal" Type="Game.DifficultyMode" Guid="3a4f1b2c-d5e6-4789-a0b1-c2d3e4f50617"/>
+  <Parameter Name="Class" Value="Game.SubsystemGreenNightSky" Type="string" Guid="52c94fa8-b6d9-4c23-8bed-d7b9f76fce19"/>
+  <Parameter Name="IsGreenNightActive" Value="false" Type="bool" Guid="98867be9-88bd-4027-9b4b-7c749a4a7e7a"/>
+  <Parameter Name="HasRolledTonight" Value="false" Type="bool" Guid="e88cdbbd-dcb7-4263-ab28-9ca046f8e07f"/>
+  <Parameter Name="LastCheckedDay" Value="0" Type="double" Guid="5b412878-76c4-4031-b90a-dceb01c4e203"/>
+  <Parameter Name="DaysSinceLastGreenNight" Value="0" Type="int" Guid="97154c9c-9b04-4464-9cd1-4cf799adc5eb"/>
+  <Parameter Name="GreenNightEnabled" Value="true" Type="bool" Guid="b1a2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d"/>
+  <Parameter Name="GreenNightIntervalDays" Value="4" Type="int" Guid="c2b3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e"/>
+  <Parameter Name="DifficultyMode" Value="Normal" Type="Game.DifficultyMode" Guid="d3c4e5f6-7a8b-4c9d-0e1f-2a3b4c5d6e7f"/>
 </MemberSubsystemTemplate>
     <MemberSubsystemTemplate Name="PoisonSystem" Description="Sistema de veneno para criaturas" Guid="71b54344-233a-48d5-a71a-7b77d94550a4" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
   <Parameter Name="Class" Guid="a16b7806-06e2-4e13-a8dd-49ba594d3d06" Value="Game.SubsystemPoisonSystem" Type="string"/>
