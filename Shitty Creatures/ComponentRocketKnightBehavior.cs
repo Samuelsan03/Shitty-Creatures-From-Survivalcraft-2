@@ -6,6 +6,19 @@ using TemplatesDatabase;
 
 namespace Game
 {
+	// MEJORAS v2 (NPC):
+	// 1) Spin en area: antes solo pegaba al target del Chase, aunque hubiera 3 enemigos pegados.
+	//    Ahora pega a todos los que esten dentro de SpinRange (igual que el spin del jugador).
+	// 2) Teleport seguro: antes aparecia detras del enemigo aunque fuera dentro de un bloque/colina
+	//    y quedaba atascado. Ahora busca celda libre (detras + arriba + lados) y si no hay, cancela
+	//    con cooldown corto y vuelve a Combat en vez de quedarse atascado en la pared.
+	// 3) Proyectil y slash con linea de vision: antes pegaba a traves de paredes. Ahora si hay
+	//    un bloque solido entre el caballero y el objetivo, no dispara / no pega y se acerca con jetpack.
+	// 4) Combo dorado con ventana de 5s: antes 3 dashes en toda la vida daban dorado. Ahora si
+	//    pasan 5s sin pegar un dash, SuccessfulDashes vuelve a 0 (igual que en el jugador).
+	// 5) Spin empuja: cada enemigo golpeado por el spin recibe PushTarget, no solo dano.
+	// 6) Jetpack intacto para NPC: el NPC SI vuela con jetpack (FlyOrder/FlySpeed). Esto NO se aplica
+	//    al jugador: en SubsystemRocketKnightSword el jugador NUNCA vuela.
 	public class ComponentRocketKnightBehavior : ComponentBehavior, IUpdateable
 	{
 		public enum RocketKnight
@@ -139,6 +152,8 @@ namespace Game
 		private ComponentNewChaseBehavior m_componentChase;
 		private ComponentPathfinding m_componentPathfinding;
 		private SubsystemParticles m_subsystemParticles;
+		private SubsystemTerrain m_subsystemTerrain;
+		private SubsystemCreatureSpawn m_subsystemCreatureSpawn;
 		private RocketKnightParticleSystem m_particleSystem;
 		private float m_jetpackFlySpeed;
 		private float m_originalFlySpeed;
@@ -175,6 +190,8 @@ namespace Game
 		private float m_burnTick;
 
 		private int m_successfulDashes;
+		private float m_dashComboTimer;
+		private const float DashComboWindow = 5f;
 		private bool m_isGold;
 		private bool m_hasSword;
 		private float m_goldTimer;
@@ -196,6 +213,8 @@ namespace Game
 			m_componentChase = Entity.FindComponent<ComponentNewChaseBehavior>();
 			m_componentPathfinding = Entity.FindComponent<ComponentPathfinding>();
 			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
+			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
+			m_subsystemCreatureSpawn = Project.FindSubsystem<SubsystemCreatureSpawn>(true);
 			if (m_subsystemParticles != null)
 			{
 				m_particleSystem = new RocketKnightParticleSystem();
@@ -428,6 +447,7 @@ namespace Game
 					{
 						PushTarget(target, dir, m_isCounterDash ? 18f : 12f);
 						m_successfulDashes++;
+						m_dashComboTimer = DashComboWindow; // MEJORA: reinicia ventana de combo
 						TryActivateGoldArmor();
 						m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.45f);
 						m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.45f);
@@ -460,14 +480,30 @@ namespace Game
 					m_stateMachine.TransitionTo("Idle");
 					return;
 				}
-				// BUG FIX (multi-golpe a alto FPS): antes era "if (m_spinTimer >= 0.39f)"
-				// con ventana de 0.01s → a 120/240 Hz pegaba 2–3 veces. Ahora el flag
-				// m_spinHitDone garantiza UN solo HitWithMultiplier por spin.
+				// MEJORA: spin en area. Antes solo pegaba al target del Chase aunque hubiera
+				// 3 enemigos pegados. Ahora pega a todos dentro de SpinRange (igual que el jugador).
+				// El flag m_spinHitDone sigue garantizando UN solo spin por activacion (no multi-golpe a alto FPS).
 				if (!m_spinHitDone)
 				{
-					// ANTES: se marcaba done aunque el golpe fallara. Ahora reintenta cada frame
-					// mientras dure el spin (0.4s) por si el global cooldown lo freno.
-					if (!HitWithMultiplier(target, m_effect.SpinDamageMultiplier, 0.30f)) return;
+					// Si el global cooldown frena el primer golpe, reintenta cada frame mientras dure el spin.
+					if (m_globalHitCooldown > 0f) return;
+					bool hitAny = false;
+					foreach (ComponentCreature t in FindCreaturesAround(SpinRange))
+					{
+						if (t == null || t.ComponentHealth == null || t.ComponentHealth.Health <= 0f) continue;
+						// MEJORA: HitWithMultiplier pone GlobalHitCooldown 0.25s por golpe. Si no lo
+						// reseteamos entre enemigos, el spin en area solo pegaria al primero.
+						// Lo reseteamos antes de cada golpe y al final queda en 0.25s (1 spin = 1 cooldown).
+						m_globalHitCooldown = 0f;
+						if (!HitWithMultiplier(t, m_effect.SpinDamageMultiplier, 0.30f)) continue;
+						hitAny = true;
+						// MEJORA: spin empuja a cada enemigo golpeado.
+						Vector3 away = t.ComponentBody.Position - m_componentBody.Position;
+						away.Y = 0f;
+						if (away.LengthSquared() > 0.001f) away = Vector3.Normalize(away);
+						PushTarget(t, away, 10f);
+					}
+					if (!hitAny) return; // nadie golpeado (cooldown / sin enemigos en rango): reintentar siguiente frame
 					m_spinHitDone = true;
 					m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.45f);
 					m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.45f);
@@ -544,15 +580,19 @@ namespace Game
 					m_stateMachine.TransitionTo("Idle");
 					return;
 				}
-				Vector3 targetFwd = target.ComponentBody.Matrix.Forward;
-				targetFwd.Y = 0f;
-				if (targetFwd.LengthSquared() > 0.001f) targetFwd = Vector3.Normalize(targetFwd);
+				// MEJORA: teleport seguro. Antes aparecia detras aunque fuera dentro de un bloque
+				// y quedaba atascado. Ahora busca celda libre antes de moverlo.
+				Vector3 safe;
+				if (!TryGetSafeTeleportPosition(target, out safe))
+				{
+					m_teleportCooldown = 2f; // no gastar 12s por un teleport imposible
+					m_stateMachine.TransitionTo("Recovering");
+					return;
+				}
 				SpawnTeleportEffect(m_componentBody.Position);
-				Vector3 behind = target.ComponentBody.Position - targetFwd * 2f;
-				behind.Y = target.ComponentBody.Position.Y + 0.2f;
-				m_componentBody.Position = behind;
+				m_componentBody.Position = safe;
 				m_componentBody.Velocity = Vector3.Zero;
-				SpawnTeleportEffect(behind);
+				SpawnTeleportEffect(safe);
 				m_teleportCooldown = TeleportCooldown;
 				m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.4f); // ANTES: al aparecer pegaba al instante
 				m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.4f);
@@ -629,6 +669,12 @@ namespace Game
 			if (m_parryCooldown > 0f) m_parryCooldown -= dt;
 			if (m_teleportCooldown > 0f) m_teleportCooldown -= dt;
 			if (m_globalHitCooldown > 0f) m_globalHitCooldown -= dt;
+			// MEJORA: combo dorado con ventana. Si no pegas otro dash en 5s, el combo se pierde.
+			if (m_dashComboTimer > 0f)
+			{
+				m_dashComboTimer -= dt;
+				if (m_dashComboTimer <= 0f) m_successfulDashes = 0;
+			}
 
 			if (m_isGold)
 			{
@@ -655,6 +701,8 @@ namespace Game
 		private bool TrySwordSlash(ComponentCreature target)
 		{
 			if (target == null || m_slashCooldown > 0f) return false;
+			// MEJORA: no pegar a traves de paredes. Si hay bloque entre caballero y objetivo, no pega.
+			if (target.ComponentBody != null && !HasLineOfSight(BodyCenter(), target.ComponentBody.Position + new Vector3(0f, 0.8f, 0f))) return false;
 			if (!TryHitWithMultiplier(target, m_effect.SlashDamageMultiplier)) return false;
 			m_currentMove = RocketMove.Slash;
 			m_slashCooldown = m_knight == RocketKnight.AxelGear ? SwordSlashCooldown + 0.15f : SwordSlashCooldown;
@@ -666,6 +714,8 @@ namespace Game
 		private bool TrySwordProjectile(ComponentCreature target)
 		{
 			if (target == null || m_projectileCooldown > 0f) return false;
+			// MEJORA: no disparar a traves de paredes. Si no hay vision, volver a Combat para acercarse con jetpack.
+			if (target.ComponentBody != null && !HasLineOfSight(BodyCenter(), target.ComponentBody.Position + new Vector3(0f, 0.8f, 0f))) return false;
 			if (!TryHitWithMultiplier(target, m_effect.ProjectileDamageMultiplier)) return false;
 			m_currentMove = RocketMove.Projectile;
 			if (m_effect.BurnDuration > 0f)
@@ -1018,6 +1068,76 @@ namespace Game
 		{
 			if (m_componentChase != null) return m_componentChase.Target;
 			return null;
+		}
+
+		// MEJORA: helpers para spin en area / teleport seguro / linea de vision.
+		private List<ComponentCreature> FindCreaturesAround(float range)
+		{
+			List<ComponentCreature> list = new List<ComponentCreature>();
+			if (m_subsystemCreatureSpawn == null || m_componentBody == null) return list;
+			foreach (ComponentCreature c in m_subsystemCreatureSpawn.Creatures)
+			{
+				if (c == null || c == m_componentCreature) continue;
+				if (c.ComponentBody == null || c.ComponentHealth == null) continue;
+				if (c.ComponentHealth.Health <= 0f) continue;
+				if (Vector3.Distance(m_componentBody.Position, c.ComponentBody.Position) <= range) list.Add(c);
+			}
+			return list;
+		}
+
+		private bool TryGetSafeTeleportPosition(ComponentCreature target, out Vector3 safe)
+		{
+			safe = Vector3.Zero;
+			if (target == null || target.ComponentBody == null || m_componentBody == null) return false;
+			Vector3 targetFwd = target.ComponentBody.Matrix.Forward;
+			targetFwd.Y = 0f;
+			if (targetFwd.LengthSquared() > 0.001f) targetFwd = Vector3.Normalize(targetFwd);
+			Vector3 behind = target.ComponentBody.Position - targetFwd * 2f;
+			behind.Y = target.ComponentBody.Position.Y + 0.2f;
+			Vector3[] candidates = new Vector3[]
+			{
+				behind,
+				behind + new Vector3(0f, 1f, 0f),
+				behind + new Vector3(0f, 2f, 0f),
+				behind + new Vector3(1f, 0f, 0f),
+				behind + new Vector3(-1f, 0f, 0f),
+				behind + new Vector3(0f, 0f, 1f),
+				behind + new Vector3(0f, 0f, -1f)
+			};
+			foreach (Vector3 c in candidates)
+			{
+				if (IsCellFreeForCreature(c)) { safe = c; return true; }
+			}
+			return false;
+		}
+
+		private bool IsCellFreeForCreature(Vector3 pos)
+		{
+			if (m_subsystemTerrain == null || m_subsystemTerrain.Terrain == null) return true;
+			int x = (int)MathF.Floor(pos.X);
+			int y = (int)MathF.Floor(pos.Y);
+			int z = (int)MathF.Floor(pos.Z);
+			if (m_subsystemTerrain.Terrain.GetCellContents(x, y, z) != 0) return false;
+			if (m_subsystemTerrain.Terrain.GetCellContents(x, y + 1, z) != 0) return false;
+			return true;
+		}
+
+		private bool HasLineOfSight(Vector3 from, Vector3 to)
+		{
+			if (m_subsystemTerrain == null || m_subsystemTerrain.Terrain == null) return true;
+			Vector3 dir = to - from;
+			float dist = dir.Length();
+			if (dist < 0.01f) return true;
+			dir = dir / dist;
+			for (float d = 0.5f; d < dist - 0.5f; d += 0.5f)
+			{
+				Vector3 p = from + dir * d;
+				int x = (int)MathF.Floor(p.X);
+				int y = (int)MathF.Floor(p.Y);
+				int z = (int)MathF.Floor(p.Z);
+				if (m_subsystemTerrain.Terrain.GetCellContents(x, y, z) != 0) return false;
+			}
+			return true;
 		}
 
 		private bool IsTargetInFront(ComponentCreature target)
