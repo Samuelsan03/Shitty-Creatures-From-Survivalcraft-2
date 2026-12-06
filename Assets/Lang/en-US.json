@@ -1,4 +1,13 @@
 {
+  "SubsystemRocketKnightSword": {
+    "0": "The golden armor has worn off",
+    "1": "Charge ready! Release to dash",
+    "2": "Dash!",
+    "3": "Spin Attack!",
+    "4": "Parry! Counterattack!",
+    "5": "Teleport! Behind the enemy",
+    "6": "Golden armor activated! Damage x1.25 · Faster charging · 12s"
+  },
   "ComponentInfiniteBossCombat": {
     "0": "Hunted by the Phantom Ruby's cubes",
     "1": "Pierced by the Phantom Ruby's spear",
@@ -864,12 +873,12 @@
   "Blocks": {
     "SparksterSwordBlock:0": {
     "DisplayName": "Sparkster's Energy Sword",
-    "Description": "The iconic energy sword wielded by Sparkster, the opossum knight of Zephyrus. A sleek blade that projects concentrated energy for both melee slashes and short-range projectile attacks. By holding the aim button, Sparkster charges his rocket pack for a directional dash attack. A double-tap performs a spinning area attack. Landing 3 successful dash hits transforms the sword and armor into a temporary golden form, boosting damage by 50% and halving charge time.",
+    "Description": "The iconic energy sword wielded by Sparkster, the opossum knight of Zephyrus. A sleek blade that projects concentrated energy for both melee slashes and short-range projectile attacks. By holding the aim button, Sparkster charges his rocket pack for a directional dash attack. A double-tap performs a spinning area attack. Landing 3 successful dash hits transforms the sword and armor into a temporary golden form, boosting damage by 50% and halving charge time. Can also be obtained as starting equipment, with a 75% chance of appearing in Sparkster's inventory.",
     "CRDescription:0": "Craft a diamond machete, a diamond, a semiconductor block, and a wire in a cross pattern with the diamond in the top center position"
   },
   "AxelGearSwordBlock:0": {
     "DisplayName": "Axel Gear's Flame Blade",
-    "Description": "The legendary flame-bladed sword of Axel Gear, the Black Knight and rival of Sparkster. One of the 7 mystical Keys to the Seal, this blade burns with a light purple fire that scorches enemies over time. At close range, a well-timed strike triggers a parry counter that doubles damage and knocks back foes. From a distance, the sword channels magical teleportation, instantly placing Axel behind distant enemies. Holding the aim button charges a powerful rocket dash, while a double-tap unleashes a devastating spinning slash.",
+    "Description": "The legendary flame-bladed sword of Axel Gear, the Black Knight and rival of Sparkster. One of the 7 mystical Keys to the Seal, this blade burns with a light purple fire that scorches enemies over time. At close range, a well-timed strike triggers a parry counter that doubles damage and knocks back foes. From a distance, the sword channels magical teleportation, instantly placing Axel behind distant enemies. Holding the aim button charges a powerful rocket dash, while a double-tap unleashes a devastating spinning slash. Can also be obtained as starting equipment, with a 75% chance of appearing in Axel Gear's inventory.",
     "CRDescription:0": "Craft a lava machete, a lava bucket, a diamond block, and sulphur chunks in a cross pattern with the lava bucket in the top center position"
   },
 "SlingshotBlock:0": {
