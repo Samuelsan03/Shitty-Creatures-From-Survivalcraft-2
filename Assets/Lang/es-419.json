@@ -1,4 +1,7 @@
 {
+  "BossHealthBarWidget": {
+  "0": "PS"
+},
   "SubsystemRocketKnightSword": {
     "0": "La armadura dorada se apagó",
     "1": "¡Carga lista! Suelta para dashear",
