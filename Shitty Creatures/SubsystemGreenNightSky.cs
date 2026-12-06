@@ -187,7 +187,8 @@ namespace Game
 			this.DaysSinceLastGreenNight = valuesDictionary.GetValue<int>("DaysSinceLastGreenNight");
 			this.GreenNightEnabled = valuesDictionary.GetValue<bool>("GreenNightEnabled", true);
 			this.GreenNightIntervalDays = valuesDictionary.GetValue<int>("GreenNightIntervalDays", 4);
-			// 🔁 ANTES: (DifficultyMode)valuesDictionary.GetValue<int>("DifficultyMode", 2)
+
+			// ⬇️ Ahora se lee directamente como enum
 			this.DifficultyMode = valuesDictionary.GetValue<DifficultyMode>("DifficultyMode", DifficultyMode.Normal);
 
 			double currentDay = this.m_subsystemTimeOfDay.Day;
@@ -207,7 +208,8 @@ namespace Game
 			valuesDictionary.SetValue<int>("DaysSinceLastGreenNight", this.DaysSinceLastGreenNight);
 			valuesDictionary.SetValue<bool>("GreenNightEnabled", this.GreenNightEnabled);
 			valuesDictionary.SetValue<int>("GreenNightIntervalDays", this.GreenNightIntervalDays);
-			// 🔁 ANTES: valuesDictionary.SetValue<int>("DifficultyMode", (int)this.DifficultyMode);
+
+			// ⬇️ Se guarda como enum (no como int)
 			valuesDictionary.SetValue<DifficultyMode>("DifficultyMode", this.DifficultyMode);
 		}
 
