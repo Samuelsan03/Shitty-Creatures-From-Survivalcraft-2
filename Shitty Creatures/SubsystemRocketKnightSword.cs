@@ -45,6 +45,7 @@ namespace Game
 	// por el subsystem (por ejemplo, al picar una criatura).
 	public class SubsystemRocketKnightSword : SubsystemBlockBehavior, IUpdateable
 	{
+		public static string fName = "SubsystemRocketKnightSword";
 		public enum PlayerSword
 		{
 			Sparkster,
@@ -222,7 +223,11 @@ namespace Game
 				if (s.IsGold)
 				{
 					s.GoldTimer -= dt;
-					if (s.GoldTimer <= 0f) s.IsGold = false;
+					if (s.GoldTimer <= 0f)
+					{
+						s.IsGold = false;
+						if (s != null && s.Miner != null && s.Miner.ComponentPlayer != null && s.Miner.ComponentPlayer.ComponentGui != null) s.Miner.ComponentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get(fName, 0), new Color(180, 180, 180), false, true);
+					}
 					else SpawnGoldAmbient(s);
 				}
 
@@ -247,6 +252,7 @@ namespace Game
 						if (s.ChargeTimer <= 0f && !s.ChargeReady)
 						{
 							s.ChargeReady = true;
+							if (s != null && s.Miner != null && s.Miner.ComponentPlayer != null && s.Miner.ComponentPlayer.ComponentGui != null) s.Miner.ComponentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get(fName, 1), new Color(255, 215, 0), false, true);
 							SpawnBurst(s, Center(s), s.Creature != null ? new Color(255, 215, 0) : new Color(255, 255, 255), 10);
 						}
 					}
@@ -409,6 +415,7 @@ namespace Game
 			float vy = s.Body.Velocity.Y;
 			s.Body.Velocity = new Vector3(dir.X * speed, vy, dir.Z * speed);
 			SpawnDashTrail(s, effect, dir);
+			if (s != null && s.Miner != null && s.Miner.ComponentPlayer != null && s.Miner.ComponentPlayer.ComponentGui != null) s.Miner.ComponentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get(fName, 2) + (kind == PlayerSword.AxelGear ? "Axel Gear" : "Sparkster"), effect.SwordColor, false, true);
 
 			// Si al dashear quedas pegado al enemigo, pegas 1.3x y cuenta para dorado. ANTES 1.8x + dorado 1.5x = 2.7x.
 			ComponentCreature target = FindNearest(s, 2.5f);
@@ -431,6 +438,7 @@ namespace Game
 			if (s.GlobalHitCooldown > 0f) return; // si el slash del doble-tap acaba de pegar, el spin espera al siguiente tap, no se suma en el mismo instante
 			s.SpinCooldown = SpinCooldown;
 			SpawnSpin(s, effect);
+			if (s != null && s.Miner != null && s.Miner.ComponentPlayer != null && s.Miner.ComponentPlayer.ComponentGui != null) s.Miner.ComponentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get(fName, 3) + (GetSwordInHand(s.Miner) == PlayerSword.AxelGear ? "Axel Gear" : "Sparkster"), effect.SwordColor, false, true);
 			List<ComponentCreature> hits = FindAllAround(s, SpinRange);
 			bool hitAny = false;
 			foreach (ComponentCreature t in hits)
@@ -454,6 +462,7 @@ namespace Game
 			// Parry de Axel simplificado para jugador: bloqueas de frente y contraatacas con dash x1.45. ANTES x2 sin cooldown.
 			if (s.GlobalHitCooldown > 0f) return;
 			SpawnParry(s, effect);
+			if (s != null && s.Miner != null && s.Miner.ComponentPlayer != null && s.Miner.ComponentPlayer.ComponentGui != null) s.Miner.ComponentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get(fName, 4), new Color(255, 255, 200), false, true);
 			Vector3 dir = target.ComponentBody.Position - s.Body.Position;
 			dir.Y = 0f;
 			if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
@@ -484,6 +493,7 @@ namespace Game
 			// Frenar solo el impulso horizontal, conservar la caida / gravedad.
 			s.Body.Velocity = new Vector3(0f, oldVy, 0f);
 			SpawnTeleport(s, effect, behind);
+			if (s != null && s.Miner != null && s.Miner.ComponentPlayer != null && s.Miner.ComponentPlayer.ComponentGui != null) s.Miner.ComponentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get(fName, 5), effect.TeleportColor, false, true);
 			s.SlashCooldown = MathUtils.Max(s.SlashCooldown, 0.3f); // sin slash instantaneo al aparecer
 			s.ProjectileCooldown = MathUtils.Max(s.ProjectileCooldown, 0.3f);
 			s.GlobalHitCooldown = MathUtils.Max(s.GlobalHitCooldown, 0.25f);
@@ -501,6 +511,7 @@ namespace Game
 				s.GoldTimer = GoldArmorDuration;
 				s.SuccessfulDashes = 0;
 				SpawnBurst(s, Center(s), new Color(255, 215, 0), 16);
+				if (s != null && s.Miner != null && s.Miner.ComponentPlayer != null && s.Miner.ComponentPlayer.ComponentGui != null) s.Miner.ComponentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get(fName, 6), new Color(255, 215, 0), false, true);
 			}
 		}
 
@@ -531,6 +542,12 @@ namespace Game
 			}
 		}
 
+		// ===== MENSAJES GUI (jugador, SIN LANG por ahora) - SOLO SMALL, NO LARGE =====
+		// Textos en espanol directo, sin LanguageControl.Get. Cuando se haga el lang, cambiar solo los strings de aqui.
+		// Solo movimientos especiales llevan mensaje. El slash normal NO, porque pegaria cada 0.65s y spamearia.
+		// Sin metodos de Gui: el DisplaySmallMessage va directo en cada sitio.
+		// Gui = s.Miner.ComponentPlayer.ComponentGui. Si no es jugador, no muestra nada.
+		// Si no es jugador (miner.ComponentPlayer == null), no muestra nada.
 		// ===== TARGETING =====
 		// CORREGIDO: antes usaba otro nombre de subsystem que no existe en este build.
 		// La lista real es SubsystemCreatureSpawn.Creatures
