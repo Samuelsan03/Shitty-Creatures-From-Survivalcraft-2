@@ -77,6 +77,13 @@ namespace Game
 		private ComponentChaseBehavior m_baseChase;
 		private ComponentNewChaseBehavior m_newChase;
 		private ComponentCreatureModel m_creatureModel;
+		// Lanza / Cubos con delay: el proyectil sale CUANDO la mano ya esta adelante, no antes.
+		private bool m_spearPending;
+		private float m_spearTimer;
+		private const float SpearChargeTime = 0.35f; // = 0.44 de la pose CastSpear (0.8s), justo cuando empuja adelante
+		private bool m_cubesPending;
+		private float m_cubesTimer;
+		private int m_pendingCubesCount;
 		private InfinitePose m_currentPose = InfinitePose.None;
 		private float m_poseTimer;
 		private float m_poseDuration;
@@ -182,6 +189,8 @@ namespace Game
 			m_overdriveStage = OverdriveStage.None;
 			m_slashPending = false;
 			m_slashTimer = 0f;
+			m_spearPending = false;
+			m_cubesPending = false;
 			PlayPose(InfinitePose.LevitateIdle, 9999f);
 		}
 
@@ -195,6 +204,9 @@ namespace Game
 			m_overdriveStage = OverdriveStage.None;
 			m_slashPending = false;
 			m_slashTimer = 0f;
+			m_spearPending = false;
+			m_cubesPending = false;
+			SetChaseSuppressed(false);
 			PlayPose(InfinitePose.None, 0f);
 			m_challenger = null;
 			// Se resetea en el proximo StartCombat.
@@ -247,7 +259,7 @@ namespace Game
 
 			// ===== CICLO DE ATAQUES =====
 			// Si esta en Overdrive, Rift o Muro, no lanza otro ataque encima.
-			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending;
+			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending;
 			if (!busy)
 			{
 				m_attackTimer -= dt;
@@ -267,6 +279,8 @@ namespace Game
 			UpdateOverdrive(dt);
 			UpdatePhantoms(dt);
 			UpdatePendingSlash(dt);
+			UpdatePendingSpear(dt);
+			UpdatePendingCubes(dt);
 		}
 
 		// ===== SELECCION DE ATAQUE =====
@@ -356,6 +370,8 @@ namespace Game
 			m_riftActive = false;
 			m_overdriveStage = OverdriveStage.None;
 			m_slashPending = false;
+			m_spearPending = false;
+			m_cubesPending = false;
 			SetChaseSuppressed(true);
 			Vector3 oldPos = m_infiniteBody.Position;
 			m_infiniteBody.Position = safePos;
@@ -374,7 +390,19 @@ namespace Game
 		// van un poco mas lento que tu sprint, duran 3.2s y luego explotan solos.
 		private void StartHomingCubes()
 		{
+			FacePlayer();
 			int count = m_phase == BossPhase.Phase1 ? 2 : (m_phase == BossPhase.Phase2 ? 3 : 4);
+			m_pendingCubesCount = count;
+			m_cubesPending = true;
+			m_cubesTimer = 0.15f; // espera a que la mano llegue adelante antes de soltar los cubos
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 8, 3f, 0.4f, 0.5f);
+			PlayPose(InfinitePose.CastCubes, 0.9f);
+			PlaySoundAt("Audio/Shapeshift", m_infiniteBody.Position);
+			return;
+		}
+		private void FireHomingCubes()
+		{
+			int count = m_pendingCubesCount;
 			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
 			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
 			for (int i = 0; i < count; i++)
@@ -396,7 +424,6 @@ namespace Game
 				});
 			}
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 20, 4f, 0.4f, 0.6f);
-			PlayPose(InfinitePose.CastCubes, 0.9f);
 			PlaySoundAt("Audio/Shapeshift", start);
 		}
 
@@ -404,6 +431,20 @@ namespace Game
 		// Proyectil recto y rapido. No persigue: se esquiva con paso lateral.
 		private void StartEnergySpear()
 		{
+			// ANTES: disparaba en p=0, cuando la mano todavia estaba en carga ATRAS. Por eso se veia "lanza atras".
+			// AHORA: 0.35s de carga (manos atras) + FacePlayer + Chase suprimido, y dispara JUSTO en el empuje adelante.
+			FacePlayer();
+			SetChaseSuppressed(true);
+			m_spearPending = true;
+			m_spearTimer = SpearChargeTime;
+			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 8, 3f, 0.4f, 0.5f);
+			PlayPose(InfinitePose.CastSpear, 0.8f);
+			PlaySoundAt("Audio/Shapeshift", start);
+		}
+		private void FireEnergySpear()
+		{
+			FacePlayer();
 			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
 			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
 			Vector3 dir = playerChest - start;
@@ -421,7 +462,6 @@ namespace Game
 				Cause = LanguageControl.Get("ComponentInfiniteBossCombat", 1)
 			});
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 15, 5f, 0.4f, 0.5f);
-			PlayPose(InfinitePose.CastSpear, 0.8f);
 			PlaySoundAt("Audio/Shapeshift", start);
 		}
 
@@ -430,6 +470,7 @@ namespace Game
 		// Si te sales, no pasa nada. Asi el jugador aprende a leer el suelo.
 		private void StartCubeWall()
 		{
+			FacePlayer();
 			Vector3 playerPos = m_challenger.ComponentBody.Position;
 			Vector3 toPlayer = playerPos - m_infiniteBody.Position;
 			toPlayer.Y = 0f;
@@ -493,6 +534,7 @@ namespace Game
 		// Si le pegas a una falsa, se disuelve sin danar al boss. Tienes que buscar al que se mueve.
 		private void StartPhantomCopies()
 		{
+			FacePlayer();
 			m_phantoms.Clear();
 			int count = m_phase == BossPhase.Phase2 ? 2 : 3;
 			Vector3 playerPos = m_challenger.ComponentBody.Position;
@@ -607,6 +649,7 @@ namespace Game
 		// Si te quedas dentro, te pega y te empuja fuera. La contra es correr en direccion contraria.
 		private void StartRift()
 		{
+			FacePlayer();
 			Vector3 playerPos = m_challenger.ComponentBody.Position;
 			m_riftCenter = playerPos + new Vector3(m_random.Float(-1f, 1f), 1f, m_random.Float(-1f, 1f));
 			m_riftActive = true;
@@ -834,6 +877,45 @@ namespace Game
 				if (m_currentPose == InfinitePose.CastCubes || m_currentPose == InfinitePose.CastSpear || m_currentPose == InfinitePose.RiftPush) m_creatureModel.AimHandAngleOrder = 0.9f;
 			}
 			catch { }
+		}
+
+		// ===== CARGA / DISPARO RETRASADO + MIRAR AL JUGADOR =====
+		// Si el cuerpo esta girado cuando castea, "adelante" del modelo apunta a otro lado y se ve atras.
+		// Por eso cada cast hace FacePlayer() al empezar y, en la lanza, cada frame durante la carga.
+		// Forward en Engine = (-sin(yaw), 0, -cos(yaw)), por eso yaw = Atan2(-dx, -dz).
+		private void FacePlayer()
+		{
+			if (m_challenger == null || m_infiniteBody == null) return;
+			try
+			{
+				Vector3 toPlayer = m_challenger.ComponentBody.Position - m_infiniteBody.Position;
+				toPlayer.Y = 0f;
+				if (toPlayer.LengthSquared() < 0.01f) return;
+				toPlayer = Vector3.Normalize(toPlayer);
+				float yaw = MathF.Atan2(-toPlayer.X, -toPlayer.Z);
+				m_infiniteBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
+				try { if (m_infinite != null && m_infinite.ComponentLocomotion != null) m_infinite.ComponentLocomotion.TurnOrder = Vector2.Zero; } catch { }
+			}
+			catch { }
+		}
+		private void UpdatePendingSpear(float dt)
+		{
+			if (!m_spearPending) return;
+			FacePlayer();
+			m_spearTimer -= dt;
+			if (m_spearTimer > 0f) return;
+			m_spearPending = false;
+			SetChaseSuppressed(false);
+			FireEnergySpear();
+		}
+		private void UpdatePendingCubes(float dt)
+		{
+			if (!m_cubesPending) return;
+			FacePlayer();
+			m_cubesTimer -= dt;
+			if (m_cubesTimer > 0f) return;
+			m_cubesPending = false;
+			FireHomingCubes();
 		}
 
 		// ===== HELPERS =====
