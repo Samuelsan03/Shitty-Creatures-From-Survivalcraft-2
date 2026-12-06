@@ -128,6 +128,10 @@ namespace Game
 		public float GoldArmorDuration = 12f;
 		public int DashesForGoldArmor = 3;
 		public float DoubleTapTime = 0.35f;
+
+		// ANTI ONE-SHOT V2: dano base fijo, igual que en el NPC. 7 = machete diamante con AttackPower 1.
+		// NO usar s.Miner.AttackPower: en el jugador suele ser 1, pero si un buff/armadura lo sube, el raw se disparaba y el tope era lo unico que lo salvaba. Con base fija el dano es predecible.
+		private const float BaseDamage = 7f;
 		public float AimReleaseTimeout = 0.12f;
 
 		// ===== ESTADO POR JUGADOR (el subsystem es global, cada miner tiene su propio estado) =====
@@ -636,7 +640,8 @@ namespace Game
 		{
 			if (target == null || s.Miner == null) return false;
 			float goldMult = s.IsGold ? 1.25f : 1f; // ANTES 1.5: con Parry x2 se iba a 3.0x
-			float raw = s.Miner.AttackPower * multiplier * goldMult * m_random.Float(0.8f, 1.2f);
+													// ANTES: s.Miner.AttackPower. Ahora base fija 7. StrengthFactor si se respeta, el Min() con el tope lo frena igual.
+			float raw = BaseDamage * multiplier * goldMult * s.Miner.StrengthFactor * m_random.Float(0.8f, 1.2f);
 			float damage = MathUtils.Min(raw, CappedDamageAmount(target, maxHealthLoss));
 			if (target.ComponentHealth != null && target.ComponentHealth.Health > 0f)
 			{
