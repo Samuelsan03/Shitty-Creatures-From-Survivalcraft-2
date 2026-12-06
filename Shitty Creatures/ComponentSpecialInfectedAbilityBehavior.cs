@@ -131,12 +131,51 @@ namespace Game
 		private float m_chargeSavedMaxSpeed;
 
 		// ==================== Charger ====================
+		// Identidad L4D2: ariete de una sola vía. Telegrafía (Windup) -> embestida en línea
+		// recta sin giro (Charge) -> agarra a la primera criatura contraria que toca y la
+		// arrastra (carry, mecánica nativa ParentBody) -> al chocar contra un muro la estrella
+		// contra él (slam) y la machaca repetidamente (Pummel). Si falla y golpea un muro sin
+		// víctima queda aturdido: ventana de vulnerabilidad. La garra original se conserva
+		// como ataque de respaldo cuerpo a cuerpo. Nombres con prefijo Charger* para no
+		// chocar con los sintonizables del Tank.
+
+		// Sintonizables por plantilla (todos opcionales: valores por defecto seguros).
 		public float Probability = 1f;
 		public float Force = 10f;
+		public float ChargeSpeed = 13f;          // velocidad de embestida (m/s)
+		public float ChargerMinRange = 5f;       // por debajo de esto usa la garra cuerpo a cuerpo
+		public float ChargerMaxRange = 30f;      // alcance máximo para decidir cargar
+		public float WindupTime = 0.7f;          // telegrafía antes de lanzarse
+		public float ChargeMaxDistance = 35f;   // distancia máxima de carrera
+		public float ChargeMaxDuration = 4f;    // duración máxima de carrera (segundos)
+		public float CaptureRadius = 1.5f;      // radio de agarre frontal
+		public float ChargerSlamDamage = 30f;   // daño del estrellamiento contra el muro
+		public float PummelInterval = 0.65f;    // intervalo entre machacones
+		public int PummelMaxHits = 5;           // machacones antes de soltar
+		public float RecoverDuration = 1.3f;    // aturdimiento al fallar la carga
+		public float ChargerCooldown = 8f;      // recarga entre cargas
+
+		// Estado en tiempo de ejecución (no se persiste: se auto-limpia).
 		private double m_lastHitTime;
 		private bool m_hasHit;
 		private float m_originalMaxSpeed;
 		private ComponentBody m_currentVictimBody;
+		private Vector3 m_chargeDirection;
+		private Vector3 m_chargeStartPosition;
+		private double m_chargeStartTime;
+		private double m_windupEndTime;
+		private double m_nextChargeTime;
+		private double m_nextPummelTime;
+		private double m_recoverEndTime;
+		private int m_pummelHits;
+		private ComponentCreature m_chargeAimTarget;
+		private ComponentCreature m_chargeVictim;
+		private ComponentBody m_chargeVictimBody;
+		private bool m_chargeHadInputDisabled;
+		private bool m_chargeTookControl;
+		private ChargerDustParticleSystem m_chargerDustSystem;
+		private readonly HashSet<ComponentBody> m_shovedBodies = new HashSet<ComponentBody>();
+		private readonly DynamicArray<ComponentBody> m_chargerFoundBodies = new DynamicArray<ComponentBody>();
 
 		// ==================== Boomer ====================
 		private BoomerExplosionType m_boomerExplosionType;
@@ -185,6 +224,8 @@ namespace Game
 		public SubsystemProjectiles m_subsystemProjectiles;
 		public SubsystemTime m_subsystemTime;
 		public SubsystemBodies m_subsystemBodies;
+		public SubsystemAudio m_subsystemAudio;
+		public SubsystemParticles m_subsystemParticles;
 
 		public SubsystemAttractNoise m_subsystemAttractNoise;
 		public SubsystemExplosions m_subsystemExplosions;
@@ -305,8 +346,36 @@ namespace Game
 				m_nextUpdateTime = 0.0;
 			}
 
+			// --- Inicialización específica del Charger ---
+			if (AbilityType == SpecialInfectedType.Charger)
+			{
+				m_subsystemTerrain = base.Project.FindSubsystem<SubsystemTerrain>(true);
+				m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
+				m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
+
+				ChargeSpeed = valuesDictionary.GetValue<float>("ChargeSpeed", 13f);
+				ChargerMinRange = valuesDictionary.GetValue<float>("ChargerMinRange", 5f);
+				ChargerMaxRange = valuesDictionary.GetValue<float>("ChargerMaxRange", 30f);
+				WindupTime = valuesDictionary.GetValue<float>("WindupTime", 0.7f);
+				ChargeMaxDistance = valuesDictionary.GetValue<float>("ChargeMaxDistance", 35f);
+				ChargeMaxDuration = valuesDictionary.GetValue<float>("ChargeMaxDuration", 4f);
+				CaptureRadius = valuesDictionary.GetValue<float>("CaptureRadius", 1.5f);
+				ChargerSlamDamage = valuesDictionary.GetValue<float>("ChargerSlamDamage", 30f);
+				PummelInterval = valuesDictionary.GetValue<float>("PummelInterval", 0.65f);
+				PummelMaxHits = valuesDictionary.GetValue<int>("PummelMaxHits", 5);
+				RecoverDuration = valuesDictionary.GetValue<float>("RecoverDuration", 1.3f);
+				ChargerCooldown = valuesDictionary.GetValue<float>("ChargerCooldown", 8f);
+
+				ClampChargerValues();
+				m_nextChargeTime = m_random.Float(2f, 5f); // pequeña tregua tras aparecer
+			}
+
 			m_stateMachine.AddState("Idle", null, null, null);
 			m_stateMachine.AddState("Hit", null, null, null);
+			m_stateMachine.AddState("Windup", null, null, null);
+			m_stateMachine.AddState("Charge", null, null, null);
+			m_stateMachine.AddState("Pummel", null, null, null);
+			m_stateMachine.AddState("Recover", null, null, null);
 			m_stateMachine.TransitionTo("Idle");
 
 			IsActive = true;
@@ -974,9 +1043,9 @@ namespace Game
 		{
 			if (!EnhancedPunches) return;
 			bool meleeAllowed = (m_tankPhase == TankPhase.Combat ||
-													 m_tankPhase == TankPhase.RockRecover ||
-													 m_tankPhase == TankPhase.SlamRecover ||
-													 m_tankPhase == TankPhase.ChargeRecover);
+								 m_tankPhase == TankPhase.RockRecover ||
+								 m_tankPhase == TankPhase.SlamRecover ||
+								 m_tankPhase == TankPhase.ChargeRecover);
 			if (!meleeAllowed) return;
 			if (m_componentCreature.ComponentCreatureModel == null || !m_componentCreature.ComponentCreatureModel.IsAttackHitMoment) return;
 			ComponentCreature target = GetTarget();
@@ -1249,32 +1318,593 @@ namespace Game
 		}
 
 		// ==================== Charger ====================
+		// Estados: Idle / Windup / Charge / Pummel / Recover / Hit (garra original).
+
+		// --- Despachador principal del Charger ---
 		private void UpdateCharger(float dt)
 		{
+			// Muerte: liberarlo todo (víctima, velocidades, partículas, locomotion).
 			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
 			{
-				RestoreVictimMaxSpeed();
-				if (m_stateMachine.CurrentState == "Hit")
+				ReleaseCharge();
+				if (m_stateMachine.CurrentState != "Idle")
 				{
 					m_stateMachine.TransitionTo("Idle");
-					m_hasHit = false;
 				}
+				m_hasHit = false;
 				return;
 			}
 
 			m_stateMachine.Update();
 
+			// Restauración diferida del MaxSpeed de la víctima golpeada (mecanismo original).
 			if (m_currentVictimBody != null && m_subsystemTime.GameTime - m_lastHitTime > 0.2)
+			{
 				RestoreVictimMaxSpeed();
+			}
 
+			if (m_componentBody == null)
+			{
+				return;
+			}
+
+			switch (m_stateMachine.CurrentState)
+			{
+				case "Windup":
+					UpdateChargerWindup(dt);
+					break;
+				case "Charge":
+					UpdateChargerCharge(dt);
+					break;
+				case "Pummel":
+					UpdateChargerPummel(dt);
+					break;
+				case "Recover":
+					UpdateChargerRecover();
+					break;
+				case "Hit":
+					// Recuperación del golpe de garra (comportamiento original).
+					if (m_hasHit && m_subsystemTime.GameTime - m_lastHitTime > 0)
+					{
+						m_stateMachine.TransitionTo("Idle");
+						m_hasHit = false;
+					}
+					else if (!m_hasHit)
+					{
+						m_stateMachine.TransitionTo("Idle");
+					}
+					break;
+				default:
+					UpdateChargerIdle(dt);
+					break;
+			}
+		}
+
+		// --- Idle: garra original como respaldo + decisión de embestir ---
+		private void UpdateChargerIdle(float dt)
+		{
+			// Auto-curación de vínculos padre/hijo huérfanos (p. ej. partidas guardadas en
+			// mitad de un arrastre): ninguna criatura debe quedar colgando de nosotros.
+			if (m_chargeVictimBody == null && m_componentBody.ChildBodies.Count > 0)
+			{
+				ComponentBody[] staleChildren = m_componentBody.ChildBodies.ToArray<ComponentBody>();
+				foreach (ComponentBody child in staleChildren)
+				{
+					if (child != null && child.Entity != null && child.Entity.FindComponent<ComponentCreature>() != null)
+					{
+						child.ParentBody = null;
+					}
+				}
+			}
+
+			// Garra original (golpe cuerpo a cuerpo que lanza por los aires).
+			DoChargerSwipe();
+			if (m_stateMachine.CurrentState != "Idle")
+			{
+				return;
+			}
+
+			// Decisión de embestir.
+			if (m_componentLocomotion == null || m_subsystemTime.GameTime < m_nextChargeTime)
+			{
+				return;
+			}
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (target.ComponentHealth != null && target.ComponentHealth.Health <= 0f)
+			{
+				return;
+			}
+			Vector3 toTarget = target.ComponentBody.Position - m_componentBody.Position;
+			toTarget.Y = 0f;
+			float distance = toTarget.Length();
+			if (distance < ChargerMinRange || distance > ChargerMaxRange)
+			{
+				return;
+			}
+			if (!HasLineOfSightToTarget(m_componentBody.BoundingBox.Center(), target.ComponentBody.BoundingBox.Center()))
+			{
+				return;
+			}
+			if (m_random.Float(0f, 1f) > Probability)
+			{
+				// Oportunidad desaprovechada: reintento pronto.
+				m_nextChargeTime = m_subsystemTime.GameTime + 1.0;
+				return;
+			}
+			BeginChargerWindup(target);
+		}
+
+		// --- Windup: telegrafía (planta los pies y apunta) ---
+		private void UpdateChargerWindup(float dt)
+		{
+			// Frenar en seco mientras acumula fuerza.
+			Vector3 v = m_componentBody.Velocity;
+			float damp = 1f - MathUtils.Min(8f * dt, 0.9f);
+			m_componentBody.Velocity = new Vector3(v.X * damp, v.Y, v.Z * damp);
+			// Girar hacia el objetivo mientras apunta (después la dirección queda FIJA).
+			TrackChargerRotation(dt);
+
+			if (m_subsystemTime.GameTime < m_windupEndTime)
+			{
+				return;
+			}
+			LaunchCharge();
+		}
+
+		// --- Charge: la embestida. Dirección fija, sin giros (identidad L4D2) ---
+		private void UpdateChargerCharge(float dt)
+		{
+			double now = m_subsystemTime.GameTime;
+
+			// Mantener la supresión de locomotion y el rumbo bloqueado.
+			if (m_componentLocomotion != null)
+			{
+				m_componentLocomotion.DisableInputMovement = true;
+			}
+			float yaw = MathF.Atan2(m_chargeDirection.X, m_chargeDirection.Z);
+			m_componentBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
+
+			// ¿La víctima murió o se fue en brazos? Soltarla y seguir la embestida.
+			if (m_chargeVictim != null || m_chargeVictimBody != null)
+			{
+				bool attached = m_chargeVictimBody != null && m_chargeVictimBody.ParentBody == m_componentBody;
+				ComponentHealth victimHealth = (m_chargeVictim != null) ? m_chargeVictim.ComponentHealth : null;
+				if (!attached || (victimHealth != null && victimHealth.Health <= 0f))
+				{
+					if (attached)
+					{
+						m_chargeVictimBody.ParentBody = null;
+						SpawnChargerBurst(m_chargeVictimBody.Position, Vector3.Zero, 8, 4f, new Color(130, 60, 45), 0.3f);
+					}
+					ClearChargeVictim();
+				}
+			}
+
+			// Failsafos: distancia o duración máximas de carrera.
+			Vector3 traveled = m_componentBody.Position - m_chargeStartPosition;
+			traveled.Y = 0f;
+			if (traveled.Length() >= ChargeMaxDistance || now - m_chargeStartTime >= (double)ChargeMaxDuration)
+			{
+				EndChargeOutOfRun();
+				return;
+			}
+
+			// Contactos: agarrar a la primera víctima válida, arrollar al resto.
+			if (ScanChargeContacts())
+			{
+				// Acabamos de agarrar: reasignar velocidad y seguir arrastrando.
+				Vector3 vg = m_componentBody.Velocity;
+				m_componentBody.Velocity = new Vector3(m_chargeDirection.X * ChargeSpeed, vg.Y, m_chargeDirection.Z * ChargeSpeed);
+				UpdateChargerDustTrail();
+				return;
+			}
+
+			// Detección de muro: la física anula el eje de avance (leer ANTES de reasignar).
+			Vector3 vel = m_componentBody.Velocity;
+			float forwardSpeed = vel.X * m_chargeDirection.X + vel.Z * m_chargeDirection.Z;
+			if (now - m_chargeStartTime > 0.12 && forwardSpeed < ChargeSpeed * 0.4f)
+			{
+				EndChargeAtWall();
+				return;
+			}
+
+			// Velocidad constante de embestida (la gravedad sigue actuando en Y).
+			m_componentBody.Velocity = new Vector3(m_chargeDirection.X * ChargeSpeed, vel.Y, m_chargeDirection.Z * ChargeSpeed);
+			UpdateChargerDustTrail();
+		}
+
+		// --- Pummel: la víctima queda clavada delante y recibe golpes repetidos ---
+		private void UpdateChargerPummel(float dt)
+		{
+			double now = m_subsystemTime.GameTime;
+
+			if (m_componentLocomotion != null)
+			{
+				m_componentLocomotion.DisableInputMovement = true;
+			}
+			// Clavar los pies mientras machaca.
+			Vector3 v = m_componentBody.Velocity;
+			m_componentBody.Velocity = new Vector3(v.X * 0.5f, v.Y, v.Z * 0.5f);
+			float yaw = MathF.Atan2(m_chargeDirection.X, m_chargeDirection.Z);
+			m_componentBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
+
+			// ¿La víctima se escapó o murió?
+			if (m_chargeVictim == null || m_chargeVictimBody == null || m_chargeVictimBody.ParentBody != m_componentBody)
+			{
+				FinishPummel();
+				return;
+			}
+			ComponentHealth victimHealth = m_chargeVictim.ComponentHealth;
+			if (victimHealth != null && victimHealth.Health <= 0f)
+			{
+				FinishPummel();
+				return;
+			}
+
+			if (now < m_nextPummelTime)
+			{
+				return;
+			}
+
+			// ¡Golpe!
+			m_pummelHits++;
+			m_nextPummelTime = now + PummelInterval;
+			Vector3 hitDirection = Vector3.Normalize(new Vector3(m_random.Float(-0.2f, 0.2f), -1f, m_random.Float(-0.2f, 0.2f)));
+			Vector3 hitPoint = m_chargeVictimBody.Position;
+			if (m_miner != null)
+			{
+				m_miner.Hit(m_chargeVictimBody, hitPoint, hitDirection);
+			}
+			else if (victimHealth != null)
+			{
+				victimHealth.Injure(ChargerSlamDamage * 0.4f, m_componentCreature, false, LanguageControl.Get("DeathByCharger", "Pummeled to death by a Charger"));
+			}
+
+			// Animación de brazo alternante (mismo patrón del Tank) + FX por golpe.
+			bool alternate = (m_pummelHits % 2) == 0;
+			if (alternate)
+			{
+				SetChargerHandAngles(Vector2.Zero, Vector2.Zero);
+			}
+			else
+			{
+				SetChargerHandAngles(new Vector2(4f, 3f), new Vector2(4f, -5f));
+			}
+			SpawnChargerBurst(hitPoint, Vector3.Zero, 10, 4.5f, new Color(140, 50, 40), 0.32f);
+			PlayChargerSound(alternate ? 0.5f : 0.45f, 8f);
+			m_chargeVictimBody.ApplyShaking(1.2f);
+			m_lastHitTime = now;
+
+			if (m_pummelHits >= PummelMaxHits)
+			{
+				FinishPummel();
+			}
+		}
+
+		// --- Recover: aturdido y vulnerable tras fallar (o agotarse) ---
+		private void UpdateChargerRecover()
+		{
+			if (m_subsystemTime.GameTime < m_recoverEndTime)
+			{
+				return;
+			}
+			if (m_componentLocomotion == null || m_componentLocomotion.StunTime <= 0f)
+			{
+				m_stateMachine.TransitionTo("Idle");
+			}
+		}
+
+		// --- Transición a Windup ---
+		private void BeginChargerWindup(ComponentCreature target)
+		{
+			m_stateMachine.TransitionTo("Windup");
+			m_chargeAimTarget = target;
+			m_windupEndTime = m_subsystemTime.GameTime + WindupTime;
+			StopAttackBehaviors();
+			// Brazo recogido (mismo patrón de animación que el Tank).
+			SetChargerHandAngles(new Vector2(4f, 3f), new Vector2(4f, -5f));
+			// Polvo al plantar los pies + gruñido grave.
+			SpawnChargerBurst(m_componentBody.Position, Vector3.Zero, 14, 3.5f, new Color(100, 95, 85), 0.35f);
+			PlayChargerSound(0.55f, 6f);
+		}
+
+		// --- Girar suavemente hacia el objetivo durante el windup ---
+		private void TrackChargerRotation(float dt)
+		{
+			if (m_chargeAimTarget == null || m_chargeAimTarget.ComponentBody == null)
+			{
+				return;
+			}
+			Vector3 delta = m_chargeAimTarget.ComponentBody.Position - m_componentBody.Position;
+			delta.Y = 0f;
+			if (delta.LengthSquared() < 0.01f)
+			{
+				return;
+			}
+			float desiredYaw = MathF.Atan2(delta.X, delta.Z);
+			Quaternion rotation = m_componentBody.Rotation;
+			float currentYaw = MathF.Atan2(2f * rotation.Y * rotation.W - 2f * rotation.X * rotation.Z, 1f - 2f * rotation.Y * rotation.Y - 2f * rotation.Z * rotation.Z);
+			float deltaYaw = (float)MathUtils.Remainder((double)(desiredYaw - currentYaw), 6.2831853071795862);
+			float maxStep = 4f * dt;
+			float step = MathUtils.Clamp(deltaYaw, -maxStep, maxStep);
+			m_componentBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, currentYaw + step);
+		}
+
+		// --- Lanzamiento de la embestida: dirección FIJA, sin giros ---
+		private void LaunchCharge()
+		{
+			Vector3 direction = Vector3.UnitZ;
+			if (m_chargeAimTarget != null && m_chargeAimTarget.ComponentBody != null)
+			{
+				Vector3 delta = m_chargeAimTarget.ComponentBody.Position - m_componentBody.Position;
+				delta.Y = 0f;
+				if (delta.LengthSquared() > 0.01f)
+				{
+					direction = Vector3.Normalize(delta);
+				}
+			}
+			else
+			{
+				Vector3 forward = m_componentBody.Matrix.Forward;
+				forward.Y = 0f;
+				if (forward.LengthSquared() > 0.01f)
+				{
+					direction = Vector3.Normalize(forward);
+				}
+			}
+			m_chargeDirection = direction;
+			m_chargeAimTarget = null;
+			ClearChargeVictim();
+			m_chargeStartPosition = m_componentBody.Position;
+			m_chargeStartTime = m_subsystemTime.GameTime;
+			m_shovedBodies.Clear();
+			if (m_componentLocomotion != null)
+			{
+				// La embestida toma el control directo del cuerpo (mecanismo root-motion del mod).
+				m_chargeHadInputDisabled = m_componentLocomotion.DisableInputMovement;
+				m_chargeTookControl = true;
+				m_componentLocomotion.DisableInputMovement = true;
+			}
+			m_stateMachine.TransitionTo("Charge");
+			StopAttackBehaviors();
+			// Salida: chorro de polvo hacia atrás + rugido.
+			SpawnChargerBurst(m_componentBody.Position - direction * 0.5f, -direction, 18, 6f, new Color(120, 105, 90), 0.4f);
+			StartChargerDustTrail();
+			PlayChargerSound(0.8f, 8f);
+		}
+
+		// --- Contactos: atrapa enemigos, arrolla aliados (una vez por cuerpo) ---
+		private bool ScanChargeContacts()
+		{
+			Vector3 position = m_componentBody.Position;
+			Vector3 myCenter = m_componentBody.BoundingBox.Center();
+			m_chargerFoundBodies.Clear();
+			m_subsystemBodies.FindBodiesAroundPoint(new Vector2(position.X, position.Z), CaptureRadius + 1.5f, m_chargerFoundBodies);
+			for (int i = 0; i < m_chargerFoundBodies.Count; i++)
+			{
+				ComponentBody body = m_chargerFoundBodies.Array[i];
+				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity)
+				{
+					continue;
+				}
+				if (body.ParentBody != null)
+				{
+					continue; // ya la lleva otro (o es hijo nuestro)
+				}
+				ComponentCreature creature = body.Entity.FindComponent<ComponentCreature>();
+				if (creature == null)
+				{
+					continue;
+				}
+				ComponentHealth health = creature.ComponentHealth;
+				if (health != null && health.Health <= 0f)
+				{
+					continue;
+				}
+				Vector3 center = body.BoundingBox.Center();
+				Vector3 delta = center - myCenter;
+				float distance = delta.Length();
+				if (distance > CaptureRadius || distance < 0.001f)
+				{
+					continue;
+				}
+				if (Vector3.Dot(delta, m_chargeDirection) / distance < 0.35f)
+				{
+					continue; // fuera del cono frontal de agarre
+				}
+				if ((Convert.ToInt32(creature.Category) & Convert.ToInt32(m_componentCreature.Category)) != 0)
+				{
+					// Misma facción: lo arrolla con un empujón (una vez por embestida).
+					if (m_shovedBodies.Add(body))
+					{
+						body.ApplyImpulse(m_chargeDirection * 7f + new Vector3(0f, 3f, 0f));
+						SpawnChargerBurst(center, Vector3.Zero, 6, 4f, new Color(110, 100, 90), 0.3f);
+					}
+					continue;
+				}
+				// ¡Víctima válida: agarrada!
+				GrabChargeVictim(creature);
+				return true;
+			}
+			return false;
+		}
+
+		// --- Agarre: colgar la víctima de nuestro cuerpo (mecánica nativa ParentBody) ---
+		private void GrabChargeVictim(ComponentCreature victim)
+		{
+			m_chargeVictim = victim;
+			m_chargeVictimBody = victim.ComponentBody;
+			StopVictimChaseBehaviors(victim);
+			// Cuelga delante y algo elevada: la usamos como ariete vivo.
+			m_chargeVictimBody.ParentBody = m_componentBody;
+			m_chargeVictimBody.ParentBodyPositionOffset = new Vector3(0f, 0.6f, 1.1f);
+			m_chargeVictimBody.ParentBodyRotationOffset = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0f);
+			SpawnChargerBurst(m_chargeVictimBody.Position, Vector3.Zero, 10, 4f, new Color(120, 80, 55), 0.35f);
+			PlayChargerSound(1.2f, 6f);
+		}
+
+		// --- Fin de embestida contra un muro ---
+		private void EndChargeAtWall()
+		{
+			StopChargerDustTrail();
+			m_componentBody.ApplyShaking(2f);
+			if (m_chargeVictim != null && m_chargeVictimBody != null && m_chargeVictimBody.ParentBody == m_componentBody)
+			{
+				// ¡Estrellar a la víctima contra el muro! (slam)
+				ComponentHealth victimHealth = m_chargeVictim.ComponentHealth;
+				if (victimHealth != null)
+				{
+					victimHealth.Injure(ChargerSlamDamage, m_componentCreature, false, LanguageControl.Get("DeathByCharger", "Slammed to death by a Charger"));
+				}
+				if (m_chargeVictim.ComponentLocomotion != null)
+				{
+					m_chargeVictim.ComponentLocomotion.StunTime = 1.5f;
+				}
+				m_chargeVictimBody.ApplyShaking(1.5f);
+				Vector3 impactPoint = m_componentBody.Position + m_chargeDirection * 0.8f + new Vector3(0f, 0.8f, 0f);
+				SpawnChargerBurst(impactPoint, -m_chargeDirection, 24, 7f, new Color(150, 55, 40), 0.45f);
+				SpawnChargerBurst(impactPoint, Vector3.Zero, 12, 5f, new Color(110, 100, 90), 0.4f);
+				PlayChargerSound(0.4f, 10f);
+				BeginPummel();
+			}
+			else
+			{
+				// Falló: se estrelló sin víctima -> aturdido y vulnerable (L4D2 puro).
+				m_componentBody.Velocity = new Vector3(-m_chargeDirection.X * 3f, 2.5f, -m_chargeDirection.Z * 3f);
+				Vector3 wallPoint = m_componentBody.Position + m_chargeDirection * 0.6f + new Vector3(0f, 0.8f, 0f);
+				SpawnChargerBurst(wallPoint, -m_chargeDirection, 22, 7f, new Color(110, 100, 90), 0.5f);
+				PlayChargerSound(0.35f, 10f);
+				BeginRecover(RecoverDuration);
+			}
+		}
+
+		// --- Fin de embestida por distancia o duración máxima ---
+		private void EndChargeOutOfRun()
+		{
+			StopChargerDustTrail();
+			if (m_chargeVictim != null && m_chargeVictimBody != null && m_chargeVictimBody.ParentBody == m_componentBody)
+			{
+				// Sin muro: la suelta al suelo y la machaca ahí mismo.
+				BeginPummel();
+				return;
+			}
+			// Sin víctima: derrape y recuperación breve.
+			Vector3 v = m_componentBody.Velocity;
+			m_componentBody.Velocity = new Vector3(v.X * 0.25f, v.Y, v.Z * 0.25f);
+			SpawnChargerBurst(m_componentBody.Position, Vector3.Zero, 12, 4f, new Color(120, 105, 90), 0.4f);
+			PlayChargerSound(0.6f, 6f);
+			BeginRecover(0.6f);
+		}
+
+		// --- Machaqueo: comienza la lluvia de golpes ---
+		private void BeginPummel()
+		{
+			m_stateMachine.TransitionTo("Pummel");
+			m_pummelHits = 0;
+			m_nextPummelTime = m_subsystemTime.GameTime + 0.35f;
+			if (m_chargeVictimBody != null)
+			{
+				// Fijarla baja, al frente, lista para machacar.
+				m_chargeVictimBody.ParentBodyPositionOffset = new Vector3(0f, 0.15f, 1f);
+			}
+			if (m_componentLocomotion != null)
+			{
+				m_componentLocomotion.DisableInputMovement = true;
+			}
+			StopAttackBehaviors();
+			SetChargerHandAngles(new Vector2(4f, 3f), new Vector2(4f, -5f));
+			if (m_chargeVictimBody != null)
+			{
+				SpawnChargerBurst(m_chargeVictimBody.Position, Vector3.Zero, 8, 4f, new Color(140, 50, 40), 0.3f);
+			}
+		}
+
+		// --- Soltar a la víctima con un empujón final ---
+		private void FinishPummel()
+		{
+			if (m_chargeVictim != null && m_chargeVictimBody != null && m_chargeVictimBody.ParentBody == m_componentBody)
+			{
+				m_chargeVictimBody.ParentBody = null;
+				// Reutilizar el mecanismo original de MaxSpeed para el empujón.
+				if (m_currentVictimBody != null && m_currentVictimBody != m_chargeVictimBody)
+				{
+					RestoreVictimMaxSpeed();
+				}
+				m_currentVictimBody = m_chargeVictimBody;
+				m_originalMaxSpeed = m_chargeVictimBody.MaxSpeed;
+				m_chargeVictimBody.MaxSpeed = 1e9f;
+				m_chargeVictimBody.ApplyImpulse(new Vector3(m_chargeDirection.X * 6f, 5f, m_chargeDirection.Z * 6f));
+				m_lastHitTime = m_subsystemTime.GameTime;
+				if (m_chargeVictim.ComponentLocomotion != null)
+				{
+					m_chargeVictim.ComponentLocomotion.StunTime = 1f;
+				}
+				SpawnChargerBurst(m_chargeVictimBody.Position, Vector3.Zero, 12, 5f, new Color(130, 60, 45), 0.35f);
+				PlayChargerSound(0.9f, 8f);
+			}
+			ClearChargeVictim();
+			BeginRecover(0.8f);
+		}
+
+		// --- Recover: devuelve el control del cuerpo y aplica el aturdimiento ---
+		private void BeginRecover(float duration)
+		{
+			m_stateMachine.TransitionTo("Recover");
+			m_recoverEndTime = m_subsystemTime.GameTime + duration;
+			RestoreChargerControl();
+			if (m_componentLocomotion != null)
+			{
+				m_componentLocomotion.StunTime = duration; // aturdido de verdad: ventana de vulnerabilidad
+			}
+			ClearChargerArmPose();
+			double cooldownEnd = m_subsystemTime.GameTime + (double)(ChargerCooldown * m_random.Float(0.85f, 1.25f));
+			m_nextChargeTime = Math.Max(m_nextChargeTime, cooldownEnd);
+		}
+
+		// --- Limpieza total (muerte, despawn, fin de carga): liberar víctima y restaurar todo ---
+		private void ReleaseCharge()
+		{
+			if (m_chargeVictimBody != null && m_chargeVictimBody.ParentBody == m_componentBody)
+			{
+				m_chargeVictimBody.ParentBody = null;
+			}
+			ClearChargeVictim();
+			m_chargeAimTarget = null;
+			RestoreVictimMaxSpeed();
+			RestoreChargerControl();
+			StopChargerDustTrail();
+			ClearChargerArmPose();
+			m_shovedBodies.Clear();
+		}
+
+		private void RestoreChargerControl()
+		{
+			if (m_chargeTookControl && m_componentLocomotion != null)
+			{
+				m_componentLocomotion.DisableInputMovement = m_chargeHadInputDisabled;
+			}
+			m_chargeTookControl = false;
+		}
+
+		private void ClearChargeVictim()
+		{
+			m_chargeVictim = null;
+			m_chargeVictimBody = null;
+		}
+
+		// --- Garra original (se preserva íntegro: golpe que lanza por los aires) ---
+		private void DoChargerSwipe()
+		{
 			if (m_miner == null) return;
-
 			ComponentCreature victim = GetTarget();
 			if (victim != null && victim.ComponentBody != null)
 			{
 				if (victim.ComponentHealth != null && victim.ComponentHealth.Health <= 0f)
 					return;
-
 				if (IsTargetInAttackRange(victim.ComponentBody))
 				{
 					if (m_random.Float(0f, 1f) <= Probability && m_subsystemTime.GameTime - m_lastHitTime > m_miner.HitInterval)
@@ -1307,14 +1937,164 @@ namespace Game
 					}
 				}
 			}
+		}
 
-			if (m_stateMachine.CurrentState == "Hit" && m_hasHit)
+		// --- Línea de visión por muestreo de celdas (solo al decidir, no por fotograma) ---
+		private bool HasLineOfSightToTarget(Vector3 from, Vector3 to)
+		{
+			if (m_subsystemTerrain == null || m_subsystemTerrain.Terrain == null)
 			{
-				if (m_subsystemTime.GameTime - m_lastHitTime > 0)
+				return true;
+			}
+			Vector3 delta = to - from;
+			float distance = delta.Length();
+			if (distance < 0.5f)
+			{
+				return true;
+			}
+			Vector3 direction = delta / distance;
+			int steps = (int)(distance / 0.5f);
+			for (int i = 1; i <= steps; i++)
+			{
+				Vector3 p = from + direction * (0.5f * (float)i);
+				int x = Terrain.ToCell(p.X);
+				int y = Terrain.ToCell(p.Y);
+				int z = Terrain.ToCell(p.Z);
+				int cellValue = m_subsystemTerrain.Terrain.GetCellValue(x, y, z);
+				int contents = Terrain.ExtractContents(cellValue);
+				if (contents != 0 && BlocksManager.Blocks[contents].GetIsCollidable(m_componentBody, cellValue))
 				{
-					m_stateMachine.TransitionTo("Idle");
-					m_hasHit = false;
+					return false;
 				}
+			}
+			return true;
+		}
+
+		// ==================== Charger: FX (solo familia Shapes/Shapeshift) ====================
+
+		private void PlayChargerSound(float pitch, float range)
+		{
+			if (m_subsystemAudio == null || m_componentBody == null)
+			{
+				return;
+			}
+			m_subsystemAudio.PlaySound("Audio/Shapeshift", pitch, m_random.Float(-0.15f, 0.15f), m_componentBody.Position, range, true);
+		}
+
+		private void SpawnChargerBurst(Vector3 position, Vector3 direction, int count, float speed, Color color, float size)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			ChargerImpactParticleSystem system = new ChargerImpactParticleSystem();
+			system.EmitBurst(position, direction, count, speed, color, size);
+			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private void StartChargerDustTrail()
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			if (m_chargerDustSystem == null)
+			{
+				m_chargerDustSystem = new ChargerDustParticleSystem();
+				m_subsystemParticles.AddParticleSystem(m_chargerDustSystem, false);
+			}
+			m_chargerDustSystem.Stopped = false;
+			m_chargerDustSystem.Direction = new Vector3(-m_chargeDirection.X, 0f, -m_chargeDirection.Z);
+			m_chargerDustSystem.BoundingBox = ChargerTrailBox();
+		}
+
+		private void UpdateChargerDustTrail()
+		{
+			if (m_chargerDustSystem != null)
+			{
+				m_chargerDustSystem.BoundingBox = ChargerTrailBox();
+			}
+		}
+
+		private void StopChargerDustTrail()
+		{
+			if (m_chargerDustSystem != null)
+			{
+				m_chargerDustSystem.Stopped = true;
+				m_chargerDustSystem = null; // el subsistema lo retira solo al apagarse las partículas
+			}
+		}
+
+		private BoundingBox ChargerTrailBox()
+		{
+			BoundingBox box = m_componentBody.BoundingBox;
+			return new BoundingBox(box.Min, new Vector3(box.Max.X, box.Min.Y + 0.4f, box.Max.Z));
+		}
+
+		private void SetChargerHandAngles(Vector2 angles1, Vector2 angles2)
+		{
+			ComponentHumanModel humanModel = (m_componentCreature != null) ? (m_componentCreature.ComponentCreatureModel as ComponentHumanModel) : null;
+			if (humanModel != null)
+			{
+				humanModel.m_handAngles1 = angles1;
+				humanModel.m_handAngles2 = angles2;
+			}
+		}
+
+		private void ClearChargerArmPose()
+		{
+			SetChargerHandAngles(Vector2.Zero, Vector2.Zero);
+		}
+
+		// --- Ajuste y escalado por dificultad (mismo patrón que el Boomer) ---
+		private void ClampChargerValues()
+		{
+			ChargeSpeed = MathUtils.Clamp(ChargeSpeed, 6f, 20f);
+			ChargerMinRange = MathUtils.Clamp(ChargerMinRange, 2f, 16f);
+			ChargerMaxRange = MathUtils.Clamp(ChargerMaxRange, ChargerMinRange + 4f, 60f);
+			WindupTime = MathUtils.Clamp(WindupTime, 0.3f, 2f);
+			ChargeMaxDistance = MathUtils.Clamp(ChargeMaxDistance, 10f, 120f);
+			ChargeMaxDuration = MathUtils.Clamp(ChargeMaxDuration, 1f, 10f);
+			CaptureRadius = MathUtils.Clamp(CaptureRadius, 0.8f, 3f);
+			ChargerSlamDamage = MathUtils.Clamp(ChargerSlamDamage, 5f, 100f);
+			PummelInterval = MathUtils.Clamp(PummelInterval, 0.3f, 2f);
+			RecoverDuration = MathUtils.Clamp(RecoverDuration, 0.3f, 4f);
+			ChargerCooldown = MathUtils.Clamp(ChargerCooldown, 2f, 60f);
+			if (PummelMaxHits < 1)
+			{
+				PummelMaxHits = 1;
+			}
+			if (PummelMaxHits > 10)
+			{
+				PummelMaxHits = 10;
+			}
+
+			DifficultyMode difficulty = DifficultyMode.Normal;
+			if (SubsystemGreenNightSky.Instance != null)
+			{
+				difficulty = SubsystemGreenNightSky.Instance.DifficultyMode;
+			}
+			float damageMult = 1f;
+			float speedMult = 1f;
+			float cooldownMult = 1f;
+			int extraHits = 0;
+			switch (difficulty)
+			{
+				case DifficultyMode.VeryEasy: damageMult = 0.5f; speedMult = 0.85f; cooldownMult = 1.4f; extraHits = -2; break;
+				case DifficultyMode.Easy: damageMult = 0.7f; speedMult = 0.9f; cooldownMult = 1.2f; extraHits = -1; break;
+				case DifficultyMode.Normal: damageMult = 1f; speedMult = 1f; cooldownMult = 1f; extraHits = 0; break;
+				case DifficultyMode.Medium: damageMult = 1.15f; speedMult = 1.05f; cooldownMult = 0.9f; extraHits = 1; break;
+				case DifficultyMode.Hard: damageMult = 1.3f; speedMult = 1.1f; cooldownMult = 0.8f; extraHits = 2; break;
+				case DifficultyMode.Extreme: damageMult = 1.5f; speedMult = 1.15f; cooldownMult = 0.7f; extraHits = 3; break;
+				case DifficultyMode.Impossible: damageMult = 2f; speedMult = 1.25f; cooldownMult = 0.6f; extraHits = 4; break;
+			}
+			ChargerSlamDamage *= damageMult;
+			ChargeSpeed *= speedMult;
+			ChargerCooldown *= cooldownMult;
+			PummelMaxHits += extraHits;
+			if (PummelMaxHits < 1)
+			{
+				PummelMaxHits = 1;
 			}
 		}
 
@@ -1331,7 +2111,7 @@ namespace Game
 			if (m_componentHealth == null) return;
 
 			bool isDead = (m_boomerLastHealth > 0 && m_componentHealth.Health <= 0 && !m_boomerExploded)
-							   || (m_componentHealth.Health <= 0 && !m_boomerExploded);
+					   || (m_componentHealth.Health <= 0 && !m_boomerExploded);
 
 			if (!PreventExplosion && isDead)
 			{
@@ -1644,11 +2424,11 @@ namespace Game
 		{
 			if (m_subsystemTerrain == null) return false;
 			return m_subsystemTerrain.Terrain.GetCellContents(x + 1, y, z) == 0 ||
-					   m_subsystemTerrain.Terrain.GetCellContents(x - 1, y, z) == 0 ||
-					   m_subsystemTerrain.Terrain.GetCellContents(x, y + 1, z) == 0 ||
-					   m_subsystemTerrain.Terrain.GetCellContents(x, y - 1, z) == 0 ||
-					   m_subsystemTerrain.Terrain.GetCellContents(x, y, z + 1) == 0 ||
-					   m_subsystemTerrain.Terrain.GetCellContents(x, y, z - 1) == 0;
+				   m_subsystemTerrain.Terrain.GetCellContents(x - 1, y, z) == 0 ||
+				   m_subsystemTerrain.Terrain.GetCellContents(x, y + 1, z) == 0 ||
+				   m_subsystemTerrain.Terrain.GetCellContents(x, y - 1, z) == 0 ||
+				   m_subsystemTerrain.Terrain.GetCellContents(x, y, z + 1) == 0 ||
+				   m_subsystemTerrain.Terrain.GetCellContents(x, y, z - 1) == 0;
 		}
 
 		// ---------- Explosión Veneno ----------
@@ -1881,19 +2661,22 @@ namespace Game
 					case BoomerExplosionType.Frozen: CreateFrozenExplosion(); break;
 				}
 			}
+
+			if (AbilityType == SpecialInfectedType.Charger)
+			{
+				// Despawn en mitad de una embestida: liberar víctima, velocidades y estela.
+				ReleaseCharge();
+			}
 		}
 
 		public override void Dispose()
 		{
-			RestoreVictimMaxSpeed();
-			// Tank: limpieza del estado de combate (restaurar MaxSpeed si murió a mitad de
-			// una embestida y quitar la suscripción al evento de daño)
-			if (AbilityType == SpecialInfectedType.Tank)
+			// Tank: desuscribirse del evento de daño
+			if (AbilityType == SpecialInfectedType.Tank && m_componentHealth != null)
 			{
-				EndChargeSpeedBoost();
-				if (m_componentHealth != null)
-					m_componentHealth.Injured -= OnTankInjured;
+				m_componentHealth.Injured -= OnTankInjured;
 			}
+			RestoreVictimMaxSpeed();
 			base.Dispose();
 		}
 	}
