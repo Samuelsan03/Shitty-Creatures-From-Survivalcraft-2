@@ -7,12 +7,12 @@ namespace Game
 	public class CherryLeavesBlock : ShittySeasonalLeavesBlock
 	{
 		public CherryLeavesBlock() : base(
-	summer: new Color(255, 255, 255),  // White = textura tal cual, verde original
-	autumn1: new Color(255, 170, 70),  // naranja claro, brillante
-	autumn2: new Color(255, 115, 95),  // rojo rosado claro
-	spring: new Color(251, 136, 249),  // rosa muy claro, casi blanco
-	winter: new Color(205, 212, 228)   // gris azulado claro
-)
+			summer: new Color(255, 255, 255),
+			autumn1: new Color(255, 172, 69),
+			autumn2: new Color(232, 91, 120),
+			spring: new Color(245, 166, 215),
+			winter: new Color(197, 205, 227)
+		)
 		{
 		}
 
