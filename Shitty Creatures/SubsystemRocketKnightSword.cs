@@ -36,8 +36,8 @@ namespace Game
 	//   = "sigue apuntando", y Update detecta cuando lo suelta por timeout.
 	// - Doble tap rapido (< 0.35s): Spin en area.
 	// - Axel, enemigo lejos (> 8m): Tap = Teleport detras del enemigo (Key to the Seals).
-	// - Axel, enemigo cerca y de frente (<= 2.2m): Tap = ParryCounter -> dash con x2 de dano.
-	// - Sparkster, 3 dashes exitosos: Armadura dorada 12s (dano x1.5, carga a mitad de tiempo).
+	// - Axel, enemigo cerca y de frente (<= 2.2m): Tap = ParryCounter -> dash con x1.45 de dano, 1 vez cada 6s (ANTES x2 sin cooldown: cada tap cerca era Parry).
+	// - Sparkster, 3 dashes exitosos: Armadura dorada 12s (dano x1.25, carga a mitad de tiempo). ANTES x1.5.
 	// - Axel: todo golpe con proyectil / slash aplica quemadura 2s (DoT).
 	//
 	// NOTA SC2: OnUse devuelve true = "yo hice el dano / efecto". Asi el motor no duplica el golpe
@@ -123,6 +123,7 @@ namespace Game
 		public float SwordSlashCooldown = 0.65f;
 		public float SpinCooldown = 4f;
 		public float ParryWindow = 0.45f;
+		public float ParryCooldown = 6f; // ANTES no existia en jugador: cada tap cerca era Parry
 		public float TeleportCooldown = 12f;
 		public float GoldArmorDuration = 12f;
 		public int DashesForGoldArmor = 3;
@@ -140,6 +141,8 @@ namespace Game
 			public float DashCooldown;
 			public float SpinCooldown;
 			public float TeleportCooldown;
+			public float ParryCooldown;
+			public float GlobalHitCooldown; // 0.25s entre golpes: frena Slash+Dash / Slash+Spin en el mismo instante
 			public double LastUseTime = -100.0;
 			public bool IsCharging;
 			public float ChargeTimer;
@@ -208,6 +211,8 @@ namespace Game
 				if (s.DashCooldown > 0f) s.DashCooldown -= dt;
 				if (s.SpinCooldown > 0f) s.SpinCooldown -= dt;
 				if (s.TeleportCooldown > 0f) s.TeleportCooldown -= dt;
+				if (s.ParryCooldown > 0f) s.ParryCooldown -= dt;
+				if (s.GlobalHitCooldown > 0f) s.GlobalHitCooldown -= dt;
 
 				// Dorado: dura 12s, luego se apaga.
 				if (s.IsGold)
@@ -283,7 +288,8 @@ namespace Game
 			}
 
 			// Axel, cerca y de frente: ParryCounter en vez de slash normal.
-			if (kind.Value == PlayerSword.AxelGear && target != null)
+			// ANTES: SIEMPRE era Parry x2, nunca salia el slash normal. Ahora solo 1 vez cada 6s.
+			if (kind.Value == PlayerSword.AxelGear && target != null && s.ParryCooldown <= 0f)
 			{
 				float dist = Vector3.Distance(s.Body.Position, target.ComponentBody.Position);
 				if (dist <= SwordSlashRange && IsInFront(s, target))
@@ -296,7 +302,7 @@ namespace Game
 			// Tap mientras te mueves rapido y dash listo: Dash directo (sin cargar).
 			// Asi en movil tambien puedes dashear sin tener que mantener apuntar.
 			// Solo horizontal: si usaramos Velocity.Length() completo, caer / saltar tambien dispararia el dash.
-			if (s.DashCooldown <= 0f && s.Body != null && new Vector2(s.Body.Velocity.X, s.Body.Velocity.Z).Length() > 3f)
+			if (s.DashCooldown <= 0f && s.Body != null && new Vector2(s.Body.Velocity.X, s.Body.Velocity.Z).Length() > 3f && FindNearest(s, 2.5f) != null) // ANTES: correr ya convertia CADA tap en Dash x1.8
 			{
 				Vector3 dir = ray.Direction;
 				dir.Y = 0f;
@@ -340,7 +346,8 @@ namespace Game
 		// ===== MOVES =====
 		private void DoSlashProjectile(PlayerState s, PlayerSwordEffect effect, Ray3 ray, ComponentCreature target)
 		{
-			if (s.ProjectileCooldown > 0f && s.SlashCooldown > 0f) return;
+			if (s.ProjectileCooldown > 0f || s.SlashCooldown > 0f) return; // ANTES && : a los 0.65s ya dejaba pegar aunque el proyectil seguia en cooldown
+			if (s.GlobalHitCooldown > 0f) return;
 			s.ProjectileCooldown = SwordProjectileCooldown;
 			s.SlashCooldown = SwordSlashCooldown;
 
@@ -360,7 +367,8 @@ namespace Game
 
 			if (target != null)
 			{
-				Damage(s, target, effect.ProjectileDamageMultiplier, "SwordProjectile");
+				if (!Damage(s, target, effect.ProjectileDamageMultiplier, "SwordProjectile", 0.30f)) return;
+				s.GlobalHitCooldown = 0.25f;
 				SpawnSlash(s, effect, target);
 				if (effect.BurnDuration > 0f)
 				{
@@ -374,6 +382,7 @@ namespace Game
 		private void DoDash(PlayerState s, Vector3 dir)
 		{
 			if (s.DashCooldown > 0f) return;
+			if (s.GlobalHitCooldown > 0f) return;
 			PlayerSword? kind = GetSwordInHand(s.Miner);
 			if (kind == null) return;
 			PlayerSwordEffect effect = m_effects[kind.Value];
@@ -397,27 +406,38 @@ namespace Game
 			s.Body.Velocity = new Vector3(dir.X * speed, vy, dir.Z * speed);
 			SpawnDashTrail(s, effect, dir);
 
-			// Si al dashear quedas pegado al enemigo, pegas 1.8x y cuenta para dorado.
+			// Si al dashear quedas pegado al enemigo, pegas 1.3x y cuenta para dorado. ANTES 1.8x + dorado 1.5x = 2.7x.
 			ComponentCreature target = FindNearest(s, 2.5f);
 			if (target != null)
 			{
-				Damage(s, target, 1.8f, "SwordDash");
-				PushTarget(target, dir, 12f);
-				s.SuccessfulDashes++;
-				TryActivateGold(s);
+				if (Damage(s, target, 1.3f, "SwordDash", 0.38f))
+				{
+					PushTarget(target, dir, 12f);
+					s.SuccessfulDashes++;
+					TryActivateGold(s);
+					s.SlashCooldown = MathUtils.Max(s.SlashCooldown, 0.45f);
+					s.ProjectileCooldown = MathUtils.Max(s.ProjectileCooldown, 0.45f);
+					s.GlobalHitCooldown = 0.25f;
+				}
 			}
 		}
 
 		private void DoSpin(PlayerState s, PlayerSwordEffect effect)
 		{
+			if (s.GlobalHitCooldown > 0f) return; // si el slash del doble-tap acaba de pegar, el spin espera al siguiente tap, no se suma en el mismo instante
 			s.SpinCooldown = SpinCooldown;
 			SpawnSpin(s, effect);
 			List<ComponentCreature> hits = FindAllAround(s, SpinRange);
 			bool hitAny = false;
 			foreach (ComponentCreature t in hits)
 			{
-				Damage(s, t, effect.SpinDamageMultiplier, "SwordSpin");
-				hitAny = true;
+				if (Damage(s, t, effect.SpinDamageMultiplier, "SwordSpin", 0.30f)) hitAny = true;
+			}
+			if (hitAny)
+			{
+				s.SlashCooldown = MathUtils.Max(s.SlashCooldown, 0.45f);
+				s.ProjectileCooldown = MathUtils.Max(s.ProjectileCooldown, 0.45f);
+				s.GlobalHitCooldown = 0.25f;
 			}
 			if (hitAny && s.Miner != null)
 			{
@@ -427,13 +447,18 @@ namespace Game
 
 		private void DoParryCounter(PlayerState s, PlayerSwordEffect effect, ComponentCreature target)
 		{
-			// Parry de Axel simplificado para jugador: bloqueas de frente y contraatacas con dash x2.
+			// Parry de Axel simplificado para jugador: bloqueas de frente y contraatacas con dash x1.45. ANTES x2 sin cooldown.
+			if (s.GlobalHitCooldown > 0f) return;
 			SpawnParry(s, effect);
 			Vector3 dir = target.ComponentBody.Position - s.Body.Position;
 			dir.Y = 0f;
 			if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
 			s.DashCooldown = RocketDashCooldown;
-			Damage(s, target, 2f, "SwordParry");
+			if (!Damage(s, target, 1.45f, "SwordParry", 0.38f)) return;
+			s.ParryCooldown = ParryCooldown; // 6s: el siguiente tap cerca ya es slash normal
+			s.SlashCooldown = MathUtils.Max(s.SlashCooldown, 0.5f);
+			s.ProjectileCooldown = MathUtils.Max(s.ProjectileCooldown, 0.5f);
+			s.GlobalHitCooldown = 0.25f;
 			PushTarget(target, dir, 18f);
 			s.SuccessfulDashes++;
 			TryActivateGold(s);
@@ -455,6 +480,9 @@ namespace Game
 			// Frenar solo el impulso horizontal, conservar la caida / gravedad.
 			s.Body.Velocity = new Vector3(0f, oldVy, 0f);
 			SpawnTeleport(s, effect, behind);
+			s.SlashCooldown = MathUtils.Max(s.SlashCooldown, 0.3f); // sin slash instantaneo al aparecer
+			s.ProjectileCooldown = MathUtils.Max(s.ProjectileCooldown, 0.3f);
+			s.GlobalHitCooldown = MathUtils.Max(s.GlobalHitCooldown, 0.25f);
 			// Al aparecer detras, el siguiente tap pega de frente, no hace falta pegar aqui.
 		}
 
@@ -489,7 +517,7 @@ namespace Game
 				ComponentCreature t = s.BurnTarget;
 				if (t.ComponentHealth != null && t.ComponentHealth.Health > 0f)
 				{
-					t.ComponentHealth.Injure(1.5f, s.Creature, false, "FireSlashBurn");
+					t.ComponentHealth.Injure(CappedDamageAmount(t, 0.05f), s.Creature, false, "FireSlashBurn"); // ANTES 1.5 plano: contra bichos de resiliencia 6 los mataba solo el burn
 				}
 				if (m_particleSystem != null && t.ComponentBody != null)
 				{
@@ -589,11 +617,27 @@ namespace Game
 			return null;
 		}
 
-		private void Damage(PlayerState s, ComponentCreature target, float multiplier, string cause)
+		// Tope anti one-shot: Injure(dano) quita dano / AttackResilience de vida (0-1).
+		// dano <= maxHealthLoss * AttackResilience. Ej: resiliencia 12, tope 0.30 -> max 3.6 = 30% de vida.
+		private float CappedDamageAmount(ComponentCreature target, float maxHealthLoss)
 		{
-			if (target == null || s.Miner == null) return;
-			float goldMult = s.IsGold ? 1.5f : 1f;
-			float damage = s.Miner.AttackPower * multiplier * goldMult * m_random.Float(0.8f, 1.2f);
+			if (target == null || target.ComponentHealth == null) return 0f;
+			float res = target.ComponentHealth.AttackResilience;
+			if (res <= 0.01f) res = 12f;
+			return res * maxHealthLoss;
+		}
+
+		private bool Damage(PlayerState s, ComponentCreature target, float multiplier, string cause)
+		{
+			return Damage(s, target, multiplier, cause, 0.30f);
+		}
+
+		private bool Damage(PlayerState s, ComponentCreature target, float multiplier, string cause, float maxHealthLoss)
+		{
+			if (target == null || s.Miner == null) return false;
+			float goldMult = s.IsGold ? 1.25f : 1f; // ANTES 1.5: con Parry x2 se iba a 3.0x
+			float raw = s.Miner.AttackPower * multiplier * goldMult * m_random.Float(0.8f, 1.2f);
+			float damage = MathUtils.Min(raw, CappedDamageAmount(target, maxHealthLoss));
 			if (target.ComponentHealth != null && target.ComponentHealth.Health > 0f)
 			{
 				target.ComponentHealth.Injure(damage, s.Creature, false, cause);
@@ -602,6 +646,7 @@ namespace Game
 			{
 				s.Creature.ComponentCreatureSounds.PlayAttackSound();
 			}
+			return true;
 		}
 
 		// Empujon SOLO al enemigo golpeado. Nunca se llama con el jugador como target.
