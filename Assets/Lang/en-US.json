@@ -1,4 +1,7 @@
 {
+  "BossHealthBarWidget": {
+  "0": "HP"
+},
   "SubsystemRocketKnightSword": {
     "0": "The golden armor has worn off",
     "1": "Charge ready! Release to dash",
