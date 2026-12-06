@@ -175,6 +175,9 @@ namespace Game
 		private float m_goldTimer;
 		private double m_lastMinerHitTime = -100.0;
 		private bool m_spinHitDone;
+		private float m_globalHitCooldown;
+		// BALANCE ANTI ONE-SHOT: la vida en SC2 va de 0 a 1 y Injure divide por AttackResilience.
+		// Sin tope, AttackPower x 2.0 x dorado 1.5 = 3x ya mataba. Ningun golpe directo puede quitar mas que esto.
 
 		// ===== LOAD =====
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
@@ -281,7 +284,7 @@ namespace Game
 
 				float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
 
-				if (m_knight == RocketKnight.AxelGear && m_teleportCooldown <= 0f && (dist > 8f || m_componentHealth.Health < 35f))
+				if (m_knight == RocketKnight.AxelGear && m_teleportCooldown <= 0f && (dist > 8f || m_componentHealth.Health < 0.35f)) // ANTES 35f: Health va de 0 a 1, asi que siempre era true y teletransportaba hasta pegado))
 				{
 					m_stateMachine.TransitionTo("Teleporting");
 					return;
@@ -400,12 +403,16 @@ namespace Game
 				float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
 				if (dist <= 2.2f)
 				{
-					float mult = m_isCounterDash ? 2f : 1.8f;
-					HitWithMultiplier(target, mult);
-					PushTarget(target, dir, m_isCounterDash ? 18f : 12f);
-					m_successfulDashes++;
-					TryActivateGoldArmor();
-					m_dashTimer = 0f;
+					float mult = m_isCounterDash ? 1.45f : 1.3f; // ANTES 2.0 / 1.8: con dorado era 3.0x = one-shot. El tope de HitWithMultiplier (38%) lo refuerza.
+					if (IsTargetInFront(target) && HitWithMultiplier(target, mult, 0.38f))
+					{
+						PushTarget(target, dir, m_isCounterDash ? 18f : 12f);
+						m_successfulDashes++;
+						TryActivateGoldArmor();
+						m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.45f);
+						m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.45f);
+						m_dashTimer = 0f; // solo se consume el dash si pego; si el global cooldown lo freno, sigue dasheando hasta que expire
+					}
 				}
 
 				if (m_dashTimer <= 0f)
@@ -438,8 +445,12 @@ namespace Game
 				// m_spinHitDone garantiza UN solo HitWithMultiplier por spin.
 				if (!m_spinHitDone)
 				{
+					// ANTES: se marcaba done aunque el golpe fallara. Ahora reintenta cada frame
+					// mientras dure el spin (0.4s) por si el global cooldown lo freno.
+					if (!HitWithMultiplier(target, m_effect.SpinDamageMultiplier, 0.30f)) return;
 					m_spinHitDone = true;
-					HitWithMultiplier(target, m_effect.SpinDamageMultiplier);
+					m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.45f);
+					m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.45f);
 					SpawnSpinEffect();
 					if (m_knight == RocketKnight.AxelGear)
 					{
@@ -523,6 +534,9 @@ namespace Game
 				m_componentBody.Velocity = Vector3.Zero;
 				SpawnTeleportEffect(behind);
 				m_teleportCooldown = TeleportCooldown;
+				m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.4f); // ANTES: al aparecer pegaba al instante
+				m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.4f);
+				m_globalHitCooldown = MathUtils.Max(m_globalHitCooldown, 0.25f);
 				m_stateMachine.TransitionTo("Combat");
 			}, null);
 
@@ -584,6 +598,7 @@ namespace Game
 			if (m_spinCooldown > 0f) m_spinCooldown -= dt;
 			if (m_parryCooldown > 0f) m_parryCooldown -= dt;
 			if (m_teleportCooldown > 0f) m_teleportCooldown -= dt;
+			if (m_globalHitCooldown > 0f) m_globalHitCooldown -= dt;
 
 			if (m_isGold)
 			{
@@ -613,6 +628,7 @@ namespace Game
 			if (!TryHitWithMultiplier(target, m_effect.SlashDamageMultiplier)) return false;
 			m_currentMove = RocketMove.Slash;
 			m_slashCooldown = m_knight == RocketKnight.AxelGear ? SwordSlashCooldown + 0.15f : SwordSlashCooldown;
+			m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.3f); // ANTES: Slash y Proyectil podian entrar casi juntos
 			SpawnSlashEffect(target);
 			return true;
 		}
@@ -629,6 +645,7 @@ namespace Game
 				m_burnTick = 0f;
 			}
 			m_projectileCooldown = SwordProjectileCooldown;
+			m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.3f);
 			SpawnProjectileEffect(target);
 			return true;
 		}
@@ -660,7 +677,7 @@ namespace Game
 				float dist = Vector3.Distance(m_componentBody.Position, m_burnTarget.ComponentBody.Position);
 				if (dist <= m_effect.ProjectileRange + 2f)
 				{
-					float burnDamage = (m_componentMiner != null ? m_componentMiner.AttackPower : 10f) * 0.25f * (m_isGold ? 1.5f : 1f);
+					float burnDamage = CappedDamageAmount(m_burnTarget, 0.05f); // ANTES AttackPower x 0.25 por tick = +1.0x en 2s. Ahora 5% por tick, 20% total, sin dorado
 					m_burnTarget.ComponentHealth.Injure(burnDamage, m_componentCreature, false, "FireSlash");
 					SpawnBurnEffect(m_burnTarget);
 				}
@@ -883,16 +900,21 @@ namespace Game
 		private bool CanMinerHit()
 		{
 			if (m_componentMiner == null || m_subsystemTime == null) return false;
-			if (m_subsystemTime.GameTime - m_lastMinerHitTime < 0.1) return false;
+			if (m_subsystemTime.GameTime - m_lastMinerHitTime < 0.25) return false; // ANTES 0.1: Slash+Proyectil entraban con 0.1s de diferencia
 			return true;
 		}
 
 		private bool TryHitWithMultiplier(ComponentCreature target, float multiplier)
 		{
+			return TryHitWithMultiplier(target, multiplier, 0.30f);
+		}
+
+		private bool TryHitWithMultiplier(ComponentCreature target, float multiplier, float maxHealthLoss)
+		{
 			if (target == null || m_componentMiner == null || !m_hasSword) return false;
 			if (!CanMinerHit()) return false;
 			EnsureSwordActive();
-			HitWithMultiplier(target, multiplier);
+			if (!HitWithMultiplier(target, multiplier, maxHealthLoss)) return false;
 			m_lastMinerHitTime = m_subsystemTime.GameTime;
 			return true;
 		}
@@ -915,19 +937,39 @@ namespace Game
 		}
 
 		// ===== DANO / HELPERS =====
-		private void HitWithMultiplier(ComponentCreature target, float multiplier)
+		// Tope en dano: Injure(dano) quita dano / AttackResilience de vida (vida 0-1).
+		// Para que un golpe nunca mate de lleno, dano <= maxHealthLoss * AttackResilience.
+		// Ej: AttackResilience 12, tope 0.30 -> dano max 3.6 -> quita 30% de vida, minimo 4 golpes.
+		private float CappedDamageAmount(ComponentCreature target, float maxHealthLoss)
 		{
-			if (target == null || m_componentMiner == null || !m_hasSword) return;
-			float goldMult = m_isGold ? 1.5f : 1f;
-			float damage = m_componentMiner.AttackPower * multiplier * goldMult * m_random.Float(0.8f, 1.2f);
+			if (target == null || target.ComponentHealth == null) return 0f;
+			float res = target.ComponentHealth.AttackResilience;
+			if (res <= 0.01f) res = 12f; // fallback tipo cerdo si el template no trae resiliencia
+			return res * maxHealthLoss;
+		}
+
+		private bool HitWithMultiplier(ComponentCreature target, float multiplier)
+		{
+			return HitWithMultiplier(target, multiplier, 0.30f);
+		}
+
+		private bool HitWithMultiplier(ComponentCreature target, float multiplier, float maxHealthLoss)
+		{
+			if (target == null || m_componentMiner == null || !m_hasSword) return false;
+			if (m_globalHitCooldown > 0f) return false; // frena Slash+Dash / Slash+Spin en el mismo instante
+			float goldMult = m_isGold ? 1.25f : 1f; // ANTES 1.5: con Dash x2.0 se iba a 3.0x
+			float raw = m_componentMiner.AttackPower * multiplier * goldMult * m_random.Float(0.8f, 1.2f);
+			float damage = MathUtils.Min(raw, CappedDamageAmount(target, maxHealthLoss));
 			if (target.ComponentHealth != null && target.ComponentHealth.Health > 0f)
 			{
 				target.ComponentHealth.Injure(damage, m_componentCreature, false, "SwordSlash");
 			}
+			m_globalHitCooldown = 0.25f;
 			if (m_componentCreature.ComponentCreatureSounds != null)
 			{
 				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
 			}
+			return true;
 		}
 
 		private void PushTarget(ComponentCreature target, Vector3 dir, float force)
