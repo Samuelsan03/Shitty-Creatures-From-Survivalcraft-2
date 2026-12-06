@@ -8,6 +8,33 @@ namespace Game
 {
 	// Subsystem para usar las espadas EN MANO del jugador, como en Rocket Knight Adventures.
 	//
+	// MEJORAS v2 (jugador, SIN VUELO):
+	// 1) Dash controlado por tiempo (0.35s): antes era un solo impulso que dejaba al jugador
+	//    deslizandose 15-20m por friccion. Ahora Update() aplica la velocidad cada frame solo
+	//    durante RocketDashDuration y al terminar frena el impulso horizontal al 30%.
+	//    Distancia real = DashSpeed * 0.35s (~6.3m Sparkster / ~7.3m Axel). Nunca toca Y.
+	// 2) Combo dorado con ventana de 5s: antes 3 dashes en toda la partida daban dorado.
+	//    Ahora si pasan 5s sin pegar un dash, SuccessfulDashes vuelve a 0.
+	// 3) Cambio de espada resetea estado: si pasas de Sparkster a Axel (o al reves) se cancela
+	//    carga/dash, se pierde dorado y combo. Asi no heredas dorado de la otra espada.
+	// 4) Teleport seguro: antes ponia al jugador detras del enemigo aunque fuera dentro de un
+	//    bloque / colina. Ahora prueba detras + arriba + lados y si nada esta libre, cancela
+	//    sin gastar cooldown. Mantiene Y del jugador, nunca Y del enemigo (no flotar).
+	// 5) Proyectil con linea de vision: antes pegaba a traves de paredes. Ahora FindTargetAlongRay
+	//    descarta objetivos si hay un bloque solido entre jugador y objetivo (muestreo cada 0.5m).
+	// 6) Quemadura con rango: antes el burn seguia aunque el enemigo se fuera lejos. Ahora si
+	//    se aleja mas de ProjectileRange + 2m, se corta.
+	// 7) Auto-dash al correr mas estricto: antes correr + tap = dash aunque corrieras lejos del
+	//    enemigo o en el aire. Ahora solo si estas en suelo, mirando hacia el enemigo y moviendote
+	//    hacia el. Si no, sale slash normal.
+	// 8) Limpieza de estados: antes m_states nunca borraba miners muertos/desconectados.
+	//    Ahora limpia cada frame.
+	// 9) Spin empuja: antes solo danaba. Ahora cada enemigo golpeado recibe PushTarget.
+	// 10) SIN VUELO - REGLA DURA: este archivo NUNCA toca FlySpeed / FlyOrder / WalkOrder /
+	//     IsCreativeFlyEnabled ni pone Velocity.Y = valor fijo. Solo X/Z del dash, la Y siempre
+	//     es la que ya tenia el cuerpo (gravedad/caida). Si el jugador vuela en creativo, es
+	//     por su propio creativo, no por la espada.
+	//
 	// CANON (resumen de lo buscado):
 	// - Sparkster: zarigüeya caballero con armadura azul, espada que dispara tiros de energia / fuego,
 	//   golpe directo + proyectil de corto alcance, carga del jetpack para spin y dash en 8 direcciones.
@@ -160,6 +187,16 @@ namespace Game
 			public ComponentCreature BurnTarget;
 			public float BurnTimer;
 			public float BurnTick;
+			public float BurnRange;
+			// MEJORA: dash controlado por tiempo, no impulso suelto
+			public bool IsDashing;
+			public float DashTimer;
+			public Vector3 DashDir;
+			public float DashSpeed;
+			// MEJORA: combo dorado con ventana
+			public float DashComboTimer;
+			// MEJORA: detectar cambio de espada
+			public PlayerSword? CurrentSword;
 		}
 
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
@@ -173,6 +210,8 @@ namespace Game
 		private SubsystemTime m_subsystemTime;
 		private SubsystemParticles m_subsystemParticles;
 		private SubsystemCreatureSpawn m_subsystemCreatureSpawn;
+		private SubsystemTerrain m_subsystemTerrain;
+		private const float DashComboWindow = 5f;
 		private RocketKnightParticleSystem m_particleSystem;
 		private Dictionary<ComponentMiner, PlayerState> m_states = new Dictionary<ComponentMiner, PlayerState>();
 		private Random m_random = new Random();
@@ -183,6 +222,7 @@ namespace Game
 			m_subsystemTime = base.Project.FindSubsystem<SubsystemTime>(true);
 			m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
 			m_subsystemCreatureSpawn = base.Project.FindSubsystem<SubsystemCreatureSpawn>(true);
+			m_subsystemTerrain = base.Project.FindSubsystem<SubsystemTerrain>(true);
 			if (m_effects == null) m_effects = BuildEffects();
 
 			// Resolver indices UNA vez, igual que el behavior del NPC.
@@ -209,7 +249,46 @@ namespace Game
 			foreach (KeyValuePair<ComponentMiner, PlayerState> pair in m_states)
 			{
 				PlayerState s = pair.Value;
-				if (s.Miner == null || s.Miner.Entity == null || s.Creature == null) continue;
+				// MEJORA: limpieza real. Antes toRemove siempre era null y los miners muertos quedaban para siempre.
+				if (s == null || s.Miner == null || s.Miner.Entity == null || s.Creature == null || s.Body == null)
+				{
+					if (toRemove == null) toRemove = new List<ComponentMiner>();
+					toRemove.Add(pair.Key);
+					continue;
+				}
+				// Si el jugador murio, cancelar todo lo activo y no seguir procesando efectos.
+				if (s.Creature.ComponentHealth != null && s.Creature.ComponentHealth.Health <= 0f)
+				{
+					s.IsCharging = false;
+					s.ChargeReady = false;
+					s.IsDashing = false;
+					s.IsGold = false;
+					s.BurnTarget = null;
+					continue;
+				}
+				// MEJORA: cambio de espada -> reset. No heredar dorado / combo / carga de la otra espada.
+				PlayerSword? inHand = GetSwordInHand(s.Miner);
+				if (inHand == null)
+				{
+					// Sin espada en mano: cancelar carga/dash, pero conservar cooldowns para no spamear al re-equipar.
+					s.IsCharging = false;
+					s.ChargeReady = false;
+					if (s.IsDashing) { s.IsDashing = false; }
+					continue;
+				}
+				if (s.CurrentSword == null) s.CurrentSword = inHand;
+				else if (s.CurrentSword.Value != inHand.Value)
+				{
+					s.CurrentSword = inHand;
+					s.IsCharging = false;
+					s.ChargeReady = false;
+					s.IsDashing = false;
+					s.IsGold = false;
+					s.GoldTimer = 0f;
+					s.SuccessfulDashes = 0;
+					s.DashComboTimer = 0f;
+					s.BurnTarget = null;
+				}
 
 				if (s.SlashCooldown > 0f) s.SlashCooldown -= dt;
 				if (s.ProjectileCooldown > 0f) s.ProjectileCooldown -= dt;
@@ -218,6 +297,38 @@ namespace Game
 				if (s.TeleportCooldown > 0f) s.TeleportCooldown -= dt;
 				if (s.ParryCooldown > 0f) s.ParryCooldown -= dt;
 				if (s.GlobalHitCooldown > 0f) s.GlobalHitCooldown -= dt;
+
+				// MEJORA: combo dorado con ventana. Si no pegas otro dash en 5s, el combo se pierde.
+				if (s.DashComboTimer > 0f)
+				{
+					s.DashComboTimer -= dt;
+					if (s.DashComboTimer <= 0f) s.SuccessfulDashes = 0;
+				}
+
+				// MEJORA: dash controlado por tiempo. Solo X/Z, la Y la deja la fisica (gravedad).
+				// NUNCA FlyOrder / FlySpeed / WalkOrder. NUNCA Velocity.Y = fijo.
+				if (s.IsDashing)
+				{
+					s.DashTimer -= dt;
+					if (s.DashTimer <= 0f || s.Body == null)
+					{
+						s.IsDashing = false;
+						if (s.Body != null)
+						{
+							Vector3 v = s.Body.Velocity;
+							// Frenar el deslizamiento: al terminar el dash, queda solo 30% del impulso horizontal.
+							// La Y se conserva tal cual (si caia, sigue cayendo; si estaba en suelo, sigue en suelo).
+							s.Body.Velocity = new Vector3(v.X * 0.3f, v.Y, v.Z * 0.3f);
+						}
+					}
+					else
+					{
+						Vector3 cur = s.Body.Velocity;
+						s.Body.Velocity = new Vector3(s.DashDir.X * s.DashSpeed, cur.Y, s.DashDir.Z * s.DashSpeed);
+						// Sin SpawnDashTrail aqui: si lo pusieramos cada frame (60fps) serian ~170 particulas por dash.
+						// El trail ya se spawnea una vez en DoDash().
+					}
+				}
 
 				// Dorado: dura 12s, luego se apaga.
 				if (s.IsGold)
@@ -310,15 +421,37 @@ namespace Game
 			}
 
 			// Tap mientras te mueves rapido y dash listo: Dash directo (sin cargar).
-			// Asi en movil tambien puedes dashear sin tener que mantener apuntar.
+			// MEJORA: antes correr + tap = dash aunque corrieras LEJOS del enemigo o en el aire.
+			// Ahora solo si: estas en suelo (StandingOnValue), te mueves hacia el enemigo
+			// (dot velocidad -> enemigo > 0.5) y el enemigo esta de frente. Si no, sale slash normal.
 			// Solo horizontal: si usaramos Velocity.Length() completo, caer / saltar tambien dispararia el dash.
-			if (s.DashCooldown <= 0f && s.Body != null && new Vector2(s.Body.Velocity.X, s.Body.Velocity.Z).Length() > 3f && FindNearest(s, 2.5f) != null) // ANTES: correr ya convertia CADA tap en Dash x1.8
+			if (s.DashCooldown <= 0f && !s.IsDashing && s.Body != null && s.Body.StandingOnValue != null)
 			{
-				Vector3 dir = ray.Direction;
-				dir.Y = 0f;
-				if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
-				DoDash(s, dir);
-				return true;
+				ComponentCreature near = FindNearest(s, 2.5f);
+				if (near != null && near.ComponentBody != null)
+				{
+					Vector2 vel2 = new Vector2(s.Body.Velocity.X, s.Body.Velocity.Z);
+					Vector3 toNear = near.ComponentBody.Position - s.Body.Position;
+					toNear.Y = 0f;
+					bool movingToEnemy = false;
+					if (vel2.Length() > 3f && toNear.LengthSquared() > 0.001f)
+					{
+						Vector2 to2 = new Vector2(toNear.X, toNear.Z);
+						float toLen = to2.Length();
+						float velLen = vel2.Length();
+						Vector2 velN = velLen > 0.001f ? new Vector2(vel2.X / velLen, vel2.Y / velLen) : Vector2.Zero;
+						if (toLen > 0.001f) to2 = new Vector2(to2.X / toLen, to2.Y / toLen);
+						movingToEnemy = (velN.X * to2.X + velN.Y * to2.Y) > 0.5f;
+					}
+					if (movingToEnemy && IsInFront(s, near))
+					{
+						Vector3 dir = ray.Direction;
+						dir.Y = 0f;
+						if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
+						DoDash(s, dir);
+						return true;
+					}
+				}
 			}
 
 			// Default: Slash + proyectil de energia / fuego.
@@ -338,6 +471,9 @@ namespace Game
 			PlayerSwordEffect effect = m_effects[kind.Value];
 			if (m_subsystemTime == null) return false;
 
+			// MEJORA: no empezar carga si ya estas dasheando o el dash esta en cooldown.
+			// Antes cargabas, sonaba listo, y al soltar no pasaba nada porque DoDash retornaba por cooldown.
+			if (s.IsDashing || s.DashCooldown > 0f) return false;
 			if (!s.IsCharging)
 			{
 				s.IsCharging = true;
@@ -385,6 +521,7 @@ namespace Game
 					s.BurnTarget = target;
 					s.BurnTimer = effect.BurnDuration;
 					s.BurnTick = 0f;
+					s.BurnRange = effect.ProjectileRange;
 				}
 			}
 		}
@@ -393,6 +530,7 @@ namespace Game
 		{
 			if (s.DashCooldown > 0f) return;
 			if (s.GlobalHitCooldown > 0f) return;
+			if (s.IsDashing) return; // ya estas dasheando, no apilar otro dash
 			PlayerSword? kind = GetSwordInHand(s.Miner);
 			if (kind == null) return;
 			PlayerSwordEffect effect = m_effects[kind.Value];
@@ -409,11 +547,15 @@ namespace Game
 				if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
 			}
 
+			// MEJORA: dash controlado por tiempo. No se pone Velocity una sola vez (eso dejaba
+			// al jugador deslizandose 15-20m). Se guarda dir/speed/timer y Update() aplica
+			// la velocidad cada frame durante RocketDashDuration y luego frena al 30%.
 			// NUNCA tocar FlySpeed / FlyOrder / WalkOrder del jugador.
-			// Solo impulso horizontal. Se conserva la Y actual para no volar ni flotar:
-			// si estaba en suelo, Y ~ 0 y sigue en suelo; si estaba cayendo, sigue cayendo.
-			float vy = s.Body.Velocity.Y;
-			s.Body.Velocity = new Vector3(dir.X * speed, vy, dir.Z * speed);
+			// Solo X/Z. La Y siempre es la que ya tiene el cuerpo (gravedad/caida), nunca fija.
+			s.IsDashing = true;
+			s.DashTimer = RocketDashDuration;
+			s.DashDir = dir;
+			s.DashSpeed = speed;
 			SpawnDashTrail(s, effect, dir);
 			if (s != null && s.Miner != null && s.Miner.ComponentPlayer != null && s.Miner.ComponentPlayer.ComponentGui != null) s.Miner.ComponentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get(fName, 2) + (kind == PlayerSword.AxelGear ? "Axel Gear" : "Sparkster"), effect.SwordColor, false, true);
 
@@ -425,6 +567,7 @@ namespace Game
 				{
 					PushTarget(target, dir, 12f);
 					s.SuccessfulDashes++;
+					s.DashComboTimer = DashComboWindow; // MEJORA: reinicia ventana de combo
 					TryActivateGold(s);
 					s.SlashCooldown = MathUtils.Max(s.SlashCooldown, 0.45f);
 					s.ProjectileCooldown = MathUtils.Max(s.ProjectileCooldown, 0.45f);
@@ -443,7 +586,15 @@ namespace Game
 			bool hitAny = false;
 			foreach (ComponentCreature t in hits)
 			{
-				if (Damage(s, t, effect.SpinDamageMultiplier, "SwordSpin", 0.30f)) hitAny = true;
+				if (Damage(s, t, effect.SpinDamageMultiplier, "SwordSpin", 0.30f))
+				{
+					hitAny = true;
+					// MEJORA: spin empuja. Antes solo danaba y los enemigos quedaban pegados.
+					Vector3 away = t.ComponentBody.Position - s.Body.Position;
+					away.Y = 0f;
+					if (away.LengthSquared() > 0.001f) away = Vector3.Normalize(away);
+					PushTarget(t, away, 10f);
+				}
 			}
 			if (hitAny)
 			{
@@ -474,30 +625,98 @@ namespace Game
 			s.GlobalHitCooldown = 0.25f;
 			PushTarget(target, dir, 18f);
 			s.SuccessfulDashes++;
+			s.DashComboTimer = DashComboWindow; // MEJORA: parry tambien reinicia ventana de combo
 			TryActivateGold(s);
 		}
 
 		private void DoTeleport(PlayerState s, PlayerSwordEffect effect, ComponentCreature target)
 		{
+			// MEJORA: teleport seguro. Antes ponia al jugador detras aunque fuera dentro de un bloque.
+			// Ahora busca una posicion libre antes de gastar cooldown.
+			Vector3 safe;
+			if (!TryGetSafeTeleportPosition(s, target, out safe))
+			{
+				// Sin sitio libre: no gastar cooldown largo, solo un mini-delay para no spamear.
+				s.TeleportCooldown = 0.5f;
+				return;
+			}
 			s.TeleportCooldown = TeleportCooldown;
 			SpawnTeleport(s, effect, s.Body.Position);
-			Vector3 fwd = target.ComponentBody.Matrix.Forward;
-			fwd.Y = 0f;
-			if (fwd.LengthSquared() > 0.001f) fwd = Vector3.Normalize(fwd);
-			Vector3 behind = target.ComponentBody.Position - fwd * 2f;
 			// Mantener la Y DEL JUGADOR, no la del objetivo: si el enemigo esta en colina / volando,
 			// el jugador no debe aparecer flotando. La gravedad lo baja si hace falta.
-			behind.Y = s.Body.Position.Y;
+			// NUNCA FlyOrder / FlySpeed: solo Position + Velocity horizontal en 0.
 			float oldVy = s.Body.Velocity.Y;
-			s.Body.Position = behind;
+			s.Body.Position = safe;
 			// Frenar solo el impulso horizontal, conservar la caida / gravedad.
 			s.Body.Velocity = new Vector3(0f, oldVy, 0f);
-			SpawnTeleport(s, effect, behind);
+			SpawnTeleport(s, effect, safe);
 			if (s != null && s.Miner != null && s.Miner.ComponentPlayer != null && s.Miner.ComponentPlayer.ComponentGui != null) s.Miner.ComponentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get(fName, 5), effect.TeleportColor, false, true);
 			s.SlashCooldown = MathUtils.Max(s.SlashCooldown, 0.3f); // sin slash instantaneo al aparecer
 			s.ProjectileCooldown = MathUtils.Max(s.ProjectileCooldown, 0.3f);
 			s.GlobalHitCooldown = MathUtils.Max(s.GlobalHitCooldown, 0.25f);
 			// Al aparecer detras, el siguiente tap pega de frente, no hace falta pegar aqui.
+		}
+
+		// MEJORA: busca detras del enemigo una celda libre para el cuerpo (2 bloques de alto).
+		// Prueba: detras, detras+1 arriba, detras+2 arriba, lados. Si nada libre, false.
+		private bool TryGetSafeTeleportPosition(PlayerState s, ComponentCreature target, out Vector3 safe)
+		{
+			safe = Vector3.Zero;
+			if (s == null || s.Body == null || target == null || target.ComponentBody == null) return false;
+			Vector3 fwd = target.ComponentBody.Matrix.Forward;
+			fwd.Y = 0f;
+			if (fwd.LengthSquared() > 0.001f) fwd = Vector3.Normalize(fwd);
+			Vector3 behind = target.ComponentBody.Position - fwd * 2f;
+			behind.Y = s.Body.Position.Y; // Y del jugador, nunca del enemigo
+			Vector3[] candidates = new Vector3[]
+			{
+				behind,
+				behind + new Vector3(0f, 1f, 0f),
+				behind + new Vector3(0f, 2f, 0f),
+				behind + new Vector3(1f, 0f, 0f),
+				behind + new Vector3(-1f, 0f, 0f),
+				behind + new Vector3(0f, 0f, 1f),
+				behind + new Vector3(0f, 0f, -1f),
+				behind + new Vector3(1f, 1f, 0f),
+				behind + new Vector3(-1f, 1f, 0f)
+			};
+			foreach (Vector3 c in candidates)
+			{
+				if (IsCellFreeForPlayer(c)) { safe = c; return true; }
+			}
+			return false;
+		}
+
+		private bool IsCellFreeForPlayer(Vector3 pos)
+		{
+			if (m_subsystemTerrain == null || m_subsystemTerrain.Terrain == null) return true; // sin terreno, no bloquear
+			int x = (int)MathF.Floor(pos.X);
+			int y = (int)MathF.Floor(pos.Y);
+			int z = (int)MathF.Floor(pos.Z);
+			// Cuerpo = 2 bloques: pies + cabeza deben estar libres.
+			if (m_subsystemTerrain.Terrain.GetCellContents(x, y, z) != 0) return false;
+			if (m_subsystemTerrain.Terrain.GetCellContents(x, y + 1, z) != 0) return false;
+			return true;
+		}
+
+		// MEJORA: linea de vision por muestreo. Si hay un bloque solido entre origen y destino, no hay vision.
+		private bool HasLineOfSight(Vector3 from, Vector3 to)
+		{
+			if (m_subsystemTerrain == null || m_subsystemTerrain.Terrain == null) return true;
+			Vector3 dir = to - from;
+			float dist = dir.Length();
+			if (dist < 0.01f) return true;
+			dir = dir / dist;
+			// Muestreo cada 0.5m, saltando el primer y ultimo bloque (origen/destino estan dentro del cuerpo).
+			for (float d = 0.5f; d < dist - 0.5f; d += 0.5f)
+			{
+				Vector3 p = from + dir * d;
+				int x = (int)MathF.Floor(p.X);
+				int y = (int)MathF.Floor(p.Y);
+				int z = (int)MathF.Floor(p.Z);
+				if (m_subsystemTerrain.Terrain.GetCellContents(x, y, z) != 0) return false;
+			}
+			return true;
 		}
 
 		private void TryActivateGold(PlayerState s)
@@ -523,6 +742,18 @@ namespace Game
 				s.BurnTarget = null;
 				s.BurnTimer = 0f;
 				return;
+			}
+			// MEJORA: burn con rango. Si el enemigo se aleja mas de BurnRange + 2m, se corta.
+			// Antes seguia quemando aunque estuviera al otro lado del mapa.
+			if (s.Body != null && s.BurnTarget.ComponentBody != null)
+			{
+				float maxDist = (s.BurnRange > 0f ? s.BurnRange : 10f) + 2f;
+				if (Vector3.Distance(s.Body.Position, s.BurnTarget.ComponentBody.Position) > maxDist)
+				{
+					s.BurnTarget = null;
+					s.BurnTimer = 0f;
+					return;
+				}
 			}
 			s.BurnTimer -= dt;
 			s.BurnTick += dt;
@@ -569,6 +800,8 @@ namespace Game
 				Vector3 closest = ray.Position + ray.Direction * t;
 				float perp = Vector3.Distance(c.ComponentBody.Position, closest);
 				if (perp > 1.2f) continue;
+				// MEJORA: no pegar a traves de paredes.
+				if (!HasLineOfSight(ray.Position, c.ComponentBody.Position + new Vector3(0f, 0.8f, 0f))) continue;
 				if (t < bestT) { bestT = t; best = c; }
 			}
 			return best;
@@ -614,7 +847,7 @@ namespace Game
 				ComponentCreature creature = miner.Entity.FindComponent<ComponentCreature>(true);
 				ComponentBody body = miner.Entity.FindComponent<ComponentBody>(true);
 				if (creature == null || body == null) return null;
-				s = new PlayerState { Miner = miner, Creature = creature, Body = body };
+				s = new PlayerState { Miner = miner, Creature = creature, Body = body, CurrentSword = GetSwordInHand(miner) };
 				m_states[miner] = s;
 			}
 			else
