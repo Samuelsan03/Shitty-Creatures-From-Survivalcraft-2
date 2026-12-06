@@ -134,8 +134,7 @@ namespace Game
 			ModsManager.RegisterHook("OnMainMenuScreenCreated", this);
 			ModsManager.RegisterHook("BeforeWidgetUpdate", this);
 
-			// ChaseMusicModLoader
-			ModsManager.RegisterHook("OnSettingsScreenCreated", this);
+			// Settings nativos: ya no hay boton en SettingsScreen, ahora es modinfo.json -> Ajustes -> Ajustes de mods
 			ShittyCreaturesSettingsManager.Load();
 
 			// CreatureInventoryModLoader (prioridad 0)
@@ -842,33 +841,6 @@ namespace Game
 				leftBottomBar.Children.Insert(0, thanksButton); // Inserta al principio para que quede arriba del todo
 			}
 
-			// ===== NUEVO BOTÓN PERSONALIZADO (encima del Veemon) =====
-			BevelledButtonWidget newButton = new BevelledButtonWidget
-			{
-				Name = "CustomShittyButton",
-				Size = new Vector2(60f, 60f),
-				// El fondo se pintará con efecto arcoíris en BeforeWidgetUpdate
-				BevelColor = Color.White,
-				CenterColor = Color.White
-			};
-
-			RectangleWidget newIcon = new RectangleWidget
-			{
-				Size = new Vector2(28f, 28f),
-				TextureLinearFilter = true,
-				HorizontalAlignment = WidgetAlignment.Center,
-				VerticalAlignment = WidgetAlignment.Center,
-				Subtexture = ContentManager.Get<Subtexture>("Textures/Gui/veemon te pela la verga"),
-				OutlineColor = new Color(0, 0, 0, 0),
-				FillColor = Color.White,
-				IsVisible = true,
-				TextureAnisotropicFilter = true,
-				BlendState = BlendState.NonPremultiplied
-			};
-			newButton.Children.Add(newIcon);
-
-			// Insertar al PRINCIPIO de la barra (índice 0) para que quede encima del Veemon
-			rightBottomBar.Children.Insert(0, newButton);
 
 			// Botón Veemon en la barra inferior derecha (comportamiento original)
 			BevelledButtonWidget existing = rightBottomBar.Children.Find<BevelledButtonWidget>("ShittyButton", false);
@@ -885,7 +857,7 @@ namespace Game
 					TextureLinearFilter = true,
 					HorizontalAlignment = WidgetAlignment.Center,
 					VerticalAlignment = WidgetAlignment.Center,
-					Subtexture = ContentManager.Get<Subtexture>("Textures/Gui/Veemon Logo"),
+					Subtexture = ContentManager.Get<Subtexture>("Textures/Gui/veemon te pela la verga"),
 					OutlineColor = new Color(0, 0, 0, 0),
 					FillColor = Color.White,
 					IsVisible = true,
@@ -924,25 +896,6 @@ namespace Game
 					if (ScreensManager.FindScreen<SpecialThanksScreen>("SpecialThanks") == null)
 						ScreensManager.AddScreen("SpecialThanks", new SpecialThanksScreen());
 					ScreensManager.SwitchScreen("SpecialThanks");
-				}
-				// ===== NUEVO BOTÓN PERSONALIZADO (efecto arcoíris en fondo) =====
-				BevelledButtonWidget customButton = mainMenu.Children.Find<BevelledButtonWidget>("CustomShittyButton", false);
-				if (customButton != null)
-				{
-					// Fondo arcoíris (sin desfase)
-					float hue = (float)((Time.RealTime * 60.0) % 360.0);
-					Vector3 rgb = Color.HsvToRgb(new Vector3(hue, 1f, 1f));
-					customButton.BevelColor = new Color(rgb);
-					customButton.CenterColor = new Color(rgb);
-
-					// Acción al hacer clic (puedes cambiar a lo que quieras)
-					if (customButton.IsClicked)
-					{
-						// Ejemplo: abrir tu pantalla personalizada
-						if (ScreensManager.FindScreen<ShittyCreaturesSettingsScreen>("CustomScreen") == null)
-							ScreensManager.AddScreen("CustomScreen", new ShittyCreaturesSettingsScreen());
-						ScreensManager.SwitchScreen("CustomScreen");
-					}
 				}
 				// Botón Veemon (changelog)
 				BevelledButtonWidget shittyButton = mainMenu.Children.Find<BevelledButtonWidget>("ShittyButton", false);
@@ -988,7 +941,7 @@ namespace Game
 			{
 				ComponentPlayer player = gameWidget.PlayerData?.ComponentPlayer;
 
-				// ─── Botón de logros (SIEMPRE, independientemente de coordenadas) ───
+				// --- Botón de logros (SIEMPRE, independientemente de coordenadas) ---
 				if (player != null && m_achievementButtons.TryGetValue(player, out var btn) && btn != null && btn.IsClicked)
 				{
 					// Toggle: si ya está abierto, lo cierra; si no, lo abre
@@ -998,7 +951,7 @@ namespace Game
 						player.ComponentGui.ModalPanelWidget = new AchievementsWidget(player);
 				}
 
-				// ─── Hacer bailar a las criaturas durante la celebración ───
+				// --- Hacer bailar a las criaturas durante la celebración ---
 				if (m_celebrationActive)
 				{
 					MakeCreaturesDance(gameWidget);
@@ -1012,7 +965,7 @@ namespace Game
 
 				m_bossHealthHud.Update(gameWidget);
 
-				// ─── Coordenadas (solo si están activadas) ───
+				// --- Coordenadas (solo si están activadas) ---
 				if (ShittyCreaturesSettingsManager.CoordinateDisplayEnabled)
 				{
 					if (player != null && player.ComponentHealth.Health > 0f)
@@ -1162,9 +1115,9 @@ namespace Game
 					InGameMusicManager.MusicContext.Death,
 					loop: true);
 			}
-			 
+
 			if (playerData.ComponentPlayer != null)
-			    m_bossHealthHud.ClearPlayer(playerData.ComponentPlayer);
+				m_bossHealthHud.ClearPlayer(playerData.ComponentPlayer);
 
 			// Eliminar label de coordenadas
 			foreach (var kvp in m_coordinateLabels.ToArray())
@@ -1184,14 +1137,6 @@ namespace Game
 				btn.ParentWidget?.Children.Remove(btn);  // opcional: eliminar visualmente
 				m_achievementButtons.Remove(deadPlayer);
 			}
-		}
-
-		// ---------------------------------------------------------------------------------
-		// Hook: OnSettingsScreenCreated (ChaseMusicModLoader)
-		// ---------------------------------------------------------------------------------
-		public override void OnSettingsScreenCreated(SettingsScreen settingsScreen, out Dictionary<ButtonWidget, Action> buttonsToAdd)
-		{
-			buttonsToAdd = null; // No agregamos ningún botón
 		}
 
 		// ---------------------------------------------------------------------------------
@@ -1281,7 +1226,7 @@ ref int priorityPlace)
 				ComponentInfiniteChallenge challenge = targetEntity.FindComponent<ComponentInfiniteChallenge>();
 				if (challenge != null)
 				{
-					// ✅ Duelo activo → convertir interacción en ataque SOLO EN MÓVIL
+					// ? Duelo activo ? convertir interacción en ataque SOLO EN MÓVIL
 					if (challenge.IsDuelActive && player.ComponentInput.IsControlledByTouch)
 					{
 						// Usamos el mismo rango de ataque melee que el botón de golpe normal (2 bloques)
@@ -1808,9 +1753,9 @@ ref int priorityPlace)
 				LabelWidget label = new LabelWidget
 				{
 					FontScale = 0.5f,
-					HorizontalAlignment = WidgetAlignment.Near,  // ← izquierda (cerca del triángulo)
-					VerticalAlignment = WidgetAlignment.Near,    // ← arriba
-					Margin = new Vector2(70f, 10f),              // ← desplazado a la derecha para no tapar el botón
+					HorizontalAlignment = WidgetAlignment.Near,  // ? izquierda (cerca del triángulo)
+					VerticalAlignment = WidgetAlignment.Near,    // ? arriba
+					Margin = new Vector2(70f, 10f),              // ? desplazado a la derecha para no tapar el botón
 					Color = Color.White,
 					DropShadow = true,
 					IsHitTestVisible = false
@@ -2155,7 +2100,7 @@ ref int priorityPlace)
 
 		public override void OnProjectileHitBody(Projectile projectile, BodyRaycastResult bodyRaycastResult, ref Attackment attackment, ref Vector3 velocityAfterAttack, ref Vector3 angularVelocityAfterAttack, ref bool ignoreBody)
 		{
-			// ─── Lógica para balas personalizadas (ya existente) ───
+			// --- Lógica para balas personalizadas (ya existente) ---
 			int blockIndex = Terrain.ExtractContents(projectile.Value);
 			Block block = BlocksManager.Blocks[blockIndex];
 			string blockName = block.GetType().Name;
@@ -2175,7 +2120,7 @@ ref int priorityPlace)
 				attackment.StunTimeSet = 0f;
 			}
 
-			// ─── NUEVO: Protección antibalas contra NuevaBala* si el jugador lleva el set completo ───
+			// --- NUEVO: Protección antibalas contra NuevaBala* si el jugador lleva el set completo ---
 			if (blockName == "NuevaBala" ||
 				blockName == "NuevaBala2" ||
 				blockName == "NuevaBala3" ||
@@ -2191,7 +2136,7 @@ ref int priorityPlace)
 				}
 			}
 
-			// ─── NUEVO: Protección contra rocas grandes si hay armadura ───
+			// --- NUEVO: Protección contra rocas grandes si hay armadura ---
 			// Verificamos nuevamente si es una roca grande (usando blockIndex)
 			if (blockIndex == BigStoneChunkBlock.Index ||
 				blockIndex == BigStoneFlameChunkBlock.Index ||
@@ -2230,7 +2175,7 @@ ref int priorityPlace)
 				}
 			}
 
-			// ─── Lógica de aliados (ya existente) ───
+			// --- Lógica de aliados (ya existente) ---
 			// Ordenar ataque de aliados cuando el jugador DISPARA y golpea a una criatura
 			if (ShittyCreaturesSettingsManager.PunchCommandEnabled)
 			{
@@ -2245,7 +2190,7 @@ ref int priorityPlace)
 				}
 			}
 
-			// ─── Lógica de aliados cuando el jugador RECIBE un proyectil ───
+			// --- Lógica de aliados cuando el jugador RECIBE un proyectil ---
 			ComponentPlayer hitPlayer = bodyRaycastResult.ComponentBody.Entity.FindComponent<ComponentPlayer>();
 			if (hitPlayer != null && projectile.Owner != null && hitPlayer != projectile.Owner)
 			{
@@ -3382,7 +3327,7 @@ ref int priorityPlace)
 				}
 			}
 
-			// ─── DAÑO LETAL EN MODO IMPOSSIBLE SOLO PARA ZOMBIS DE MANADA ───
+			// --- DAÑO LETAL EN MODO IMPOSSIBLE SOLO PARA ZOMBIS DE MANADA ---
 			// SOLO si el jugador NO tiene armadura
 			ComponentPlayer targetPlayer = attackment.Target.FindComponent<ComponentPlayer>();
 			if (targetPlayer != null)
@@ -3821,5 +3766,11 @@ ref bool skipVanilla)
 		// ---------------------------------------------------------------------------------
 		public override void SaveSettings(XElement xElement) { }
 		public override void LoadSettings(XElement xElement) { }
+
+		// Settings nativos de modinfo.json: cambio en vivo desde Ajustes -> Ajustes de mods
+		public override void OnModSettingChanged(string[] idPath, object value)
+		{
+			ShittyCreaturesSettingsManager.OnSettingChanged(idPath, value);
+		}
 	}
 }
