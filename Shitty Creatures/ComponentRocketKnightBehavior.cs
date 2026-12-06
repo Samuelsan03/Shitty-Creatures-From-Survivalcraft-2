@@ -20,6 +20,7 @@ namespace Game
 			Projectile,
 			Charge,
 			Dash,
+			RocketKick,
 			Spin,
 			ParryCounter,
 			Teleport
@@ -132,6 +133,7 @@ namespace Game
 		private ComponentMiner m_componentMiner;
 		private ComponentHealth m_componentHealth;
 		private ComponentNewChaseBehavior m_componentChase;
+		private ComponentCreatureModel m_componentModel;
 		private ComponentPathfinding m_componentPathfinding;
 		private SubsystemParticles m_subsystemParticles;
 		private RocketKnightParticleSystem m_particleSystem;
@@ -188,6 +190,7 @@ namespace Game
 			m_componentMiner = Entity.FindComponent<ComponentMiner>(true);
 			m_componentHealth = Entity.FindComponent<ComponentHealth>(true);
 			m_componentChase = Entity.FindComponent<ComponentNewChaseBehavior>();
+			m_componentModel = Entity.FindComponent<ComponentCreatureModel>();
 			m_componentPathfinding = Entity.FindComponent<ComponentPathfinding>();
 			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
 			if (m_subsystemParticles != null)
@@ -366,7 +369,10 @@ namespace Game
 
 			m_stateMachine.AddState("Dashing", () =>
 			{
-				m_currentMove = RocketMove.Dash;
+				// ANIMACION: Axel no hace Rocket Burst con espada, hace su Rocket Kick
+				// (patada con jetpack, su firma en RKA). Mismo estado/dano, distinto CurrentMove
+				// para que HUD/debug y el modelo sepan que animar.
+				m_currentMove = m_knight == RocketKnight.AxelGear ? RocketMove.RocketKick : RocketMove.Dash;
 				m_importanceLevel = 250f;
 				IsActive = true;
 				m_dashTimer = RocketDashDuration;
@@ -533,6 +539,7 @@ namespace Game
 				m_componentBody.Position = behind;
 				m_componentBody.Velocity = Vector3.Zero;
 				SpawnTeleportEffect(behind);
+				TriggerAttackAnimation(); // ANIMACION: reaparece con espada en alto (rayo + slash)
 				m_teleportCooldown = TeleportCooldown;
 				m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.4f); // ANTES: al aparecer pegaba al instante
 				m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.4f);
@@ -572,6 +579,7 @@ namespace Game
 				m_importanceLevel = 0f;
 				IsActive = false;
 				if (m_particleSystem != null) m_particleSystem.Stopped = true;
+				ClearAnimationOrders();
 				ReleaseJetpack();
 				return;
 			}
@@ -588,6 +596,7 @@ namespace Game
 				{
 					m_stateMachine.TransitionTo("Idle");
 				}
+				ClearAnimationOrders();
 				ReleaseJetpack();
 				return;
 			}
@@ -619,6 +628,7 @@ namespace Game
 			}
 
 			m_stateMachine.Update();
+			UpdateAnimation(); // ANIMACION: despues de la state machine, con el estado final de este frame
 		}
 
 		// ===== MOVES =====
@@ -630,6 +640,7 @@ namespace Game
 			m_slashCooldown = m_knight == RocketKnight.AxelGear ? SwordSlashCooldown + 0.15f : SwordSlashCooldown;
 			m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.3f); // ANTES: Slash y Proyectil podian entrar casi juntos
 			SpawnSlashEffect(target);
+			TriggerAttackAnimation(); // ANIMACION: swing de espada (PunchPhase en HumanModel)
 			return true;
 		}
 
@@ -647,6 +658,7 @@ namespace Game
 			m_projectileCooldown = SwordProjectileCooldown;
 			m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.3f);
 			SpawnProjectileEffect(target);
+			TriggerAttackAnimation(); // ANIMACION: Burst Shot - swing que suelta el proyectil
 			return true;
 		}
 
@@ -684,6 +696,95 @@ namespace Game
 				m_burnTick = 0.5f;
 			}
 			if (m_burnTimer <= 0f) m_burnTarget = null;
+		}
+
+		// ===== ANIMACIONES =====
+		// En los juegos originales CADA movimiento tiene su animacion con sprites:
+		// Slash (swing), Burst Shot (swing + proyectil), Charge (espada en alto /
+		// agachado cargando jetpack), Rocket Burst (espada al frente, cuerpo
+		// horizontal), Burst Vortex / Spinning Slash (giro en el sitio con la
+		// espada como sierra, ~1s, refleja bombas), Burst Drill (giro como
+		// taladro mientras avanza, doble dano), Rocket Kick de Axel (patada
+		// con jetpack), Parry/Guard de Axel (bloquea de frente y contraataca),
+		// Teleport de Axel (desaparece con explosion de rayo y reaparece).
+		// En Survivalcraft NO hay sprites: el modelo es procedural (huesos).
+		// La unica via que ya existe es ComponentCreatureModel.AttackOrder ->
+		// ComponentHumanModel lo consume como PunchPhase / PunchFactor
+		// (alternando mano por PunchCounter) y ComponentCreatureModel.LookAtOrder
+		// / AimHandAngleOrder para cabeza y guardia. No se inventa un sistema
+		// nuevo ni se tocan huesos: se disparan esas ordenes en cada estado.
+		// Nota: no existe canal de patada de pierna en HumanModel, asi que el
+		// Rocket Kick de Axel se anima como thrust/drill con AttackOrder en
+		// bucle + el empuje que ya tenia el Dash. El Burst Drill de Sparkster
+		// es el mismo bucle (Dashing) con particulas de estela.
+		private void TriggerAttackAnimation()
+		{
+			if (m_componentModel != null)
+			{
+				m_componentModel.AttackOrder = true;
+			}
+		}
+
+		private void ClearAnimationOrders()
+		{
+			if (m_componentModel == null) return;
+			m_componentModel.AttackOrder = false;
+			m_componentModel.LookAtOrder = null;
+			m_componentModel.AimHandAngleOrder = 0f;
+		}
+
+		private void UpdateAnimation()
+		{
+			if (m_componentModel == null) return;
+			if (m_componentHealth == null || m_componentHealth.Health <= 0f || !m_hasSword)
+			{
+				ClearAnimationOrders();
+				return;
+			}
+			ComponentCreature target = GetTarget();
+			string state = m_stateMachine.CurrentState;
+			// Cabeza sigue al objetivo en combate: en el original ambos giran
+			// para encarar antes de cada ataque. LookAtOrder lo hace gratis.
+			if (target != null && (state == "Combat" || state == "Charging" || state == "Dashing" || state == "Spinning" || state == "Parrying"))
+			{
+				m_componentModel.LookAtOrder = target.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
+			}
+			else
+			{
+				m_componentModel.LookAtOrder = null;
+			}
+			if (state == "Spinning" || state == "Dashing")
+			{
+				// Burst Vortex (Spinning) y Rocket Burst / Drill / Rocket Kick
+				// (Dashing): AttackOrder CADA frame. HumanModel lo consume y
+				// resetea a false al final de su Update, asi que en bucle el
+				// PunchPhase no para y se ve como giro / thrust continuo.
+				// En un solo pulso se veria un unico punch y se cortaria.
+				m_componentModel.AttackOrder = true;
+				m_componentModel.AimHandAngleOrder = 0f;
+			}
+			else if (state == "Parrying")
+			{
+				// Guardia de Axel: espada en alto, sin bucle de punch.
+				// AimHandAngleOrder levanta la mano en HumanModel.Animate().
+				m_componentModel.AttackOrder = false;
+				m_componentModel.AimHandAngleOrder = 1.2f;
+			}
+			else if (state == "Charging")
+			{
+				// Carga del jetpack: espada sostenida, sin punch. El brillo y
+				// las particulas de SpawnChargeEffect ya muestran la carga,
+				// como el gauge parpadeando en el original.
+				m_componentModel.AttackOrder = false;
+				m_componentModel.AimHandAngleOrder = 0.6f;
+			}
+			else
+			{
+				// Combat / Idle / Recovering / Teleporting: no forzar nada.
+				// Los one-shot (Slash, Projectile, Teleport) ya pusieron su
+				// AttackOrder en su momento, y HumanModel lo consume solo.
+				m_componentModel.AimHandAngleOrder = 0f;
+			}
 		}
 
 		// ===== JETPACK =====
