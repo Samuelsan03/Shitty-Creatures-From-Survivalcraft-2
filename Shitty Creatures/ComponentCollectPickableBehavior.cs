@@ -173,11 +173,14 @@ namespace Game
 
 			ConfigureStateMachine();
 			m_stateMachine.TransitionTo("Inactive");
+
+			m_inventoryApplied = valuesDictionary.GetValue<bool>("InventoryApplied", false);
 		}
 
 		public override void Save(ValuesDictionary valuesDictionary, EntityToIdMap entityToIdMap)
 		{
-			// No hay datos persistentes por ahora
+			// NUEVO: persistir la marca para que no se vuelva a aplicar al recargar
+			valuesDictionary.SetValue<bool>("InventoryApplied", m_inventoryApplied);
 		}
 
 		/// <summary>
@@ -327,7 +330,12 @@ namespace Game
 			{
 				if (m_componentMiner != null && m_componentMiner.Inventory != null)
 				{
-					ApplyStartingInventory();
+					// Si el inventario ya tiene items (p. ej. save antiguo sin la clave
+					// InventoryApplied, o migración del mod), NO volver a aplicar la plantilla.
+					if (IsInventoryEmpty(m_componentMiner.Inventory))
+					{
+						ApplyStartingInventory();
+					}
 					m_inventoryApplied = true;
 				}
 			}
@@ -356,6 +364,16 @@ namespace Game
 			}
 
 			m_stateMachine.Update();
+		}
+
+		private static bool IsInventoryEmpty(IInventory inventory)
+		{
+			for (int i = 0; i < inventory.SlotsCount; i++)
+			{
+				if (inventory.GetSlotCount(i) > 0)
+					return false;
+			}
+			return true;
 		}
 
 		// ---- Manejo de eventos ----
