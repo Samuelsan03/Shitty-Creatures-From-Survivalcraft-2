@@ -63,7 +63,10 @@ namespace Game
 		// Este componente NO dibuja huesos: solo dice QUE pose toca y CUANTO lleva.
 		// ComponentMinecraftHumanModel lee CurrentPose / PoseProgress y pone los huesos.
 		// Si solo copias este archivo, igual veras algo: DriveLegacyModel() usa
-		// AttackOrder (tajo) y AimHandAngleOrder (mano levantada) del modelo vanilla.
+		// AttackOrder (tajo) y AimHandAngleOrder (mano adelante) del modelo vanilla.
+		// AimHandAngleOrder mete +1.5 / +0.9 = las dos manos ADELANTE (positivo = adelante,
+		// igual que el poke del miner y el apuntar vanilla). El comentario viejo que decia que
+		// era manos atras estaba al reves y por eso se habia borrado esta linea.
 		public enum InfinitePose { None, LevitateIdle, CastCubes, CastSpear, CastWall, PhantomSplit, TeleportAim, Slash, RiftPush, OverdriveCharge, OverdriveDash, OverdriveRecover, PowerUp }
 		public InfinitePose CurrentPose => m_currentPose;
 		public float PoseProgress => m_poseDuration > 0.001f ? 1f - MathUtils.Clamp(m_poseTimer / m_poseDuration, 0f, 1f) : 0f;
@@ -982,6 +985,9 @@ namespace Game
 			try
 			{
 				if (m_currentPose == InfinitePose.Slash) m_creatureModel.AttackOrder = true;
+				// AimHandAngleOrder = mano ADELANTE en vanilla (positivo = adelante, igual que el poke del miner).
+				// Cubos / Lanza / Rift salen con la mano adelante en el fallback. La animacion completa
+				// la pone ComponentMinecraftHumanModel.ApplyInfinitePose(), esto es solo si no esta ese modelo.
 				if (m_currentPose == InfinitePose.CastCubes || m_currentPose == InfinitePose.CastSpear || m_currentPose == InfinitePose.RiftPush) m_creatureModel.AimHandAngleOrder = 0.9f;
 			}
 			catch { }
