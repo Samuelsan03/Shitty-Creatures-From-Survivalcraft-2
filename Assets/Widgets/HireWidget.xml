@@ -1,30 +1,30 @@
-<CanvasWidget xmlns="runtime-namespace:Game" Size="660, 520">
-  <BevelledRectangleWidget BevelSize="3" CenterColor="16, 16, 20, 245" BevelColor="110, 110, 110" />
+<CanvasWidget xmlns="runtime-namespace:Game" Size="660, 520" HorizontalAlignment="Center" VerticalAlignment="Center" ClampToBounds="true">
+  <BevelledRectangleWidget Name="BackgroundRect" BevelSize="3" CenterColor="16, 16, 20, 245" BevelColor="110, 110, 110" />
 
-  <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20, 14">
+  <StackPanelWidget Name="MainStack" Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20, 14">
 
-    <!-- HEADER: titulo con ancho limitado para que la X no tape la ultima letra -->
-    <CanvasWidget Size="600, 44">
+    <!-- HEADER: la X ya no usa Position fija, usa Far para que no se salga cuando el ancho cambia en celular -->
+    <CanvasWidget Name="HeaderCanvas" Size="600, 44">
       <LabelWidget Name="HireTitleLabel" Size="512, 44" Color="255, 210, 80" FontScale="1.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
-      <BevelledButtonWidget Name="CloseButton" Size="44, 44" Text="X" FontScale="1.2" CanvasWidget.Position="556, 0" />
+      <BevelledButtonWidget Name="CloseButton" Size="44, 44" Text="X" FontScale="1.2" HorizontalAlignment="Far" VerticalAlignment="Center" />
     </CanvasWidget>
 
     <CanvasWidget Size="0, 10" />
     <RectangleWidget Size="Infinity, 2" FillColor="255, 210, 80, 110" />
     <CanvasWidget Size="0, 12" />
 
-    <!-- LORE CON SCROLL: si el texto es largo en ES / EN se recorta dentro de la caja y se baja con drag / rueda, no invade la barra de precio -->
-    <CanvasWidget Size="600, 210">
+    <!-- LORE CON SCROLL: el alto lo recalcula HireWidget.cs segun la pantalla, no es fijo 210 en celular -->
+    <CanvasWidget Name="LoreCanvas" Size="600, 210">
       <BevelledRectangleWidget BevelSize="2" CenterColor="0, 0, 0, 150" BevelColor="70, 70, 70" />
       <ScrollPanelWidget Name="LoreScrollPanel" Direction="Vertical" Margin="16, 12">
-        <LabelWidget Name="HireLoreLabel" Color="235, 235, 235" FontScale="0.95" WordWrap="true" HorizontalAlignment="Stretch" VerticalAlignment="Near" />
+        <LabelWidget Name="HireLoreLabel" Color="235, 235, 235" FontScale="0.95" WordWrap="true" HorizontalAlignment="Stretch" VerticalAlignment="Near" Size="560, -1" />
       </ScrollPanelWidget>
     </CanvasWidget>
 
     <CanvasWidget Size="0, 14" />
 
-    <!-- PRECIO EN 2 FILAS: en 1 fila el texto en ES + 536870911 nunca cabe en 600px -->
-    <CanvasWidget Size="600, 84">
+    <!-- PRECIO EN 2 FILAS -->
+    <CanvasWidget Name="PriceCanvas" Size="600, 84">
       <BevelledRectangleWidget BevelSize="2" CenterColor="28, 28, 32, 255" BevelColor="80, 80, 80" />
       <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
