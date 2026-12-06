@@ -1,4 +1,13 @@
 {
+  "SubsystemRocketKnightSword": {
+    "0": "La armadura dorada se apagó",
+    "1": "¡Carga lista! Suelta para dashear",
+    "2": "¡Dash! ",
+    "3": "¡Spin Attack! ",
+    "4": "¡Parry! ¡Contraataque!",
+    "5": "¡Teletransporte! Detrás del enemigo",
+    "6": "¡Armadura dorada activada! Daño x1.25 · Carga más rápido · 12s"
+  },
   "ComponentInfiniteBossCombat": {
       "0": "Cazado por los cubos del Phantom Ruby",
       "1": "Atravesado por la lanza del Phantom Ruby",
@@ -864,13 +873,13 @@
   "Blocks": {
     "SparksterSwordBlock:0": {
     "DisplayName": "Espada de Energía de Sparkster",
-    "Description": "La icónica espada de energía empuñada por Sparkster, el caballero zarigüeya de Zephyrus. Una elegante hoja que proyecta energía concentrada, capaz de realizar tanto cortes cuerpo a cuerpo como ataques de proyectiles de corto alcance. Al mantener presionado el botón de apuntar, Sparkster carga su mochila propulsora para ejecutar un ataque de embestida direccional. Al presionar dos veces rápidamente, realiza un ataque giratorio de área. Conseguir 3 impactos exitosos con la embestida transforma temporalmente la espada y la armadura en una forma dorada, aumentando el daño un 50 % y reduciendo el tiempo de carga a la mitad.",
-    "CRDescription:0": "Fabrica un machete de diamante, un diamante, un bloque semiconductor y un cable siguiendo un patrón en forma de cruz, colocando el diamante en la posición central superior."
+    "Description": "La icónica espada de energía empuñada por Sparkster, el caballero zarigüeya de Zephyrus. Una elegante hoja que proyecta energía concentrada para realizar tanto cortes cuerpo a cuerpo como ataques de proyectiles de corto alcance. Al mantener presionado el botón de apuntar, Sparkster carga su mochila propulsora para ejecutar un ataque de embestida direccional. Al presionar dos veces, realiza un ataque giratorio de área. Al acertar 3 embestidas consecutivas, la espada y la armadura se transforman temporalmente en una forma dorada, aumentando el daño un 50% y reduciendo a la mitad el tiempo de carga. También se puede obtener como equipo inicial, con un 75% de probabilidad de aparecer en el inventario de Sparkster.",
+    "CRDescription:0": "Fabrica una espada machete de diamante, un diamante, un bloque semiconductor y un cable en forma de cruz, colocando el diamante en la posición central superior."
   },
   "AxelGearSwordBlock:0": {
     "DisplayName": "Hoja Llameante de Axel Gear",
-    "Description": "La legendaria espada de hoja llameante de Axel Gear, el Caballero Negro y rival de Sparkster. Una de las 7 Llaves Místicas de los Sellos, esta hoja arde con un fuego de color púrpura claro que quema a los enemigos con el paso del tiempo. A corta distancia, un golpe ejecutado en el momento preciso activa un contraataque de parada que duplica el daño y repele a los enemigos. Desde la distancia, la espada canaliza una magia de teletransportación que coloca instantáneamente a Axel detrás de los enemigos lejanos. Al mantener presionado el botón de apuntar, carga una poderosa embestida con propulsión a cohete, mientras que al presionarlo dos veces rápidamente desata un devastador corte giratorio.",
-    "CRDescription:0": "Fabrica un machete de lava, un cubo de lava, un bloque de diamante y fragmentos de azufre siguiendo un patrón en forma de cruz, colocando el cubo de lava en la posición central superior."
+    "Description": "La legendaria espada de hoja llameante de Axel Gear, el Caballero Negro y rival de Sparkster. Una de las 7 llaves místicas del Sello, esta hoja arde con un fuego de color púrpura claro que quema a los enemigos con el tiempo. A corta distancia, un golpe ejecutado en el momento preciso activa un contraataque de parada que duplica el daño y repele a los enemigos. Desde la distancia, la espada canaliza una magia de teletransportación que coloca instantáneamente a Axel detrás de los enemigos lejanos. Al mantener presionado el botón de apuntar, carga una poderosa embestida propulsada, mientras que al presionarlo dos veces desata un devastador corte giratorio. También se puede obtener como equipo inicial, con un 75% de probabilidad de aparecer en el inventario de Axel Gear.",
+    "CRDescription:0": "Fabrica un machete de lava, un cubo de lava, un bloque de diamante y fragmentos de azufre en forma de cruz, colocando el cubo de lava en la posición central superior."
   },
 "SlingshotBlock:0": {
   "DisplayName": "Honda",
