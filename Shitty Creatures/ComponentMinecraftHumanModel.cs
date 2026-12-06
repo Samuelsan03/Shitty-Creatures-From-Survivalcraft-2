@@ -68,7 +68,10 @@ namespace Game
 			m_wasAiming = isAiming;
 
 			// Actualizar los ángulos base con suavizado más fuerte
-			float limbSmoothSpeed = smoothSpeed * 1.3f; // Factor adicional para extremidades
+			// INFINITE: cuando esta posando, snap rapido. Si no, la mano llega adelante
+			// 0.3s DESPUES de que salio el proyectil y se ve como si lanzara atras.
+			float infiniteBoost = (m_infiniteCombat != null && m_infiniteCombat.IsPosing && m_infiniteCombat.CurrentPose != ComponentInfiniteBossCombat.InfinitePose.LevitateIdle) ? 2.6f : 1f;
+			float limbSmoothSpeed = MathUtils.Min(smoothSpeed * 1.3f * infiniteBoost, 0.95f); // Factor adicional para extremidades
 			this.m_headAngles = Vector2.Lerp(this.m_headAngles, m_targetHeadAngles, limbSmoothSpeed);
 			this.m_handAngles1 = Vector2.Lerp(this.m_handAngles1, m_targetHandAngles1, limbSmoothSpeed);
 			this.m_handAngles2 = Vector2.Lerp(this.m_handAngles2, m_targetHandAngles2, limbSmoothSpeed);
@@ -387,8 +390,12 @@ namespace Game
 		}
 
 		// ===== INFINITE: poses por habilidad (Sonic Forces) =====
-		// Angulos en radianes, mismo sistema que el resto del modelo:
-		// Hand X = adelante/atras, Hand Y = a los lados. Negativo en X = mano hacia adelante.
+		// CORREGIDO 2: el archivo que subiste todavia tenia el signo viejo.
+		// En este modelo ADELANTE = POSITIVO en X.
+		// Prueba en ComponentHumanModel.cs: Apuntar = +1.5f en Hand1, Picar / interactuar = +1f en Hand2, Caminar adelante = +0.5f.
+		// Antes CastSpear era Lerp(0.6, -1.55) -> terminaba ATRAS. Ahora Lerp(-0.6, +1.55) -> termina ADELANTE.
+		// Hand X: + = adelante, - = atras. Hand Y: Hand1 + = afuera / - = adentro, Hand2 al reves.
+		// Head: Vector2(X = roll, Y = pitch). Y + = mira arriba, Y - = mira abajo.
 		private void ApplyInfinitePose()
 		{
 			if (m_infiniteCombat == null || !m_infiniteCombat.IsPosing) return;
@@ -399,91 +406,95 @@ namespace Game
 			switch (pose)
 			{
 				case ComponentInfiniteBossCombat.InfinitePose.LevitateIdle:
-					m_targetHandAngles1 = new Vector2(-0.3f, 0.4f);
-					m_targetHandAngles2 = new Vector2(-0.3f, -0.4f);
+					m_targetHandAngles1 = new Vector2(0.3f, 0.35f);
+					m_targetHandAngles2 = new Vector2(0.3f, -0.35f);
 					m_targetLegAngles1 = new Vector2(0f, 0.1f);
 					m_targetLegAngles2 = new Vector2(0f, -0.1f);
 					m_targetHeadAngles = new Vector2(0f, 0f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.CastCubes:
-					m_targetHandAngles1 = new Vector2(0.2f, 0.2f);
-					m_targetHandAngles2 = new Vector2(-1.25f, -0.15f);
+					// Forces "Infinite summoning energy cubes": UNA mano ADELANTE, palma abierta, de ahi salen los cubos.
+					// Igual que interactuar / picar: Hand2 adelante = +X.
+					m_targetHandAngles1 = new Vector2(-0.25f, 0.35f);
+					m_targetHandAngles2 = new Vector2(1.35f, 0.25f);
 					m_targetLegAngles1 = new Vector2(0f, 0.1f);
 					m_targetLegAngles2 = new Vector2(0f, -0.1f);
-					m_targetHeadAngles = new Vector2(-0.1f, 0f);
+					m_targetHeadAngles = new Vector2(0f, 0f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.CastSpear:
-					float spear = p < 0.4f ? MathUtils.Lerp(0.6f, -1.55f, p / 0.4f) : -1.55f;
-					m_targetHandAngles1 = new Vector2(spear, 0.15f);
-					m_targetHandAngles2 = new Vector2(spear, -0.15f);
+					// CLAVE: p<0.4 es carga ATRAS, p>=0.4 es empuje ADELANTE.
+					// El BossCombat ahora dispara la lanza JUSTO en p=0.44, cuando ya esta adelante.
+					// Antes disparaba en p=0, cuando la mano todavia estaba atras.
+					float spear = p < 0.4f ? MathUtils.Lerp(-0.6f, 1.55f, p / 0.4f) : 1.55f;
+					m_targetHandAngles1 = new Vector2(spear, -0.2f);
+					m_targetHandAngles2 = new Vector2(spear, 0.2f);
 					m_targetLegAngles1 = new Vector2(0f, 0.1f);
 					m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-					m_targetHeadAngles = new Vector2(-0.15f, 0f);
+					m_targetHeadAngles = new Vector2(0f, 0f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.CastWall:
-					float wall = MathUtils.Lerp(-2.4f, -0.4f, p);
-					m_targetHandAngles1 = new Vector2(wall, 0.3f);
-					m_targetHandAngles2 = new Vector2(wall, -0.3f);
+					m_targetHandAngles1 = new Vector2(MathUtils.Lerp(2.4f, 0.5f, p), -0.25f);
+					m_targetHandAngles2 = new Vector2(MathUtils.Lerp(2.4f, 0.5f, p), 0.25f);
 					m_targetLegAngles1 = new Vector2(0f, 0.1f);
 					m_targetLegAngles2 = new Vector2(0f, -0.1f);
-					m_targetHeadAngles = new Vector2(-0.3f, 0f);
+					m_targetHeadAngles = new Vector2(0f, 0.3f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.PhantomSplit:
-					m_targetHandAngles1 = new Vector2(-0.2f, 1.1f);
-					m_targetHandAngles2 = new Vector2(-0.2f, -1.1f);
+					m_targetHandAngles1 = new Vector2(0.2f, 1.1f);
+					m_targetHandAngles2 = new Vector2(0.2f, -1.1f);
 					m_targetLegAngles1 = new Vector2(0f, 0.1f);
 					m_targetLegAngles2 = new Vector2(0f, -0.1f);
 					m_targetHeadAngles = new Vector2(0f, 0f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.TeleportAim:
-					m_targetHandAngles1 = new Vector2(-0.8f, 0.4f);
-					m_targetHandAngles2 = new Vector2(-0.8f, -0.4f);
+					m_targetHandAngles1 = new Vector2(0.8f, -0.35f);
+					m_targetHandAngles2 = new Vector2(0.8f, 0.35f);
 					m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
 					m_targetLegAngles2 = new Vector2(0.6f, -0.1f);
-					m_targetHeadAngles = new Vector2(0.3f, 0f);
+					m_targetHeadAngles = new Vector2(0f, -0.25f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.Slash:
-					float slash = MathUtils.Lerp(1.2f, -1.4f, p);
-					m_targetHandAngles1 = new Vector2(0.3f, 0.2f);
-					m_targetHandAngles2 = new Vector2(slash, 0.5f);
+					float slash = MathUtils.Lerp(-1.0f, 1.4f, p);
+					m_targetHandAngles1 = new Vector2(0.2f, 0.3f);
+					m_targetHandAngles2 = new Vector2(slash, 0.35f);
 					m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
 					m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-					m_targetHeadAngles = new Vector2(-0.1f, 0.2f);
+					m_targetHeadAngles = new Vector2(0.15f, -0.05f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.RiftPush:
-					m_targetHandAngles1 = new Vector2(-1.0f, 0.2f);
-					m_targetHandAngles2 = new Vector2(-1.0f, -0.2f);
+					m_targetHandAngles1 = new Vector2(1.0f, -0.2f);
+					m_targetHandAngles2 = new Vector2(1.0f, 0.2f);
 					m_targetLegAngles1 = new Vector2(-0.3f, 0.1f);
 					m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
-					m_targetHeadAngles = new Vector2(0.25f, 0f);
+					m_targetHeadAngles = new Vector2(0f, 0.2f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.OverdriveCharge:
-					m_targetHandAngles1 = new Vector2(-0.9f + shake, 0.9f);
-					m_targetHandAngles2 = new Vector2(-0.9f - shake, -0.9f);
+					m_targetHandAngles1 = new Vector2(0.9f + shake, -0.65f);
+					m_targetHandAngles2 = new Vector2(0.9f - shake, 0.65f);
 					m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
 					m_targetLegAngles2 = new Vector2(0.3f, -0.1f);
-					m_targetHeadAngles = new Vector2(0.35f, 0f);
+					m_targetHeadAngles = new Vector2(0f, -0.3f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.OverdriveDash:
-					m_targetHandAngles1 = new Vector2(-1.8f, 0.1f);
-					m_targetHandAngles2 = new Vector2(-1.8f, -0.1f);
+					m_targetHandAngles1 = new Vector2(1.8f, -0.1f);
+					m_targetHandAngles2 = new Vector2(1.8f, 0.1f);
 					m_targetLegAngles1 = new Vector2(-0.8f, 0.1f);
 					m_targetLegAngles2 = new Vector2(-0.8f, -0.1f);
-					m_targetHeadAngles = new Vector2(-0.2f, 0f);
+					m_targetHeadAngles = new Vector2(0f, -0.1f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.OverdriveRecover:
-					m_targetHandAngles1 = new Vector2(0.4f, 0.2f);
-					m_targetHandAngles2 = new Vector2(0.4f, -0.2f);
+					m_targetHandAngles1 = new Vector2(-0.3f, 0.2f);
+					m_targetHandAngles2 = new Vector2(-0.3f, -0.2f);
 					m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
 					m_targetLegAngles2 = new Vector2(0.2f, -0.1f);
-					m_targetHeadAngles = new Vector2(0.4f, 0f);
+					m_targetHeadAngles = new Vector2(0f, -0.4f);
 					break;
 				case ComponentInfiniteBossCombat.InfinitePose.PowerUp:
-					m_targetHandAngles1 = new Vector2(-2.0f + shake, 0.8f);
-					m_targetHandAngles2 = new Vector2(-2.0f - shake, -0.8f);
+					m_targetHandAngles1 = new Vector2(2.0f + shake, 0.8f);
+					m_targetHandAngles2 = new Vector2(2.0f - shake, -0.8f);
 					m_targetLegAngles1 = new Vector2(0f, 0.1f);
 					m_targetLegAngles2 = new Vector2(0f, -0.1f);
-					m_targetHeadAngles = new Vector2(-0.35f + shake * 0.5f, 0f);
+					m_targetHeadAngles = new Vector2(0f, 0.35f);
 					break;
 			}
 		}
