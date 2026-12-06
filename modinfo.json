@@ -1,11 +1,116 @@
 {
   "Name": "Shitty Creatures",
-  "Version": "1.0.6",
-  "ApiVersion": "1.9",
+  "Version": "1.0.7",
+  "ApiVersion": "1.9.3",
   "Description": "This mod is garbage, it just throws in creatures that are all sorts of: dark humor, stupid, real-life, game-related, and something like that. Why waste my time on this if I don't have any ideas? Just kidding. Sometimes the characters have absurd names and descriptions, and some models and textures were stolen from other mods, but I don't give a damn because I like making this shitty mod for fun rather than wasting my time giving credit to other random people who created their mods. I don't know if you understand, or if not, go to hell LOL",
   "ScVersion": "2.4.0.0",
   "Link": "https://github.com/Samuelsan03/Shitty-Creatures-From-Survivalcraft-2",
   "Author": "Samuelsan03",
   "PackageName": "shitty.creatures.mod",
-  "Dependencies": []
+  "Dependencies": [],
+  "Settings": [
+    {
+      "Id": "ShittyCreaturesSettings",
+      "Name": "[ShittyCreaturesSettings/Group:Name]",
+      "Title": "[ShittyCreaturesSettings/Group:Title]",
+      "Items": [
+        {
+          "Id": "GhostMusicEnabled",
+          "Name": "[ShittyCreaturesSettings/GhostMusic:Name]",
+          "Description": "[ShittyCreaturesSettings/GhostMusic:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "TankMusicEnabled",
+          "Name": "[ShittyCreaturesSettings/TankMusic:Name]",
+          "Description": "[ShittyCreaturesSettings/TankMusic:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "DeathSpawnEnabled",
+          "Name": "[ShittyCreaturesSettings/DeathSpawn:Name]",
+          "Description": "[ShittyCreaturesSettings/DeathSpawn:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "ThirstEnabled",
+          "Name": "[ShittyCreaturesSettings/Thirst:Name]",
+          "Description": "[ShittyCreaturesSettings/Thirst:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "CoordinateDisplayEnabled",
+          "Name": "[ShittyCreaturesSettings/CoordinateDisplay:Name]",
+          "Description": "[ShittyCreaturesSettings/CoordinateDisplay:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "PunchCommandEnabled",
+          "Name": "[ShittyCreaturesSettings/PunchCommand:Name]",
+          "Description": "[ShittyCreaturesSettings/PunchCommand:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "CreativeDefenseEnabled",
+          "Name": "[ShittyCreaturesSettings/CreativeDefense:Name]",
+          "Description": "[ShittyCreaturesSettings/CreativeDefense:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "FreeCameraEnabled",
+          "Name": "[ShittyCreaturesSettings/FreeCamera:Name]",
+          "Description": "[ShittyCreaturesSettings/FreeCamera:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "BleedingEnabled",
+          "Name": "[ShittyCreaturesSettings/Bleeding:Name]",
+          "Description": "[ShittyCreaturesSettings/Bleeding:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "SkeletonSpawnEnabled",
+          "Name": "[ShittyCreaturesSettings/SkeletonSpawn:Name]",
+          "Description": "[ShittyCreaturesSettings/SkeletonSpawn:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "SpiderSpawnEnabled",
+          "Name": "[ShittyCreaturesSettings/SpiderSpawn:Name]",
+          "Description": "[ShittyCreaturesSettings/SpiderSpawn:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "DeathMusicEnabled",
+          "Name": "[ShittyCreaturesSettings/DeathMusic:Name]",
+          "Description": "[ShittyCreaturesSettings/DeathMusic:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
+        }
+      ]
+    }
+  ]
 }
