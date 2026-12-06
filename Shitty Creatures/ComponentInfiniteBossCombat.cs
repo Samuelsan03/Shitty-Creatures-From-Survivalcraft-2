@@ -34,11 +34,15 @@ namespace Game
 		// ===== TUNEO RAPIDO: cambia estos numeros sin tocar la logica =====
 		public float HomingCubeDamage = 0.12f;
 		public float HomingCubeSpeed = 9f;
+		// Esquive: giro maximo de los cubos, tiempo que persiguen, y gracia entre golpes del boss.
+		public float HomingCubeTurnMaxDegPerSec = 150f;
+		public float HomingCubeHomingTime = 1.2f;
+		public float PlayerDodgeGraceTime = 0.7f; // i-frames entre golpes del boss, para que una volea no pegue 3 veces el mismo frame
 		public float HomingCubeLife = 3.2f;
 		public float CubeWallDamage = 0.15f;
 		public float CubeWallTelegraphTime = 1.2f;
 		public float SpearDamage = 0.10f;
-		public float SpearSpeed = 16f;
+		public float SpearSpeed = 14f;
 		public float OverdriveDamage = 0.20f;
 		public float RiftDamage = 0.16f;
 		public float TeleportSlashDamage = 0.13f;
@@ -85,10 +89,14 @@ namespace Game
 		// Lanza / Cubos con delay: el proyectil sale CUANDO la mano ya esta adelante, no antes.
 		private bool m_spearPending;
 		private float m_spearTimer;
-		private const float SpearChargeTime = 0.35f; // = 0.44 de la pose CastSpear (0.8s), justo cuando empuja adelante
+		private Vector3 m_spearDir; // punteria BLOQUEADA al empezar la carga: si no, la carga no sirve para esquivar
+		private float m_spearAimTimer;
+		private const float SpearChargeTime = 0.6f; // 0.35 era muy poco para salirte de lado a paso normal
 		private bool m_cubesPending;
 		private float m_cubesTimer;
 		private int m_pendingCubesCount;
+		private int m_cubesSpawned; // escalonado: 1 cubo cada 0.14s, no toda la volea junta
+		private float m_playerGraceTimer; // i-frames entre golpes del boss
 		private InfinitePose m_currentPose = InfinitePose.None;
 		private float m_poseTimer;
 		private float m_poseDuration;
@@ -115,6 +123,8 @@ namespace Game
 			public Vector3 Position;
 			public Vector3 Velocity;
 			public float Life;
+			public float HomingAge;
+			public float HomingTime;
 			public float Damage;
 			public bool IsHoming;
 			public float Radius;
@@ -130,6 +140,7 @@ namespace Game
 		private Vector3 m_wallCenter;
 		private Vector3 m_wallDir; // a lo largo del muro
 		private Vector3 m_wallNormal; // perpendicular, hacia donde mira Infinite
+		private float m_wallGapOffset; // hueco en el muro (+-2.5): hay un sitio seguro visible en el telegrafo
 
 		// ===== NULL SPACE RIFT =====
 		private bool m_riftActive;
@@ -198,6 +209,8 @@ namespace Game
 			m_slashTimer = 0f;
 			m_spearPending = false;
 			m_cubesPending = false;
+			m_cubesSpawned = 0;
+			m_playerGraceTimer = 0f;
 			SetChaseSuppressed(true);
 			try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
 			m_faceLocked = false;
@@ -248,6 +261,7 @@ namespace Game
 			if (m_infiniteHealth.Health <= 0f) return;
 
 			if (m_overdriveCooldown > 0f) m_overdriveCooldown -= dt;
+			if (m_playerGraceTimer > 0f) m_playerGraceTimer -= dt;
 			SetChaseSuppressed(true); // PRIMERO: matar Pathfinding/Locomotion antes de que pisen la cara
 			UpdateHeadLook();
 			UpdatePose(dt);
@@ -278,10 +292,13 @@ namespace Game
 
 			// ===== CICLO DE ATAQUES =====
 			// Si esta en Overdrive, Rift o Muro, no lanza otro ataque encima.
-			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending;
+			// Fantasmas cuentan como ocupado solo hasta el teletransporte: despues el real ya esta de vuelta
+			// y el attackTimer vuelve a correr (con 1s de gracia que se pone al teletransportar).
+			// Y mientras un cubo teledirigido siga volando no empieza otro ataque encima.
+			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending || (m_phantoms.Count > 0 && !m_phantomTeleportDone);
 			if (!busy)
 			{
-				m_attackTimer -= dt;
+				if (!AnyHomingProjectile()) m_attackTimer -= dt;
 				if (m_attackTimer <= 0f)
 				{
 					AttackType next = PickNextAttack();
@@ -303,9 +320,13 @@ namespace Game
 			UpdatePendingCubes(dt);
 			UpdateHover(dt);
 			// Cara: en idle te sigue suave, en ataque SE QUEDA mirando (no gira).
-			bool busyNow = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending;
-			if (busyNow) { if (!m_faceLocked) LockFaceNow(); else HoldFaceLocked(); }
-			else { m_faceLocked = false; FacePlayerSmooth(dt, 10f); }
+			bool busyNow = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending || (m_phantoms.Count > 0 && !m_phantomTeleportDone);
+			// Overdrive Recover: 0.7s vendido mirando a donde embistio, despues vuelve a mirarte.
+			// Si no, se queda quieto dandote la espalda y parece bug de giro.
+			bool recoverLate = m_overdriveStage == OverdriveStage.Recovering && m_overdriveTimer < OverdriveRecoverTime - 0.7f;
+			bool faceLockedBusy = busyNow && !recoverLate;
+			if (faceLockedBusy) { if (!m_faceLocked) LockFaceNow(); else HoldFaceLocked(); }
+			else { m_faceLocked = false; FacePlayerSmooth(dt, recoverLate ? 4f : 7f); }
 		}
 
 		// ===== SELECCION DE ATAQUE =====
@@ -397,6 +418,8 @@ namespace Game
 			m_slashPending = false;
 			m_spearPending = false;
 			m_cubesPending = false;
+			m_cubesSpawned = 0;
+			m_playerGraceTimer = 0f;
 			SetChaseSuppressed(true);
 			Vector3 oldPos = m_infiniteBody.Position;
 			m_infiniteBody.Position = safePos;
@@ -421,6 +444,7 @@ namespace Game
 			FacePlayer();
 			int count = m_phase == BossPhase.Phase1 ? 2 : (m_phase == BossPhase.Phase2 ? 3 : 4);
 			m_pendingCubesCount = count;
+			m_cubesSpawned = 0;
 			m_cubesPending = true;
 			m_cubesTimer = 0.15f; // espera a que la mano llegue adelante antes de soltar los cubos
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 8, 3f, 0.4f, 0.5f);
@@ -428,9 +452,10 @@ namespace Game
 			PlaySoundAt("Audio/Shapeshift", m_infiniteBody.Position);
 			return;
 		}
-		private void FireHomingCubes()
+		private void SpawnOneHomingCube()
 		{
-			int count = m_pendingCubesCount;
+			// 1 cubo por llamada: UpdatePendingCubes los escalona 0.14s para que no lleguen todos juntos.
+			int count = 1;
 			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
 			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
 			for (int i = 0; i < count; i++)
@@ -444,9 +469,11 @@ namespace Game
 					Position = start + offset,
 					Velocity = dir * HomingCubeSpeed,
 					Life = HomingCubeLife,
+					HomingAge = 0f,
+					HomingTime = HomingCubeHomingTime,
 					Damage = HomingCubeDamage,
 					IsHoming = true,
-					Radius = 1.2f,
+					Radius = 0.85f, // 1.2 rozaba aunque lo esquivaras
 					TrailTimer = 0f,
 					Cause = LanguageControl.Get("ComponentInfiniteBossCombat", 0)
 				});
@@ -465,6 +492,15 @@ namespace Game
 			SetChaseSuppressed(true);
 			m_spearPending = true;
 			m_spearTimer = SpearChargeTime;
+			m_spearAimTimer = 0f;
+			// Punteria BLOQUEADA aqui: antes FireEnergySpear reapuntaba al disparar,
+			// asi que moverte durante la carga no servia de nada.
+			Vector3 spearStart = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
+			Vector3 spearChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
+			m_spearDir = spearChest - spearStart;
+			if (m_spearDir.LengthSquared() < 0.01f) m_spearDir = new Vector3(0f, 0f, 1f);
+			m_spearDir = Vector3.Normalize(m_spearDir);
+			FreezeHomingProjectiles();
 			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, start, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 8, 3f, 0.4f, 0.5f);
 			PlayPose(InfinitePose.CastSpear, 0.8f);
@@ -474,15 +510,15 @@ namespace Game
 		{
 			// NO FacePlayer() aqui: rompia el lock y pegaba un snap en medio del cast. La cara ya esta bloqueada desde el inicio.
 			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
-			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
-			Vector3 dir = playerChest - start;
-			if (dir.LengthSquared() < 0.01f) dir = new Vector3(0f, 0f, 1f);
-			dir = Vector3.Normalize(dir);
+			// Sin reapuntar: usa la punteria bloqueada al empezar la carga.
+			Vector3 dir = m_spearDir;
 			m_projectiles.Add(new Projectile
 			{
 				Position = start,
 				Velocity = dir * SpearSpeed,
 				Life = 2f,
+				HomingAge = 0f,
+				HomingTime = 0f,
 				Damage = SpearDamage,
 				IsHoming = false,
 				Radius = 1f,
@@ -507,6 +543,9 @@ namespace Game
 			m_wallCenter = new Vector3(playerPos.X, playerPos.Y, playerPos.Z);
 			m_wallNormal = toPlayer;
 			m_wallDir = new Vector3(-toPlayer.Z, 0f, toPlayer.X); // perpendicular
+																  // Hueco a un lado (nunca en tu posicion): hay un sitio seguro visible.
+			m_wallGapOffset = m_random.Float(0f, 1f) < 0.5f ? -2.5f : 2.5f;
+			FreezeHomingProjectiles();
 			m_wallTelegraphing = true;
 			m_wallTelegraphTimer = CubeWallTelegraphTime;
 			m_wallParticleTimer = 0f;
@@ -525,6 +564,7 @@ namespace Game
 				// Dibuja la linea del muro en el suelo con pilares.
 				for (float o = -4f; o <= 4f; o += 2f)
 				{
+					if (MathF.Abs(o - m_wallGapOffset) < 1.1f) continue; // hueco visible
 					Vector3 p = m_wallCenter + m_wallDir * o + new Vector3(0f, 0.5f, 0f);
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, p, PhantomRubyParticleSystem.PhantomEffect.Pillar, PhantomRed, 6, 1f, 0.35f, 0.6f);
 				}
@@ -538,10 +578,14 @@ namespace Game
 			float perp = MathF.Abs(Vector3.Dot(rel, m_wallNormal));
 			for (float o = -4f; o <= 4f; o += 1f)
 			{
+				if (MathF.Abs(o - m_wallGapOffset) < 1.1f) continue;
 				Vector3 p = m_wallCenter + m_wallDir * o + new Vector3(0f, 1f, 0f);
 				PhantomRubyParticleSystem.Spawn(m_subsystemParticles, p, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 12, 4f, 0.5f, 0.7f);
 			}
-			if (MathF.Abs(along) <= 4.5f && perp <= 1.4f)
+			// Hueco = no pega. Saltar por encima del muro (1 bloque) tampoco pega.
+			bool inGap = MathF.Abs(along - m_wallGapOffset) < 1.1f;
+			bool jumpedOver = playerPos.Y - m_wallCenter.Y > 1.0f;
+			if (!inGap && !jumpedOver && MathF.Abs(along) <= 4.5f && perp <= 1.4f)
 			{
 				Vector3 knock = new Vector3(m_wallNormal.X, 0.8f, m_wallNormal.Z);
 				DealDamageToPlayer(CubeWallDamage, LanguageControl.Get("ComponentInfiniteBossCombat", 2), knock, 8f);
@@ -603,6 +647,7 @@ namespace Game
 					m_infiniteBody.Position = target;
 					FacePlayer();
 					m_infiniteBody.Velocity = Vector3.Zero;
+					m_attackTimer = MathUtils.Max(m_attackTimer, 1.0f); // 1s para ubicarlo antes de que castee
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, target + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
 					PlaySoundAt("Audio/Shapeshift", target);
@@ -637,13 +682,16 @@ namespace Game
 			try { forward = m_challenger.ComponentBody.Matrix.Forward; forward.Y = 0f; if (forward.LengthSquared() > 0.01f) forward = Vector3.Normalize(forward); } catch { }
 			// Solo AVISA: marca donde va a caer el tajo, no teletransporta todavia.
 			// Tienes 0.8s para correr y salir del radio. Si te quedas, ahi si pega.
-			m_slashPos = playerPos - forward * 3f + new Vector3(0f, 0.5f, 0f);
-			m_slashTimer = 0.8f;
+			// ANTES: detras de ti (-forward*3), invisible. AHORA: delante (+forward*2.5), lo ves venir.
+			m_slashPos = playerPos + forward * 2.5f + new Vector3(0f, 0.5f, 0f);
+			m_slashTimer = 1.0f;
+			FreezeHomingProjectiles();
 			m_slashPending = true;
 			// Aviso: burst rojo en el punto + Shapeshift (no Attack, no es anuncio).
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_slashPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 30, 5f, 0.45f, 0.7f);
 			PlaySoundAt("Audio/Shapeshift", m_slashPos);
-			PlayPose(InfinitePose.TeleportAim, 0.8f);
+			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, playerPos + new Vector3(0f, 0.5f, 0f), PhantomRubyParticleSystem.PhantomEffect.Ring, PhantomRed, 20, 3f, 0.4f, 0.6f);
+			PlayPose(InfinitePose.TeleportAim, 1.0f);
 		}
 
 		private void UpdatePendingSlash(float dt)
@@ -665,7 +713,7 @@ namespace Game
 			PlaySoundAt("Audio/Shapeshift", m_slashPos);
 			Vector3 playerPos = m_challenger.ComponentBody.Position;
 			float dist = Vector3.Distance(m_slashPos, playerPos);
-			if (dist < 3.5f)
+			if (dist < 2.6f)
 			{
 				Vector3 knock = playerPos - m_slashPos;
 				knock.Y = 0.4f;
@@ -681,7 +729,12 @@ namespace Game
 		{
 			FacePlayer();
 			Vector3 playerPos = m_challenger.ComponentBody.Position;
-			m_riftCenter = playerPos + new Vector3(m_random.Float(-1f, 1f), 1f, m_random.Float(-1f, 1f));
+			// ANTES: nacia encima de ti. AHORA: 3.5 bloques a un lado, empiezas fuera y puedes huir.
+			Vector3 riftAway = new Vector3(m_random.Float(-1f, 1f), 0f, m_random.Float(-1f, 1f));
+			if (riftAway.LengthSquared() < 0.01f) riftAway = new Vector3(1f, 0f, 0f);
+			riftAway = Vector3.Normalize(riftAway);
+			m_riftCenter = playerPos + riftAway * 3.5f + new Vector3(0f, 1f, 0f);
+			FreezeHomingProjectiles();
 			m_riftActive = true;
 			m_riftTimer = 3.5f;
 			m_riftInsideTimer = 0f;
@@ -705,18 +758,23 @@ namespace Game
 			Vector3 playerPos = m_challenger.ComponentBody.Position;
 			Vector3 toRift = m_riftCenter - playerPos;
 			float dist = toRift.Length();
-			if (dist > 1.5f)
+			if (dist > 1.4f)
 			{
-				// Atrae, pero no te teleporta: te empuja con velocidad para que puedas resistir corriendo.
-				Vector3 pull = Vector3.Normalize(toRift) * 12f * dt;
-				pull.Y = 0f;
-				m_challenger.ComponentBody.Velocity += pull;
+				// Jalón debil y con tope: si corres en contra, escapas. Antes 12 sin tope te arrastraba si o si.
+				if (dist < 10f)
+				{
+					Vector3 pullDir = Vector3.Normalize(toRift);
+					pullDir.Y = 0f;
+					float towardSpeed = Vector3.Dot(m_challenger.ComponentBody.Velocity, pullDir);
+					if (towardSpeed < 4f)
+						m_challenger.ComponentBody.Velocity += pullDir * 7f * dt;
+				}
 				m_riftInsideTimer = 0f;
 			}
 			else
 			{
 				m_riftInsideTimer += dt;
-				if (!m_riftHasHit && m_riftInsideTimer > 0.6f)
+				if (!m_riftHasHit && m_riftInsideTimer > 1.0f)
 				{
 					m_riftHasHit = true;
 					Vector3 away = playerPos - m_riftCenter;
@@ -746,6 +804,7 @@ namespace Game
 			if (dir.LengthSquared() < 0.01f) dir = new Vector3(0f, 0f, 1f);
 			m_overdriveDir = Vector3.Normalize(dir);
 			SetChaseSuppressed(true);
+			FreezeHomingProjectiles();
 			m_infiniteBody.Velocity = Vector3.Zero;
 			PlaySoundAt("Audio/Shapeshift", m_infiniteBody.Position);
 			PlayPose(InfinitePose.OverdriveCharge, 0.9f);
@@ -765,18 +824,17 @@ namespace Game
 				{
 					m_overdriveParticleTimer = 0.1f;
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Vortex, PhantomRed, 10, 4f, 0.45f, 0.6f);
+					// Linea de hacia donde va a embestir: la ves durante la carga y te sales de lado.
+					for (float d = 2f; d <= 8f; d += 2f)
+						PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + m_overdriveDir * d + new Vector3(0f, 0.5f, 0f), PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomRed, 2, 1f, 0.3f, 0.4f);
 				}
 				if (m_overdriveTimer <= 0f)
 				{
 					m_overdriveStage = OverdriveStage.Dashing;
-					PlayPose(InfinitePose.OverdriveDash, 0.6f);
-					m_overdriveTimer = 0.6f;
-					// Reapunta en el momento del dash, no en la carga: asi no es 100% telegrafiado.
-					Vector3 playerPos = m_challenger.ComponentBody.Position;
-					Vector3 dir = playerPos - m_infiniteBody.Position;
-					dir.Y = 0f;
-					if (dir.LengthSquared() > 0.01f) m_overdriveDir = Vector3.Normalize(dir);
-					m_infiniteBody.Velocity = m_overdriveDir * 22f;
+					PlayPose(InfinitePose.OverdriveDash, 0.5f);
+					m_overdriveTimer = 0.5f;
+					// SIN reapuntar: direccion bloqueada al empezar la carga. Antes reapuntaba aqui y tu paso lateral no servia.
+					m_infiniteBody.Velocity = m_overdriveDir * 18f;
 					LockFaceToDir(m_overdriveDir);
 					PlaySoundAt("Audio/Shapeshift", m_infiniteBody.Position);
 				}
@@ -785,14 +843,14 @@ namespace Game
 
 			if (m_overdriveStage == OverdriveStage.Dashing)
 			{
-				m_infiniteBody.Velocity = m_overdriveDir * 22f;
+				m_infiniteBody.Velocity = m_overdriveDir * 18f;
 				if (m_overdriveParticleTimer <= 0f)
 				{
 					m_overdriveParticleTimer = 0.05f;
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomRed, 6, 2f, 0.4f, 0.4f);
 				}
 				float dist = Vector3.Distance(m_infiniteBody.Position, m_challenger.ComponentBody.Position);
-				if (dist < 1.8f)
+				if (dist < 1.5f)
 				{
 					Vector3 knock = m_challenger.ComponentBody.Position - m_infiniteBody.Position;
 					knock.Y = 0.5f;
@@ -849,12 +907,31 @@ namespace Game
 				}
 				if (p.IsHoming)
 				{
-					Vector3 desired = playerChest - p.Position;
-					if (desired.LengthSquared() > 0.01f)
+					p.HomingAge += dt;
+					// 1) 0.35s recto al salir: ves a donde va. 2) Despues de HomingTime deja de perseguir y sigue recto.
+					// 3) Giro con TOPE de grados/seg: antes el lerp (desired-Velocity)*3*dt lo hacia girar casi instantaneo
+					// y te seguia aunque te echaras a un lado. Ahora un quiebro lateral si lo deja atras.
+					if (p.HomingAge > p.HomingTime) p.IsHoming = false;
+					else if (p.HomingAge > 0.35f)
 					{
-						desired = Vector3.Normalize(desired) * HomingCubeSpeed;
-						// Gira suave, no instantaneo: asi se puede esquivar con un quiebro.
-						p.Velocity += (desired - p.Velocity) * MathUtils.Min(3f * dt, 1f);
+						Vector3 toPlayer = playerChest - p.Position;
+						if (toPlayer.LengthSquared() > 0.01f)
+						{
+							// Sesgo horizontal: no pica en picado a tus pies, se queda a altura de pecho.
+							toPlayer.Y *= 0.35f;
+							Vector3 desiredDir = Vector3.Normalize(toPlayer);
+							Vector3 curDir = p.Velocity.LengthSquared() > 0.01f ? Vector3.Normalize(p.Velocity) : desiredDir;
+							float dot = MathUtils.Clamp(Vector3.Dot(curDir, desiredDir), -1f, 1f);
+							float angle = MathF.Acos(dot);
+							float maxTurn = MathUtils.DegToRad(HomingCubeTurnMaxDegPerSec) * dt;
+							Vector3 newDir = desiredDir;
+							if (angle > maxTurn && angle > 0.001f)
+							{
+								float tt = maxTurn / angle;
+								newDir = Vector3.Normalize(curDir * (1f - tt) + desiredDir * tt);
+							}
+							p.Velocity = newDir * HomingCubeSpeed;
+						}
 					}
 				}
 				p.Position += p.Velocity * dt;
@@ -1028,7 +1105,11 @@ namespace Game
 			}
 			float targetYaw = MathF.Atan2(-dir.X, -dir.Z);
 			float currentYaw = m_infiniteBody.Rotation.ToYawPitchRoll().X;
-			float delta = MathUtils.Remainder(targetYaw - currentYaw, MathF.PI * 2f);
+			// Camino corto SIEMPRE: Atan2(sin,cos) da el delta en [-PI,PI].
+			// Con Remainder, si el delta salia >PI, giraba casi 360 grados ("se da vuelta")
+			// en vez de dar el pasito de 10 grados hacia ti. En cast no se veia porque HoldFaceLocked
+			// pone el yaw directo, sin Remainder; en idle si se veia el giro largo.
+			float delta = MathF.Atan2(MathF.Sin(targetYaw - currentYaw), MathF.Cos(targetYaw - currentYaw));
 			float step = MathUtils.Clamp(delta, -turnSpeed * dt, turnSpeed * dt);
 			float newYaw = currentYaw + step;
 			m_infiniteBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, newYaw);
@@ -1062,6 +1143,15 @@ namespace Game
 		{
 			if (!m_spearPending) return;
 			// No FacePlayer() aqui: si no, gira persiguiendo en medio de la carga. Se queda con la cara del inicio del cast.
+			// Linea de punteria: ves por donde va a pasar la lanza antes de que salga.
+			m_spearAimTimer -= dt;
+			if (m_spearAimTimer <= 0f)
+			{
+				m_spearAimTimer = 0.1f;
+				Vector3 spearStart = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
+				for (float d = 1f; d <= 6f; d += 1.5f)
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, spearStart + m_spearDir * d, PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomPink, 2, 1f, 0.3f, 0.4f);
+			}
 			m_spearTimer -= dt;
 			if (m_spearTimer > 0f) return;
 			m_spearPending = false;
@@ -1074,15 +1164,21 @@ namespace Game
 			// No FacePlayer() aqui: cara bloqueada durante el cast.
 			m_cubesTimer -= dt;
 			if (m_cubesTimer > 0f) return;
-			m_cubesPending = false;
-			FireHomingCubes();
+			// Escalonado: 1 cubo cada 0.14s. Antes salian todos juntos y llegaban como un solo golpe imposible de esquivar.
+			SpawnOneHomingCube();
+			m_cubesSpawned++;
+			if (m_cubesSpawned >= m_pendingCubesCount) m_cubesPending = false;
+			else m_cubesTimer = 0.14f;
 		}
 
 		// ===== HELPERS =====
-		private void DealDamageToPlayer(float amount, string cause, Vector3 knockDir, float knockForce)
+		// Devuelve false si la gracia de esquive bloqueo el golpe: el proyectil sigue sin hacer doble dano.
+		private bool DealDamageToPlayer(float amount, string cause, Vector3 knockDir, float knockForce)
 		{
-			if (m_challenger == null || m_challenger.ComponentHealth == null) return;
-			if (m_challenger.ComponentHealth.Health <= 0f) return;
+			if (m_challenger == null || m_challenger.ComponentHealth == null) return false;
+			if (m_challenger.ComponentHealth.Health <= 0f) return false;
+			if (m_playerGraceTimer > 0f) return false;
+			m_playerGraceTimer = PlayerDodgeGraceTime;
 			try
 			{
 				m_challenger.ComponentHealth.Injure(amount, m_infinite, false, cause);
@@ -1092,6 +1188,20 @@ namespace Game
 			{
 				try { m_challenger.ComponentBody.Velocity += knockDir * knockForce; } catch { }
 			}
+			return true;
+		}
+
+		// Sin solapamiento: cuando empieza un ataque comprometido (muro/rift/tajo/overdrive/lanza),
+		// los cubos que aun vuelan dejan de perseguir y siguen recto. Asi no te cae un cubo encima
+		// justo cuando estas esquivando el muro.
+		private void FreezeHomingProjectiles()
+		{
+			for (int i = 0; i < m_projectiles.Count; i++) m_projectiles[i].IsHoming = false;
+		}
+		private bool AnyHomingProjectile()
+		{
+			for (int i = 0; i < m_projectiles.Count; i++) if (m_projectiles[i].IsHoming) return true;
+			return false;
 		}
 
 		// ===== MATAR MOVIMIENTO VANILLA (la causa real del "se gira") =====
