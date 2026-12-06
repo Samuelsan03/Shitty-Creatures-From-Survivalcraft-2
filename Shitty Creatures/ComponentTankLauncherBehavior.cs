@@ -28,8 +28,8 @@ namespace Game
 		public float m_launchAnimationTimer = 0f;
 		public bool m_isLaunching = false;
 
-		// Distancia mínima para lanzar (si la presa está más cerca, no lanza)
-		public Vector2 m_minimumLaunchDistance = new Vector2(5f, 0f);
+		// Rango de distancia para lanzar (X = mínima, Y = máxima)
+		public Vector2 m_launchDistanceRange = new Vector2(5f, 100f);
 
 		// Referencias a otros componentes
 		public ComponentCreature m_componentCreature;
@@ -178,8 +178,8 @@ namespace Game
 					Vector3 v = target.ComponentBody.Position - launchPosition;
 					m_distance = v.Length();
 
-					// Verificar distancia mínima - si la presa está muy cerca, no lanza
-					if (m_distance <= m_minimumLaunchDistance.X)
+					// Verificar rango de distancia (mínima y máxima) - si la presa está fuera, no lanza
+					if (m_distance < m_launchDistanceRange.X || m_distance > m_launchDistanceRange.Y)
 					{
 						m_ChargeTime = 1.0;
 						m_nextUpdateTime = m_subsystemTime.GameTime + m_ChargeTime;
@@ -297,8 +297,10 @@ namespace Game
 			if (!HasLineOfSight(target))
 				return false;
 
-			// Verificar distancia mínima
-			if (m_distance <= m_minimumLaunchDistance.X)
+			// Verificar rango de distancia (mínima y máxima)
+			Vector3 eyePos = m_componentCreature.ComponentCreatureModel.EyePosition;
+			float distance = Vector3.Distance(eyePos, target.ComponentBody.Position);
+			if (distance < m_launchDistanceRange.X || distance > m_launchDistanceRange.Y)
 				return false;
 
 			return true;
@@ -310,15 +312,6 @@ namespace Game
 			if (target == null || m_componentCreature.ComponentHealth.Health <= 0f)
 				return;
 
-			ComponentHumanModel componentHumanModel = m_componentCreature.ComponentCreatureModel as ComponentHumanModel;
-			if (componentHumanModel != null)
-			{
-				componentHumanModel.m_handAngles2 = new Vector2(4f, -5f);
-				componentHumanModel.m_handAngles1 = new Vector2(4f, 3f);
-				m_isLaunching = true;
-				m_launchAnimationTimer = 0f;
-			}
-
 			Vector3 launchPosition = m_componentCreature.ComponentCreatureModel.EyePosition
 				+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
 				- m_componentCreature.ComponentBody.Matrix.Up * 0.2f
@@ -328,9 +321,19 @@ namespace Game
 			Vector3 direction = aimPoint - launchPosition;
 			float distance = direction.Length();
 
-			// Verificar distancia mínima en ForceLaunch también
-			if (distance <= m_minimumLaunchDistance.X)
+			// Verificar rango de distancia ANTES de iniciar la animación
+			if (distance < m_launchDistanceRange.X || distance > m_launchDistanceRange.Y)
 				return;
+
+			// Animación de manos
+			ComponentHumanModel componentHumanModel = m_componentCreature.ComponentCreatureModel as ComponentHumanModel;
+			if (componentHumanModel != null)
+			{
+				componentHumanModel.m_handAngles2 = new Vector2(4f, -5f);
+				componentHumanModel.m_handAngles1 = new Vector2(4f, 3f);
+				m_isLaunching = true;
+				m_launchAnimationTimer = 0f;
+			}
 
 			float speed = MathUtils.Lerp(MinLaunchSpeed, MaxLaunchSpeed, distance / 20f);
 			Vector3 velocity = Vector3.Normalize(direction) * speed + new Vector3(0f, VerticalBoost, 0f);
