@@ -16,6 +16,7 @@ namespace Game
 		// ---------------------------------------------------------------------------------
 		// Campos estáticos (heredados de los distintos ModLoaders originales)
 		// ---------------------------------------------------------------------------------
+		private BossHealthHud m_bossHealthHud = new BossHealthHud();
 
 		// ===== CASCO ANTIBALAS: RESISTENCIA AL AGUA (índice 44 del XML) =====
 		// Solo con el casco puesto (slot Head, índice 44) el jugador es inmune a la asfixia.
@@ -276,6 +277,8 @@ namespace Game
 
 		public override void OnProjectLoaded(Project project)
 		{
+			m_bossHealthHud.ClearAll();
+
 			// Limpiar caché de stats base al cargar un mundo nuevo
 			m_baseStatsCache.Clear();
 
@@ -1007,6 +1010,8 @@ namespace Game
 					}
 				}
 
+				m_bossHealthHud.Update(gameWidget);
+
 				// ─── Coordenadas (solo si están activadas) ───
 				if (ShittyCreaturesSettingsManager.CoordinateDisplayEnabled)
 				{
@@ -1157,6 +1162,9 @@ namespace Game
 					InGameMusicManager.MusicContext.Death,
 					loop: true);
 			}
+			 
+			if (playerData.ComponentPlayer != null)
+			    m_bossHealthHud.ClearPlayer(playerData.ComponentPlayer);
 
 			// Eliminar label de coordenadas
 			foreach (var kvp in m_coordinateLabels.ToArray())
@@ -1580,7 +1588,7 @@ ref int priorityPlace)
 		private void CommandAlliesToAttack(ComponentPlayer player, ComponentCreature target)
 		{
 			if (player == null || target == null) return;
-			if (BossFightBlocker.IsAttackBlocked(target)) return;
+			if (ComponentInfiniteChallenge.BossFightBlocker.IsAttackBlocked(target)) return;
 
 			// NUEVO: No ordenar atacar a Infinite durante el duelo
 			var infiniteChallenge = target.Entity.FindComponent<ComponentInfiniteChallenge>();
