@@ -18,6 +18,15 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+    <ComponentTemplate Name="TankLauncherBehavior" Description="Controls the creature's projectile launching behavior, including target detection, launch distance, projectile selection, cooldown and launch animation." Guid="97d34ed1-a2db-49bb-81e4-08eb68944d63" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+  <Parameter Name="Class" Guid="1a4b0dad-e9a4-48fb-831c-07b09f198be1" Value="Game.ComponentTankLauncherBehavior" Type="string" />
+  <Parameter Name="ItemsToLaunch" Description="Comma-separated list of block names, block indices or block variants to launch. Variants can be specified using the format BlockName:Variant." Guid="cc9bc525-6429-45d3-afcb-80500472164b" Value="" Type="string" />
+</ComponentTemplate>
+
+    <ComponentTemplate Name="InfiniteBossCombat" Guid="6b3439cf-18d1-4005-be3d-bfb2ded06a88" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+    <Parameter Name="Class" Guid="3d26c2e4-5570-4474-83b0-4481bf324c20" Value="Game.ComponentInfiniteBossCombat" Type="string" />
+</ComponentTemplate>
+
     <ComponentTemplate Name="RocketKnightBehavior" Description="Comportamiento de espada y jetpack para Sparkster y AxelGear. Slash, proyectil de espada, Rocket Dash, Spin, Parry de AxelGear y teletransporte. Sin su espada en el inventario no ataca." Guid="c9fb71ea-3b0e-4a88-bf96-d05e4972423d" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
   <Parameter Name="Class" Description="Clase C# que ejecuta este comportamiento." Guid="8d647b9b-b923-4b97-889a-57bbeec26078" Value="Game.ComponentRocketKnightBehavior" Type="string" />
   <Parameter Name="RocketKnightType" Description="Tipo de caballero cohete. Sparkster usa EnergySlash y AxelGear usa FireSlash." Guid="d1b02c5e-5d70-48c6-8406-0db8ec6f4988" Value="Sparkster" Type="Game.ComponentRocketKnightBehavior+RocketKnight" />
