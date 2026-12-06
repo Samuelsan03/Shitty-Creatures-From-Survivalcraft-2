@@ -80,6 +80,10 @@ namespace Game
 		// ===== FLAGS para restaurar en primer Update después de Load =====
 		private bool m_needsPostLoadCleanup = false;
 
+		// Flag interno: si nosotros prendimos la musica del duelo. Sin campos publicos: la ruta y el fade van adentro del metodo.
+		private bool m_duelMusicPlaying;
+		private double m_duelMusicStartTime; // Time.FrameStartTime cuando arranco el tema. Para contar los 210s completos.
+
 		public void StartChallenge(ComponentPlayer player)
 		{
 			if (m_state != ChallengeState.Idle || m_hasBeenDefeated) return;
@@ -151,6 +155,64 @@ namespace Game
 			}
 
 			m_challenger = null;
+		}
+
+		// ===== MUSICA DEL DUELO: todo adentro del metodo, sin campos =====
+		// Arranca en StartDuel, fade out en EndDuel / Dispose. Loop lo manda UpdateDuelMusicLoop a los 210s completos.
+		// Contexto Chase (prioridad 1): le gana a la ambiente InGame (0), pero Muerte (3) y Logro (2) la pueden pisar.
+		private void StartDuelMusic()
+		{
+			if (m_duelMusicPlaying && InGameMusicManager.CurrentTrack == "MenuMusic/Battle with Infinite - First Bout" && InGameMusicManager.IsPlaying) return;
+			if (!InGameMusicManager.CanPlayInContext(InGameMusicManager.MusicContext.Chase)) return;
+			try
+			{
+				// Loop=false: que el manager NO reinicie solo al 98% (IsPlaybackComplete). El loop lo manda UpdateDuelMusicLoop a los 210s completos.
+				InGameMusicManager.PlayMusic("MenuMusic/Battle with Infinite - First Bout", 0f, InGameMusicManager.MusicContext.Chase, false);
+				m_duelMusicPlaying = true;
+				m_duelMusicStartTime = Time.FrameStartTime; // Arranca a contar los 210s desde aca.
+			}
+			catch { }
+		}
+
+		private void StopDuelMusic()
+		{
+			if (!m_duelMusicPlaying) return;
+			m_duelMusicPlaying = false;
+			m_duelMusicStartTime = 0;
+			// Solo fade si todavia suena nuestro tema. Si ya lo piso otra musica (muerte/logro), no tocarla.
+			if (InGameMusicManager.CurrentTrack != "MenuMusic/Battle with Infinite - First Bout") return;
+			// Aca jugas el valor: 0.5f = segundos que tarda en bajar la musica.
+			try { InGameMusicManager.FadeOutAndStop(2.0f); } catch { }
+		}
+
+		// Loop del tema (3:30): si se termina, repetir hasta que termine el duelo.
+		// No depende de que alguien llame a InGameMusicManager.Update(): ese Update es el que
+		// hace el loop del manager, pero nadie lo llama desde estos archivos. Este Update del
+		// duelo SI corre cada frame, asi que el loop queda garantizado.
+		// Si el Update del manager tambien corre en otro lado, no hay doble reinicio: despues de
+		// reiniciar, IsPlaybackComplete() da false (posicion 0), asi que el otro no vuelve a disparar.
+		// Loop por DURACION DEL ARCHIVO, no por IsPlaybackComplete().
+		// IsPlaybackComplete() del manager es >=98%: cortaba los ultimos ~4s del tema.
+		// Aca la ruta -> su duracion original en segundos, y suena COMPLETO:
+		// "MenuMusic/Battle with Infinite - First Bout" -> 210s (3:30).
+		// Si cambias el archivo, cambias ese 210 por lo que dure el nuevo.
+		// Reloj = Time.FrameStartTime (tiempo real, el mismo que usa MusicManager para m_nextSongTime).
+		// NO SubsystemTime.GameTime: ese se acelera x60 al dormir y se frena con el menu, la musica no.
+		private void UpdateDuelMusicLoop()
+		{
+			if (!m_duelMusicPlaying) return;
+			if (m_state != ChallengeState.DuelInProgress) return;
+			if (InGameMusicManager.IsFadingOut || InGameMusicManager.IsPaused) return;
+			if (InGameMusicManager.CurrentTrack != "MenuMusic/Battle with Infinite - First Bout") return;
+			// Todavia no cumplio los 210s completos -> que siga sonando, no tocar nada.
+			if (Time.FrameStartTime - m_duelMusicStartTime < 210.0) return;
+			try
+			{
+				// Loop=false tambien aca: que el manager no meta su corte al 98% en la siguiente vuelta.
+				InGameMusicManager.PlayMusic("MenuMusic/Battle with Infinite - First Bout", 0f, InGameMusicManager.MusicContext.Chase, false);
+				m_duelMusicStartTime = Time.FrameStartTime; // A contar los 210s de la siguiente vuelta.
+			}
+			catch { }
 		}
 
 		private void StartCountdown()
@@ -314,6 +376,8 @@ namespace Game
 			if (m_bossCombat != null)
 				m_bossCombat.StartCombat(m_challenger);
 
+			StartDuelMusic();
+
 			SetAllyAttackBlock(true);
 
 			// UNICO anuncio 'a luchar!': suena solo aqui, junto con el mensaje de inicio.
@@ -436,6 +500,12 @@ namespace Game
 
 		private void UpdateDuel()
 		{
+			if (m_challenger == null || m_challenger.Entity == null || m_challenger.ComponentHealth == null)
+			{
+				m_challenger = null;
+				EndDuel(false, false);
+				return;
+			}
 			// Verificar si el jugador murió
 			if (m_challenger != null && m_challenger.ComponentHealth.Health <= 0f)
 			{
@@ -485,6 +555,7 @@ namespace Game
 
 		private void EndDuel(bool playerWon, bool playerDied)
 		{
+			StopDuelMusic();
 			if (m_state == ChallengeState.Finished) return;
 			if (m_bossCombat != null)
 				m_bossCombat.StopCombat();
@@ -737,6 +808,10 @@ namespace Game
 					break;
 				case ChallengeState.DuelInProgress:
 					UpdateDuel();
+					// Despues de UpdateDuel: si el duelo sigue, y el tema de 3:30 se acabo, repetirlo.
+					// Si UpdateDuel termino el duelo (EndDuel), el estado ya no es DuelInProgress
+					// y UpdateDuelMusicLoop no reinicia nada: el fade out manda.
+					if (m_state == ChallengeState.DuelInProgress) UpdateDuelMusicLoop();
 					break;
 			}
 		}
@@ -746,6 +821,7 @@ namespace Game
 		/// </summary>
 		private void PerformPostLoadCleanup()
 		{
+			StopDuelMusic();
 			try
 			{
 				if (m_baseChase != null)
@@ -856,6 +932,7 @@ namespace Game
 
 		public override void Dispose()
 		{
+			StopDuelMusic();
 			if (m_state == ChallengeState.Countdown || m_state == ChallengeState.DuelInProgress)
 			{
 				RestoreAlliesChase();
