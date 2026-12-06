@@ -53,6 +53,11 @@ namespace Game
 		// NUEVO: Guardar el estado de invulnerabilidad original
 		private Dictionary<ComponentHealth, bool> m_originalInvulnerableState = new Dictionary<ComponentHealth, bool>();
 
+		// ===== ESPADAS ROCKET KNIGHT: cache de indices para el tope en OnMinerHit =====
+		// -2 = aun no calculado. Se calcula una vez en el primer golpe con espada.
+		private static int s_rocketKnightSparksterIndex = -2;
+		private static int s_rocketKnightAxelIndex = -2;
+
 		// ShittyModLoader (original)
 		static FieldInfo m_cachesField;
 
@@ -1668,6 +1673,38 @@ ref int priorityPlace)
 				hitProbability2 = 0f;
 				skipVanilla = true;
 				return;
+			}
+
+			// ===== ROCKET KNIGHT: tope anti one-shot del golpe vanilla =====
+			// Tocar al bicho = Miner.Hit() vanilla, NO pasa por Subsystem.OnUse ni por el behavior.
+			// Vanilla: MeleePower(7) * AttackPower * random * StrengthFactor, luego Injury divide por Resiliencia.
+			// Aqui recortamos attackPower (que TODAVIA no lleva StrengthFactor: Miner lo multiplica
+			// DESPUES del hook) a 0.30 * Resiliencia / StrengthFactor, para que el golpe final no pase del 30% de vida.
+			// Solo cuando el arma en mano es una de las dos espadas. Otras armas quedan intactas.
+			// Va DESPUES de la celebracion (que pone 0 y retorna) y ANTES de la defensa Creativa:
+			// si es criatura -> jugador en Creativo + Noche Verde Imposible + sin armadura, la logica de abajo
+			// pone 999999 y gana a este tope (letal intencional en ese modo). Si el atacante es el jugador,
+			// el return de abajo se encarga de salir con el valor ya recortado.
+			if (targetBody != null)
+			{
+				if (s_rocketKnightSparksterIndex == -2)
+					s_rocketKnightSparksterIndex = BlocksManager.GetBlockIndex(typeof(SparksterSwordBlock), false);
+				if (s_rocketKnightAxelIndex == -2)
+					s_rocketKnightAxelIndex = BlocksManager.GetBlockIndex(typeof(AxelGearSwordBlock), false);
+				int swordContents = Terrain.ExtractContents(miner.ActiveBlockValue);
+				if (swordContents == s_rocketKnightSparksterIndex || swordContents == s_rocketKnightAxelIndex)
+				{
+					ComponentHealth swordTargetHealth = targetBody.Entity != null ? targetBody.Entity.FindComponent<ComponentHealth>() : null;
+					if (swordTargetHealth != null)
+					{
+						float swordRes = swordTargetHealth.AttackResilience;
+						if (swordRes <= 0.01f) swordRes = 12f;
+						float swordStrength = miner.StrengthFactor;
+						if (swordStrength < 0.01f) swordStrength = 1f;
+						float swordCap = 0.30f * swordRes / swordStrength;
+						if (attackPower > swordCap) attackPower = swordCap;
+					}
+				}
 			}
 
 			// ===== Lógica original: defensa en modo Creativo =====
