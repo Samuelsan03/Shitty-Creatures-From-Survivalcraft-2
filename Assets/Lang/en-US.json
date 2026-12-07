@@ -1,4 +1,11 @@
 {
+  "ComponentSpecialInfectedAbilityBehavior": {
+    "1": "Crushed by a raging Tank",
+    "2": "Slammed to death by a Charger",
+    "3": "Pummeled to death by a Charger",
+    "4": "Blown to pieces by a Boomer",
+    "5": "Incinerated by a fiery Boomer"
+  },
   "BossHealthBarWidget": {
   "0": "HP"
 },
@@ -493,69 +500,60 @@
         "• Compatible with 2.3 and 2.4"
     ]
 },
-  "ShittyCreaturesSettings": {
-    "ScreenTitle": "Shitty Creatures Settings",
+"ShittyCreaturesSettings": {
+    "Group": {
+      "Name": "Shitty Creatures",
+      "Title": "Adjust Shitty Creatures Settings"
+    },
     "GhostMusic": {
-        "Description": "Music played when ghosts chase you",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Ghost chase music",
+      "Description": "Play chase music when ghosts chase you."
     },
     "TankMusic": {
-        "Description": "Music played when tanks chase you",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Tank chase music",
+      "Description": "Play chase music when Tanks chase you."
     },
     "DeathSpawn": {
-        "Description": "Spawning of NPCs when one dies",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Death spawn",
+      "Description": "Spawn another creature when a creature dies."
     },
     "Thirst": {
-        "Description": "Thirst simulation",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Thirst",
+      "Description": "Enable the thirst system and thirst bar."
     },
     "CoordinateDisplay": {
-        "Description": "Display coordinates on screen",
-        "EnabledText": "Visible",
-        "DisabledText": "Hidden"
+      "Name": "Coordinate display",
+      "Description": "Show player coordinates on screen."
     },
     "PunchCommand": {
-        "Description": "Allies attack and chase any NPC you hit, regardless of the attack type",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Punch command",
+      "Description": "Enable the punch command."
     },
     "CreativeDefense": {
-        "Description": "In Creative mode, allies attack creatures that hit the player",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Creative defense",
+      "Description": "Enable defense in Creative mode."
     },
     "FreeCamera": {
-        "Description": "Free camera mode (only in non-creative modes)",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Free camera",
+      "Description": "Enable free camera."
     },
     "Bleeding": {
-        "Description": "Bleeding effect on wounded creatures",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Bleeding",
+      "Description": "Enable the bleeding effect."
     },
     "SkeletonSpawn": {
-        "Description": "Skeletons spawning during normal nights",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Skeleton spawn",
+      "Description": "Enable skeleton spawning."
     },
     "SpiderSpawn": {
-        "Description": "Infected spiders spawning during normal nights (including caves)",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Spider spawn",
+      "Description": "Enable infected spider spawning."
     },
     "DeathMusic": {
-        "Description": "Music that plays when you die",
-        "EnabledText": "Enabled",
-        "DisabledText": "Disabled"
+      "Name": "Death music",
+      "Description": "Play music when the player dies."
     }
-},
+  },
   "SpecialThanksScreen": {
   "0": "Special Thanks",
   "1": "If you want to appear on the special thanks list, you can contact the author to provide ideas, bug reports, or anything else. Don't forget to include your nickname and the reason.",
