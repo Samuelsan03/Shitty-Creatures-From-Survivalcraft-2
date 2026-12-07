@@ -1,4 +1,11 @@
 {
+  "ComponentSpecialInfectedAbilityBehavior": {
+  "1": "Aplastado por un Tank enfurecido",
+  "2": "Golpeado hasta morir por un Charger",
+  "3": "Apaleado hasta morir por un Charger",
+  "4": "Hecho pedazos por un Boomer",
+  "5": "Incinerado por un Boomer en llamas"
+},
   "BossHealthBarWidget": {
   "0": "PS"
 },
@@ -493,69 +500,60 @@
         "• Compatible con 2.3 y 2.4."
     ]
 },
-  "ShittyCreaturesSettings": {
-    "ScreenTitle": "Configuración de Shitty Creatures",
-    "GhostMusic": {
-        "Description": "Música que suena cuando los fantasmas te persiguen",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "TankMusic": {
-        "Description": "Música que suena cuando los Tanks te persiguen",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "DeathSpawn": {
-        "Description": "Aparición de NPCs cuando uno muere",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "Thirst": {
-        "Description": "Simulación de sed",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "CoordinateDisplay": {
-        "Description": "Mostrar las coordenadas en pantalla",
-        "EnabledText": "Visible",
-        "DisabledText": "Oculto"
-    },
-    "PunchCommand": {
-        "Description": "Los aliados atacan y persiguen a cualquier NPC al que golpees, independientemente del tipo de ataque",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "CreativeDefense": {
-        "Description": "En el modo Creativo, los aliados atacan a las criaturas que golpean al jugador",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "FreeCamera": {
-        "Description": "Modo de cámara libre (solo en modos que no sean Creativo)",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "Bleeding": {
-        "Description": "Efecto de sangrado en las criaturas heridas",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "SkeletonSpawn": {
-        "Description": "Aparición de esqueletos durante las noches normales",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "SpiderSpawn": {
-        "Description": "Aparición de arañas infectadas durante las noches normales (incluidas las cuevas)",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    },
-    "DeathMusic": {
-        "Description": "Música que suena cuando mueres",
-        "EnabledText": "Activado",
-        "DisabledText": "Desactivado"
-    }
+"ShittyCreaturesSettings": {
+  "Group": {
+    "Name": "Shitty Creatures",
+    "Title": "Ajustar la configuración de Shitty Creatures"
   },
+  "GhostMusic": {
+    "Name": "Música de persecución de fantasmas",
+    "Description": "Reproduce música de persecución cuando los fantasmas te persigan."
+  },
+  "TankMusic": {
+    "Name": "Música de persecución de Tank",
+    "Description": "Reproduce música de persecución cuando los Tank te persigan."
+  },
+  "DeathSpawn": {
+    "Name": "Aparición al morir",
+    "Description": "Hace aparecer otra criatura cuando una criatura muere."
+  },
+  "Thirst": {
+    "Name": "Sed",
+    "Description": "Activa el sistema de sed y la barra de sed."
+  },
+  "CoordinateDisplay": {
+    "Name": "Mostrar coordenadas",
+    "Description": "Muestra las coordenadas del jugador en pantalla."
+  },
+  "PunchCommand": {
+    "Name": "Comando de puñetazo",
+    "Description": "Activa el comando de puñetazo."
+  },
+  "CreativeDefense": {
+    "Name": "Defensa en modo Creativo",
+    "Description": "Activa la defensa en el modo Creativo."
+  },
+  "FreeCamera": {
+    "Name": "Cámara libre",
+    "Description": "Activa la cámara libre."
+  },
+  "Bleeding": {
+    "Name": "Sangrado",
+    "Description": "Activa el efecto de sangrado."
+  },
+  "SkeletonSpawn": {
+    "Name": "Aparición de esqueletos",
+    "Description": "Activa la aparición de esqueletos."
+  },
+  "SpiderSpawn": {
+    "Name": "Aparición de arañas",
+    "Description": "Activa la aparición de arañas infectadas."
+  },
+  "DeathMusic": {
+    "Name": "Música de muerte",
+    "Description": "Reproduce música cuando el jugador muere."
+  }
+},
   "SpecialThanksScreen": {
   "0": "Agradecimientos Especiales",
   "1": "Si quieres aparecer en la lista de agradecimientos especiales, puedes contactar al autor para proporcionar ideas, errores o más. No olvides incluir tu apodo y el motivo.",
