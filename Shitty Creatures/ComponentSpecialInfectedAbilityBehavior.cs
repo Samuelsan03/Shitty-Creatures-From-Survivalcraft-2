@@ -1748,7 +1748,12 @@ namespace Game
 			// El ComponentHumanModel mira hacia su -Z local, así que el frente del Charger
 			// es -Z en espacio local. El signo positivo dejaba a la víctima detrás.
 			m_chargeVictimBody.ParentBodyPositionOffset = new Vector3(0f, 0.6f, -1.1f);
-			m_chargeVictimBody.ParentBodyRotationOffset = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0f);
+			// La víctima cuelga DELANTE del Charger (−Z local). Con rotación identidad hereda
+			// la orientación del Charger y por tanto mira hacia donde corre (lejos de él).
+			// Girándola 180° alrededor de Y, su cara apunta al Charger: la cámara del jugador
+			// agarrado queda mirando directamente a los ojos del Charger, como en L4D2.
+			m_chargeVictimBody.ParentBodyRotationOffset =
+				Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathUtils.PI);
 			SpawnChargerBurst(m_chargeVictimBody.Position, Vector3.Zero, 10, 4f, new Color(120, 80, 55), 0.35f);
 			PlayChargerSound(1.2f, 6f);
 		}
