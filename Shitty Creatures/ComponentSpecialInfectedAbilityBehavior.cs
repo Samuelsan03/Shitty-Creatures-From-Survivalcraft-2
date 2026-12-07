@@ -1465,7 +1465,9 @@ namespace Game
 			{
 				m_componentLocomotion.DisableInputMovement = true;
 			}
-			float yaw = MathF.Atan2(m_chargeDirection.X, m_chargeDirection.Z);
+			// -Z local = m_chargeDirection => el modelo mira hacia donde corre,
+			// la víctima queda delante y el empuje final sale hacia adelante.
+			float yaw = MathF.Atan2(-m_chargeDirection.X, -m_chargeDirection.Z);
 			m_componentBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
 
 			// ¿La víctima murió o se fue en brazos? Soltarla y seguir la embestida.
@@ -1529,7 +1531,7 @@ namespace Game
 			// Clavar los pies mientras machaca.
 			Vector3 v = m_componentBody.Velocity;
 			m_componentBody.Velocity = new Vector3(v.X * 0.5f, v.Y, v.Z * 0.5f);
-			float yaw = MathF.Atan2(m_chargeDirection.X, m_chargeDirection.Z);
+			float yaw = MathF.Atan2(-m_chargeDirection.X, -m_chargeDirection.Z);
 			m_componentBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
 
 			// ¿La víctima se escapó o murió?
@@ -1625,7 +1627,9 @@ namespace Game
 			{
 				return;
 			}
-			float desiredYaw = MathF.Atan2(delta.X, delta.Z);
+			// El frente visual del modelo es -Z local: usamos (-dx, -dz) para que
+			// "mire" al objetivo durante la telegrafía.
+			float desiredYaw = MathF.Atan2(-delta.X, -delta.Z);
 			Quaternion rotation = m_componentBody.Rotation;
 			float currentYaw = MathF.Atan2(2f * rotation.Y * rotation.W - 2f * rotation.X * rotation.Z, 1f - 2f * rotation.Y * rotation.Y - 2f * rotation.Z * rotation.Z);
 			float deltaYaw = (float)MathUtils.Remainder((double)(desiredYaw - currentYaw), 6.2831853071795862);
