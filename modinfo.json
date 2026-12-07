@@ -109,6 +109,14 @@
           "Type": "bool",
           "Default": true,
           "Widget": "BoolButtonSettingWidget"
+        },
+        {
+          "Id": "BossHealthBarEnabled",
+          "Name": "[ShittyCreaturesSettings/BossHealthBar:Name]",
+          "Description": "[ShittyCreaturesSettings/BossHealthBar:Description]",
+          "Type": "bool",
+          "Default": true,
+          "Widget": "BoolButtonSettingWidget"
         }
       ]
     }
