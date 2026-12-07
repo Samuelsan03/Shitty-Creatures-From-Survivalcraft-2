@@ -1,21 +1,17 @@
 using System;
-using System.Text;
-using System.Text.Json;
-using Engine;
 using Game;
 
 namespace Game
 {
+	// NUEVO: ya no guarda su propio ShittyCreaturesSettings.json.
+	// La fuente de verdad es el sistema nativo: Settings de modinfo.json
+	// Ajustes -> Ajustes de mods -> Shitty Creatures.
+	// Este manager solo es un cache para que el resto del codigo siga usando
+	// ShittyCreaturesSettingsManager.GhostMusicEnabled, etc. sin cambios.
 	public static class ShittyCreaturesSettingsManager
 	{
-		private static readonly string SettingsPath = ModsManager.ExternalPath + "/ShittyCreaturesSettings.json";
-
-		private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
-		{
-			WriteIndented = true
-		};
-
-		private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
+		public const string PackageName = "shitty.creatures.mod";
+		public const string GroupId = "ShittyCreaturesSettings";
 
 		public static bool GhostMusicEnabled { get; set; } = true;
 		public static bool TankMusicEnabled { get; set; } = true;
@@ -23,111 +19,87 @@ namespace Game
 		public static bool ThirstEnabled { get; set; } = true;
 		public static bool CoordinateDisplayEnabled { get; set; } = true;
 		public static bool PunchCommandEnabled { get; set; } = true;
-		public static bool FreeCameraEnabled { get; set; } = true;
 		public static bool CreativeDefenseEnabled { get; set; } = true;
+		public static bool FreeCameraEnabled { get; set; } = true;
 		public static bool BleedingEnabled { get; set; } = true;
 		public static bool SkeletonSpawnEnabled { get; set; } = true;
 		public static bool SpiderSpawnEnabled { get; set; } = true;
 		public static bool DeathMusicEnabled { get; set; } = true;
+		public static bool BossHealthBarEnabled { get; set; } = true;
 
-		// Solo para serializar / deserializar el JSON. Mismos nombres que las propiedades de arriba.
-		private sealed class SettingsData
-		{
-			public bool GhostMusicEnabled { get; set; } = true;
-			public bool TankMusicEnabled { get; set; } = true;
-			public bool DeathSpawnEnabled { get; set; } = true;
-			public bool ThirstEnabled { get; set; } = true;
-			public bool CoordinateDisplayEnabled { get; set; } = true;
-			public bool PunchCommandEnabled { get; set; } = true;
-			public bool FreeCameraEnabled { get; set; } = true;
-			public bool CreativeDefenseEnabled { get; set; } = true;
-			public bool BleedingEnabled { get; set; } = true;
-			public bool SkeletonSpawnEnabled { get; set; } = true;
-			public bool SpiderSpawnEnabled { get; set; } = true;
-			public bool DeathMusicEnabled { get; set; } = true;
-		}
-
-		public static void Load()
+		private static bool GetBool(string itemId, bool fallback)
 		{
 			try
 			{
-				if (!Storage.FileExists(SettingsPath))
+				if (ModSettingsManager.TryGet<bool>(out bool value, PackageName, GroupId, itemId))
 				{
-					Save();
-					return;
+					return value;
 				}
-
-				string json = Storage.ReadAllText(SettingsPath, Encoding.UTF8);
-				SettingsData data = JsonSerializer.Deserialize<SettingsData>(json, JsonOptions);
-				if (data == null)
-				{
-					Save();
-					return;
-				}
-
-				GhostMusicEnabled = data.GhostMusicEnabled;
-				TankMusicEnabled = data.TankMusicEnabled;
-				DeathSpawnEnabled = data.DeathSpawnEnabled;
-				ThirstEnabled = data.ThirstEnabled;
-				CoordinateDisplayEnabled = data.CoordinateDisplayEnabled;
-				PunchCommandEnabled = data.PunchCommandEnabled;
-				FreeCameraEnabled = data.FreeCameraEnabled;
-				CreativeDefenseEnabled = data.CreativeDefenseEnabled;
-				BleedingEnabled = data.BleedingEnabled;
-				SkeletonSpawnEnabled = data.SkeletonSpawnEnabled;
-				SpiderSpawnEnabled = data.SpiderSpawnEnabled;
-				DeathMusicEnabled = data.DeathMusicEnabled;
 			}
-			catch (Exception ex)
+			catch
 			{
-				Log.Error($"[ShittyCreatures] Error al cargar configuración: {ex.Message}");
 			}
+			return fallback;
+		}
 
+		// Llamar una vez al iniciar el mod (en __ModInitialize de ShittyCreaturesModLoader)
+		// y cada vez que quieras re-sincronizar. Settings solo es valido despues
+		// de que se inicializan los strings de idioma.
+		public static void Reload()
+		{
+			GhostMusicEnabled = GetBool("GhostMusicEnabled", true);
+			TankMusicEnabled = GetBool("TankMusicEnabled", true);
+			DeathSpawnEnabled = GetBool("DeathSpawnEnabled", true);
+			ThirstEnabled = GetBool("ThirstEnabled", true);
+			CoordinateDisplayEnabled = GetBool("CoordinateDisplayEnabled", true);
+			PunchCommandEnabled = GetBool("PunchCommandEnabled", true);
+			CreativeDefenseEnabled = GetBool("CreativeDefenseEnabled", true);
+			FreeCameraEnabled = GetBool("FreeCameraEnabled", true);
+			BleedingEnabled = GetBool("BleedingEnabled", true);
+			SkeletonSpawnEnabled = GetBool("SkeletonSpawnEnabled", true);
+			SpiderSpawnEnabled = GetBool("SpiderSpawnEnabled", true);
+			DeathMusicEnabled = GetBool("DeathMusicEnabled", true);
+			BossHealthBarEnabled = GetBool("BossHealthBarEnabled", true);
 			Apply();
+		}
+
+		// Llamado desde ModLoader.OnModSettingChanged.
+		// idPath ejemplo: ["ShittyCreaturesSettings", "GhostMusicEnabled"] (sin PackageName)
+		public static void OnSettingChanged(string[] idPath, object value)
+		{
+			if (idPath == null || idPath.Length != 2) return;
+			if (idPath[0] != GroupId) return;
+			if (!(value is bool b)) return;
+
+			switch (idPath[1])
+			{
+				case "GhostMusicEnabled": GhostMusicEnabled = b; break;
+				case "TankMusicEnabled": TankMusicEnabled = b; break;
+				case "DeathSpawnEnabled": DeathSpawnEnabled = b; break;
+				case "ThirstEnabled": ThirstEnabled = b; break;
+				case "CoordinateDisplayEnabled": CoordinateDisplayEnabled = b; break;
+				case "PunchCommandEnabled": PunchCommandEnabled = b; break;
+				case "CreativeDefenseEnabled": CreativeDefenseEnabled = b; break;
+				case "FreeCameraEnabled": FreeCameraEnabled = b; break;
+				case "BleedingEnabled": BleedingEnabled = b; break;
+				case "SkeletonSpawnEnabled": SkeletonSpawnEnabled = b; break;
+				case "SpiderSpawnEnabled": SpiderSpawnEnabled = b; break;
+				case "DeathMusicEnabled": DeathMusicEnabled = b; break;
+				case "BossHealthBarEnabled": BossHealthBarEnabled = b; break;
+				default: return;
+			}
+			Apply();
+		}
+
+		// Compat: codigo viejo llamaba Load()/Save(). Ya no leen/escriben JSON propio.
+		public static void Load()
+		{
+			Reload();
 		}
 
 		public static void Save()
 		{
-			try
-			{
-				SettingsData data = new SettingsData
-				{
-					GhostMusicEnabled = GhostMusicEnabled,
-					TankMusicEnabled = TankMusicEnabled,
-					DeathSpawnEnabled = DeathSpawnEnabled,
-					ThirstEnabled = ThirstEnabled,
-					CoordinateDisplayEnabled = CoordinateDisplayEnabled,
-					PunchCommandEnabled = PunchCommandEnabled,
-					FreeCameraEnabled = FreeCameraEnabled,
-					CreativeDefenseEnabled = CreativeDefenseEnabled,
-					BleedingEnabled = BleedingEnabled,
-					SkeletonSpawnEnabled = SkeletonSpawnEnabled,
-					SpiderSpawnEnabled = SpiderSpawnEnabled,
-					DeathMusicEnabled = DeathMusicEnabled
-				};
-
-				string json = JsonSerializer.Serialize(data, JsonOptions);
-
-				// Escritura segura como hace JsonFileStore: temp + mover, para no dejar el json corrupto si se cierra a la mitad.
-				string tempPath = SettingsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-				Storage.WriteAllText(tempPath, json, Utf8WithoutBom);
-				Storage.MoveFileSafely(tempPath, SettingsPath);
-				try
-				{
-					if (Storage.FileExists(tempPath))
-					{
-						Storage.DeleteFile(tempPath);
-					}
-				}
-				catch
-				{
-				}
-			}
-			catch (Exception ex)
-			{
-				Log.Error($"[ShittyCreatures] Error al guardar configuración: {ex.Message}");
-			}
-
+			// El juego guarda solo el valor de ModSettings. No hay archivo propio que guardar.
 			Apply();
 		}
 
