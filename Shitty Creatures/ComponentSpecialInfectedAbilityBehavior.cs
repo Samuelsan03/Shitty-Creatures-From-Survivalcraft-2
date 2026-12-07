@@ -1445,7 +1445,20 @@ namespace Game
 			Vector3 v = m_componentBody.Velocity;
 			float damp = 1f - MathUtils.Min(8f * dt, 0.9f);
 			m_componentBody.Velocity = new Vector3(v.X * damp, v.Y, v.Z * damp);
-			// Girar hacia el objetivo mientras apunta (después la dirección queda FIJA).
+
+			// Apuntar al objetivo: cuerpo (rumbo del dash) + MODELO (cara visible).
+			// Sin el LookAtOrder el modelo sigue mirando hacia donde el chase behavior
+			// lo dejó, y el Charger aparece "mirando al aire" durante la telegrafía.
+			if (m_chargeAimTarget != null
+				&& m_chargeAimTarget.ComponentBody != null
+				&& m_chargeAimTarget.ComponentCreatureModel != null
+				&& m_componentCreature.ComponentCreatureModel != null)
+			{
+				m_componentCreature.ComponentCreatureModel.LookAtOrder =
+					new Vector3?(m_chargeAimTarget.ComponentCreatureModel.EyePosition);
+			}
+
+			// Girar el cuerpo hacia el objetivo (rumbo fijo del dash que empieza).
 			TrackChargerRotation(dt);
 
 			if (m_subsystemTime.GameTime < m_windupEndTime)
@@ -1469,6 +1482,16 @@ namespace Game
 			// la víctima queda delante y el empuje final sale hacia adelante.
 			float yaw = MathF.Atan2(-m_chargeDirection.X, -m_chargeDirection.Z);
 			m_componentBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
+
+			// Si ya tenemos víctima colgada, el modelo la enfoca a ella (que cuelga justo
+			// delante de nuestra cara), reforzando la sensación de "la llevo yo".
+			if (m_chargeVictim != null
+				&& m_chargeVictim.ComponentCreatureModel != null
+				&& m_componentCreature.ComponentCreatureModel != null)
+			{
+				m_componentCreature.ComponentCreatureModel.LookAtOrder =
+					new Vector3?(m_chargeVictim.ComponentCreatureModel.EyePosition);
+			}
 
 			// ¿La víctima murió o se fue en brazos? Soltarla y seguir la embestida.
 			if (m_chargeVictim != null || m_chargeVictimBody != null)
@@ -1533,6 +1556,15 @@ namespace Game
 			m_componentBody.Velocity = new Vector3(v.X * 0.5f, v.Y, v.Z * 0.5f);
 			float yaw = MathF.Atan2(-m_chargeDirection.X, -m_chargeDirection.Z);
 			m_componentBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
+
+			// El modelo mantiene el contacto visual con la víctima durante todo el machaqueo.
+			if (m_chargeVictim != null
+				&& m_chargeVictim.ComponentCreatureModel != null
+				&& m_componentCreature.ComponentCreatureModel != null)
+			{
+				m_componentCreature.ComponentCreatureModel.LookAtOrder =
+					new Vector3?(m_chargeVictim.ComponentCreatureModel.EyePosition);
+			}
 
 			// ¿La víctima se escapó o murió?
 			if (m_chargeVictim == null || m_chargeVictimBody == null || m_chargeVictimBody.ParentBody != m_componentBody)
@@ -1621,8 +1653,20 @@ namespace Game
 			m_chargeAimTarget = target;
 			m_windupEndTime = m_subsystemTime.GameTime + WindupTime;
 			StopAttackBehaviors();
+
 			// Brazo recogido (mismo patrón de animación que el Tank).
 			SetChargerHandAngles(new Vector2(4f, 3f), new Vector2(4f, -5f));
+
+			// Fijar la mirada en el objetivo desde el inicio del Windup.
+			if (m_componentCreature.ComponentCreatureModel != null && target.ComponentCreatureModel != null)
+			{
+				// Fijar el LookAt ya en el mismo frame en que empieza la telegrafía,
+				// para que el giro de la cabeza sea instantáneo (el cuerpo termina de girar
+				// durante el Windup).
+				m_componentCreature.ComponentCreatureModel.LookAtOrder =
+					new Vector3?(target.ComponentCreatureModel.EyePosition);
+			}
+
 			// Polvo al plantar los pies + gruñido grave.
 			SpawnChargerBurst(m_componentBody.Position, Vector3.Zero, 14, 3.5f, new Color(100, 95, 85), 0.35f);
 			PlayChargerSound(0.55f, 6f);
@@ -1647,7 +1691,9 @@ namespace Game
 			Quaternion rotation = m_componentBody.Rotation;
 			float currentYaw = MathF.Atan2(2f * rotation.Y * rotation.W - 2f * rotation.X * rotation.Z, 1f - 2f * rotation.Y * rotation.Y - 2f * rotation.Z * rotation.Z);
 			float deltaYaw = (float)MathUtils.Remainder((double)(desiredYaw - currentYaw), 6.2831853071795862);
-			float maxStep = 4f * dt;
+			// 8 rad/s ≈ 458°/s: en los 0.7 s de Windup gira hasta 320°, suficiente incluso
+			// si el objetivo está detrás. Con 4 rad/s solo alcanzaba ~160° y no terminaba.
+			float maxStep = 8f * dt;
 			float step = MathUtils.Clamp(deltaYaw, -maxStep, maxStep);
 			m_componentBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, currentYaw + step);
 		}
@@ -1770,6 +1816,12 @@ namespace Game
 				Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathUtils.PI);
 			SpawnChargerBurst(m_chargeVictimBody.Position, Vector3.Zero, 10, 4f, new Color(120, 80, 55), 0.35f);
 			PlayChargerSound(1.2f, 6f);
+
+			if (m_componentCreature.ComponentCreatureModel != null && victim.ComponentCreatureModel != null)
+			{
+				m_componentCreature.ComponentCreatureModel.LookAtOrder =
+					new Vector3?(victim.ComponentCreatureModel.EyePosition);
+			}
 		}
 
 		// --- Fin de embestida contra un muro ---
@@ -1895,14 +1947,21 @@ namespace Game
 		// --- Recover: devuelve el control del cuerpo y aplica el aturdimiento ---
 		private void BeginRecover(float duration)
 		{
+			// Limpiar la mirada bloqueada hacia la víctima.
+			if (m_componentCreature.ComponentCreatureModel != null)
+				m_componentCreature.ComponentCreatureModel.LookAtOrder = null;
+
 			m_stateMachine.TransitionTo("Recover");
 			m_recoverEndTime = m_subsystemTime.GameTime + duration;
 			RestoreChargerControl();
+
 			if (m_componentLocomotion != null)
 			{
 				m_componentLocomotion.StunTime = duration; // aturdido de verdad: ventana de vulnerabilidad
 			}
+
 			ClearChargerArmPose();
+
 			double cooldownEnd = m_subsystemTime.GameTime + (double)(ChargerCooldown * m_random.Float(0.85f, 1.25f));
 			m_nextChargeTime = Math.Max(m_nextChargeTime, cooldownEnd);
 		}
@@ -1921,6 +1980,11 @@ namespace Game
 			StopChargerDustTrail();
 			ClearChargerArmPose();
 			m_shovedBodies.Clear();
+
+			// Evita que un LookAtOrder residual haga que el modelo del Charger siga
+			// mirando al cadáver / al jugador tras morir o despawn.
+			if (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null)
+				m_componentCreature.ComponentCreatureModel.LookAtOrder = null;
 		}
 
 		private void RestoreChargerControl()
