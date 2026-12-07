@@ -1,4 +1,11 @@
 {
+  "ComponentSpecialInfectedAbilityBehavior": {
+  "1": "被狂暴的 Tank 压碎",
+  "2": "被 Charger 撞击致死",
+  "3": "被 Charger 猛击致死",
+  "4": "被 Boomer 炸得粉身碎骨",
+  "5": "被燃烧的 Boomer 烧成灰烬"
+},
   "BossHealthBarWidget": {
   "0": "生命值"
 },
@@ -493,69 +500,60 @@
         "• 兼容2.3和2.4版本。"
     ]
 },
-  "ShittyCreaturesSettings": {
-    "ScreenTitle": "Shitty Creatures 设置",
-    "GhostMusic": {
-        "Description": "幽灵追赶你时播放的音乐",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "TankMusic": {
-        "Description": "Tank 追赶你时播放的音乐",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "DeathSpawn": {
-        "Description": "角色死亡时生成 NPC",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "Thirst": {
-        "Description": "口渴模拟",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "CoordinateDisplay": {
-        "Description": "在屏幕上显示坐标",
-        "EnabledText": "显示",
-        "DisabledText": "隐藏"
-    },
-    "PunchCommand": {
-        "Description": "无论攻击方式如何，盟友都会攻击并追赶你击中的任何 NPC",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "CreativeDefense": {
-        "Description": "在创造模式下，盟友会攻击击中玩家的生物",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "FreeCamera": {
-        "Description": "自由视角模式（仅限非创造模式）",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "Bleeding": {
-        "Description": "受伤生物的流血效果",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "SkeletonSpawn": {
-        "Description": "普通夜晚生成骷髅",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "SpiderSpawn": {
-        "Description": "普通夜晚生成感染蜘蛛（包括洞穴）",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    },
-    "DeathMusic": {
-        "Description": "玩家死亡时播放的音乐",
-        "EnabledText": "已启用",
-        "DisabledText": "已禁用"
-    }
+"ShittyCreaturesSettings": {
+  "Group": {
+    "Name": "Shitty Creatures",
+    "Title": "调整 Shitty Creatures 设置"
   },
+  "GhostMusic": {
+    "Name": "幽灵追逐音乐",
+    "Description": "当幽灵追逐你时播放追逐音乐。"
+  },
+  "TankMusic": {
+    "Name": "Tank 追逐音乐",
+    "Description": "当 Tank 追逐你时播放追逐音乐。"
+  },
+  "DeathSpawn": {
+    "Name": "死亡生成",
+    "Description": "当一个生物死亡时，生成另一个生物。"
+  },
+  "Thirst": {
+    "Name": "口渴系统",
+    "Description": "启用口渴系统和口渴值显示条。"
+  },
+  "CoordinateDisplay": {
+    "Name": "坐标显示",
+    "Description": "在屏幕上显示玩家的坐标。"
+  },
+  "PunchCommand": {
+    "Name": "拳击指令",
+    "Description": "启用拳击指令。"
+  },
+  "CreativeDefense": {
+    "Name": "创造模式防御",
+    "Description": "启用创造模式下的防御功能。"
+  },
+  "FreeCamera": {
+    "Name": "自由视角",
+    "Description": "启用自由视角功能。"
+  },
+  "Bleeding": {
+    "Name": "流血",
+    "Description": "启用流血效果。"
+  },
+  "SkeletonSpawn": {
+    "Name": "骷髅生成",
+    "Description": "启用骷髅生成。"
+  },
+  "SpiderSpawn": {
+    "Name": "蜘蛛生成",
+    "Description": "启用感染蜘蛛生成。"
+  },
+  "DeathMusic": {
+    "Name": "死亡音乐",
+    "Description": "当玩家死亡时播放音乐。"
+  }
+},
   "SpecialThanksScreen": {
   "0": "特别鸣谢",
   "1": "如果你希望出现在特别鸣谢名单中，可以联系作者，提供想法、错误报告或其他帮助。别忘了附上你的昵称以及鸣谢原因。",
