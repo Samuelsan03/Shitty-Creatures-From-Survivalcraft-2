@@ -45,6 +45,15 @@ namespace Game
 				return;
 			}
 
+			// Config: barra de jefes on/off. Si esta apagada, quitar paneles
+			// que ya esten puestos y no crear nuevos. Al volver a encender,
+			// Update() los vuelve a crear solo.
+			if (!ShittyCreaturesSettingsManager.BossHealthBarEnabled)
+			{
+				ClearPlayer(player);
+				return;
+			}
+
 			// Si el jugador murio, ocultar todo.
 			if (player.ComponentHealth.Health <= 0f)
 			{
