@@ -1557,13 +1557,27 @@ namespace Game
 			m_nextPummelTime = now + PummelInterval;
 			Vector3 hitDirection = Vector3.Normalize(new Vector3(m_random.Float(-0.2f, 0.2f), -1f, m_random.Float(-0.2f, 0.2f)));
 			Vector3 hitPoint = m_chargeVictimBody.Position;
+
+			// Daño garantizado. No dependemos de m_miner.Hit porque:
+			//   1) Puede fallar si el Charger lleva un item con melee power bajo.
+			//   2) Puede fallar silenciosamente cuando el victimBody es un ChildBody.
+			//   3) Su daño depende de AttackResilience de forma impredecible (5 % vs 100 %).
+			//
+			// perHitFraction se calcula para que los PummelMaxHits golpes dejen a la víctima
+			// con ~5 % de vida. Se auto-ajusta a la dificultad, que modifica PummelMaxHits.
+			if (victimHealth != null && victimHealth.Health > 0f)
+			{
+				float n = MathUtils.Max(PummelMaxHits, 1);
+				float perHitFraction = 1f - (float)Math.Pow(0.05, 1.0 / n);
+				float resilience = MathUtils.Max(victimHealth.AttackResilience, 1f);
+				float amount = victimHealth.Health * perHitFraction * resilience;
+				victimHealth.Injure(amount, m_componentCreature, false,
+					LanguageControl.Get("DeathByCharger", "Pummeled to death by a Charger"));
+			}
+
 			if (m_miner != null)
 			{
 				m_miner.Hit(m_chargeVictimBody, hitPoint, hitDirection);
-			}
-			else if (victimHealth != null)
-			{
-				victimHealth.Injure(ChargerSlamDamage * 0.4f, m_componentCreature, false, LanguageControl.Get("DeathByCharger", "Pummeled to death by a Charger"));
 			}
 
 			// Animación de brazo alternante (mismo patrón del Tank) + FX por golpe.
