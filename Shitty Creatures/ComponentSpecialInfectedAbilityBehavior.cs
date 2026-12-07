@@ -142,7 +142,7 @@ namespace Game
 		// Sintonizables por plantilla (todos opcionales: valores por defecto seguros).
 		public float Probability = 1f;
 		public float Force = 10f;
-		public float ChargeSpeed = 13f;          // velocidad de embestida (m/s)
+		public float ChargeSpeed = 17f;          // velocidad de embestida (m/s)
 		public float ChargerMinRange = 5f;       // por debajo de esto usa la garra cuerpo a cuerpo
 		public float ChargerMaxRange = 30f;      // alcance máximo para decidir cargar
 		public float WindupTime = 0.7f;          // telegrafía antes de lanzarse
@@ -353,7 +353,7 @@ namespace Game
 				m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
 				m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
 
-				ChargeSpeed = valuesDictionary.GetValue<float>("ChargeSpeed", 13f);
+				ChargeSpeed = valuesDictionary.GetValue<float>("ChargeSpeed", 17f);
 				ChargerMinRange = valuesDictionary.GetValue<float>("ChargerMinRange", 5f);
 				ChargerMaxRange = valuesDictionary.GetValue<float>("ChargerMaxRange", 30f);
 				WindupTime = valuesDictionary.GetValue<float>("WindupTime", 0.7f);
@@ -1741,7 +1741,9 @@ namespace Game
 			StopVictimChaseBehaviors(victim);
 			// Cuelga delante y algo elevada: la usamos como ariete vivo.
 			m_chargeVictimBody.ParentBody = m_componentBody;
-			m_chargeVictimBody.ParentBodyPositionOffset = new Vector3(0f, 0.6f, 1.1f);
+			// El ComponentHumanModel mira hacia su -Z local, así que el frente del Charger
+			// es -Z en espacio local. El signo positivo dejaba a la víctima detrás.
+			m_chargeVictimBody.ParentBodyPositionOffset = new Vector3(0f, 0.6f, -1.1f);
 			m_chargeVictimBody.ParentBodyRotationOffset = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0f);
 			SpawnChargerBurst(m_chargeVictimBody.Position, Vector3.Zero, 10, 4f, new Color(120, 80, 55), 0.35f);
 			PlayChargerSound(1.2f, 6f);
@@ -1806,20 +1808,37 @@ namespace Game
 			m_stateMachine.TransitionTo("Pummel");
 			m_pummelHits = 0;
 			m_nextPummelTime = m_subsystemTime.GameTime + 0.35f;
+
 			if (m_chargeVictimBody != null)
 			{
-				// Fijarla baja, al frente, lista para machacar.
-				m_chargeVictimBody.ParentBodyPositionOffset = new Vector3(0f, 0.15f, 1f);
+				// Fijarla baja, al frente (−Z local = cara del modelo),
+				// lista para machacar.
+				m_chargeVictimBody.ParentBodyPositionOffset =
+					new Vector3(0f, 0.15f, -1f);
 			}
+
 			if (m_componentLocomotion != null)
 			{
 				m_componentLocomotion.DisableInputMovement = true;
 			}
+
 			StopAttackBehaviors();
-			SetChargerHandAngles(new Vector2(4f, 3f), new Vector2(4f, -5f));
+
+			SetChargerHandAngles(
+				new Vector2(4f, 3f),
+				new Vector2(4f, -5f)
+			);
+
 			if (m_chargeVictimBody != null)
 			{
-				SpawnChargerBurst(m_chargeVictimBody.Position, Vector3.Zero, 8, 4f, new Color(140, 50, 40), 0.3f);
+				SpawnChargerBurst(
+					m_chargeVictimBody.Position,
+					Vector3.Zero,
+					8,
+					4f,
+					new Color(140, 50, 40),
+					0.3f
+				);
 			}
 		}
 
