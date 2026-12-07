@@ -26,6 +26,7 @@ namespace Game
 					"HumanoidSkeleton",
 					"Charger1",
 					"Charger2",
+					"AquaticInfected"
 				}
 			},
 			{
@@ -84,7 +85,7 @@ namespace Game
 		"GhostFast",
 		"PoisonousGhost",
 		"GhostCharger",
-    }
+	}
 },
 		};
 
