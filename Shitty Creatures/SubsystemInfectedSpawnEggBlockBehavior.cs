@@ -53,7 +53,8 @@ namespace Game
 					"TankGhost3",
 					"MachineGunInfected",
 					"FrozenTank",
-					"FrozenTankGhost"
+					"FrozenTankGhost",
+					"FlyingInfectedBoss"
 				}
 			},
 			{
@@ -61,8 +62,7 @@ namespace Game
 				{
 					"InfectedFly1",
 					"InfectedFly2",
-					"InfectedFly3",
-					"FlyingInfectedBoss"
+					"InfectedFly3"
 				}
 			},
 			{
