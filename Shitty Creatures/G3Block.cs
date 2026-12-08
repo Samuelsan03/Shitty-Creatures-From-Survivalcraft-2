@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
 
 namespace Game
 {
-	public class NewG3Block : Block
+	public class G3Block : Block
 	{
 		public override void Initialize()
 		{
@@ -35,7 +35,7 @@ namespace Game
 			return (data & -64) | (data & 63) << 4;
 		}
 
-		public const int Index = 489;
+		public const int Index = 582;
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
