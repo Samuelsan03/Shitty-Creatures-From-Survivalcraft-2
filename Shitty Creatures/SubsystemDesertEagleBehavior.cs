@@ -7,7 +7,7 @@ using TemplatesDatabase;
 
 namespace Game
 {
-	public class SubsystemSWM500Behavior : SubsystemBlockBehavior
+	public class SubsystemDesertEagleBehavior : SubsystemBlockBehavior
 	{
 		public override int[] HandledBlocks
 		{
@@ -15,7 +15,7 @@ namespace Game
 			{
 				return new int[]
 				{
-					BlocksManager.GetBlockIndex(typeof(SWM500Block), true, false)
+					BlocksManager.GetBlockIndex(typeof(DesertEagleBlock), true, false)
 				};
 			}
 		}
@@ -39,7 +39,7 @@ namespace Game
 			string name = "Audio/Armas/desert eagle fuego";
 			float num = 0.08f;
 			int slotValue = componentMiner.Inventory.GetSlotValue(componentMiner.Inventory.ActiveSlotIndex);
-			bool flag = Terrain.ExtractContents(slotValue) == BlocksManager.GetBlockIndex(typeof(SWM500Block), true, false);
+			bool flag = Terrain.ExtractContents(slotValue) == BlocksManager.GetBlockIndex(typeof(DesertEagleBlock), true, false);
 			bool flag2 = flag;
 			if (flag2)
 			{
@@ -121,7 +121,7 @@ namespace Game
 					case AimState.Completed:
 						{
 							this.m_aimStartTimes.Remove(componentMiner);
-							int bulletNum = SWM500Block.GetBulletNum(Terrain.ExtractData(slotValue));
+							int bulletNum = DesertEagleBlock.GetBulletNum(Terrain.ExtractData(slotValue));
 							this.fire = (bulletNum > 0);
 							bool flag13 = this.fire;
 							bool flag14 = flag13;
@@ -143,7 +143,7 @@ namespace Game
 									componentPlayer3.ComponentGui.DisplaySmallMessage((bulletNum - 1).ToString(CultureInfo.InvariantCulture), Color.White, false, false);
 								}
 								componentMiner.Inventory.RemoveSlotItems(componentMiner.Inventory.ActiveSlotIndex, 1);
-								componentMiner.Inventory.AddSlotItems(componentMiner.Inventory.ActiveSlotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(SWM500Block), true, false), 0, SWM500Block.SetBulletNum(bulletNum - 1)), 1);
+								componentMiner.Inventory.AddSlotItems(componentMiner.Inventory.ActiveSlotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(DesertEagleBlock), true, false), 0, DesertEagleBlock.SetBulletNum(bulletNum - 1)), 1);
 								Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
 								componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.5f, 0f, 0f);
 								this.m_subsystemAudio.PlaySound(name, 1.5f, this.m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
@@ -183,7 +183,7 @@ namespace Game
 
 		public override int GetProcessInventoryItemCapacity(IInventory inventory, int slotIndex, int value)
 		{
-			bool flag = value == BlocksManager.GetBlockIndex(typeof(SWM500Bullet), true, false) && SWM500Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < 8;
+			bool flag = value == BlocksManager.GetBlockIndex(typeof(DesertEagleBullet), true, false) && DesertEagleBlock.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < 8;
 			bool flag2 = flag;
 			int result;
 			if (flag2)
@@ -201,7 +201,7 @@ namespace Game
 		{
 			processedValue = value;
 			processedCount = count;
-			int bulletNum = SWM500Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex)));
+			int bulletNum = DesertEagleBlock.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex)));
 			bool flag = bulletNum < 8;
 			bool flag2 = flag;
 			if (flag2)
@@ -210,7 +210,7 @@ namespace Game
 				processedCount = 0;
 				inventory.RemoveSlotItems(slotIndex, 1);
 				// CAMBIO AQUÍ: En lugar de sumar 1, establecer a 8 (máximo)
-				inventory.AddSlotItems(slotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(SWM500Block), true, false), 0, SWM500Block.SetBulletNum(8)), 1);
+				inventory.AddSlotItems(slotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(DesertEagleBlock), true, false), 0, DesertEagleBlock.SetBulletNum(8)), 1);
 				var subsystemPlayers = base.Project.FindSubsystem<SubsystemPlayers>(true);
 				if (subsystemPlayers != null && this.m_subsystemAudio != null)
 				{
