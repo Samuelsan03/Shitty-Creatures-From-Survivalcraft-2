@@ -700,6 +700,58 @@ namespace Game
 			});
 
 			// ==========================================
+			// AQUATIC INFECTED - SOLO AGUA
+			// ==========================================
+			Func<Point3, bool> isValidAquaticPoint = delegate (Point3 point)
+			{
+				if (point.Y <= 3 || point.Y >= 253)
+					return false;
+
+				int cellAtPoint = terrain.Terrain.GetCellValueFast(point.X, point.Y, point.Z);
+				if (!(BlocksManager.Blocks[Terrain.ExtractContents(cellAtPoint)] is WaterBlock))
+					return false;
+
+				int cellAbove = terrain.Terrain.GetCellValueFast(point.X, point.Y + 1, point.Z);
+				Block blockAbove = BlocksManager.Blocks[Terrain.ExtractContents(cellAbove)];
+				if (blockAbove.IsCollidable_(cellAbove))
+					return false;
+
+				int depth = 0;
+				for (int y = point.Y; y > point.Y - 4 && y > 1; y--)
+				{
+					int cell = terrain.Terrain.GetCellValueFast(point.X, y, point.Z);
+					if (BlocksManager.Blocks[Terrain.ExtractContents(cell)] is WaterBlock)
+						depth++;
+					else
+						break;
+				}
+				if (depth < 2)
+					return false;
+
+				return true;
+			};
+
+			creatureTypes.Add(new SubsystemCreatureSpawn.CreatureType("AquaticInfected", SpawnLocationType.Water, true, false)
+			{
+				SpawnSuitabilityFunction = delegate (SubsystemCreatureSpawn.CreatureType ct, Point3 point)
+				{
+					if (timeOfDay.CalculateDay(gameInfo.TotalElapsedGameTime) < 5.0)
+						return 0f;
+
+					if (!isValidAquaticPoint(point))
+						return 0f;
+
+					return 0.25f;
+				},
+				SpawnFunction = delegate (SubsystemCreatureSpawn.CreatureType ct, Point3 point)
+				{
+					if (!isValidAquaticPoint(point))
+						return 0;
+					return subsystemCreatureSpawn.SpawnCreatures(ct, "AquaticInfected", point, 1).Count;
+				}
+			});
+
+			// ==========================================
 			// CRIATURAS DE LA NOCHE VERDE
 			// ==========================================
 			string[] greenNightCreatures = new string[]
