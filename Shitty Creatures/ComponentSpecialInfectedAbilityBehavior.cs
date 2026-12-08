@@ -284,6 +284,55 @@ namespace Game
 		private float m_aquaticSpitMaxLife;
 		private float m_aquaticSpitTrailTimer;
 
+		// ==================== Chameleon ====================
+		// Depredador no-jefe inspirado en camaleones reales:
+		// 1) Lengua balistica: telegrafia breve, extension rapida con particulas
+		//    (ChameleonTongueParticleSystem), enganche/tiron de la presa y retraccion.
+		// 2) Emboscada / salto oportunista: al acercarse o romper el acecho, salta y
+		//    golpea con bonus de emboscada sin convertirse en jefe.
+		private enum ChameleonPhase
+		{
+			None,
+			Combat,
+			TongueWindup,
+			TongueExtend,
+			TongueRetract,
+			TongueRecover,
+			AmbushLeap,
+			AmbushRecover
+		}
+
+		public float ChameleonTongueMinRange = 4.5f;
+		public float ChameleonTongueMaxRange = 14f;
+		public float ChameleonTongueWindupDuration = 0.45f;
+		public float ChameleonTongueSpeed = 34f;
+		public float ChameleonTongueDamage = 0.10f;
+		public float ChameleonTonguePullForce = 11f;
+		public float ChameleonTongueRecoverDuration = 0.65f;
+		public float ChameleonTongueCooldownMin = 4.5f;
+		public float ChameleonTongueCooldownMax = 7.5f;
+
+		public float ChameleonAmbushMinRange = 3.5f;
+		public float ChameleonAmbushMaxRange = 8.5f;
+		public float ChameleonAmbushLeapForce = 10.5f;
+		public float ChameleonAmbushDamage = 0.14f;
+		public float ChameleonAmbushCooldown = 8f;
+		public float ChameleonAmbushRecoverDuration = 0.55f;
+
+		private ChameleonPhase m_chameleonPhase = ChameleonPhase.None;
+		private float m_chameleonPhaseTimer;
+		private float m_chameleonDecisionTimer;
+		private float m_chameleonTongueCooldown;
+		private float m_chameleonAmbushCooldown;
+		private Vector3 m_chameleonTongueStart;
+		private Vector3 m_chameleonTongueCurrentTip;
+		private Vector3 m_chameleonTongueTargetPoint;
+		private Vector3 m_chameleonTongueDirection;
+		private ComponentCreature m_chameleonTongueTarget;
+		private bool m_chameleonTongueHitApplied;
+		private bool m_chameleonAmbushHitApplied;
+		private ChameleonTongueParticleSystem m_chameleonTongueSystem;
+
 		// ==================== Componentes ====================
 		public ComponentCreature m_componentCreature;
 		public ComponentHealth m_componentHealth;
@@ -486,6 +535,36 @@ namespace Game
 				m_aquaticSpitCooldown = m_random.Float(1f, 3f);
 			}
 
+			// --- Inicializacion especifica del Chameleon ---
+			if (AbilityType == SpecialInfectedType.Chameleon)
+			{
+				m_subsystemTerrain = base.Project.FindSubsystem<SubsystemTerrain>(true);
+				m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
+				m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
+				m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
+				m_componentPathfinding = base.Entity.FindComponent<ComponentPathfinding>(false);
+
+				ChameleonTongueMinRange = valuesDictionary.GetValue<float>("ChameleonTongueMinRange", ChameleonTongueMinRange);
+				ChameleonTongueMaxRange = valuesDictionary.GetValue<float>("ChameleonTongueMaxRange", ChameleonTongueMaxRange);
+				ChameleonTongueWindupDuration = valuesDictionary.GetValue<float>("ChameleonTongueWindupDuration", ChameleonTongueWindupDuration);
+				ChameleonTongueSpeed = valuesDictionary.GetValue<float>("ChameleonTongueSpeed", ChameleonTongueSpeed);
+				ChameleonTongueDamage = valuesDictionary.GetValue<float>("ChameleonTongueDamage", ChameleonTongueDamage);
+				ChameleonTonguePullForce = valuesDictionary.GetValue<float>("ChameleonTonguePullForce", ChameleonTonguePullForce);
+				ChameleonTongueRecoverDuration = valuesDictionary.GetValue<float>("ChameleonTongueRecoverDuration", ChameleonTongueRecoverDuration);
+				ChameleonTongueCooldownMin = valuesDictionary.GetValue<float>("ChameleonTongueCooldownMin", ChameleonTongueCooldownMin);
+				ChameleonTongueCooldownMax = valuesDictionary.GetValue<float>("ChameleonTongueCooldownMax", ChameleonTongueCooldownMax);
+
+				ChameleonAmbushMinRange = valuesDictionary.GetValue<float>("ChameleonAmbushMinRange", ChameleonAmbushMinRange);
+				ChameleonAmbushMaxRange = valuesDictionary.GetValue<float>("ChameleonAmbushMaxRange", ChameleonAmbushMaxRange);
+				ChameleonAmbushLeapForce = valuesDictionary.GetValue<float>("ChameleonAmbushLeapForce", ChameleonAmbushLeapForce);
+				ChameleonAmbushDamage = valuesDictionary.GetValue<float>("ChameleonAmbushDamage", ChameleonTongueDamage);
+				ChameleonAmbushCooldown = valuesDictionary.GetValue<float>("ChameleonAmbushCooldown", ChameleonAmbushCooldown);
+				ChameleonAmbushRecoverDuration = valuesDictionary.GetValue<float>("ChameleonAmbushRecoverDuration", ChameleonAmbushRecoverDuration);
+
+				m_chameleonTongueCooldown = m_random.Float(1.5f, 3.5f);
+				m_chameleonAmbushCooldown = m_random.Float(2f, 4.5f);
+			}
+
 			m_stateMachine.AddState("Idle", null, null, null);
 			m_stateMachine.AddState("Hit", null, null, null);
 			m_stateMachine.AddState("Windup", null, null, null);
@@ -596,12 +675,406 @@ namespace Game
 				case SpecialInfectedType.Aquatic:
 					UpdateAquatic(dt);
 					break;
+				case SpecialInfectedType.Chameleon:
+					UpdateChameleon(dt);
+					break;
 			}
 		}
 
+		// ==================== Chameleon ====================
+		private void UpdateChameleon(float dt)
+		{
+			if (m_componentBody == null) return;
+			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
+			{
+				ResetChameleonCombat();
+				return;
+			}
 
-        // ==================== Aquatic ====================
-        private void UpdateAquatic(float dt)
+			m_chameleonTongueCooldown -= dt;
+			m_chameleonAmbushCooldown -= dt;
+
+			ComponentCreature target = GetTarget();
+			bool targetValid = (target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f);
+
+			switch (m_chameleonPhase)
+			{
+				case ChameleonPhase.None:
+					if (targetValid)
+						EnterChameleonPhase(ChameleonPhase.Combat);
+					break;
+
+				case ChameleonPhase.Combat:
+					if (!targetValid)
+					{
+						EnterChameleonPhase(ChameleonPhase.None);
+						break;
+					}
+					m_chameleonDecisionTimer += dt;
+					if (m_chameleonDecisionTimer < 0.25f) break;
+					m_chameleonDecisionTimer = 0f;
+
+					float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+					if (ShouldChameleonAmbush(target, dist))
+						StartChameleonAmbush(target);
+					else if (ShouldChameleonTongue(target, dist))
+						StartChameleonTongueWindup(target);
+					break;
+
+				case ChameleonPhase.TongueWindup:
+					if (!targetValid)
+					{
+						EnterChameleonPhase(ChameleonPhase.TongueRecover);
+						break;
+					}
+					SuppressMovementFrame();
+					TrackTarget(target);
+					m_chameleonPhaseTimer += dt;
+					if (m_chameleonPhaseTimer >= ChameleonTongueWindupDuration)
+					{
+						BeginChameleonTongueExtend(target);
+						EnterChameleonPhase(ChameleonPhase.TongueExtend);
+					}
+					break;
+
+				case ChameleonPhase.TongueExtend:
+					SuppressMovementFrame();
+					m_chameleonPhaseTimer += dt;
+					UpdateChameleonTongueExtend(dt);
+					break;
+
+				case ChameleonPhase.TongueRetract:
+					SuppressMovementFrame();
+					m_chameleonPhaseTimer += dt;
+					UpdateChameleonTongueRetract(dt);
+					break;
+
+				case ChameleonPhase.TongueRecover:
+					SuppressMovementFrame();
+					m_chameleonPhaseTimer += dt;
+					if (m_chameleonPhaseTimer >= ChameleonTongueRecoverDuration)
+						EnterChameleonPhase(ChameleonPhase.Combat);
+					break;
+
+				case ChameleonPhase.AmbushLeap:
+					m_chameleonPhaseTimer += dt;
+					if (targetValid && !m_chameleonAmbushHitApplied && IsTargetInAttackRange(target.ComponentBody))
+					{
+						DoChameleonAmbushHit(target);
+						EnterChameleonPhase(ChameleonPhase.AmbushRecover);
+						break;
+					}
+					bool landed = (m_componentBody.StandingOnValue != null || m_componentBody.StandingOnBody != null);
+					if ((landed && m_chameleonPhaseTimer > 0.2f) || m_chameleonPhaseTimer >= 1.1f)
+					{
+						if (targetValid && !m_chameleonAmbushHitApplied && Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) <= 3.0f)
+							DoChameleonAmbushHit(target);
+						EnterChameleonPhase(ChameleonPhase.AmbushRecover);
+					}
+					break;
+
+				case ChameleonPhase.AmbushRecover:
+					SuppressMovementFrame();
+					m_chameleonPhaseTimer += dt;
+					if (m_chameleonPhaseTimer >= ChameleonAmbushRecoverDuration)
+						EnterChameleonPhase(ChameleonPhase.Combat);
+					break;
+			}
+		}
+
+		private void EnterChameleonPhase(ChameleonPhase phase)
+		{
+			m_chameleonPhase = phase;
+			m_chameleonPhaseTimer = 0f;
+			if (phase == ChameleonPhase.Combat)
+			{
+				m_chameleonDecisionTimer = 0f;
+				StopChameleonTongueParticles();
+			}
+		}
+
+		private void ResetChameleonCombat()
+		{
+			m_chameleonPhase = ChameleonPhase.None;
+			m_chameleonPhaseTimer = 0f;
+			m_chameleonDecisionTimer = 0f;
+			m_chameleonTongueTarget = null;
+			m_chameleonTongueHitApplied = false;
+			m_chameleonAmbushHitApplied = false;
+			StopChameleonTongueParticles();
+			if (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null)
+				m_componentCreature.ComponentCreatureModel.LookAtOrder = null;
+		}
+
+		private bool ShouldChameleonTongue(ComponentCreature target, float dist)
+		{
+			if (m_chameleonTongueCooldown > 0f) return false;
+			if (dist < ChameleonTongueMinRange || dist > ChameleonTongueMaxRange) return false;
+			if (target == null || target.ComponentBody == null) return false;
+			if (!HasLineOfSightToTarget(m_componentBody.BoundingBox.Center(), target.ComponentBody.BoundingBox.Center())) return false;
+			return m_random.Float(0f, 1f) <= Probability * 0.75f;
+		}
+
+		private void StartChameleonTongueWindup(ComponentCreature target)
+		{
+			m_chameleonTongueTarget = target;
+			m_chameleonTongueHitApplied = false;
+			EnterChameleonPhase(ChameleonPhase.TongueWindup);
+			if (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null)
+				m_componentCreature.ComponentCreatureModel.AttackOrder = true;
+			PlayChameleonSound("Audio/Shapeshift", 1.15f, 10f);
+		}
+
+		private void BeginChameleonTongueExtend(ComponentCreature target)
+		{
+			Vector3 eyePos = (m_componentCreature.ComponentCreatureModel != null)
+				? m_componentCreature.ComponentCreatureModel.EyePosition
+				: (m_componentBody.Position + new Vector3(0f, m_componentBody.StanceBoxSize.Y * 0.75f, 0f));
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() < 0.001f) forward = Vector3.UnitZ;
+			else forward = Vector3.Normalize(forward);
+
+			m_chameleonTongueStart = eyePos + forward * 0.35f;
+			m_chameleonTongueCurrentTip = m_chameleonTongueStart;
+
+			Vector3 aimPoint = m_chameleonTongueStart + forward * ChameleonTongueMaxRange;
+			if (target != null && target.ComponentBody != null)
+			{
+				Vector3 targetCenter = target.ComponentBody.Position + new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.6f, 0f);
+				float dist = Vector3.Distance(m_chameleonTongueStart, targetCenter);
+				float flightTime = dist / MathUtils.Max(ChameleonTongueSpeed, 1f);
+				Vector3 predicted = target.ComponentBody.Position + target.ComponentBody.Velocity * flightTime * 0.6f + new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.6f, 0f);
+				aimPoint = predicted;
+			}
+
+			Vector3 delta = aimPoint - m_chameleonTongueStart;
+			float desiredDist = MathUtils.Clamp(delta.Length(), 1f, ChameleonTongueMaxRange);
+			m_chameleonTongueDirection = (delta.LengthSquared() > 0.001f) ? Vector3.Normalize(delta) : forward;
+			m_chameleonTongueTargetPoint = m_chameleonTongueStart + m_chameleonTongueDirection * desiredDist;
+
+			EnsureChameleonTongueParticles();
+			m_chameleonTongueSystem?.SetTongueSpan(m_chameleonTongueStart, m_chameleonTongueCurrentTip, true);
+			PlayChameleonSound("Audio/Splashes/Splash1", 1.35f, 12f);
+		}
+
+		private void UpdateChameleonTongueExtend(float dt)
+		{
+			float step = ChameleonTongueSpeed * dt;
+			Vector3 toGoal = m_chameleonTongueTargetPoint - m_chameleonTongueCurrentTip;
+			float distToGoal = toGoal.Length();
+
+			if (distToGoal <= step)
+			{
+				m_chameleonTongueCurrentTip = m_chameleonTongueTargetPoint;
+			}
+			else
+			{
+				m_chameleonTongueCurrentTip += m_chameleonTongueDirection * step;
+			}
+
+			// Colision con terreno
+			if (IsPointBlockedByTerrain(m_chameleonTongueCurrentTip))
+			{
+				m_chameleonTongueSystem?.SetTongueSpan(m_chameleonTongueStart, m_chameleonTongueCurrentTip, true);
+				m_chameleonTongueCooldown = m_random.Float(ChameleonTongueCooldownMin, ChameleonTongueCooldownMax) * 0.7f;
+				EnterChameleonPhase(ChameleonPhase.TongueRetract);
+				return;
+			}
+
+			// Colision con criaturas validas en la punta de la lengua
+			if (!m_chameleonTongueHitApplied && TrySnareCreatureAtPoint(m_chameleonTongueCurrentTip, out ComponentCreature hitCreature))
+			{
+				m_chameleonTongueHitApplied = true;
+				ApplyChameleonTongueSnare(hitCreature);
+				m_chameleonTongueSystem?.SetTongueSpan(m_chameleonTongueStart, m_chameleonTongueCurrentTip, true);
+				m_chameleonTongueCooldown = m_random.Float(ChameleonTongueCooldownMin, ChameleonTongueCooldownMax);
+				EnterChameleonPhase(ChameleonPhase.TongueRetract);
+				return;
+			}
+
+			m_chameleonTongueSystem?.SetTongueSpan(m_chameleonTongueStart, m_chameleonTongueCurrentTip, true);
+
+			if (distToGoal <= step || Vector3.Distance(m_chameleonTongueStart, m_chameleonTongueCurrentTip) >= ChameleonTongueMaxRange)
+			{
+				m_chameleonTongueCooldown = m_random.Float(ChameleonTongueCooldownMin, ChameleonTongueCooldownMax);
+				EnterChameleonPhase(ChameleonPhase.TongueRetract);
+			}
+		}
+
+		private void UpdateChameleonTongueRetract(float dt)
+		{
+			float retractSpeed = ChameleonTongueSpeed * 1.25f;
+			Vector3 toStart = m_chameleonTongueStart - m_chameleonTongueCurrentTip;
+			float dist = toStart.Length();
+			if (dist <= retractSpeed * dt || dist < 0.1f)
+			{
+				m_chameleonTongueCurrentTip = m_chameleonTongueStart;
+				StopChameleonTongueParticles();
+				EnterChameleonPhase(ChameleonPhase.TongueRecover);
+				return;
+			}
+
+			m_chameleonTongueCurrentTip += Vector3.Normalize(toStart) * (retractSpeed * dt);
+			m_chameleonTongueSystem?.SetTongueSpan(m_chameleonTongueStart, m_chameleonTongueCurrentTip, true);
+		}
+
+		private bool TrySnareCreatureAtPoint(Vector3 point, out ComponentCreature hitCreature)
+		{
+			hitCreature = null;
+			if (m_subsystemBodies == null) return false;
+
+			float hitRadiusSq = 1.15f * 1.15f;
+			foreach (ComponentBody body in m_subsystemBodies.Bodies)
+			{
+				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+				ComponentCreature creature = body.Entity.FindComponent<ComponentCreature>();
+				if (creature == null) continue;
+				if ((Convert.ToInt32(creature.Category) & Convert.ToInt32(m_componentCreature.Category)) != 0) continue;
+				ComponentHealth health = creature.ComponentHealth;
+				if (health == null || health.Health <= 0f) continue;
+
+				Vector3 center = body.BoundingBox.Center();
+				if (Vector3.DistanceSquared(point, center) <= hitRadiusSq)
+				{
+					hitCreature = creature;
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private void ApplyChameleonTongueSnare(ComponentCreature victim)
+		{
+			if (victim == null || victim.ComponentBody == null) return;
+			ComponentHealth health = victim.ComponentHealth;
+			if (health != null && health.Health > 0f)
+			{
+				health.Injure(
+					ChameleonTongueDamage,
+					m_componentCreature,
+					false,
+					string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 9), m_componentCreature?.DisplayName)
+				);
+			}
+
+			// Tiron hacia el camaleon (engancha y acerca a la presa)
+			Vector3 pullDir = m_componentBody.Position - victim.ComponentBody.Position;
+			pullDir.Y = 0.25f;
+			if (pullDir.LengthSquared() > 0.001f)
+			{
+				pullDir = Vector3.Normalize(pullDir);
+				victim.ComponentBody.ApplyImpulse(pullDir * ChameleonTonguePullForce);
+			}
+
+			victim.ComponentBody.ApplyShaking(0.6f);
+			if (m_componentCreature != null)
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			PlayChameleonSound("Audio/Splashes/Splash2", 1.1f, 12f);
+		}
+
+		private bool ShouldChameleonAmbush(ComponentCreature target, float dist)
+		{
+			if (m_chameleonAmbushCooldown > 0f) return false;
+			if (dist < ChameleonAmbushMinRange || dist > ChameleonAmbushMaxRange) return false;
+			if (target == null || target.ComponentBody == null) return false;
+			bool grounded = (m_componentBody.StandingOnValue != null || m_componentBody.StandingOnBody != null);
+			if (!grounded) return false;
+			return m_random.Float(0f, 1f) < 0.45f;
+		}
+
+		private void StartChameleonAmbush(ComponentCreature target)
+		{
+			m_chameleonAmbushHitApplied = false;
+			EnterChameleonPhase(ChameleonPhase.AmbushLeap);
+			TrackTarget(target);
+
+			Vector3 dir = target.ComponentBody.Position - m_componentBody.Position;
+			dir.Y = 0f;
+			if (dir.LengthSquared() > 0.001f)
+			{
+				dir = Vector3.Normalize(dir);
+				Vector3 leapImpulse = dir * ChameleonAmbushLeapForce + new Vector3(0f, 6.2f, 0f);
+				m_componentBody.ApplyImpulse(leapImpulse);
+			}
+
+			if (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null)
+				m_componentCreature.ComponentCreatureModel.AttackOrder = true;
+			PlayChameleonSound("Audio/Shapeshift", 1.25f, 10f);
+		}
+
+		private void DoChameleonAmbushHit(ComponentCreature target)
+		{
+			if (target == null || target.ComponentBody == null) return;
+			m_chameleonAmbushHitApplied = true;
+			m_chameleonAmbushCooldown = ChameleonAmbushCooldown;
+
+			ComponentHealth health = target.ComponentHealth;
+			if (health != null && health.Health > 0f)
+			{
+				health.Injure(
+					ChameleonAmbushDamage,
+					m_componentCreature,
+					false,
+					string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 10), m_componentCreature?.DisplayName)
+				);
+			}
+
+			Vector3 push = target.ComponentBody.Position - m_componentBody.Position;
+			push.Y = 0.35f;
+			if (push.LengthSquared() > 0.001f)
+				target.ComponentBody.ApplyImpulse(Vector3.Normalize(push) * 8f);
+
+			if (m_componentCreature != null)
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			if (m_subsystemNoise != null)
+				m_subsystemNoise.MakeNoise(m_componentBody, 0.45f, 12f);
+		}
+
+		private bool IsPointBlockedByTerrain(Vector3 point)
+		{
+			if (m_subsystemTerrain == null || m_subsystemTerrain.Terrain == null) return false;
+			int x = Terrain.ToCell(point.X);
+			int y = Terrain.ToCell(point.Y);
+			int z = Terrain.ToCell(point.Z);
+			if (!m_subsystemTerrain.Terrain.IsCellValid(x, y, z)) return false;
+			int cellValue = m_subsystemTerrain.Terrain.GetCellValue(x, y, z);
+			int contents = Terrain.ExtractContents(cellValue);
+			if (contents == 0) return false;
+			return BlocksManager.Blocks[contents].IsCollidable_(cellValue);
+		}
+
+		private void EnsureChameleonTongueParticles()
+		{
+			if (m_subsystemParticles == null) return;
+			if (m_chameleonTongueSystem == null)
+			{
+				m_chameleonTongueSystem = new ChameleonTongueParticleSystem();
+				m_subsystemParticles.AddParticleSystem(m_chameleonTongueSystem, false);
+			}
+			m_chameleonTongueSystem.Stopped = false;
+		}
+
+		private void StopChameleonTongueParticles()
+		{
+			if (m_chameleonTongueSystem != null)
+			{
+				m_chameleonTongueSystem.IsActiveBeam = false;
+				m_chameleonTongueSystem.Stopped = true;
+				m_chameleonTongueSystem = null;
+			}
+		}
+
+		private void PlayChameleonSound(string sound, float pitch, float range)
+		{
+			if (m_subsystemAudio == null || string.IsNullOrEmpty(sound) || m_componentBody == null) return;
+			m_subsystemAudio.PlaySound(sound, pitch, m_random.Float(-0.12f, 0.12f), m_componentBody.Position, range, true);
+		}
+
+
+		// ==================== Aquatic ====================
+		private void UpdateAquatic(float dt)
         {
                 if (m_componentBody == null) return;
                 if (m_componentHealth != null && m_componentHealth.Health <= 0f)
@@ -3296,6 +3769,11 @@ namespace Game
 				m_aquaticSpitActive = false;
 				m_aquaticSpitTarget = null;
 			}
+
+			if (AbilityType == SpecialInfectedType.Chameleon)
+			{
+				ResetChameleonCombat();
+			}
 		}
 
 		public override void Dispose()
@@ -3304,6 +3782,11 @@ namespace Game
 			if (AbilityType == SpecialInfectedType.Tank && m_componentHealth != null)
 			{
 				m_componentHealth.Injured -= OnTankInjured;
+			}
+
+			if (AbilityType == SpecialInfectedType.Chameleon)
+			{
+				ResetChameleonCombat();
 			}
 			RestoreVictimMaxSpeed();
 			RestoreAquaticSlow();
