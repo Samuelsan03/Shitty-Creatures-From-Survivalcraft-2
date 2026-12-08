@@ -30,7 +30,6 @@ namespace Game
 			this.m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
 			this.m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
 			this.fire = true;
-			this.m_bulletIndex = 0;
 		}
 
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
@@ -109,16 +108,14 @@ namespace Game
 										Vector3 vector3 = Vector3.Normalize(vector2 + vector * 10f - vector2);
 										Vector3 vector4 = Vector3.Normalize(Vector3.Cross(vector3, Vector3.UnitY));
 										Vector3 v2 = Vector3.Normalize(Vector3.Cross(vector3, vector4));
-										int num5 = 1;
-										Vector3 vector5 = new Vector3(0.012f, 0.012f, 0.04f); // Menor dispersión que AUG
-										for (int i = 0; i < num5; i++)
-										{
-											int bulletBlockIndex = this.GetCurrentBulletIndex();
-											int value = Terrain.MakeBlockValue(bulletBlockIndex, 0, 0);
-											Vector3 v3 = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
-											this.m_subsystemProjectiles.FireProjectile(value, vector2, 320f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature);
-											this.m_bulletIndex = (this.m_bulletIndex + 1) % 6;
-										}
+										int projectileValue = Terrain.MakeBlockValue(
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.P90));
+
+										Vector3 vector5 = new Vector3(0.01f, 0.01f, 0.04f);
+										Vector3 spread = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
+										this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 320f * (vector3 + spread), Vector3.Zero, componentMiner.ComponentCreature);
 										this.m_subsystemAudio.PlaySound("Audio/Armas/FN P90 fuego", 0.9f, this.m_random.Float(-0.0001f, 0.00001f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 12f, true);
 										Vector3 vector6 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
 										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.2f * vector6, vector6), false);
@@ -245,11 +242,6 @@ namespace Game
 			}
 		}
 
-		private int GetCurrentBulletIndex()
-		{
-			return BlocksManager.GetBlockIndex(typeof(NuevaBala4), true, false);
-		}
-
 		public SubsystemTerrain m_subsystemTerrain;
 		public SubsystemTime m_subsystemTime;
 		public SubsystemProjectiles m_subsystemProjectiles;
@@ -260,6 +252,5 @@ namespace Game
 		public Game.Random m_random = new Game.Random();
 		public Dictionary<ComponentMiner, double> m_aimStartTimes = new Dictionary<ComponentMiner, double>();
 		public bool fire;
-		private int m_bulletIndex;
 	}
 }
