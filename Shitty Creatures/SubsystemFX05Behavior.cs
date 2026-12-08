@@ -7,7 +7,7 @@ using TemplatesDatabase;
 namespace Game
 {
 	// Token: 0x02000031 RID: 49
-	public class SubsystemG3Behavior : SubsystemBlockBehavior
+	public class SubsystemFX05Behavior : SubsystemBlockBehavior
 	{
 		// Token: 0x17000013 RID: 19
 		// (get) Token: 0x06000104 RID: 260 RVA: 0x0000A298 File Offset: 0x00008498
@@ -17,7 +17,7 @@ namespace Game
 			{
 				return new int[]
 				{
-					BlocksManager.GetBlockIndex(typeof(G3Block), true, false)
+					BlocksManager.GetBlockIndex(typeof(FX05Block), true, false)
 				};
 			}
 		}
@@ -52,7 +52,7 @@ namespace Game
 					int slotCount = inventory.GetSlotCount(activeSlotIndex);
 					int num = Terrain.ExtractContents(slotValue);
 					int num2 = slotValue;
-					bool flag3 = num == BlocksManager.GetBlockIndex(typeof(G3Block), true, false) && slotCount > 0;
+					bool flag3 = num == BlocksManager.GetBlockIndex(typeof(FX05Block), true, false) && slotCount > 0;
 					if (flag3)
 					{
 						double gameTime;
@@ -104,7 +104,7 @@ namespace Game
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.4f;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
-									int bulletNum = G3Block.GetBulletNum(Terrain.ExtractData(slotValue));
+									int bulletNum = FX05Block.GetBulletNum(Terrain.ExtractData(slotValue));
 									bool flag9 = bulletNum > 0;
 									bool flag10 = this.m_subsystemTime.PeriodicGameTimeEvent(0.12, 0.0) && flag9;
 									if (flag10)
@@ -126,7 +126,7 @@ namespace Game
 										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.3f * vector6, vector6), false);
 										this.m_subsystemNoise.MakeNoise(vector2, 1f, 40f);
 										int bulletNum2 = bulletNum - 1;
-										num2 = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(G3Block), true, false), 0, G3Block.SetBulletNum(bulletNum2));
+										num2 = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(FX05Block), true, false), 0, FX05Block.SetBulletNum(bulletNum2));
 										ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
 										bool flag11 = componentPlayer2 != null;
 										if (flag11)
@@ -220,7 +220,7 @@ namespace Game
 		// Token: 0x06000107 RID: 263 RVA: 0x0000AB84 File Offset: 0x00008D84
 		public override int GetProcessInventoryItemCapacity(IInventory inventory, int slotIndex, int value)
 		{
-			bool flag = value == BlocksManager.GetBlockIndex(typeof(G3Bullet), true, false) && G3Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < 30;
+			bool flag = value == BlocksManager.GetBlockIndex(typeof(FX05Bullet), true, false) && FX05Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < 30;
 			bool flag2 = flag;
 			int result;
 			if (flag2)
@@ -239,7 +239,7 @@ namespace Game
 		{
 			processedValue = value;
 			processedCount = count;
-			int bulletNum = G3Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex)));
+			int bulletNum = FX05Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex)));
 			bool flag = bulletNum < 30;
 			bool flag2 = flag;
 			if (flag2)
@@ -247,7 +247,7 @@ namespace Game
 				processedValue = 0;
 				processedCount = 0;
 				inventory.RemoveSlotItems(slotIndex, 1);
-				inventory.AddSlotItems(slotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(G3Block), true, false), 0, G3Block.SetBulletNum(30)), 1);
+				inventory.AddSlotItems(slotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(FX05Block), true, false), 0, FX05Block.SetBulletNum(30)), 1);
 
 				// Reproducir sonido de recarga
 				var subsystemPlayers = base.Project.FindSubsystem<SubsystemPlayers>(true);
