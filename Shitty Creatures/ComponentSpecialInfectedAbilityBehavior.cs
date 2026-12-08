@@ -1431,7 +1431,7 @@ namespace Game
 						if (toTarget.LengthSquared() < 0.001f) { EnterAquaticPhase(AquaticPhase.TorpedoRecover); break; }
 						m_aquaticTorpedoDirection = Vector3.Normalize(toTarget);
 						m_aquaticTorpedoTarget = target;
-						SpawnAquaticSplash(m_componentBody.Position, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Torpedo);
+						SpawnAquaticSplash(m_componentBody.Position, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Torpedo, m_aquaticTorpedoDirection);
 						PlayAquaticWaterSound("Audio/Splashes/Splash1", m_componentBody.Position, 14f, 1f);
 						EnterAquaticPhase(AquaticPhase.TorpedoDash);
 					}
@@ -1446,7 +1446,7 @@ namespace Game
 						if (m_aquaticPhaseTimer > 0.12f && forwardSpeed < AquaticTorpedoDashForce * 0.02f)
 						{ EnterAquaticPhase(AquaticPhase.TorpedoRecover); break; }
 						m_componentBody.ApplyImpulse(m_aquaticTorpedoDirection * AquaticTorpedoDashForce * dt);
-						if (m_aquaticPhaseTimer % 0.12f < dt) SpawnAquaticSplash(m_componentBody.Position, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Torpedo);
+						if (m_aquaticPhaseTimer % 0.12f < dt) SpawnAquaticSplash(m_componentBody.Position, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Torpedo, m_aquaticTorpedoDirection);
 						if (IsTargetInAttackRange(m_aquaticTorpedoTarget.ComponentBody))
 						{
 							ComponentHealth victimHealth = m_aquaticTorpedoTarget.ComponentHealth;
@@ -1574,7 +1574,7 @@ namespace Game
 			if (target == null || target.ComponentBody == null) return false;
 			if (m_subsystemTerrain == null) return false;
 			// Ya no tira bloque de agua. El chorro es nuestro: posicion + velocidad
-			// que viaja en UpdateAquaticSpit, deja estela de WaterSplashParticleSystem
+			// que viaja en UpdateAquaticSpit, deja estela de AquaticWaterParticleSystem (propia, ya no hereda del splash original)
 			// y al pegar hace dano de verdad en area + empuje. Si el objetivo se mueve
 			// de lado, lo esquiva, porque el impacto se chequea contra su posicion actual.
 			Vector3 launchPosition = m_componentCreature.ComponentCreatureModel.EyePosition + m_componentCreature.ComponentBody.Matrix.Forward * 0.4f;
@@ -1595,7 +1595,7 @@ namespace Game
 			m_aquaticSpitLife = 0f;
 			m_aquaticSpitMaxLife = direction.Length() / MathUtils.Max(AquaticSpitSpeed, 1f) + 0.6f;
 			m_aquaticSpitTrailTimer = 0f;
-			SpawnAquaticSplash(launchPosition, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Spit);
+			SpawnAquaticSplash(launchPosition, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Spit, velocity);
 			PlayAquaticWaterSound("Audio/Splashes/Splash1", launchPosition, 12f, 1f);
 			return true;
 		}
@@ -1616,7 +1616,7 @@ namespace Game
 			if (m_aquaticSpitTrailTimer <= 0f)
 			{
 				m_aquaticSpitTrailTimer = AquaticSpitTrailInterval;
-				SpawnAquaticSplash(m_aquaticSpitPosition, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Spit);
+				SpawnAquaticSplash(m_aquaticSpitPosition, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Spit, m_aquaticSpitVelocity);
 			}
 			if (m_aquaticSpitTarget != null && m_aquaticSpitTarget.ComponentBody != null && m_aquaticSpitTarget.ComponentHealth != null && m_aquaticSpitTarget.ComponentHealth.Health > 0f)
 			{
@@ -1679,10 +1679,16 @@ namespace Game
 
 		private void SpawnAquaticSplash(Vector3 position, bool large, AquaticWaterParticleSystem.AquaticAbilityEffectType effectType)
 		{
+			SpawnAquaticSplash(position, large, effectType, null);
+		}
+
+		private void SpawnAquaticSplash(Vector3 position, bool large, AquaticWaterParticleSystem.AquaticAbilityEffectType effectType, Vector3? direction)
+		{
 			if (m_subsystemParticles == null || m_subsystemTerrain == null) return;
-			if (!WaterSplashParticleSystem.TryBeginInstantiation()) return;
+			// Cuota PROPIA del acuatico, ya no la del splash original.
+			if (!AquaticWaterParticleSystem.TryBeginInstantiation()) return;
 			m_subsystemParticles.AddParticleSystem(
-				new AquaticWaterParticleSystem(m_subsystemTerrain, position, large, effectType),
+				new AquaticWaterParticleSystem(m_subsystemTerrain, position, large, effectType, direction),
 				false
 			);
 		}
