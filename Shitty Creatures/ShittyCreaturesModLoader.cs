@@ -899,7 +899,9 @@ namespace Game
 				BevelledButtonWidget button = new BevelledButtonWidget
 				{
 					Name = "ShittyButton",
-					Size = new Vector2(60f, 60f)
+					Size = new Vector2(60f, 60f),
+					Color = Color.White // Esto es la textura, NO el fondo. Se deja en blanco.
+										// BevelColor / CenterColor no se fijan aquí, se animan en BeforeWidgetUpdate.
 				};
 				RectangleWidget icon = new RectangleWidget
 				{
@@ -947,13 +949,27 @@ namespace Game
 						ScreensManager.AddScreen("SpecialThanks", new SpecialThanksScreen());
 					ScreensManager.SwitchScreen("SpecialThanks");
 				}
-				// Botón Veemon (changelog)
+
+				// Botón Veemon (changelog) - SOLO fondo arcoíris, NO textura
 				BevelledButtonWidget shittyButton = mainMenu.Children.Find<BevelledButtonWidget>("ShittyButton", false);
-				if (shittyButton != null && shittyButton.IsClicked)
+				if (shittyButton != null)
 				{
-					if (ScreensManager.FindScreen<ShittyCreaturesReleasesScreen>("ShittyCreaturesReleases") == null)
-						ScreensManager.AddScreen("ShittyCreaturesReleases", new ShittyCreaturesReleasesScreen());
-					ScreensManager.SwitchScreen("ShittyCreaturesReleases");
+					// Fondo arcoíris: BevelColor + CenterColor
+					float hue = (float)((Time.RealTime * 60.0) % 360.0);
+					Vector3 rgb = Color.HsvToRgb(new Vector3(hue, 1f, 1f));
+					Color rainbow = new Color(rgb);
+					shittyButton.BevelColor = rainbow;
+					shittyButton.CenterColor = rainbow;
+
+					// Textura intacta: se fuerza blanco para que no herede ningún tinte
+					shittyButton.Color = Color.White;
+
+					if (shittyButton.IsClicked)
+					{
+						if (ScreensManager.FindScreen<ShittyCreaturesReleasesScreen>("ShittyCreaturesReleases") == null)
+							ScreensManager.AddScreen("ShittyCreaturesReleases", new ShittyCreaturesReleasesScreen());
+						ScreensManager.SwitchScreen("ShittyCreaturesReleases");
+					}
 				}
 
 				// Efecto arcoíris en "Acerca del Mod"
@@ -2629,7 +2645,8 @@ ref int priorityPlace)
 	"InfectedHyena",
 	"InfectedWerewolf",
 	"InfectedWolf",
-	"InfectedSpider"
+	"InfectedSpider",
+	"AquaticInfected"
 };
 
 		// ===== NUEVOS CONJUNTOS SEPARADOS =====
