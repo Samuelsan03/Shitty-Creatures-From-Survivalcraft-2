@@ -72,6 +72,8 @@ namespace Game
 
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
 		public bool HasBeenDefeated => m_hasBeenDefeated;
+		// Derrotado (NO muerto) + sin duelo: Infinite es aliado, manada "player".
+		public bool IsAlly => m_hasBeenDefeated && !IsDuelActive;
 		public bool IsDuelActive => m_state == ChallengeState.Countdown || m_state == ChallengeState.DuelInProgress;
 		public ComponentPlayer Challenger => m_challenger;
 
@@ -139,6 +141,8 @@ namespace Game
 			// Cambiar manada a "player" (amistoso)
 			if (m_herd != null)
 				m_herd.HerdName = "player";
+
+			ApplyAllyChaseConfig();
 
 			m_hasBeenDefeated = true;
 			m_state = ChallengeState.Finished;
@@ -597,6 +601,7 @@ namespace Game
 				RestoreOriginalStats();
 				if (m_herd != null)
 					m_herd.HerdName = "player";
+				ApplyAllyChaseConfig(); // aliado: persigue + habilidades, no contra el jugador
 
 				string victoryMsg = LanguageControl.Get("ComponentInfiniteChallenge", 1);
 				m_challenger?.ComponentGui?.DisplaySmallMessage(victoryMsg, new Color(100, 255, 100), false, true);
@@ -655,6 +660,38 @@ namespace Game
 			m_challenger = null;
 		}
 
+
+		// Config de aliado tras ganar (o Skip): NO restaurar los valores originales tal cual.
+		// El original era AttacksPlayer=true (enemigo). Como aliado debe ser:
+		// - AttacksPlayer=false: nunca contra el jugador (doble seguro, ademas la manada ya lo bloquea).
+		// - AttacksNonPlayerCreature=true: si contra enemigos.
+		// - Suppressed=false: si no, el Chase no persigue nunca.
+		// - MinHealthToAttackActively=0: tras ganar queda al ~10% de vida (umbral). Con el
+		//   minimo original (0.4) LookingForTarget nunca auto-atacaria. Con 0, persigue igual
+		//   aunque este bajo de vida, y BossCombat igual castea habilidades sin checar eso.
+		private void ApplyAllyChaseConfig()
+		{
+			if (m_newChase != null)
+			{
+				m_newChase.AttacksPlayer = false;
+				m_newChase.AttacksNonPlayerCreature = true;
+				m_newChase.Suppressed = false;
+				m_newChase.MinHealthToAttackActively = 0f;
+			}
+			if (m_baseChase != null)
+			{
+				try { m_baseChase.AttacksPlayer = false; } catch { }
+				try { m_baseChase.AttacksNonPlayerCreature = true; } catch { }
+				try { m_baseChase.Suppressed = false; } catch { }
+				// BaseChase vanilla: mismo campo, por reflexion para no depender de su firma.
+				try
+				{
+					var f = typeof(ComponentChaseBehavior).GetField("MinHealthToAttackActively");
+					if (f != null) f.SetValue(m_baseChase, 0f);
+				}
+				catch { }
+			}
+		}
 
 		private void RestoreChaseBehavior()
 		{
@@ -867,6 +904,13 @@ namespace Game
 		/// </summary>
 		private void PerformPostLoadCleanup()
 		{
+			// Si ya era aliado al guardar, NO suprimir el Chase: si no, al cargar queda quieto.
+			if (m_hasBeenDefeated)
+			{
+				StopDuelMusic();
+				ApplyAllyChaseConfig();
+				return;
+			}
 			StopDuelMusic();
 			try
 			{
@@ -911,6 +955,8 @@ namespace Game
 
 			m_hasBeenDefeated = valuesDictionary.GetValue<bool>("HasBeenDefeated", false);
 
+			CacheComponents(); // ANTES de usar m_herd/m_chase abajo (antes eran null aqui)
+
 			// 🔥 CORRECCIÓN: Si no ha sido derrotado, resetear completamente el estado para permitir nuevo duelo
 			if (!m_hasBeenDefeated)
 			{
@@ -936,8 +982,6 @@ namespace Game
 				int savedState = valuesDictionary.GetValue<int>("ChallengeState", 0);
 				m_state = (ChallengeState)savedState;
 			}
-
-			CacheComponents();
 
 			// ✅ Si nunca ha sido derrotado, Infinite NO debe recolectar pickables
 			// hasta que el jugador gane el duelo (o salte con Skip).
@@ -967,6 +1011,12 @@ namespace Game
 			{
 				if (m_herd != null)
 					m_herd.HerdName = "player";
+			}
+			if (m_hasBeenDefeated && m_state != ChallengeState.Countdown && m_state != ChallengeState.DuelInProgress)
+			{
+				// Al cargar partida con Infinite ya aliado: misma config que al ganar.
+				ApplyAllyChaseConfig();
+				SetAllyAttackBlock(false);
 			}
 		}
 
