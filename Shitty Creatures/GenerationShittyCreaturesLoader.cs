@@ -55,80 +55,74 @@ namespace Game
 
 			// Lista de bloques donde SÍ pueden aparecer los piratas.
 			// Agrega o elimina bloques de aquí según lo indicado:
-			int[] validPirateBlocks = new int[]
-			{
-	SandBlock.Index,    // Arena (playas)
-    GravelBlock.Index,   // Grava (orillas)
+			int[] validSpawnBlocks = new int[]
+{
+	GrassBlock.Index,
 	DirtBlock.Index,
-	GrassBlock.Index
-			};
+	SandBlock.Index,
+	GravelBlock.Index
+};
 
-			// Verifica que el bloque bajo los pies esté en la lista permitida
-			// y que cuerpo y cabeza tengan espacio libre
-			Func<Point3, bool> isValidPirateGround = delegate (Point3 point)
+			Func<Point3, bool> isValidSpawnGround = delegate (Point3 point)
 			{
+				if (point.Y <= 1 || point.Y >= 254)
+					return false;
+
 				int cellValueGround = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z);
 				int groundBlock = Terrain.ExtractContents(cellValueGround);
 
 				bool allowed = false;
-				for (int i = 0; i < validPirateBlocks.Length; i++)
+				for (int i = 0; i < validSpawnBlocks.Length; i++)
 				{
-					if (groundBlock == validPirateBlocks[i])
+					if (groundBlock == validSpawnBlocks[i])
 					{
 						allowed = true;
 						break;
 					}
 				}
-				if (!allowed) return false;
+				if (!allowed)
+					return false;
 
-				// Espacio libre para el cuerpo y la cabeza (sin bloques sólidos ni agua)
 				int cellValueBody = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y, point.Z);
 				int cellValueHead = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y + 1, point.Z);
 				Block blockBody = BlocksManager.Blocks[Terrain.ExtractContents(cellValueBody)];
 				Block blockHead = BlocksManager.Blocks[Terrain.ExtractContents(cellValueHead)];
-				if (blockBody.IsCollidable_(cellValueBody) || blockBody is WaterBlock) return false;
-				if (blockHead.IsCollidable_(cellValueHead) || blockHead is WaterBlock) return false;
+				if (blockBody.IsCollidable_(cellValueBody) || blockBody is WaterBlock)
+					return false;
+				if (blockHead.IsCollidable_(cellValueHead) || blockHead is WaterBlock)
+					return false;
 
 				return true;
 			};
 
-			// Cerca de la costa en tierra firme (se eliminó el "|| WaterBlock"
-			// que permitía aparecer flotando sobre el agua)
+			Func<Point3, bool> isValidGround = isValidSpawnGround;
+			Func<Point3, bool> isValidPirateGround = isValidSpawnGround;
+
 			Func<Point3, bool> isNearCoast = delegate (Point3 point)
 			{
 				float shoreDistance = subsystemCreatureSpawn.m_subsystemTerrain.TerrainContentsGenerator.CalculateOceanShoreDistance((float)point.X, (float)point.Z);
 				return shoreDistance >= -5f && shoreDistance <= 15f;
 			};
 
-			// Condición completa: cerca del agua Y sobre un bloque permitido
 			Func<Point3, bool> isValidPirateSpawnPoint = delegate (Point3 point)
 			{
-				return isNearCoast(point) && isValidPirateGround(point);
+				return isNearCoast(point) && isValidSpawnGround(point);
 			};
 
 			Func<SubsystemCreatureSpawn, SubsystemCreatureSpawn.CreatureType, Point3, string, int> spawnGroup = delegate (SubsystemCreatureSpawn spawnSys, SubsystemCreatureSpawn.CreatureType ct, Point3 point, string templateName)
 			{
+				if (!isValidPirateSpawnPoint(point))
+					return 0;
 				int count = spawnSys.m_random.Int(0, 1) == 0 ? 3 : 5;
 				return spawnSys.SpawnCreatures(ct, templateName, point, count).Count;
-			};
-
-			Func<Point3, bool> isValidGround = delegate (Point3 point)
-			{
-				int cellValue = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y, point.Z);
-				int blockAbove = Terrain.ExtractContents(cellValue);
-				int cellValueHead = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y + 1, point.Z);
-				int blockHead = Terrain.ExtractContents(cellValueHead);
-				if (blockAbove == 18 || blockAbove == 92 || blockHead == 18 || blockHead == 92)
-					return false;
-				int cellValueGround = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z);
-				int groundBlock = Terrain.ExtractContents(cellValueGround);
-				return (groundBlock == 2 || groundBlock == 3 || groundBlock == 7 || groundBlock == 8);
 			};
 
 			Func<SubsystemCreatureSpawn.CreatureType, Point3, string, int> spawnBanditWithMode = delegate (SubsystemCreatureSpawn.CreatureType ct, Point3 point, string templateName)
 			{
 				int topHeight = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetTopHeight(point.X, point.Z);
 				Point3 correctedPoint = new Point3(point.X, topHeight, point.Z);
+				if (!isValidSpawnGround(correctedPoint))
+					return 0;
 				List<Entity> entities = subsystemCreatureSpawn.SpawnCreatures(ct, templateName, correctedPoint, 1);
 				if (entities.Count > 0 && m_subsystemBanditInvasion != null && m_subsystemBanditInvasion.IsInvasionActive)
 				{
@@ -146,6 +140,8 @@ namespace Game
 			{
 				int topHeight = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetTopHeight(point.X, point.Z);
 				Point3 correctedPoint = new Point3(point.X, topHeight, point.Z);
+				if (!isValidSpawnGround(correctedPoint))
+					return 0;
 				return subsystemCreatureSpawn.SpawnCreatures(ct, templateName, correctedPoint, 1).Count;
 			};
 
@@ -249,6 +245,8 @@ namespace Game
 				{
 					int topHeight = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetTopHeight(point.X, point.Z);
 					Point3 correctedPoint = new Point3(point.X, topHeight, point.Z);
+					if (!isValidSpawnGround(correctedPoint))
+						return 0;
 					return subsystemCreatureSpawn.SpawnCreatures(ct, "SonicTheHedgehog", correctedPoint, 1).Count;
 				}
 			});
@@ -289,6 +287,8 @@ namespace Game
 				{
 					int topHeight = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetTopHeight(point.X, point.Z);
 					Point3 correctedPoint = new Point3(point.X, topHeight, point.Z);
+					if (!isValidSpawnGround(correctedPoint))
+						return 0;
 					return subsystemCreatureSpawn.SpawnCreatures(ct, "MilesTailsPrower", correctedPoint, 1).Count;
 				}
 			});
@@ -324,7 +324,9 @@ namespace Game
 					int humidity = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetHumidity(point.X, point.Z);
 					int temperature = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetTemperature(point.X, point.Z);
 					int blockUnder = Terrain.ExtractContents(subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (humidity >= 8 || temperature <= 8 || blockUnder != SandBlock.Index)
+					if (humidity >= 8 || temperature <= 8)
+						return 0f;
+					if (blockUnder != GrassBlock.Index && blockUnder != DirtBlock.Index && blockUnder != SandBlock.Index && blockUnder != GravelBlock.Index)
 						return 0f;
 					float shoreDistance = subsystemCreatureSpawn.m_subsystemTerrain.TerrainContentsGenerator.CalculateOceanShoreDistance((float)point.X, (float)point.Z);
 					if (shoreDistance <= 20f) return 0f;
@@ -336,6 +338,8 @@ namespace Game
 				{
 					int topHeight = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetTopHeight(point.X, point.Z);
 					Point3 correctedPoint = new Point3(point.X, topHeight, point.Z);
+					if (!isValidSpawnGround(correctedPoint))
+						return 0;
 					return subsystemCreatureSpawn.SpawnCreatures(ct, "FangTheSniper", correctedPoint, 1).Count;
 				}
 			});
@@ -348,7 +352,9 @@ namespace Game
 					int humidity = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetHumidity(point.X, point.Z);
 					int temperature = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetTemperature(point.X, point.Z);
 					int blockUnder = Terrain.ExtractContents(subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-					if (humidity >= 8 || temperature <= 8 || blockUnder != SandBlock.Index)
+					if (humidity >= 8 || temperature <= 8)
+						return 0f;
+					if (blockUnder != GrassBlock.Index && blockUnder != DirtBlock.Index && blockUnder != SandBlock.Index && blockUnder != GravelBlock.Index)
 						return 0f;
 					float shoreDistance = subsystemCreatureSpawn.m_subsystemTerrain.TerrainContentsGenerator.CalculateOceanShoreDistance((float)point.X, (float)point.Z);
 					if (shoreDistance <= 20f) return 0f;
@@ -360,6 +366,8 @@ namespace Game
 				{
 					int topHeight = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetTopHeight(point.X, point.Z);
 					Point3 correctedPoint = new Point3(point.X, topHeight, point.Z);
+					if (!isValidSpawnGround(correctedPoint))
+						return 0;
 					return subsystemCreatureSpawn.SpawnCreatures(ct, "InfiniteTheJackal", correctedPoint, 1).Count;
 				}
 			});
@@ -679,7 +687,7 @@ namespace Game
 						return 0f;
 					int cellValue = subsystemCreatureSpawn.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z);
 					int contents = Terrain.ExtractContents(cellValue);
-					if (contents == 2 || contents == 3 || contents == 4 || contents == 66 || contents == 67 || contents == 7)
+					if (contents == GrassBlock.Index || contents == DirtBlock.Index || contents == SandBlock.Index || contents == GravelBlock.Index)
 					{
 						return 1.0f;
 					}
@@ -695,19 +703,19 @@ namespace Game
 			// CRIATURAS DE LA NOCHE VERDE
 			// ==========================================
 			string[] greenNightCreatures = new string[]
-			{
-				"InfectedBird", "InfectedNormal1", "InfectedNormal2",
-				"InfectedFly1", "InfectedFreezer", "FrozenGhost",
-				"InfectedFast1", "InfectedFast2", "InfectedMuscle1", "InfectedMuscle2",
-				"PoisonousInfected1", "PoisonousInfected2", "InfectedFly2",
-				"Boomer1", "InfectedHyena", "InfectedWolf",
-				"Boomer2", "PredatoryChameleon", "InfectedWerewolf", "InfectedFly3",
-				"Boomer3", "PoisonousGhost", "Charger1",
-				"GhostFast", "Charger2",
-				"GhostNormal", "GhostBoomer1", "InfectedWildboar",
-				"GhostBoomer2", "InfectedBear",
-				"GhostBoomer3", "GhostCharger"
-			};
+{
+	"InfectedBird", "InfectedNormal1", "InfectedNormal2",
+	"InfectedFly1", "InfectedFreezer", "FrozenGhost",
+	"InfectedFast1", "InfectedFast2", "InfectedMuscle1", "InfectedMuscle2",
+	"PoisonousInfected1", "PoisonousInfected2", "InfectedFly2",
+	"Boomer1", "InfectedHyena", "InfectedWolf",
+	"Boomer2", "PredatoryChameleon", "InfectedWerewolf", "InfectedFly3",
+	"Boomer3", "PoisonousGhost", "Charger1",
+	"GhostFast", "Charger2",
+	"GhostNormal", "GhostBoomer1", "InfectedWildboar",
+	"GhostBoomer2", "InfectedBear",
+	"GhostBoomer3", "GhostCharger"
+};
 
 			foreach (string creatureName in greenNightCreatures)
 			{
@@ -726,6 +734,9 @@ namespace Game
 						if (isFlying)
 						{
 							int surfaceHeight = terrain.Terrain.GetTopHeight(point.X, point.Z);
+							int groundAtSurface = Terrain.ExtractContents(terrain.Terrain.GetCellValueFast(point.X, surfaceHeight - 1, point.Z));
+							if (groundAtSurface != GrassBlock.Index && groundAtSurface != DirtBlock.Index && groundAtSurface != SandBlock.Index && groundAtSurface != GravelBlock.Index)
+								return 0f;
 							int airY = surfaceHeight + 20 + subsystemCreatureSpawn.m_random.Int(0, 30);
 							if (airY >= 10 && airY <= 255)
 								return 1.0f;
@@ -751,7 +762,7 @@ namespace Game
 							return 0f;
 
 						int belowContents = Terrain.ExtractContents(cellBelow);
-						if (belowContents != 2 && belowContents != 3 && belowContents != 7 && belowContents != 8)
+						if (belowContents != GrassBlock.Index && belowContents != DirtBlock.Index && belowContents != SandBlock.Index && belowContents != GravelBlock.Index)
 							return 0f;
 
 						int groundHeight = terrain.Terrain.GetTopHeight(point.X, point.Z);
