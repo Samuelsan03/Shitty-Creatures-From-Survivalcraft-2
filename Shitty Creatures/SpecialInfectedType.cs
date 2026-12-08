@@ -8,6 +8,7 @@ namespace Game
 		Tank,
 		Charger,
 		Boomer,
-		Aquatic
+		Aquatic,
+		Chameleon
 	}
 }
