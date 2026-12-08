@@ -262,7 +262,7 @@ namespace Game
 					NoiseRadius = 30f,
 					IsAutomatic = true
 				};
-				int swm500Index = BlocksManager.GetBlockIndex(typeof(SWM500Block), true, false);
+				int swm500Index = BlocksManager.GetBlockIndex(typeof(DesertEagleBlock), true, false);
 				FirearmConfigs[swm500Index] = new FirearmConfig
 				{
 					BulletBlockType = typeof(NuevaBala4),
@@ -975,7 +975,7 @@ namespace Game
 			{
 				float timeSinceFire = (float)(m_subsystemTime.GameTime - m_fireTime);
 				float recoilFactor;
-				if (m_currentWeaponIndex == BlocksManager.GetBlockIndex(typeof(Game.SWM500Block), true, false) ||
+				if (m_currentWeaponIndex == BlocksManager.GetBlockIndex(typeof(Game.DesertEagleBlock), true, false) ||
 					m_currentWeaponIndex == BlocksManager.GetBlockIndex(typeof(Game.RevolverBlock), true, false))
 				{
 					recoilFactor = (float)(1.8f - timeSinceFire * 3f);
