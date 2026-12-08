@@ -275,7 +275,7 @@ namespace Game
 					NoiseRadius = 40f,
 					IsAutomatic = false
 				};
-				int g3Index = BlocksManager.GetBlockIndex(typeof(G3Block), true, false);
+				int g3Index = BlocksManager.GetBlockIndex(typeof(FX05Block), true, false);
 				FirearmConfigs[g3Index] = new FirearmConfig
 				{
 					BulletBlockType = typeof(NuevaBala),
@@ -445,8 +445,8 @@ namespace Game
 					NoiseRadius = 50f,
 					IsAutomatic = true
 				};
-				int newG3Index = BlocksManager.GetBlockIndex(typeof(NewG3Block), true, false);
-				FirearmConfigs[newG3Index] = new FirearmConfig
+				int FX05Index = BlocksManager.GetBlockIndex(typeof(FX05Block), true, false);
+				FirearmConfigs[FX05Index] = new FirearmConfig
 				{
 					BulletBlockType = typeof(NuevaBala3),
 					ShootSound = "Audio/Armas/G3 fuego",
