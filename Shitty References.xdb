@@ -757,8 +757,8 @@
 <MemberSubsystemTemplate Name="FX05Behavior" Guid="e091ef1a-6458-4b28-9532-56f3e8723bca" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
     <Parameter Name="Class" Value="Game.SubsystemFX05Behavior" Type="string" Guid="13711768-d191-45d6-9b67-2e10920a95dc"/>
 </MemberSubsystemTemplate>
-<MemberSubsystemTemplate Name="SWM500Behavior" Guid="3b7f0f69-4a31-4d47-938c-b9f4aa2943b6" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
-    <Parameter Name="Class" Value="Game.SubsystemSWM500Behavior" Type="string" Guid="3d92ff02-d783-4451-aeac-de4ac41360cd"/>
+<MemberSubsystemTemplate Name="DesertEagleBehavior" Guid="3b7f0f69-4a31-4d47-938c-b9f4aa2943b6" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+    <Parameter Name="Class" Value="Game.SubsystemDesertEagleBehavior" Type="string" Guid="3d92ff02-d783-4451-aeac-de4ac41360cd"/>
 </MemberSubsystemTemplate>
 <MemberSubsystemTemplate Name="Izh43Behavior" Guid="43c46ca8-33d6-48dd-992c-966031138b47" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
     <Parameter Name="Class" Value="Game.SubsystemIzh43Behavior" Type="string" Guid="8e6693cf-d726-4747-8b33-0b3b4c4acbe6"/>
