@@ -1426,12 +1426,12 @@
       "Description": "The M249 Squad Automatic Weapon (SAW) is a belt-fed light machine gun that provides sustained automatic fire for infantry squads. Fires 5.56×45mm NATO rounds at a rate of 750-1000 RPM. Has a 100-round belt capacity and uses intermediate cartridges for manageable recoil during automatic fire. Requires M249 ammunition blocks for reloading.",
       "CRDescription:0": "Belt-fed light machine gun for sustained automatic fire. Uses 5.56×45mm NATO rounds with manageable recoil."
     },
-    "NewG3Block:0": {
+    "G3Block:0": {
       "DisplayName": "G3 Assault Rifle",
       "Description": "A modern assault rifle with advanced polymer construction and enhanced accuracy. Designed for versatile combat situations, it provides a balanced mix of firepower and handling, making it suitable for mid to long-range engagements.",
       "CRDescription:0": "Modern assault rifle with improved accuracy and handling for versatile combat."
     },
-    "NewG3Bullet:0": {
+    "G3Bullet:0": {
       "DisplayName": "7.62×51mm NATO Magazine",
       "Description": "A 10-round magazine containing 7.62×51mm NATO ammunition for the G3 rifle. Provides reliable penetration and stopping power against armored targets.",
       "CRDescription:0": "High-caliber ammo for the G3 rifle, ideal for penetrating armor and engaging targets at medium to long range."
@@ -1509,7 +1509,7 @@
     "Description": "French bullpup with high rate of fire (~667 RPM). Uses NuevaBala4 projectiles. Compact design with good controllability.",
     "CRDescription:0": "French bullpup assault rifle with high rate of fire and compact design"
   },
-  "G3Block:0": {
+  "FX05Block:0": {
     "DisplayName": "FX05 Xiuhcoatl",
     "Description": "Mexican assault rifle (FX05 Xiuhcoatl) firing powerful rounds. Uses NuevaBala projectiles. Good rate of fire and accuracy.",
     "CRDescription:0": "Mexican assault rifle with good accuracy and power"
@@ -1599,7 +1599,7 @@
     "Description": "32-round magazine for Uzi submachine gun. Contains 9×19mm Parabellum rounds.",
     "CRDescription:0": "9×19mm Parabellum ammunition for the Uzi submachine gun"
   },
-  "G3Bullet:0": {
+  "FX05Bullet:0": {
     "DisplayName": "5.56×45mm FX05 Magazine",
     "Description": "30-round magazine for FX05 Xiuhcoatl rifle. Contains 5.56×45mm NATO rounds.",
     "CRDescription:0": "5.56×45mm NATO ammunition for the FX05 Xiuhcoatl assault rifle"
