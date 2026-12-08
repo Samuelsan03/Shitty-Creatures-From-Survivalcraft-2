@@ -7,6 +7,7 @@ namespace Game
 		None,
 		Tank,
 		Charger,
-		Boomer
+		Boomer,
+		Aquatic
 	}
 }
