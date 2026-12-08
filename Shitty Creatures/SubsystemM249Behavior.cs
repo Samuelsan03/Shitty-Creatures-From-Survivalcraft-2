@@ -109,10 +109,14 @@ namespace Game
 										Vector3 vector4 = Vector3.Normalize(Vector3.Cross(vector3, Vector3.UnitY));
 										Vector3 v2 = Vector3.Normalize(Vector3.Cross(vector3, vector4));
 
-										// M249 dispara balas individuales rápidas
-										int value = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(NuevaBala5), true, false), 0, 2);
-										Vector3 v3 = this.m_random.Float(-0.01f, 0.01f) * vector4 + this.m_random.Float(-0.01f, 0.01f) * v2;
-										this.m_subsystemProjectiles.FireProjectile(value, vector2, 400f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature);
+										int projectileValue = Terrain.MakeBlockValue(
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.M249));
+
+										Vector3 vector5 = new Vector3(0.015f, 0.015f, 0.04f);
+										Vector3 spread = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
+										this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 310f * (vector3 + spread), Vector3.Zero, componentMiner.ComponentCreature);
 
 										this.m_subsystemAudio.PlaySound("Audio/Armas/M249 fuego", 1.5f, this.m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
 										Vector3 vector6 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
