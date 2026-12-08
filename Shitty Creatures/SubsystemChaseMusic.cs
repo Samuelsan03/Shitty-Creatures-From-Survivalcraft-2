@@ -112,9 +112,39 @@ namespace Game
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
 			base.Load(valuesDictionary);
+
 			m_subsystemTime = Project.FindSubsystem<SubsystemTime>(true);
 			m_subsystemPlayers = Project.FindSubsystem<SubsystemPlayers>(true);
+
 			m_ghostWasMusicEnabled = ChaseMusicConfig.GhostMusicEnabled;
+
+			// Escuchar solicitudes para detener la música de persecución.
+			ChaseMusicConfig.OnStopRequested -= StopChaseMusic;
+			ChaseMusicConfig.OnStopRequested += StopChaseMusic;
+		}
+
+		private void StopChaseMusic()
+		{
+			// Detener Ghost
+			m_isGhostChaseActive = false;
+			StopGhostMusicImmediately();
+
+			// Detener Tank
+			if (m_tankMusicPlaying)
+			{
+				try
+				{
+					InGameMusicManager.FadeOutAndStop(m_fadeOutDuration);
+				}
+				catch (System.Exception ex)
+				{
+					Log.Error("[ChaseMusic] Error al detener Tank: " + ex.Message);
+				}
+
+				m_tankMusicPlaying = false;
+			}
+
+			Log.Debug("[ChaseMusic] Solicitud de detención recibida");
 		}
 
 		#endregion
@@ -262,7 +292,10 @@ namespace Game
 				}
 			}
 
-			bool shouldPlayMusic = hasChasingTank && ShittyCreaturesSettingsManager.TankMusicEnabled;
+			bool shouldPlayMusic =
+	hasChasingTank &&
+	ShittyCreaturesSettingsManager.TankMusicEnabled &&
+	ChaseMusicConfig.IsChaseMusicEnabled(true);
 
 			if (shouldPlayMusic)
 			{
@@ -519,6 +552,7 @@ namespace Game
 						InGameMusicManager.StopMusic();
 				}
 				catch { }
+
 				m_ghostMusicPlaying = false;
 			}
 
@@ -526,8 +560,12 @@ namespace Game
 			{
 				try { InGameMusicManager.StopMusic(); }
 				catch { }
+
 				m_tankMusicPlaying = false;
 			}
+
+			// Desuscribirse del evento antes de destruir el subsistema.
+			ChaseMusicConfig.OnStopRequested -= StopChaseMusic;
 
 			base.Dispose();
 		}
