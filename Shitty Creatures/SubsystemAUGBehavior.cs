@@ -30,8 +30,6 @@ namespace Game
 			this.m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
 			this.m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
 			this.fire = true;
-			// Inicializar el índice de balas
-			this.m_bulletIndex = 0;
 		}
 
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
@@ -104,40 +102,86 @@ namespace Game
 									int bulletNum = AUGBlock.GetBulletNum(Terrain.ExtractData(slotValue));
 									bool flag9 = bulletNum > 0;
 									bool flag10 = this.m_subsystemTime.PeriodicGameTimeEvent(0.17, 0.0) && flag9;
+
 									if (flag10)
 									{
-										Vector3 vector2 = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition + componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f - componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
+										Vector3 vector2 = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
+											+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
+											- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
+
 										Vector3 vector3 = Vector3.Normalize(vector2 + vector * 10f - vector2);
 										Vector3 vector4 = Vector3.Normalize(Vector3.Cross(vector3, Vector3.UnitY));
 										Vector3 v2 = Vector3.Normalize(Vector3.Cross(vector3, vector4));
-										int num5 = 2;
-										Vector3 vector5 = new Vector3(0.01f, 0.01f, 0.05f);
-										for (int i = 0; i < num5; i++)
-										{
-											// Obtener el índice de la bala actual (ciclado entre las 6 balas)
-											int bulletBlockIndex = this.GetCurrentBulletIndex();
 
-											// Crear el valor del bloque de bala
-											int value = Terrain.MakeBlockValue(bulletBlockIndex, 0, 0);
+										int projectileValue = Terrain.MakeBlockValue(
+											BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+											0,
+											FirearmProjectileBlock.SetProjectileType(
+												0,
+												FirearmProjectileBlock.FirearmProjectileType.AUG
+											)
+										);
 
-											Vector3 v3 = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
-											this.m_subsystemProjectiles.FireProjectile(value, vector2, 280f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature);
+										Vector3 vector5 = new Vector3(0.008f, 0.008f, 0.04f);
 
-											// Cambiar a la siguiente bala para el próximo disparo
-											this.m_bulletIndex = (this.m_bulletIndex + 1) % 6;
-										}
-										this.m_subsystemAudio.PlaySound("Audio/Armas/AUG fuego", 1f, this.m_random.Float(-0.0001f, 0.00001f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
-										Vector3 vector6 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
-										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.3f * vector6, vector6), false);
+										Vector3 spread =
+											this.m_random.Float(-vector5.X, vector5.X) * vector4 +
+											this.m_random.Float(-vector5.Y, vector5.Y) * v2 +
+											this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
+
+										this.m_subsystemProjectiles.FireProjectile(
+											projectileValue,
+											vector2,
+											320f * (vector3 + spread),
+											Vector3.Zero,
+											componentMiner.ComponentCreature
+										);
+
+										this.m_subsystemAudio.PlaySound(
+											"Audio/Armas/AUG fuego",
+											1f,
+											this.m_random.Float(-0.0001f, 0.00001f),
+											componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition,
+											10f,
+											true
+										);
+
+										Vector3 vector6 = Vector3.Normalize(
+											componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection
+										);
+
+										this.m_subsystemParticles.AddParticleSystem(
+											new GunFireParticleSystem(
+												this.m_subsystemTerrain,
+												vector2 + 1.3f * vector6,
+												vector6
+											),
+											false
+										);
+
 										this.m_subsystemNoise.MakeNoise(vector2, 1f, 40f);
+
 										int bulletNum2 = bulletNum - 1;
-										num2 = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(AUGBlock), true, false), 0, AUGBlock.SetBulletNum(bulletNum2));
+
+										num2 = Terrain.MakeBlockValue(
+											BlocksManager.GetBlockIndex(typeof(AUGBlock), true, false),
+											0,
+											AUGBlock.SetBulletNum(bulletNum2)
+										);
+
 										ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
+
 										bool flag11 = componentPlayer2 != null;
 										if (flag11)
 										{
-											componentPlayer2.ComponentGui.DisplaySmallMessage(bulletNum2.ToString(), Color.White, true, false);
+											componentPlayer2.ComponentGui.DisplaySmallMessage(
+												bulletNum2.ToString(),
+												Color.White,
+												true,
+												false
+											);
 										}
+
 										bool flag12 = componentFirstPersonModel != null;
 										if (flag12)
 										{
@@ -271,12 +315,6 @@ namespace Game
 					}
 				}
 			}
-		}
-
-		// Método para obtener el índice del bloque de bala actual
-		private int GetCurrentBulletIndex()
-		{
-			return BlocksManager.GetBlockIndex(typeof(NuevaBala4), true, false);
 		}
 
 		public SubsystemTerrain m_subsystemTerrain;
