@@ -168,7 +168,7 @@ namespace Game
 			Add(typeof(GrozaBlock), typeof(NuevaBala3), "Audio/Armas/Groza fuego", 0.12, 290f, 2, new Vector3(0.009f, 0.009f, 0.04f), 30, automatic: true);
 
 			// Semiautomáticas y lentas
-			Add(typeof(SWM500Block), typeof(NuevaBala4), "Audio/Armas/desert eagle fuego", 0.8, 320f, 1, new Vector3(0.02f, 0.02f, 0.05f), 8);
+			Add(typeof(DesertEagleBlock), typeof(NuevaBala4), "Audio/Armas/desert eagle fuego", 0.8, 320f, 1, new Vector3(0.02f, 0.02f, 0.05f), 8);
 			Add(typeof(RevolverBlock), typeof(NuevaBala4), "Audio/Armas/Revolver fuego", 0.8, 320f, 1, new Vector3(0.02f, 0.02f, 0.05f), 6);
 			Add(typeof(Master308Block), typeof(NuevaBala4), "Audio/Armas/308 Master fire", 0.7, 300f, 1, new Vector3(0.001f, 0.001f, 0.001f), 8);
 			Add(typeof(SniperBlock), typeof(NuevaBala6), "Audio/Armas/Sniper fuego", 2.5, 450f, 1, new Vector3(0.001f, 0.001f, 0.001f), 1, sniper: true);
