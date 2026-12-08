@@ -26,6 +26,61 @@ namespace Game
 		// Tiempo para animaciones independientes
 		private float m_animationTime;
 
+		// ==================== Overlay de pose de infectados especiales (SOLO ZOMBIES) ====================
+		// Lo escribe cada frame ComponentSpecialInfectedAbilityBehavior (Chameleon / Aquatic)
+		// mientras dura una habilidad. ComponentHumanModel (humanos / jugadores) no tiene nada
+		// de esto, asi que los humanos quedan intactos pase lo que pase.
+		//
+		// Convenciones (las mismas que ya usa el Tank en DriveTankAnimation):
+		//   Manos:   X < 0 = brazo adelante/abajo, X > 0 = brazo arriba/atras.
+		//            Y = separacion lateral (mano derecha +, mano izquierda -).
+		//   Piernas: X > 0 = pierna adelante, X < 0 = pierna atras (recogida). Y = lateral.
+		//   Cabeza:  offset que se SUMA a la mirada actual (Y < 0 = mirar arriba).
+		//   Cuerpo:  Pitch > 0 = inclinado hacia delante (buceo), < 0 = echado atras.
+		//            Roll = balanceo lateral. Drop > 0 = cuerpo mas cerca del suelo.
+		//            Forward > 0 = cuerpo desplazado hacia delante.
+		public bool AbilityPoseActive;      // false = sin efecto alguno (zombie normal).
+		public bool AbilityLimbsOverride;   // true = manos/piernas usan la pose de la habilidad.
+		public Vector2 AbilityHandAngles1;
+		public Vector2 AbilityHandAngles2;
+		public Vector2 AbilityLegAngles1;
+		public Vector2 AbilityLegAngles2;
+		public Vector2 AbilityHeadAngles;
+		public float AbilityBodyPitch;
+		public float AbilityBodyRoll;
+		public float AbilityBodyDrop;
+		public float AbilityBodyForward;
+
+		// Valores suavizados del overlay del cuerpo (vuelven a 0 solos al desactivarse)
+		private float m_abilityPitchCurrent;
+		private float m_abilityRollCurrent;
+		private float m_abilityDropCurrent;
+		private float m_abilityForwardCurrent;
+
+		// Fija la pose de la habilidad para el siguiente calculo de Animate.
+		public void SetAbilityPose(Vector2 hand1, Vector2 hand2, Vector2 leg1, Vector2 leg2,
+			Vector2 head, float bodyPitch, float bodyRoll, float bodyDrop, float bodyForward, bool overrideLimbs)
+		{
+			this.AbilityPoseActive = true;
+			this.AbilityLimbsOverride = overrideLimbs;
+			this.AbilityHandAngles1 = hand1;
+			this.AbilityHandAngles2 = hand2;
+			this.AbilityLegAngles1 = leg1;
+			this.AbilityLegAngles2 = leg2;
+			this.AbilityHeadAngles = head;
+			this.AbilityBodyPitch = bodyPitch;
+			this.AbilityBodyRoll = bodyRoll;
+			this.AbilityBodyDrop = bodyDrop;
+			this.AbilityBodyForward = bodyForward;
+		}
+
+		// Devuelve el control a la pose normal: el suavizado del Update endereza el cuerpo poco a poco.
+		public void ClearAbilityPose()
+		{
+			this.AbilityPoseActive = false;
+			this.AbilityLimbsOverride = false;
+		}
+
 		public override void Update(float dt)
 		{
 			// Primero, actualizar el tiempo de animación
@@ -49,6 +104,18 @@ namespace Game
 			this.m_handAngles2 = Vector2.Lerp(this.m_handAngles2, m_targetHandAngles2, smoothSpeed);
 			this.m_legAngles1 = Vector2.Lerp(this.m_legAngles1, m_targetLegAngles1, smoothSpeed);
 			this.m_legAngles2 = Vector2.Lerp(this.m_legAngles2, m_targetLegAngles2, smoothSpeed);
+
+			// Suavizar el overlay del cuerpo de la habilidad (Chameleon / Aquatic).
+			// Sin habilidad activa los objetivos son 0 y el cuerpo vuelve solo a la pose normal.
+			float overlaySpeed = MathUtils.Min(10f * dt, 0.9f);
+			float overlayPitchTarget = this.AbilityPoseActive ? this.AbilityBodyPitch : 0f;
+			float overlayRollTarget = this.AbilityPoseActive ? this.AbilityBodyRoll : 0f;
+			float overlayDropTarget = this.AbilityPoseActive ? this.AbilityBodyDrop : 0f;
+			float overlayForwardTarget = this.AbilityPoseActive ? this.AbilityBodyForward : 0f;
+			this.m_abilityPitchCurrent = MathUtils.Lerp(this.m_abilityPitchCurrent, overlayPitchTarget, overlaySpeed);
+			this.m_abilityRollCurrent = MathUtils.Lerp(this.m_abilityRollCurrent, overlayRollTarget, overlaySpeed);
+			this.m_abilityDropCurrent = MathUtils.Lerp(this.m_abilityDropCurrent, overlayDropTarget, overlaySpeed);
+			this.m_abilityForwardCurrent = MathUtils.Lerp(this.m_abilityForwardCurrent, overlayForwardTarget, overlaySpeed);
 		}
 
 		public override void Animate()
@@ -247,14 +314,41 @@ namespace Game
 					m_targetLegAngles2 *= 0.5f;
 				}
 
+				// ==================== Overlay de habilidad (infectados especiales) ====================
+				// Si hay una habilidad en curso (Chameleon / Aquatic), su pose manda sobre la de
+				// caminar / minar / punetazos. Con AbilityPoseActive a false este bloque no cambia
+				// absolutamente nada del comportamiento normal del zombie.
+				if (this.AbilityPoseActive)
+				{
+					if (this.AbilityLimbsOverride)
+					{
+						this.m_targetHandAngles1 = this.AbilityHandAngles1;
+						this.m_targetHandAngles2 = this.AbilityHandAngles2;
+						this.m_targetLegAngles1 = this.AbilityLegAngles1;
+						this.m_targetLegAngles2 = this.AbilityLegAngles2;
+					}
+					this.m_targetHeadAngles = new Vector2(
+						this.m_targetHeadAngles.X + this.AbilityHeadAngles.X,
+						this.m_targetHeadAngles.Y + this.AbilityHeadAngles.Y);
+				}
+
 				float f = MathUtils.Sigmoid(this.m_componentCreature.ComponentBody.CrouchFactor, 4f);
 				Vector3 position2 = new Vector3(position.X, position.Y - MathUtils.Lerp(0f, 0.7f, f), position.Z);
 				Vector3 position3 = new Vector3(0f, MathUtils.Lerp(0f, 7f, f), MathUtils.Lerp(0f, 28f, f));
 				Vector3 scale = new Vector3(1f, 1f, MathUtils.Lerp(1f, 0.5f, f));
 
 				// Aplicar transformaciones usando los ángulos actuales (ya interpolados en Update)
+				// Cuerpo: yaw normal + overlay suavizado de la habilidad (pitch / roll / drop / forward).
+				// Con el overlay a 0 esto es exactamente la transformación original.
+				Vector3 abilityForwardOffset = new Vector3(MathF.Sin(vector.X), 0f, MathF.Cos(vector.X)) * this.m_abilityForwardCurrent;
+				Vector3 abilityBodyPosition = new Vector3(
+						position2.X + abilityForwardOffset.X,
+						position2.Y - this.m_abilityDropCurrent,
+						position2.Z + abilityForwardOffset.Z);
+
 				this.SetBoneTransform(this.m_bodyBone.Index,
-					new Matrix?(Matrix.CreateRotationY(vector.X) * Matrix.CreateTranslation(position2)));
+					new Matrix?(Matrix.CreateFromYawPitchRoll(vector.X, this.m_abilityPitchCurrent, this.m_abilityRollCurrent) *
+					Matrix.CreateTranslation(abilityBodyPosition)));
 
 				this.SetBoneTransform(this.m_headBone.Index,
 					new Matrix?(Matrix.CreateRotationX(this.m_headAngles.Y) *
@@ -334,6 +428,23 @@ namespace Game
 			m_smoothedMovementPhase = 0f;
 			m_smoothedBob = 0f;
 			m_animationTime = 0f;
+
+			// Inicializar el overlay de infectados especiales (sin habilidad activa)
+			this.AbilityPoseActive = false;
+			this.AbilityLimbsOverride = false;
+			this.AbilityHandAngles1 = Vector2.Zero;
+			this.AbilityHandAngles2 = Vector2.Zero;
+			this.AbilityLegAngles1 = Vector2.Zero;
+			this.AbilityLegAngles2 = Vector2.Zero;
+			this.AbilityHeadAngles = Vector2.Zero;
+			this.AbilityBodyPitch = 0f;
+			this.AbilityBodyRoll = 0f;
+			this.AbilityBodyDrop = 0f;
+			this.AbilityBodyForward = 0f;
+			this.m_abilityPitchCurrent = 0f;
+			this.m_abilityRollCurrent = 0f;
+			this.m_abilityDropCurrent = 0f;
+			this.m_abilityForwardCurrent = 0f;
 
 			// Ajustar parámetros para mayor fluidez (valores reducidos para menos exageración)
 			this.m_walkAnimationSpeed *= 1.05f; // Reducido de 1.1f
