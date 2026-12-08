@@ -14,7 +14,7 @@ namespace Game
 
 		public ChameleonTongueParticleSystem() : base(48)
 		{
-			base.Texture = ContentManager.Get<Texture2D>("Textures/ShapeshiftParticle");
+			base.Texture = ContentManager.Get<Texture2D>("Textures/Gui/chameleon tongue particles");
 			base.TextureSlotsCount = 3;
 		}
 
