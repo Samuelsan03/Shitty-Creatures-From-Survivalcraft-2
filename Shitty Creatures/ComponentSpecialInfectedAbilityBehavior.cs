@@ -287,9 +287,15 @@ namespace Game
 		// ==================== Chameleon ====================
 		// Depredador no-jefe inspirado en camaleones reales:
 		// 1) Lengua balistica: telegrafia breve, extension rapida con particulas
-		//    (ChameleonTongueParticleSystem), enganche/tiron de la presa y retraccion.
+		//    (ChameleonTongueParticleSystem), enganche y ARRASTRE CONTINUO de la presa
+		//    hasta la boca durante toda la retraccion. Si la presa es mas pesada que
+		//    el camaleon (criatura grande / jefe), la lengua hace lo inverso: arrastra
+		//    el CUERPO del camaleon hacia la presa, como un gancho.
 		// 2) Emboscada / salto oportunista: al acercarse o romper el acecho, salta y
 		//    golpea con bonus de emboscada sin convertirse en jefe.
+		// 3) Camuflaje / acecho: quieto sin objetivo, se camufla y su siguiente golpe
+		//    (lengua o emboscada) hace daño extra. Pegar al camaleon durante el agarre
+		//    rompe la lengua y libera a la presa.
 		private enum ChameleonPhase
 		{
 			None,
@@ -307,7 +313,15 @@ namespace Game
 		public float ChameleonTongueWindupDuration = 0.45f;
 		public float ChameleonTongueSpeed = 34f;
 		public float ChameleonTongueDamage = 0.10f;
-		public float ChameleonTonguePullForce = 11f;
+		public float ChameleonTonguePullForce = 11f; // Legado: impulso inicial al enganchar. El arrastre real es PullSpeed.
+		public float ChameleonTonguePullSpeed = 13f; // Velocidad real de arrastre: presa -> boca (o camaleon -> presa si es pesada)
+		public float ChameleonTongueGrabMaxTime = 1.6f; // Si en este tiempo no llega, suelta.
+		public float ChameleonTongueArriveDistance = 1.7f; // Distancia boca-presa para morder.
+		public float ChameleonTongueBreakDistance = 20f; // Si se aleja mas, la lengua se rompe.
+		public float ChameleonTongueDevourDamage = 0.16f; // Mordida final cuando la presa llega a la boca.
+		public float ChameleonTongueHealOnDevour = 0.05f; // Vida que recupera el camaleon al morder.
+		public float ChameleonTongueHeavyMassRatio = 1.5f; // Presa > camaleon * esto = arrastra al camaleon, no a la presa.
+		public float ChameleonTongueBreakDamage = 0.05f; // Daño que debe recibir el camaleon para que la presa se libere.
 		public float ChameleonTongueRecoverDuration = 0.65f;
 		public float ChameleonTongueCooldownMin = 4.5f;
 		public float ChameleonTongueCooldownMax = 7.5f;
@@ -318,6 +332,9 @@ namespace Game
 		public float ChameleonAmbushDamage = 0.14f;
 		public float ChameleonAmbushCooldown = 8f;
 		public float ChameleonAmbushRecoverDuration = 0.55f;
+
+		public float ChameleonCamoTime = 3f; // Quieto sin objetivo este tiempo = camuflado.
+		public float ChameleonCamoBonusDamage = 0.08f; // Daño extra del primer golpe saliendo del camuflaje.
 
 		private ChameleonPhase m_chameleonPhase = ChameleonPhase.None;
 		private float m_chameleonPhaseTimer;
@@ -332,6 +349,19 @@ namespace Game
 		private bool m_chameleonTongueHitApplied;
 		private bool m_chameleonAmbushHitApplied;
 		private ChameleonTongueParticleSystem m_chameleonTongueSystem;
+		// --- Agarre de lengua (ESTE era el bug: antes no se guardaba a quien se habia pegado) ---
+		private ComponentCreature m_chameleonGrabbedCreature;
+		private ComponentBody m_chameleonGrabbedBody;
+		private float m_chameleonGrabbedOriginalMaxSpeed;
+		private float m_chameleonOwnOriginalMaxSpeed;
+		private bool m_chameleonGrabbedIsHeavy;
+		private float m_chameleonGrabTimer;
+		private float m_chameleonGrabStartHealth;
+		private bool m_chameleonHasGrab;
+		// --- Camuflaje ---
+		private float m_chameleonCamoTimer;
+		private bool m_chameleonIsCamouflaged;
+		private bool m_chameleonCamoBonusPending;
 
 		// ==================== Componentes ====================
 		public ComponentCreature m_componentCreature;
@@ -550,6 +580,14 @@ namespace Game
 				ChameleonTongueSpeed = valuesDictionary.GetValue<float>("ChameleonTongueSpeed", ChameleonTongueSpeed);
 				ChameleonTongueDamage = valuesDictionary.GetValue<float>("ChameleonTongueDamage", ChameleonTongueDamage);
 				ChameleonTonguePullForce = valuesDictionary.GetValue<float>("ChameleonTonguePullForce", ChameleonTonguePullForce);
+				ChameleonTonguePullSpeed = valuesDictionary.GetValue<float>("ChameleonTonguePullSpeed", ChameleonTonguePullSpeed);
+				ChameleonTongueGrabMaxTime = valuesDictionary.GetValue<float>("ChameleonTongueGrabMaxTime", ChameleonTongueGrabMaxTime);
+				ChameleonTongueArriveDistance = valuesDictionary.GetValue<float>("ChameleonTongueArriveDistance", ChameleonTongueArriveDistance);
+				ChameleonTongueBreakDistance = valuesDictionary.GetValue<float>("ChameleonTongueBreakDistance", ChameleonTongueBreakDistance);
+				ChameleonTongueDevourDamage = valuesDictionary.GetValue<float>("ChameleonTongueDevourDamage", ChameleonTongueDevourDamage);
+				ChameleonTongueHealOnDevour = valuesDictionary.GetValue<float>("ChameleonTongueHealOnDevour", ChameleonTongueHealOnDevour);
+				ChameleonTongueHeavyMassRatio = valuesDictionary.GetValue<float>("ChameleonTongueHeavyMassRatio", ChameleonTongueHeavyMassRatio);
+				ChameleonTongueBreakDamage = valuesDictionary.GetValue<float>("ChameleonTongueBreakDamage", ChameleonTongueBreakDamage);
 				ChameleonTongueRecoverDuration = valuesDictionary.GetValue<float>("ChameleonTongueRecoverDuration", ChameleonTongueRecoverDuration);
 				ChameleonTongueCooldownMin = valuesDictionary.GetValue<float>("ChameleonTongueCooldownMin", ChameleonTongueCooldownMin);
 				ChameleonTongueCooldownMax = valuesDictionary.GetValue<float>("ChameleonTongueCooldownMax", ChameleonTongueCooldownMax);
@@ -557,9 +595,13 @@ namespace Game
 				ChameleonAmbushMinRange = valuesDictionary.GetValue<float>("ChameleonAmbushMinRange", ChameleonAmbushMinRange);
 				ChameleonAmbushMaxRange = valuesDictionary.GetValue<float>("ChameleonAmbushMaxRange", ChameleonAmbushMaxRange);
 				ChameleonAmbushLeapForce = valuesDictionary.GetValue<float>("ChameleonAmbushLeapForce", ChameleonAmbushLeapForce);
-				ChameleonAmbushDamage = valuesDictionary.GetValue<float>("ChameleonAmbushDamage", ChameleonTongueDamage);
+				// CORREGIDO: antes usaba ChameleonTongueDamage como default y pisaba el 0.14 con 0.10
+				ChameleonAmbushDamage = valuesDictionary.GetValue<float>("ChameleonAmbushDamage", ChameleonAmbushDamage);
 				ChameleonAmbushCooldown = valuesDictionary.GetValue<float>("ChameleonAmbushCooldown", ChameleonAmbushCooldown);
 				ChameleonAmbushRecoverDuration = valuesDictionary.GetValue<float>("ChameleonAmbushRecoverDuration", ChameleonAmbushRecoverDuration);
+
+				ChameleonCamoTime = valuesDictionary.GetValue<float>("ChameleonCamoTime", ChameleonCamoTime);
+				ChameleonCamoBonusDamage = valuesDictionary.GetValue<float>("ChameleonCamoBonusDamage", ChameleonCamoBonusDamage);
 
 				m_chameleonTongueCooldown = m_random.Float(1.5f, 3.5f);
 				m_chameleonAmbushCooldown = m_random.Float(2f, 4.5f);
@@ -687,6 +729,7 @@ namespace Game
 			if (m_componentBody == null) return;
 			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
 			{
+				ReleaseChameleonGrab();
 				ResetChameleonCombat();
 				return;
 			}
@@ -696,6 +739,23 @@ namespace Game
 
 			ComponentCreature target = GetTarget();
 			bool targetValid = (target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f);
+
+			// --- Camuflaje: solo se carga quieto y SIN objetivo. Al aparecer un objetivo se
+			// mantiene el bonus hasta el primer golpe, no se borra al verlo. ---
+			if (!targetValid && (m_chameleonPhase == ChameleonPhase.None || m_chameleonPhase == ChameleonPhase.Combat))
+			{
+				m_chameleonCamoTimer += dt;
+				if (m_chameleonCamoTimer >= ChameleonCamoTime && !m_chameleonIsCamouflaged)
+				{
+					m_chameleonIsCamouflaged = true;
+					m_chameleonCamoBonusPending = true;
+				}
+			}
+			else if (targetValid && m_chameleonPhase == ChameleonPhase.None)
+			{
+				// Tiene objetivo pero aun no entro en combate: no sigue cargando camuflaje.
+				m_chameleonCamoTimer = 0f;
+			}
 
 			switch (m_chameleonPhase)
 			{
@@ -724,6 +784,7 @@ namespace Game
 				case ChameleonPhase.TongueWindup:
 					if (!targetValid)
 					{
+						ReleaseChameleonGrab();
 						EnterChameleonPhase(ChameleonPhase.TongueRecover);
 						break;
 					}
@@ -801,6 +862,7 @@ namespace Game
 			m_chameleonTongueTarget = null;
 			m_chameleonTongueHitApplied = false;
 			m_chameleonAmbushHitApplied = false;
+			ReleaseChameleonGrab();
 			StopChameleonTongueParticles();
 			if (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null)
 				m_componentCreature.ComponentCreatureModel.LookAtOrder = null;
@@ -819,15 +881,29 @@ namespace Game
 		{
 			m_chameleonTongueTarget = target;
 			m_chameleonTongueHitApplied = false;
+			// Si venia de un agarre anterior sin liberar (no deberia pasar), liberarlo antes de empezar otro.
+			ReleaseChameleonGrab();
 			EnterChameleonPhase(ChameleonPhase.TongueWindup);
 			if (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null)
 				m_componentCreature.ComponentCreatureModel.AttackOrder = true;
 			PlayChameleonSound("Audio/Shapeshift", 1.15f, 10f);
 		}
 
+		private Vector3 GetChameleonMouthPosition()
+		{
+			Vector3 eyePos = (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null)
+				? m_componentCreature.ComponentCreatureModel.EyePosition
+				: (m_componentBody.Position + new Vector3(0f, m_componentBody.StanceBoxSize.Y * 0.75f, 0f));
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() < 0.001f) forward = Vector3.UnitZ;
+			else forward = Vector3.Normalize(forward);
+			return eyePos + forward * 0.35f;
+		}
+
 		private void BeginChameleonTongueExtend(ComponentCreature target)
 		{
-			Vector3 eyePos = (m_componentCreature.ComponentCreatureModel != null)
+			Vector3 eyePos = (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null)
 				? m_componentCreature.ComponentCreatureModel.EyePosition
 				: (m_componentBody.Position + new Vector3(0f, m_componentBody.StanceBoxSize.Y * 0.75f, 0f));
 
@@ -861,6 +937,9 @@ namespace Game
 
 		private void UpdateChameleonTongueExtend(float dt)
 		{
+			// CORREGIDO: la base de la lengua sigue a la boca, no queda congelada en el punto del disparo.
+			m_chameleonTongueStart = GetChameleonMouthPosition();
+
 			float step = ChameleonTongueSpeed * dt;
 			Vector3 toGoal = m_chameleonTongueTargetPoint - m_chameleonTongueCurrentTip;
 			float distToGoal = toGoal.Length();
@@ -883,11 +962,15 @@ namespace Game
 				return;
 			}
 
-			// Colision con criaturas validas en la punta de la lengua
-			if (!m_chameleonTongueHitApplied && TrySnareCreatureAtPoint(m_chameleonTongueCurrentTip, out ComponentCreature hitCreature))
+			// CORREGIDO: colision por SEGMENTO completo (boca -> punta), no solo por la punta.
+			// Antes, si la lengua pasaba entre frames por al lado del cuerpo, no pegaba nunca.
+			if (!m_chameleonTongueHitApplied && TrySnareCreatureAlongTongue(m_chameleonTongueStart, m_chameleonTongueCurrentTip, out ComponentCreature hitCreature))
 			{
 				m_chameleonTongueHitApplied = true;
 				ApplyChameleonTongueSnare(hitCreature);
+				// La punta se queda pegada a la presa, no sigue hasta el punto de mira.
+				if (hitCreature != null && hitCreature.ComponentBody != null)
+					m_chameleonTongueCurrentTip = hitCreature.ComponentBody.BoundingBox.Center();
 				m_chameleonTongueSystem?.SetTongueSpan(m_chameleonTongueStart, m_chameleonTongueCurrentTip, true);
 				m_chameleonTongueCooldown = m_random.Float(ChameleonTongueCooldownMin, ChameleonTongueCooldownMax);
 				EnterChameleonPhase(ChameleonPhase.TongueRetract);
@@ -905,6 +988,100 @@ namespace Game
 
 		private void UpdateChameleonTongueRetract(float dt)
 		{
+			// La base siempre sigue a la boca.
+			m_chameleonTongueStart = GetChameleonMouthPosition();
+
+			// ===== CASO CON PRESA ENGANCHADA: AQUI ESTABA EL BUG PRINCIPAL =====
+			// Antes la retraccion solo movia la punta visual y nunca movia a la presa:
+			// solo habia un impulso unico en ApplyChameleonTongueSnare que el drag del
+			// suelo, el MaxSpeed y el chase de la victima mataban al instante.
+			// Ahora el arrastre es CONTINUO cada frame hasta que llega a la boca.
+			if (m_chameleonHasGrab && m_chameleonGrabbedCreature != null && m_chameleonGrabbedBody != null)
+			{
+				ComponentHealth grabbedHealth = m_chameleonGrabbedCreature.ComponentHealth;
+				Vector3 mouth = m_chameleonTongueStart;
+				Vector3 victimCenter = m_chameleonGrabbedBody.BoundingBox.Center();
+				float distToMouth = Vector3.Distance(victimCenter, mouth);
+
+				// La presa murio / desaparecio / se alejo demasiado / tardo demasiado -> soltar.
+				bool grabBroken = (grabbedHealth != null && grabbedHealth.Health <= 0f)
+					|| distToMouth > ChameleonTongueBreakDistance
+					|| m_chameleonGrabTimer >= ChameleonTongueGrabMaxTime;
+				// La presa se defendio: si le pego al camaleon durante el agarre, rompe la lengua.
+				if (m_componentHealth != null && m_componentHealth.Health < m_chameleonGrabStartHealth - ChameleonTongueBreakDamage)
+					grabBroken = true;
+
+				if (grabBroken)
+				{
+					ReleaseChameleonGrab();
+					StopChameleonTongueParticles();
+					EnterChameleonPhase(ChameleonPhase.TongueRecover);
+					return;
+				}
+
+				m_chameleonGrabTimer += dt;
+
+				// Llego a la boca -> mordida devoradora y fin del agarre.
+				if (distToMouth <= ChameleonTongueArriveDistance)
+				{
+					DoChameleonDevourBite(m_chameleonGrabbedCreature);
+					ReleaseChameleonGrab();
+					StopChameleonTongueParticles();
+					EnterChameleonPhase(ChameleonPhase.TongueRecover);
+					return;
+				}
+
+				Vector3 pullDir = mouth - victimCenter;
+				if (pullDir.LengthSquared() > 0.001f)
+					pullDir = Vector3.Normalize(pullDir);
+				else
+					pullDir = Vector3.UnitX;
+
+				if (m_chameleonGrabbedIsHeavy)
+				{
+					// Presa pesada: NO se puede arrastrar a la presa, la lengua arrastra
+					// el CUERPO DEL CAMALEON hacia la presa (efecto gancho / Scorpion).
+					// Se usa Velocity directa porque ApplyImpulse solo se acumula un frame
+					// y el chase / drag lo cancelarian. MaxSpeed ya se subio en el enganche.
+					Vector3 toVictim = victimCenter - m_componentBody.Position;
+					toVictim.Y = 0f;
+					if (toVictim.LengthSquared() > 0.001f)
+					{
+						toVictim = Vector3.Normalize(toVictim);
+						Vector3 myVel = m_componentBody.Velocity;
+						m_componentBody.Velocity = new Vector3(toVictim.X * ChameleonTonguePullSpeed, myVel.Y, toVictim.Z * ChameleonTonguePullSpeed);
+					}
+					// La punta queda pegada a la presa.
+					m_chameleonTongueCurrentTip = victimCenter;
+				}
+				else
+				{
+					// Presa normal / ligera: arrastrar SU CUERPO hacia el camaleon.
+					// 1) Congelar su locomocion: si no, su chase sigue caminando y cancela el tiron.
+					if (m_chameleonGrabbedCreature.ComponentLocomotion != null)
+					{
+						m_chameleonGrabbedCreature.ComponentLocomotion.StunTime = 0.15f;
+						m_chameleonGrabbedCreature.ComponentLocomotion.WalkOrder = null;
+						m_chameleonGrabbedCreature.ComponentLocomotion.FlyOrder = null;
+						m_chameleonGrabbedCreature.ComponentLocomotion.SwimOrder = null;
+					}
+					// 2) Velocity directa hacia la boca, con un poco de elevacion para que
+					// no se atasque contra el suelo / bloques bajos mientras lo arrastras.
+					Vector3 desired = pullDir * ChameleonTonguePullSpeed;
+					if (m_chameleonGrabbedBody.StandingOnValue != null || m_chameleonGrabbedBody.StandingOnBody != null)
+						desired.Y = MathUtils.Max(desired.Y, 2.5f);
+					m_chameleonGrabbedBody.Velocity = desired;
+					// 3) Empujon extra por frame para que la fisica no lo frene en seco.
+					m_chameleonGrabbedBody.ApplyImpulse(pullDir * ChameleonTonguePullForce * dt * 2f);
+
+					m_chameleonTongueCurrentTip = victimCenter;
+				}
+
+				m_chameleonTongueSystem?.SetTongueSpan(m_chameleonTongueStart, m_chameleonTongueCurrentTip, true);
+				return;
+			}
+
+			// ===== SIN PRESA: retraccion visual normal (fallo) =====
 			float retractSpeed = ChameleonTongueSpeed * 1.25f;
 			Vector3 toStart = m_chameleonTongueStart - m_chameleonTongueCurrentTip;
 			float dist = toStart.Length();
@@ -922,10 +1099,22 @@ namespace Game
 
 		private bool TrySnareCreatureAtPoint(Vector3 point, out ComponentCreature hitCreature)
 		{
+			// Compatibilidad: ahora delega en la version por segmento con un segmento de largo 0.
+			return TrySnareCreatureAlongTongue(point, point, out hitCreature);
+		}
+
+		private bool TrySnareCreatureAlongTongue(Vector3 start, Vector3 tip, out ComponentCreature hitCreature)
+		{
 			hitCreature = null;
 			if (m_subsystemBodies == null) return false;
 
-			float hitRadiusSq = 1.15f * 1.15f;
+			Vector3 segment = tip - start;
+			float segmentLenSq = segment.LengthSquared();
+			float hitRadius = 1.15f;
+
+			ComponentCreature best = null;
+			float bestDistSq = float.MaxValue;
+
 			foreach (ComponentBody body in m_subsystemBodies.Bodies)
 			{
 				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
@@ -936,11 +1125,28 @@ namespace Game
 				if (health == null || health.Health <= 0f) continue;
 
 				Vector3 center = body.BoundingBox.Center();
-				if (Vector3.DistanceSquared(point, center) <= hitRadiusSq)
+				// Punto mas cercano del segmento lengua -> centro de la criatura.
+				float t = 0f;
+				if (segmentLenSq > 0.0001f)
 				{
-					hitCreature = creature;
-					return true;
+					t = Vector3.Dot(center - start, segment) / segmentLenSq;
+					t = MathUtils.Clamp(t, 0f, 1f);
 				}
+				Vector3 closest = start + segment * t;
+				float distSq = Vector3.DistanceSquared(closest, center);
+				// Radio segun el tamaño de la victima: criaturas grandes son mas faciles de pegar.
+				float radius = hitRadius + body.BoxSize.X * 0.35f;
+				if (distSq <= radius * radius && distSq < bestDistSq)
+				{
+					bestDistSq = distSq;
+					best = creature;
+				}
+			}
+
+			if (best != null)
+			{
+				hitCreature = best;
+				return true;
 			}
 			return false;
 		}
@@ -949,17 +1155,44 @@ namespace Game
 		{
 			if (victim == null || victim.ComponentBody == null) return;
 			ComponentHealth health = victim.ComponentHealth;
+			float bonus = ConsumeChameleonCamoBonus();
 			if (health != null && health.Health > 0f)
 			{
 				health.Injure(
-					ChameleonTongueDamage,
+					ChameleonTongueDamage + bonus,
 					m_componentCreature,
 					false,
 					string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 9), m_componentCreature?.DisplayName)
 				);
 			}
 
-			// Tiron hacia el camaleon (engancha y acerca a la presa)
+			// ===== GUARDAR EL AGARRE (antes se perdia aqui) =====
+			ReleaseChameleonGrab();
+			m_chameleonGrabbedCreature = victim;
+			m_chameleonGrabbedBody = victim.ComponentBody;
+			m_chameleonHasGrab = true;
+			m_chameleonGrabTimer = 0f;
+			m_chameleonGrabStartHealth = (m_componentHealth != null) ? m_componentHealth.Health : 1f;
+
+			// Presa pesada? Si su masa supera al camaleon * ratio, el camaleon va hacia ella.
+			float myMass = (m_componentBody != null) ? MathUtils.Max(m_componentBody.Mass, 0.01f) : 1f;
+			m_chameleonGrabbedIsHeavy = m_chameleonGrabbedBody.Mass > myMass * ChameleonTongueHeavyMassRatio;
+
+			// Subir MaxSpeed temporalmente: Velocity en ComponentBody se recorta por MaxSpeed.
+			// Sin esto, el arrastre se recortaba a la velocidad normal de caminar de la victima.
+			m_chameleonGrabbedOriginalMaxSpeed = m_chameleonGrabbedBody.MaxSpeed;
+			m_chameleonGrabbedBody.MaxSpeed = MathUtils.Max(m_chameleonGrabbedOriginalMaxSpeed, ChameleonTonguePullSpeed + 2f);
+			if (m_chameleonGrabbedIsHeavy && m_componentBody != null)
+			{
+				m_chameleonOwnOriginalMaxSpeed = m_componentBody.MaxSpeed;
+				m_componentBody.MaxSpeed = MathUtils.Max(m_chameleonOwnOriginalMaxSpeed, ChameleonTonguePullSpeed + 2f);
+			}
+
+			// Congelar a la victima en el instante del enganche.
+			if (victim.ComponentLocomotion != null)
+				victim.ComponentLocomotion.StunTime = 0.5f;
+
+			// Tiron inicial (se mantiene el impulso original como "latigazo").
 			Vector3 pullDir = m_componentBody.Position - victim.ComponentBody.Position;
 			pullDir.Y = 0.25f;
 			if (pullDir.LengthSquared() > 0.001f)
@@ -972,6 +1205,61 @@ namespace Game
 			if (m_componentCreature != null)
 				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
 			PlayChameleonSound("Audio/Splashes/Splash2", 1.1f, 12f);
+		}
+
+		private void ReleaseChameleonGrab()
+		{
+			if (m_chameleonHasGrab && m_chameleonGrabbedBody != null)
+			{
+				// Restaurar velocidad de la presa.
+				m_chameleonGrabbedBody.MaxSpeed = m_chameleonGrabbedOriginalMaxSpeed;
+			}
+			if (m_chameleonGrabbedIsHeavy && m_componentBody != null)
+			{
+				m_componentBody.MaxSpeed = m_chameleonOwnOriginalMaxSpeed;
+			}
+			m_chameleonGrabbedCreature = null;
+			m_chameleonGrabbedBody = null;
+			m_chameleonHasGrab = false;
+			m_chameleonGrabbedIsHeavy = false;
+			m_chameleonGrabTimer = 0f;
+		}
+
+		private void DoChameleonDevourBite(ComponentCreature victim)
+		{
+			if (victim == null || victim.ComponentBody == null) return;
+			float bonus = ConsumeChameleonCamoBonus();
+			ComponentHealth health = victim.ComponentHealth;
+			if (health != null && health.Health > 0f)
+			{
+				health.Injure(
+					ChameleonTongueDevourDamage + bonus,
+					m_componentCreature,
+					false,
+					string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 9), m_componentCreature?.DisplayName)
+				);
+			}
+			// La presa queda aturdida un momento tras la mordida, no huye al instante.
+			if (victim.ComponentLocomotion != null)
+				victim.ComponentLocomotion.StunTime = 0.6f;
+			victim.ComponentBody.ApplyShaking(1f);
+
+			// El camaleon se cura un poco al devorar.
+			if (m_componentHealth != null && ChameleonTongueHealOnDevour > 0f)
+				m_componentHealth.Heal(ChameleonTongueHealOnDevour);
+
+			if (m_componentCreature != null)
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			PlayChameleonSound("Audio/Splashes/Splash2", 1.1f, 12f);
+		}
+
+		private float ConsumeChameleonCamoBonus()
+		{
+			if (!m_chameleonCamoBonusPending) return 0f;
+			m_chameleonCamoBonusPending = false;
+			m_chameleonIsCamouflaged = false;
+			m_chameleonCamoTimer = 0f;
+			return ChameleonCamoBonusDamage;
 		}
 
 		private bool ShouldChameleonAmbush(ComponentCreature target, float dist)
@@ -1009,12 +1297,13 @@ namespace Game
 			if (target == null || target.ComponentBody == null) return;
 			m_chameleonAmbushHitApplied = true;
 			m_chameleonAmbushCooldown = ChameleonAmbushCooldown;
+			float bonus = ConsumeChameleonCamoBonus();
 
 			ComponentHealth health = target.ComponentHealth;
 			if (health != null && health.Health > 0f)
 			{
 				health.Injure(
-					ChameleonAmbushDamage,
+					ChameleonAmbushDamage + bonus,
 					m_componentCreature,
 					false,
 					string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 10), m_componentCreature?.DisplayName)
@@ -1072,62 +1361,61 @@ namespace Game
 			m_subsystemAudio.PlaySound(sound, pitch, m_random.Float(-0.12f, 0.12f), m_componentBody.Position, range, true);
 		}
 
-
 		// ==================== Aquatic ====================
 		private void UpdateAquatic(float dt)
-        {
-                if (m_componentBody == null) return;
-                if (m_componentHealth != null && m_componentHealth.Health <= 0f)
-                {
-                        ResetAquaticCombat();
-                        RestoreAquaticSlow();
-                        return;
-                }
-                m_aquaticSpitCooldown -= dt;
-                m_aquaticTorpedoCooldown -= dt;
-                m_aquaticWhirlpoolCooldown -= dt;
-                UpdateAquaticSlowTimer();
-                UpdateAquaticSpit(dt);
-                ComponentCreature target = GetTarget();
-                bool targetValid = (target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f);
-                switch (m_aquaticPhase)
-                {
-                        case AquaticPhase.None:
-                                if (targetValid) EnterAquaticPhase(AquaticPhase.Combat);
-                                break;
-                        case AquaticPhase.Combat:
-                                if (!targetValid) { EnterAquaticPhase(AquaticPhase.None); break; }
-                                UpdateAquaticDrown(target, dt);
-                                m_aquaticDecisionTimer += dt;
-                                if (m_aquaticDecisionTimer < 0.25f) break;
-                                m_aquaticDecisionTimer = 0f;
-                                float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-                                if (ShouldAquaticWhirlpool()) EnterAquaticPhase(AquaticPhase.WhirlpoolWindup);
-                                else if (ShouldAquaticTorpedo(target, dist)) EnterAquaticPhase(AquaticPhase.TorpedoWindup);
-                                else if (ShouldAquaticSpit(target, dist)) EnterAquaticPhase(AquaticPhase.SpitWindup);
-                                break;
-                        case AquaticPhase.SpitWindup:
-                                if (!targetValid) { EnterAquaticPhase(AquaticPhase.SpitRecover); break; }
-                                SuppressMovementFrame();
-                                TrackTarget(target);
-                                m_aquaticPhaseTimer += dt;
-                                if (m_aquaticPhaseTimer >= AquaticSpitWindupDuration)
-                                {
-                                        if (FireAquaticSpitAt(target)) m_aquaticSpitCooldown = m_random.Float(AquaticSpitCooldownMin, AquaticSpitCooldownMax);
-                                        else m_aquaticSpitCooldown = 1.5f;
-                                        EnterAquaticPhase(AquaticPhase.SpitRelease);
-                                }
-                                break;
-                        case AquaticPhase.SpitRelease:
-                                SuppressMovementFrame();
-                                if (targetValid) TrackTarget(target);
-                                m_aquaticPhaseTimer += dt;
-                                if (m_aquaticPhaseTimer >= 0.25f) EnterAquaticPhase(AquaticPhase.SpitRecover);
-                                break;
-                        case AquaticPhase.SpitRecover:
-                                m_aquaticPhaseTimer += dt;
-                                if (m_aquaticPhaseTimer >= AquaticSpitRecoverDuration) EnterAquaticPhase(AquaticPhase.Combat);
-                                break;
+		{
+			if (m_componentBody == null) return;
+			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
+			{
+				ResetAquaticCombat();
+				RestoreAquaticSlow();
+				return;
+			}
+			m_aquaticSpitCooldown -= dt;
+			m_aquaticTorpedoCooldown -= dt;
+			m_aquaticWhirlpoolCooldown -= dt;
+			UpdateAquaticSlowTimer();
+			UpdateAquaticSpit(dt);
+			ComponentCreature target = GetTarget();
+			bool targetValid = (target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f);
+			switch (m_aquaticPhase)
+			{
+				case AquaticPhase.None:
+					if (targetValid) EnterAquaticPhase(AquaticPhase.Combat);
+					break;
+				case AquaticPhase.Combat:
+					if (!targetValid) { EnterAquaticPhase(AquaticPhase.None); break; }
+					UpdateAquaticDrown(target, dt);
+					m_aquaticDecisionTimer += dt;
+					if (m_aquaticDecisionTimer < 0.25f) break;
+					m_aquaticDecisionTimer = 0f;
+					float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+					if (ShouldAquaticWhirlpool()) EnterAquaticPhase(AquaticPhase.WhirlpoolWindup);
+					else if (ShouldAquaticTorpedo(target, dist)) EnterAquaticPhase(AquaticPhase.TorpedoWindup);
+					else if (ShouldAquaticSpit(target, dist)) EnterAquaticPhase(AquaticPhase.SpitWindup);
+					break;
+				case AquaticPhase.SpitWindup:
+					if (!targetValid) { EnterAquaticPhase(AquaticPhase.SpitRecover); break; }
+					SuppressMovementFrame();
+					TrackTarget(target);
+					m_aquaticPhaseTimer += dt;
+					if (m_aquaticPhaseTimer >= AquaticSpitWindupDuration)
+					{
+						if (FireAquaticSpitAt(target)) m_aquaticSpitCooldown = m_random.Float(AquaticSpitCooldownMin, AquaticSpitCooldownMax);
+						else m_aquaticSpitCooldown = 1.5f;
+						EnterAquaticPhase(AquaticPhase.SpitRelease);
+					}
+					break;
+				case AquaticPhase.SpitRelease:
+					SuppressMovementFrame();
+					if (targetValid) TrackTarget(target);
+					m_aquaticPhaseTimer += dt;
+					if (m_aquaticPhaseTimer >= 0.25f) EnterAquaticPhase(AquaticPhase.SpitRecover);
+					break;
+				case AquaticPhase.SpitRecover:
+					m_aquaticPhaseTimer += dt;
+					if (m_aquaticPhaseTimer >= AquaticSpitRecoverDuration) EnterAquaticPhase(AquaticPhase.Combat);
+					break;
 				case AquaticPhase.TorpedoWindup:
 					if (!targetValid) { EnterAquaticPhase(AquaticPhase.TorpedoRecover); break; }
 					SuppressMovementFrame();
@@ -1156,150 +1444,150 @@ namespace Game
 						m_componentBody.ApplyImpulse(m_aquaticTorpedoDirection * AquaticTorpedoDashForce * dt);
 						if (m_aquaticPhaseTimer % 0.12f < dt) SpawnAquaticSplash(m_componentBody.Position, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Torpedo);
 						if (IsTargetInAttackRange(m_aquaticTorpedoTarget.ComponentBody))
-                                        {
-                                                ComponentHealth victimHealth = m_aquaticTorpedoTarget.ComponentHealth;
-                                                if (victimHealth != null && victimHealth.Health > 0f)
-                                                        victimHealth.Injure(AquaticTorpedoDamage, m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 6));
-                                                Vector3 push = m_aquaticTorpedoDirection;
-                                                push.Y = 0.4f;
-                                                if (push.LengthSquared() > 0.001f) push = Vector3.Normalize(push);
-                                                m_aquaticTorpedoTarget.ComponentBody.ApplyImpulse(push * AquaticTorpedoForce);
-                                                if (m_componentCreature != null) m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-                                                EnterAquaticPhase(AquaticPhase.TorpedoRecover);
-                                                break;
-                                        }
-                                        if (m_aquaticPhaseTimer >= AquaticTorpedoDashDuration) EnterAquaticPhase(AquaticPhase.TorpedoRecover);
-                                        break;
-                                }
-                        case AquaticPhase.TorpedoRecover:
-                                SuppressMovementFrame();
-                                m_aquaticPhaseTimer += dt;
-                                if (m_aquaticPhaseTimer >= AquaticTorpedoRecoverDuration)
-                                {
-                                        m_aquaticTorpedoCooldown = AquaticTorpedoCooldown;
-                                        m_aquaticTorpedoTarget = null;
-                                        EnterAquaticPhase(AquaticPhase.Combat);
-                                }
-                                break;
-                        case AquaticPhase.WhirlpoolWindup:
-                                SuppressMovementFrame();
-                                if (targetValid) TrackTarget(target);
-                                m_aquaticPhaseTimer += dt;
-                                if (m_aquaticPhaseTimer >= AquaticWhirlpoolWindupDuration)
-                                {
-                                        DoAquaticWhirlpool();
-                                        m_aquaticWhirlpoolCooldown = AquaticWhirlpoolCooldown;
-                                        EnterAquaticPhase(AquaticPhase.WhirlpoolImpact);
-                                }
-                                break;
-                        case AquaticPhase.WhirlpoolImpact:
-                                SuppressMovementFrame();
-                                m_aquaticPhaseTimer += dt;
-                                if (m_aquaticPhaseTimer >= 0.2f) EnterAquaticPhase(AquaticPhase.WhirlpoolRecover);
-                                break;
-                        case AquaticPhase.WhirlpoolRecover:
-                                m_aquaticPhaseTimer += dt;
-                                if (m_aquaticPhaseTimer >= AquaticWhirlpoolRecoverDuration) EnterAquaticPhase(AquaticPhase.Combat);
-                                break;
-                }
-        }
+						{
+							ComponentHealth victimHealth = m_aquaticTorpedoTarget.ComponentHealth;
+							if (victimHealth != null && victimHealth.Health > 0f)
+								victimHealth.Injure(AquaticTorpedoDamage, m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 6));
+							Vector3 push = m_aquaticTorpedoDirection;
+							push.Y = 0.4f;
+							if (push.LengthSquared() > 0.001f) push = Vector3.Normalize(push);
+							m_aquaticTorpedoTarget.ComponentBody.ApplyImpulse(push * AquaticTorpedoForce);
+							if (m_componentCreature != null) m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+							EnterAquaticPhase(AquaticPhase.TorpedoRecover);
+							break;
+						}
+						if (m_aquaticPhaseTimer >= AquaticTorpedoDashDuration) EnterAquaticPhase(AquaticPhase.TorpedoRecover);
+						break;
+					}
+				case AquaticPhase.TorpedoRecover:
+					SuppressMovementFrame();
+					m_aquaticPhaseTimer += dt;
+					if (m_aquaticPhaseTimer >= AquaticTorpedoRecoverDuration)
+					{
+						m_aquaticTorpedoCooldown = AquaticTorpedoCooldown;
+						m_aquaticTorpedoTarget = null;
+						EnterAquaticPhase(AquaticPhase.Combat);
+					}
+					break;
+				case AquaticPhase.WhirlpoolWindup:
+					SuppressMovementFrame();
+					if (targetValid) TrackTarget(target);
+					m_aquaticPhaseTimer += dt;
+					if (m_aquaticPhaseTimer >= AquaticWhirlpoolWindupDuration)
+					{
+						DoAquaticWhirlpool();
+						m_aquaticWhirlpoolCooldown = AquaticWhirlpoolCooldown;
+						EnterAquaticPhase(AquaticPhase.WhirlpoolImpact);
+					}
+					break;
+				case AquaticPhase.WhirlpoolImpact:
+					SuppressMovementFrame();
+					m_aquaticPhaseTimer += dt;
+					if (m_aquaticPhaseTimer >= 0.2f) EnterAquaticPhase(AquaticPhase.WhirlpoolRecover);
+					break;
+				case AquaticPhase.WhirlpoolRecover:
+					m_aquaticPhaseTimer += dt;
+					if (m_aquaticPhaseTimer >= AquaticWhirlpoolRecoverDuration) EnterAquaticPhase(AquaticPhase.Combat);
+					break;
+			}
+		}
 
-        private void EnterAquaticPhase(AquaticPhase phase)
-        {
-                m_aquaticPhase = phase;
-                m_aquaticPhaseTimer = 0f;
-                if (phase == AquaticPhase.Combat) m_aquaticDecisionTimer = 0f;
-                if (phase == AquaticPhase.WhirlpoolWindup && m_componentBody != null) PlayAquaticWaterSound("Audio/Sinking", m_componentBody.Position, 14f, 1f);
-        }
+		private void EnterAquaticPhase(AquaticPhase phase)
+		{
+			m_aquaticPhase = phase;
+			m_aquaticPhaseTimer = 0f;
+			if (phase == AquaticPhase.Combat) m_aquaticDecisionTimer = 0f;
+			if (phase == AquaticPhase.WhirlpoolWindup && m_componentBody != null) PlayAquaticWaterSound("Audio/Sinking", m_componentBody.Position, 14f, 1f);
+		}
 
-        private void ResetAquaticCombat()
-        {
-                m_aquaticPhase = AquaticPhase.None;
-                m_aquaticPhaseTimer = 0f;
-                m_aquaticDecisionTimer = 0f;
-                m_aquaticTorpedoTarget = null;
-                m_aquaticSpitActive = false;
-                m_aquaticSpitTarget = null;
-        }
+		private void ResetAquaticCombat()
+		{
+			m_aquaticPhase = AquaticPhase.None;
+			m_aquaticPhaseTimer = 0f;
+			m_aquaticDecisionTimer = 0f;
+			m_aquaticTorpedoTarget = null;
+			m_aquaticSpitActive = false;
+			m_aquaticSpitTarget = null;
+		}
 
-        private bool IsAquaticInWater()
-        {
-                if (m_componentBody == null) return false;
-                return m_componentBody.ImmersionFactor > 0.25f;
-        }
+		private bool IsAquaticInWater()
+		{
+			if (m_componentBody == null) return false;
+			return m_componentBody.ImmersionFactor > 0.25f;
+		}
 
-        private bool IsBodyInWater(ComponentBody body)
-        {
-                if (body == null) return false;
-                return body.ImmersionFactor > 0.25f;
-        }
+		private bool IsBodyInWater(ComponentBody body)
+		{
+			if (body == null) return false;
+			return body.ImmersionFactor > 0.25f;
+		}
 
-        private bool ShouldAquaticSpit(ComponentCreature target, float dist)
-        {
-                if (m_aquaticSpitCooldown > 0f) return false;
-                if (dist < AquaticSpitMinRange || dist > AquaticSpitMaxRange) return false;
-                if (m_subsystemTerrain == null) return false;
-                if (m_random.Float(0f, 1f) > Probability) return false;
-                return true;
-        }
+		private bool ShouldAquaticSpit(ComponentCreature target, float dist)
+		{
+			if (m_aquaticSpitCooldown > 0f) return false;
+			if (dist < AquaticSpitMinRange || dist > AquaticSpitMaxRange) return false;
+			if (m_subsystemTerrain == null) return false;
+			if (m_random.Float(0f, 1f) > Probability) return false;
+			return true;
+		}
 
-        private bool ShouldAquaticTorpedo(ComponentCreature target, float dist)
-        {
-                if (m_aquaticTorpedoCooldown > 0f) return false;
-                if (!IsAquaticInWater()) return false;
-                if (!IsBodyInWater(target.ComponentBody)) return false;
-                if (dist < AquaticTorpedoMinRange || dist > AquaticTorpedoMaxRange) return false;
-                float dy = target.ComponentBody.Position.Y - m_componentBody.Position.Y;
-                if (MathF.Abs(dy) > 6f) return false;
-                return m_random.Float(0f, 1f) < 0.6f;
-        }
+		private bool ShouldAquaticTorpedo(ComponentCreature target, float dist)
+		{
+			if (m_aquaticTorpedoCooldown > 0f) return false;
+			if (!IsAquaticInWater()) return false;
+			if (!IsBodyInWater(target.ComponentBody)) return false;
+			if (dist < AquaticTorpedoMinRange || dist > AquaticTorpedoMaxRange) return false;
+			float dy = target.ComponentBody.Position.Y - m_componentBody.Position.Y;
+			if (MathF.Abs(dy) > 6f) return false;
+			return m_random.Float(0f, 1f) < 0.6f;
+		}
 
-        private bool ShouldAquaticWhirlpool()
-        {
-                if (m_aquaticWhirlpoolCooldown > 0f) return false;
-                if (!IsAquaticInWater()) return false;
-                return CountHostilesInWaterAround(AquaticWhirlpoolRadius) >= 1;
-        }
+		private bool ShouldAquaticWhirlpool()
+		{
+			if (m_aquaticWhirlpoolCooldown > 0f) return false;
+			if (!IsAquaticInWater()) return false;
+			return CountHostilesInWaterAround(AquaticWhirlpoolRadius) >= 1;
+		}
 
-        private int CountHostilesInWaterAround(float radius)
-        {
-                if (m_componentBody == null || m_subsystemBodies == null) return 0;
-                int count = 0;
-                float radiusSq = radius * radius;
-                foreach (ComponentBody body in m_subsystemBodies.Bodies)
-                {
-                        if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
-                        ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
-                        if (health == null || health.Health <= 0f) continue;
-                        if (!IsBodyInWater(body)) continue;
-                        if (Vector3.DistanceSquared(m_componentBody.Position, body.Position) <= radiusSq) count++;
-                }
-                return count;
-        }
+		private int CountHostilesInWaterAround(float radius)
+		{
+			if (m_componentBody == null || m_subsystemBodies == null) return 0;
+			int count = 0;
+			float radiusSq = radius * radius;
+			foreach (ComponentBody body in m_subsystemBodies.Bodies)
+			{
+				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
+				if (health == null || health.Health <= 0f) continue;
+				if (!IsBodyInWater(body)) continue;
+				if (Vector3.DistanceSquared(m_componentBody.Position, body.Position) <= radiusSq) count++;
+			}
+			return count;
+		}
 
-        private bool FireAquaticSpitAt(ComponentCreature target)
-        {
-                if (target == null || target.ComponentBody == null) return false;
-                if (m_subsystemTerrain == null) return false;
-                // Ya no tira bloque de agua. El chorro es nuestro: posicion + velocidad
-                // que viaja en UpdateAquaticSpit, deja estela de WaterSplashParticleSystem
-                // y al pegar hace dano de verdad en area + empuje. Si el objetivo se mueve
-                // de lado, lo esquiva, porque el impacto se chequea contra su posicion actual.
-                Vector3 launchPosition = m_componentCreature.ComponentCreatureModel.EyePosition + m_componentCreature.ComponentBody.Matrix.Forward * 0.4f;
-                Vector3 aimPoint = target.ComponentBody.Position + new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.75f, 0f);
-                Vector3 direction = aimPoint - launchPosition;
-                for (int pass = 0; pass < 2; pass++)
-                {
-                        float flightTime = (direction.Length() + 1f) / MathUtils.Max(AquaticSpitSpeed, 1f);
-                        Vector3 predicted = target.ComponentBody.Position + target.ComponentBody.Velocity * flightTime * 0.85f + new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.75f, 0f);
-                        direction = predicted - launchPosition;
-                }
-                if (direction.LengthSquared() < 0.001f) return false;
-                Vector3 velocity = Vector3.Normalize(direction) * AquaticSpitSpeed + new Vector3(0f, 1f, 0f);
-                m_aquaticSpitActive = true;
-                m_aquaticSpitPosition = launchPosition;
-                m_aquaticSpitVelocity = velocity;
-                m_aquaticSpitTarget = target;
+		private bool FireAquaticSpitAt(ComponentCreature target)
+		{
+			if (target == null || target.ComponentBody == null) return false;
+			if (m_subsystemTerrain == null) return false;
+			// Ya no tira bloque de agua. El chorro es nuestro: posicion + velocidad
+			// que viaja en UpdateAquaticSpit, deja estela de WaterSplashParticleSystem
+			// y al pegar hace dano de verdad en area + empuje. Si el objetivo se mueve
+			// de lado, lo esquiva, porque el impacto se chequea contra su posicion actual.
+			Vector3 launchPosition = m_componentCreature.ComponentCreatureModel.EyePosition + m_componentCreature.ComponentBody.Matrix.Forward * 0.4f;
+			Vector3 aimPoint = target.ComponentBody.Position + new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.75f, 0f);
+			Vector3 direction = aimPoint - launchPosition;
+			for (int pass = 0; pass < 2; pass++)
+			{
+				float flightTime = (direction.Length() + 1f) / MathUtils.Max(AquaticSpitSpeed, 1f);
+				Vector3 predicted = target.ComponentBody.Position + target.ComponentBody.Velocity * flightTime * 0.85f + new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.75f, 0f);
+				direction = predicted - launchPosition;
+			}
+			if (direction.LengthSquared() < 0.001f) return false;
+			Vector3 velocity = Vector3.Normalize(direction) * AquaticSpitSpeed + new Vector3(0f, 1f, 0f);
+			m_aquaticSpitActive = true;
+			m_aquaticSpitPosition = launchPosition;
+			m_aquaticSpitVelocity = velocity;
+			m_aquaticSpitTarget = target;
 			m_aquaticSpitLife = 0f;
 			m_aquaticSpitMaxLife = direction.Length() / MathUtils.Max(AquaticSpitSpeed, 1f) + 0.6f;
 			m_aquaticSpitTrailTimer = 0f;
@@ -1327,63 +1615,63 @@ namespace Game
 				SpawnAquaticSplash(m_aquaticSpitPosition, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Spit);
 			}
 			if (m_aquaticSpitTarget != null && m_aquaticSpitTarget.ComponentBody != null && m_aquaticSpitTarget.ComponentHealth != null && m_aquaticSpitTarget.ComponentHealth.Health > 0f)
-                {
-                        Vector3 targetCenter = m_aquaticSpitTarget.ComponentBody.Position + new Vector3(0f, m_aquaticSpitTarget.ComponentBody.StanceBoxSize.Y * 0.5f, 0f);
-                        if (Vector3.Distance(m_aquaticSpitPosition, targetCenter) < 1.2f)
-                        {
-                                DoAquaticSpitImpact(m_aquaticSpitPosition);
-                                m_aquaticSpitActive = false;
-                                m_aquaticSpitTarget = null;
-                                return;
-                        }
-                }
-                if (m_subsystemTerrain != null)
-                {
-                        int x = Terrain.ToCell(m_aquaticSpitPosition.X);
-                        int y = Terrain.ToCell(m_aquaticSpitPosition.Y);
-                        int z = Terrain.ToCell(m_aquaticSpitPosition.Z);
-                        int cellValue = m_subsystemTerrain.Terrain.GetCellValue(x, y, z);
-                        int contents = Terrain.ExtractContents(cellValue);
-                        if (contents != 0)
-                        {
-                                Block block = BlocksManager.Blocks[contents];
-                                if (block.IsCollidable_(cellValue))
-                                {
-                                        DoAquaticSpitImpact(m_aquaticSpitPosition);
-                                        m_aquaticSpitActive = false;
-                                        m_aquaticSpitTarget = null;
-                                        return;
-                                }
-                        }
-                }
-        }
+			{
+				Vector3 targetCenter = m_aquaticSpitTarget.ComponentBody.Position + new Vector3(0f, m_aquaticSpitTarget.ComponentBody.StanceBoxSize.Y * 0.5f, 0f);
+				if (Vector3.Distance(m_aquaticSpitPosition, targetCenter) < 1.2f)
+				{
+					DoAquaticSpitImpact(m_aquaticSpitPosition);
+					m_aquaticSpitActive = false;
+					m_aquaticSpitTarget = null;
+					return;
+				}
+			}
+			if (m_subsystemTerrain != null)
+			{
+				int x = Terrain.ToCell(m_aquaticSpitPosition.X);
+				int y = Terrain.ToCell(m_aquaticSpitPosition.Y);
+				int z = Terrain.ToCell(m_aquaticSpitPosition.Z);
+				int cellValue = m_subsystemTerrain.Terrain.GetCellValue(x, y, z);
+				int contents = Terrain.ExtractContents(cellValue);
+				if (contents != 0)
+				{
+					Block block = BlocksManager.Blocks[contents];
+					if (block.IsCollidable_(cellValue))
+					{
+						DoAquaticSpitImpact(m_aquaticSpitPosition);
+						m_aquaticSpitActive = false;
+						m_aquaticSpitTarget = null;
+						return;
+					}
+				}
+			}
+		}
 
 		private void DoAquaticSpitImpact(Vector3 position)
 		{
 			SpawnAquaticSplash(position, true, AquaticWaterParticleSystem.AquaticAbilityEffectType.Spit);
 			PlayAquaticWaterSound(m_random.Float(0f, 1f) < 0.5f ? "Audio/Splashes/Splash2" : "Audio/Splashes/Splash3", position, 16f, 1f);
 			if (m_subsystemBodies == null || AquaticSpitRadius <= 0f) return;
-                float radiusSq = AquaticSpitRadius * AquaticSpitRadius;
-                foreach (ComponentBody body in m_subsystemBodies.Bodies)
-                {
-                        if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
-                        Vector3 offset = body.Position - position;
-                        float distSq = offset.LengthSquared();
-                        if (distSq > radiusSq) continue;
-                        float dist = MathUtils.Sqrt(distSq);
-                        float falloff = 1f - (dist / MathUtils.Max(AquaticSpitRadius, 0.001f));
-                        ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
-                        if (health != null && health.Health > 0f)
-                                health.Injure(AquaticSpitDamage * (0.5f + 0.5f * falloff), m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 8));
-                        if (dist > 0.001f && AquaticSpitForce > 0f)
-                        {
-                                Vector3 dir = offset / dist;
-                                dir.Y += 0.35f;
-                                if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
-                                body.ApplyImpulse(dir * AquaticSpitForce * (0.4f + 0.6f * falloff));
-                        }
-                }
-        }
+			float radiusSq = AquaticSpitRadius * AquaticSpitRadius;
+			foreach (ComponentBody body in m_subsystemBodies.Bodies)
+			{
+				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+				Vector3 offset = body.Position - position;
+				float distSq = offset.LengthSquared();
+				if (distSq > radiusSq) continue;
+				float dist = MathUtils.Sqrt(distSq);
+				float falloff = 1f - (dist / MathUtils.Max(AquaticSpitRadius, 0.001f));
+				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
+				if (health != null && health.Health > 0f)
+					health.Injure(AquaticSpitDamage * (0.5f + 0.5f * falloff), m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 8));
+				if (dist > 0.001f && AquaticSpitForce > 0f)
+				{
+					Vector3 dir = offset / dist;
+					dir.Y += 0.35f;
+					if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
+					body.ApplyImpulse(dir * AquaticSpitForce * (0.4f + 0.6f * falloff));
+				}
+			}
+		}
 
 		private void SpawnAquaticSplash(Vector3 position, bool large, AquaticWaterParticleSystem.AquaticAbilityEffectType effectType)
 		{
@@ -1396,79 +1684,79 @@ namespace Game
 		}
 
 		private void PlayAquaticWaterSound(string sound, Vector3 position, float range, float pitch)
-        {
-                if (m_subsystemAudio == null || string.IsNullOrEmpty(sound)) return;
-                m_subsystemAudio.PlaySound(sound, pitch, m_random.Float(-0.15f, 0.15f), position, range, true);
-        }
+		{
+			if (m_subsystemAudio == null || string.IsNullOrEmpty(sound)) return;
+			m_subsystemAudio.PlaySound(sound, pitch, m_random.Float(-0.15f, 0.15f), position, range, true);
+		}
 
-        private void DoAquaticWhirlpool()
-        {
-                Vector3 center = m_componentBody.Position;
-                if (m_subsystemBodies != null)
-                {
-                        foreach (ComponentBody body in m_subsystemBodies.Bodies)
-                        {
-                                if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
-                                Vector3 offset = body.Position - center;
-                                float dist = offset.Length();
-                                if (dist > AquaticWhirlpoolRadius || dist < 0.001f) continue;
-                                if (!IsBodyInWater(body)) continue;
-                                float falloff = 1f - (dist / AquaticWhirlpoolRadius);
-                                ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
-                                if (health != null && health.Health > 0f)
-                                        health.Injure(AquaticWhirlpoolDamage * (0.45f + 0.55f * falloff), m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 7));
-                                Vector3 dir = (center - body.Position) / dist;
-                                dir.Y -= 0.2f;
-                                if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
-                                body.ApplyImpulse(dir * AquaticWhirlpoolPullForce * (0.4f + 0.6f * falloff));
-                        }
-                }
-                ComponentCreature target = GetTarget();
-                if (target != null && target.ComponentBody != null && IsBodyInWater(target.ComponentBody))
-                {
-                        if (Vector3.Distance(center, target.ComponentBody.Position) <= AquaticWhirlpoolRadius) ApplyAquaticSlow(target.ComponentBody);
-                }
+		private void DoAquaticWhirlpool()
+		{
+			Vector3 center = m_componentBody.Position;
+			if (m_subsystemBodies != null)
+			{
+				foreach (ComponentBody body in m_subsystemBodies.Bodies)
+				{
+					if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+					Vector3 offset = body.Position - center;
+					float dist = offset.Length();
+					if (dist > AquaticWhirlpoolRadius || dist < 0.001f) continue;
+					if (!IsBodyInWater(body)) continue;
+					float falloff = 1f - (dist / AquaticWhirlpoolRadius);
+					ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
+					if (health != null && health.Health > 0f)
+						health.Injure(AquaticWhirlpoolDamage * (0.45f + 0.55f * falloff), m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 7));
+					Vector3 dir = (center - body.Position) / dist;
+					dir.Y -= 0.2f;
+					if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
+					body.ApplyImpulse(dir * AquaticWhirlpoolPullForce * (0.4f + 0.6f * falloff));
+				}
+			}
+			ComponentCreature target = GetTarget();
+			if (target != null && target.ComponentBody != null && IsBodyInWater(target.ComponentBody))
+			{
+				if (Vector3.Distance(center, target.ComponentBody.Position) <= AquaticWhirlpoolRadius) ApplyAquaticSlow(target.ComponentBody);
+			}
 			if (m_componentCreature != null) m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
 			if (m_subsystemNoise != null) m_subsystemNoise.MakeNoise(m_componentBody, 0.6f, 14f);
 			SpawnAquaticSplash(center, true, AquaticWaterParticleSystem.AquaticAbilityEffectType.Whirlpool);
 			PlayAquaticWaterSound("Audio/WaterFallin/WaterFallIn1", center, 16f, 1f);
 		}
 
-        private void ApplyAquaticSlow(ComponentBody body)
-        {
-                if (body == null) return;
-                RestoreAquaticSlow();
-                m_aquaticSlowedBody = body;
-                m_aquaticSlowedOriginalMaxSpeed = body.MaxSpeed;
-                body.MaxSpeed = MathUtils.Max(body.MaxSpeed * AquaticWhirlpoolSlowFactor, 0.5f);
-                if (m_subsystemTime != null) m_aquaticSlowEndTime = m_subsystemTime.GameTime + AquaticWhirlpoolSlowDuration;
-        }
+		private void ApplyAquaticSlow(ComponentBody body)
+		{
+			if (body == null) return;
+			RestoreAquaticSlow();
+			m_aquaticSlowedBody = body;
+			m_aquaticSlowedOriginalMaxSpeed = body.MaxSpeed;
+			body.MaxSpeed = MathUtils.Max(body.MaxSpeed * AquaticWhirlpoolSlowFactor, 0.5f);
+			if (m_subsystemTime != null) m_aquaticSlowEndTime = m_subsystemTime.GameTime + AquaticWhirlpoolSlowDuration;
+		}
 
-        private void UpdateAquaticSlowTimer()
-        {
-                if (m_aquaticSlowedBody == null || m_subsystemTime == null) return;
-                if (m_subsystemTime.GameTime >= m_aquaticSlowEndTime) RestoreAquaticSlow();
-        }
+		private void UpdateAquaticSlowTimer()
+		{
+			if (m_aquaticSlowedBody == null || m_subsystemTime == null) return;
+			if (m_subsystemTime.GameTime >= m_aquaticSlowEndTime) RestoreAquaticSlow();
+		}
 
-        private void RestoreAquaticSlow()
-        {
-                if (m_aquaticSlowedBody != null)
-                {
-                        m_aquaticSlowedBody.MaxSpeed = m_aquaticSlowedOriginalMaxSpeed;
-                        m_aquaticSlowedBody = null;
-                }
-        }
+		private void RestoreAquaticSlow()
+		{
+			if (m_aquaticSlowedBody != null)
+			{
+				m_aquaticSlowedBody.MaxSpeed = m_aquaticSlowedOriginalMaxSpeed;
+				m_aquaticSlowedBody = null;
+			}
+		}
 
-        private void UpdateAquaticDrown(ComponentCreature target, float dt)
-        {
-                if (target == null || target.ComponentHealth == null) return;
-                if (!IsAquaticInWater()) return;
-                if (!IsBodyInWater(target.ComponentBody)) return;
-                if (target.ComponentHealth.BreathingMode == BreathingMode.Water) return;
-                if (!IsTargetInAttackRange(target.ComponentBody)) return;
-                if (target.ComponentHealth.Air <= 0f) return;
-                target.ComponentHealth.Air = MathUtils.Max(0f, target.ComponentHealth.Air - AquaticDrownRate * dt);
-        }
+		private void UpdateAquaticDrown(ComponentCreature target, float dt)
+		{
+			if (target == null || target.ComponentHealth == null) return;
+			if (!IsAquaticInWater()) return;
+			if (!IsBodyInWater(target.ComponentBody)) return;
+			if (target.ComponentHealth.BreathingMode == BreathingMode.Water) return;
+			if (!IsTargetInAttackRange(target.ComponentBody)) return;
+			if (target.ComponentHealth.Air <= 0f) return;
+			target.ComponentHealth.Air = MathUtils.Max(0f, target.ComponentHealth.Air - AquaticDrownRate * dt);
+		}
 
 		// ==================== Tank ====================
 		// Sustituye el antiguo "lanzar cada segundo" por un cerebro de combate con fases
