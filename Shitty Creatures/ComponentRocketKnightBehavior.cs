@@ -199,6 +199,13 @@ namespace Game
 		private bool m_spinHitDone;
 		private float m_globalHitCooldown;
 		private float m_baseAttackPower = 1f;
+		// BUG FIX (sin espada no pegaba): se guardaba AttackPower pero NO HitInterval.
+		// Load() ponia HitInterval = 1000000 y Update() sin espada solo restauraba AttackPower,
+		// asi que Miner.Hit() siempre hacia return por intervalo y nunca llegaba a DoMeleeHit().
+		// Se guarda m_basicHitInterval (campo real), NO la propiedad HitInterval,
+		// porque la propiedad es m_basicHitInterval / AttackSpeed: guardar/restaurar por
+		// la propiedad la deformaria cada vez que AttackSpeed != 1.
+		private double m_baseHitInterval = 0.66;
 		// BALANCE ANTI ONE-SHOT: la vida en SC2 va de 0 a 1 y Injure divide por AttackResilience.
 		// Sin tope, AttackPower x 2.0 x dorado 1.5 = 3x ya mataba. Ningun golpe directo puede quitar mas que esto.
 
@@ -249,13 +256,19 @@ namespace Game
 			// HitWithMultiplier ni por ningun tope: hace MeleePower(7) * AttackPower(template) / Resiliencia.
 			// Con AttackPower 10 del template = 70 / 12 = 583% de vida, un solo golpe, antes de que nuestro dano con tope siquiera se aplique.
 			// Al poner AttackPower = 0, ese Hit vanilla hace 0. El unico dano que queda es el nuestro, con tope 30%/38%.
-			// Se restaura en Update() si pierde la espada, para que pueda pegar con otra arma.
+			// Se restauran AttackPower + HitInterval en Update() si pierde la espada, para que pueda pegar normal con otra arma.
 			if (m_componentMiner != null)
 			{
+				// Guardar AMBOS valores originales ANTES de anularlos.
 				m_baseAttackPower = m_componentMiner.AttackPower;
+				// Si una partida vieja se guardo con espada, Miner.Save() ya persistio AttackPower = 0.
+				// Sin este fallback, al recargar m_baseAttackPower naceria en 0 y sin espada seguiria pegando 0.
+				if (m_baseAttackPower <= 0f) m_baseAttackPower = 1f;
+				m_baseHitInterval = m_componentMiner.m_basicHitInterval;
+				if (m_baseHitInterval <= 0.0 || m_baseHitInterval > 10.0) m_baseHitInterval = 0.66;
 				m_componentMiner.AttackPower = 0f;
 				// HitInterval gigante: aunque algo llame a Hit(), Miner.Hit() retorna antes por intervalo y no llega a DoMeleeHit().
-				m_componentMiner.HitInterval = 1000000.0;
+				m_componentMiner.m_basicHitInterval = 1000000.0;
 			}
 
 			// BUG FIX: leer overrides del XDB (antes se ignoraban).
@@ -287,6 +300,19 @@ namespace Game
 			}
 
 			SetupStateMachine();
+		}
+
+		// BUG FIX (persistencia): Miner.Save() guarda AttackPower. Si se guardaba con espada,
+		// quedaba AttackPower = 0 en el archivo y al recargar sin espada seguia pegando 0.
+		// Antes de guardar, se devuelven los valores originales al Miner.
+		public override void Save(ValuesDictionary valuesDictionary, EntityToIdMap entityToIdMap)
+		{
+			if (m_componentMiner != null)
+			{
+				m_componentMiner.AttackPower = m_baseAttackPower;
+				m_componentMiner.m_basicHitInterval = m_baseHitInterval;
+			}
+			base.Save(valuesDictionary, entityToIdMap);
 		}
 
 		// ===== STATE MACHINE =====
@@ -639,8 +665,14 @@ namespace Game
 			m_hasSword = HasSwordInInventory();
 			if (!m_hasSword)
 			{
-				// Sin espada: devolver su AttackPower original para que pueda pegar con otra arma.
-				if (m_componentMiner != null) m_componentMiner.AttackPower = m_baseAttackPower;
+				// Sin espada: devolver su AttackPower Y su HitInterval originales para que pueda pegar normal
+				// con otra arma o a mano. Antes solo se restauraba AttackPower y el HitInterval gigante
+				// de 1000000 dejaba a Miner.Hit() bloqueado para siempre.
+				if (m_componentMiner != null)
+				{
+					m_componentMiner.AttackPower = m_baseAttackPower;
+					m_componentMiner.m_basicHitInterval = m_baseHitInterval;
+				}
 				m_importanceLevel = 0f;
 				IsActive = false;
 				m_isGold = false;
@@ -659,7 +691,7 @@ namespace Game
 			if (m_componentMiner != null)
 			{
 				m_componentMiner.AttackPower = 0f;
-				m_componentMiner.HitInterval = 1000000.0;
+				m_componentMiner.m_basicHitInterval = 1000000.0;
 			}
 
 			if (m_slashCooldown > 0f) m_slashCooldown -= dt;
