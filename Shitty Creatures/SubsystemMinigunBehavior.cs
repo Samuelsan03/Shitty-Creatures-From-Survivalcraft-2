@@ -109,14 +109,14 @@ namespace Game
 										Vector3 vector4 = Vector3.Normalize(Vector3.Cross(vector3, Vector3.UnitY));
 										Vector3 v2 = Vector3.Normalize(Vector3.Cross(vector3, vector4));
 										int num5 = 1;
-										Vector3 vector5 = new Vector3(0.02f, 0.02f, 0.08f);
-										for (int i = 0; i < num5; i++)
-										{
-											// USAR MinigunBullet para disparar
-											int value = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(NuevaBala6), true, false), 0, 0);
-											Vector3 v3 = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
-											this.m_subsystemProjectiles.FireProjectile(value, vector2, 260f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature);
-										}
+										int projectileValue = Terrain.MakeBlockValue(
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.MINIGUN));
+
+Vector3 vector5 = new Vector3(0.02f, 0.02f, 0.08f);
+Vector3 spread = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
+this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 330f * (vector3 + spread), Vector3.Zero, componentMiner.ComponentCreature);
 										this.m_subsystemAudio.PlaySound("Audio/Armas/Chaingun fuego", 1.3f, this.m_random.Float(-0.15f, 0.15f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 12f, true);
 										Vector3 vector6 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
 										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.5f * vector6, vector6), false);
