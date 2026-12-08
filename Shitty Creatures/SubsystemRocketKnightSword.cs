@@ -70,8 +70,83 @@ namespace Game
 	// NOTA SC2: OnUse devuelve true = "yo hice el dano / efecto". Asi el motor no duplica el golpe
 	// con el DefaultMeleePower del CSV. El melee del CSV sigue valiendo cuando pegas directo sin pasar
 	// por el subsystem (por ejemplo, al picar una criatura).
+	// ===== BALANCE COMPARTIDO JUGADOR + NPC (lo usa tambien ComponentRocketKnightBehavior, NO duplicarlo) =====
+	// FIX ONE-SHOT V3 - por que el tope viejo estaba mal:
+	// Antes (BUG): dano = res * 0.30 -> Injure(dano). Como Injure(float) es DIRECTO (no divide), eso quitaba res*30% de vida:
+	//   vanilla machete diamante = MeleePower 7 / res. Cerdo res 12 -> 58% vanilla, jefe res 60 -> 11% vanilla.
+	//   Con tope 30% el cerdo bajaba a 30% (nerf) pero el jefe SUBIA a 30% (buff x2.7) y moria en 3-4 golpes.
+	//   Wiki: resiliencia global = AR + FiR/1.55 + FaR/1.25, y peligro = resiliencia x AttackPower. La resiliencia ES el tanqueo.
+	// Ahora: tope en % DE VIDA, escalado por resiliencia. Cerdo res 12 -> 10% slash. Jefe res 60 -> 3.5% slash.
+	//   + puerta por OBJETIVO (0.6s): 1 golpe de espada por objetivo cada 0.6s, venga de quien venga
+	//   (jugador + Sparkster NPC + Axel NPC ya no apilan 3x30% en 0.25s). El spin en area sigue pegando a
+	//   varios objetivos distintos porque la puerta es POR OBJETIVO, no por atacante.
+	//   + burn 1.2% por tick, sin refrescar a 2s enteros en cada proyectil.
+	//   + RKA canon: 8 corazones, golpe fuerte de Axel = 2 corazones = 25% max. Nuestro dash 14% / parry 16% queda por debajo.
+	// V4: el jugador TAMBIEN tiene AttackPower=0 mientras sostiene la espada (igual que el NPC). Asi el vanilla ya no se cuela.
+	// IMPORTANTE BLOQUE: SparksterSwordBlock / AxelGearSwordBlock deben tener MeleePower 1 (o 0) como segunda capa.
+	// Si el bloque tiene MeleePower 7, el golpe vanilla de Miner.Hit (tap normal) se SUMA al Damage() de este
+	// subsystem y vuelve el one-shot. OnUse=true NO cancela Miner.Hit, son dos caminos distintos.
 	public class SubsystemRocketKnightSword : SubsystemBlockBehavior, IUpdateable
 	{
+
+		public static class RocketKnightBalance
+		{
+			public const float ReferenceResilience = 12f;
+			public const double TargetGateSeconds = 0.6; // 1 golpe por objetivo cada 0.6s
+														 // V4 - que es AttackPower 65500: en SC2, AttackPower = dano QUE HACES, no vida que tienes.
+														 // Vanilla = MeleePower * AttackPower / AttackResilience del objetivo. Con 65500: 7*65500/12 = 38208 = 3.820.800% de vida.
+														 // NINGUN tope de espada lo frena porque el Hit vanilla NO pasa por Damage()/HitWithMultiplier. Por eso se pone AttackPower=0
+														 // mientras se sostiene la espada (jugador y NPC) y se clampa el base a 10 si venia >20. La vida/tanqueo es AttackResilience, no AttackPower.
+			private static Dictionary<ComponentCreature, double> s_lastHit = new Dictionary<ComponentCreature, double>();
+			public static bool TryClaimHit(ComponentCreature target, double now)
+			{
+				if (target == null) return false;
+				if (s_lastHit.Count > 64)
+				{
+					List<ComponentCreature> old = new List<ComponentCreature>();
+					foreach (KeyValuePair<ComponentCreature, double> kv in s_lastHit)
+					{
+						if (kv.Key == null || kv.Key.ComponentHealth == null || kv.Key.ComponentHealth.Health <= 0f || now - kv.Value > 5.0) old.Add(kv.Key);
+					}
+					foreach (ComponentCreature k in old) s_lastHit.Remove(k);
+				}
+				double last;
+				if (s_lastHit.TryGetValue(target, out last) && now - last < TargetGateSeconds) return false;
+				s_lastHit[target] = now;
+				return true;
+			}
+			public static float HealthLossCap(float baseCap, ComponentCreature target)
+			{
+				if (target == null || target.ComponentHealth == null) return baseCap * 0.35f;
+				float res = target.ComponentHealth.AttackResilience;
+				if (res <= 0.01f) return baseCap * 0.35f;
+				float scale = ReferenceResilience / res;
+				if (scale > 1f) scale = 1f;
+				if (scale < 0.35f) scale = 0.35f;
+				return baseCap * scale;
+			}
+			// V5 - FIX ONE-SHOT MachineGun (res 65500): Injure(float) es PERDIDA DIRECTA de vida (0-1), NO se divide por res.
+			// Prueba en ComponentHealth.cs: Magma Injure(1f/MagmaRes), Crush Injure(1f/CrushRes), Aire Injure(1f/AirLackRes),
+			// Fuego FireInjury(1f/FireRes). Si Injure dividiera otra vez, seria 1/Res^2. Solo AttackInjury (via MeleeAttackment)
+			// divide por AttackResilience. Por eso DamageForLoss debe devolver healthLoss TAL CUAL, sin *res.
+			// Antes: DamageForLoss = healthLoss*res -> ApplyLoss Injure(0.035*65500=2292) -> Health -= 2292 = muerte instantanea
+			// aunque tuviera res 65500. Ahora: Injure(0.035) = 3.5% de vida, como debe ser.
+			public static float DamageForLoss(ComponentCreature target, float healthLoss)
+			{
+				if (target == null || target.ComponentHealth == null) return 0f;
+				return healthLoss; // directo, sin *res
+			}
+			public static void ApplyLoss(ComponentCreature target, ComponentCreature attacker, float healthLoss, string cause)
+			{
+				if (target == null || target.ComponentHealth == null || healthLoss <= 0f) return;
+				if (target.ComponentHealth.Health <= 0f) return;
+				// V5: Injure(float) = perdida directa. NO multiplicar por res. Ver DamageForLoss.
+				// Ej: MachineGun res 65500, slash cap 3.5%: antes Injure(2292) = muerto. Ahora Injure(0.035) = 3.5%.
+				// Ej: cerdo res 12, slash 10%: Injure(0.10) = 10%.
+				target.ComponentHealth.Injure(healthLoss, attacker, false, cause);
+			}
+		}
+
 		public static string fName = "SubsystemRocketKnightSword";
 		public enum PlayerSword
 		{
@@ -157,8 +232,8 @@ namespace Game
 		public int DashesForGoldArmor = 3;
 		public float DoubleTapTime = 0.35f;
 
-		// ANTI ONE-SHOT V2: dano base fijo, igual que en el NPC. 7 = machete diamante con AttackPower 1.
-		// NO usar s.Miner.AttackPower: en el jugador suele ser 1, pero si un buff/armadura lo sube, el raw se disparaba y el tope era lo unico que lo salvaba. Con base fija el dano es predecible.
+		// DANO BASE: 7 = machete diamante vanilla (MeleePower 7, wiki). Raw vanilla = 7 * mult / res.
+		// NO usar s.Miner.AttackPower. Damage() convierte el raw a % de vida y lo recorta con RocketKnightBalance.HealthLossCap.
 		private const float BaseDamage = 7f;
 		public float AimReleaseTimeout = 0.12f;
 
@@ -197,6 +272,13 @@ namespace Game
 			public float DashComboTimer;
 			// MEJORA: detectar cambio de espada
 			public PlayerSword? CurrentSword;
+			// V4 - ANTI VANILLA ONE-SHOT (jugador): igual que el NPC, mientras tenga la espada en mano
+			// el Hit vanilla debe hacer 0. Si no, el tap normal mete MeleePower * AttackPower / res
+			// SIN pasar por Damage() ni por RocketKnightBalance, y con AttackPower 65500 es un one-shot
+			// aunque el tope diga 10%. Se guarda el AttackPower original y se restaura al soltar la espada.
+			public float BaseAttackPower = 1f;
+			public double BaseHitInterval = 0.66;
+			public bool AttackPowerSaved;
 		}
 
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
@@ -266,16 +348,38 @@ namespace Game
 					s.BurnTarget = null;
 					continue;
 				}
+				// V4: guardar base si es un estado viejo (de antes del fix). Si el jugador tenia AttackPower 65500
+				// por algun buff/template, se clampa a 10 al guardar. Sin esto, el vanilla lo usa tal cual.
+				if (!s.AttackPowerSaved)
+				{
+					float ap0 = s.Miner.AttackPower;
+					if (ap0 <= 0f) ap0 = 1f;
+					if (ap0 > 20f) ap0 = 10f;
+					s.BaseAttackPower = ap0;
+					double hi0 = s.Miner.m_basicHitInterval;
+					if (hi0 <= 0.0 || hi0 > 10.0) hi0 = 0.66;
+					s.BaseHitInterval = hi0;
+					s.AttackPowerSaved = true;
+				}
 				// MEJORA: cambio de espada -> reset. No heredar dorado / combo / carga de la otra espada.
 				PlayerSword? inHand = GetSwordInHand(s.Miner);
 				if (inHand == null)
 				{
-					// Sin espada en mano: cancelar carga/dash, pero conservar cooldowns para no spamear al re-equipar.
+					// Sin espada en mano: RESTAURAR vanilla para otras armas + cancelar carga/dash.
+					// Si no se restaura, el jugador se queda con AttackPower 0 para siempre (bug de persistencia).
+					if (s.Miner.AttackPower != s.BaseAttackPower) s.Miner.AttackPower = s.BaseAttackPower;
+					if (s.Miner.m_basicHitInterval != s.BaseHitInterval) s.Miner.m_basicHitInterval = s.BaseHitInterval;
 					s.IsCharging = false;
 					s.ChargeReady = false;
 					if (s.IsDashing) { s.IsDashing = false; }
 					continue;
 				}
+				// V4: con espada en mano, ANULAR el Hit vanilla del jugador (igual que el NPC).
+				// Antes solo el NPC tenia AttackPower=0. El jugador seguia con AttackPower=1 y MeleePower 7,
+				// asi que el tap normal hacia 7*1/res SIN tope. Con res baja o AttackPower alto, un solo machetazo.
+				// Ahora el unico dano con espada es Damage() con tope 10%/14%/16% + puerta 0.6s.
+				if (s.Miner.AttackPower != 0f) s.Miner.AttackPower = 0f;
+				if (s.Miner.m_basicHitInterval < 100000.0) s.Miner.m_basicHitInterval = 1000000.0;
 				if (s.CurrentSword == null) s.CurrentSword = inHand;
 				else if (s.CurrentSword.Value != inHand.Value)
 				{
@@ -513,13 +617,14 @@ namespace Game
 
 			if (target != null)
 			{
-				if (!Damage(s, target, effect.ProjectileDamageMultiplier, "SwordProjectile", 0.30f)) return;
+				if (!Damage(s, target, effect.ProjectileDamageMultiplier, "SwordProjectile", 0.10f)) return;
 				s.GlobalHitCooldown = 0.25f;
 				SpawnSlash(s, effect, target);
 				if (effect.BurnDuration > 0f)
 				{
-					s.BurnTarget = target;
-					s.BurnTimer = effect.BurnDuration;
+					// FIX: no refrescar a 2s enteros en cada proyectil (burn infinito). Solo extender 0.5s si ya quema al mismo.
+					if (s.BurnTarget == target && s.BurnTimer > 0f) s.BurnTimer = MathUtils.Min(s.BurnTimer + 0.5f, effect.BurnDuration);
+					else { s.BurnTarget = target; s.BurnTimer = effect.BurnDuration; }
 					s.BurnTick = 0f;
 					s.BurnRange = effect.ProjectileRange;
 				}
@@ -563,7 +668,7 @@ namespace Game
 			ComponentCreature target = FindNearest(s, 2.5f);
 			if (target != null)
 			{
-				if (Damage(s, target, 1.3f, "SwordDash", 0.38f))
+				if (Damage(s, target, 1.3f, "SwordDash", 0.14f))
 				{
 					PushTarget(target, dir, 12f);
 					s.SuccessfulDashes++;
@@ -586,7 +691,7 @@ namespace Game
 			bool hitAny = false;
 			foreach (ComponentCreature t in hits)
 			{
-				if (Damage(s, t, effect.SpinDamageMultiplier, "SwordSpin", 0.30f))
+				if (Damage(s, t, effect.SpinDamageMultiplier, "SwordSpin", 0.12f))
 				{
 					hitAny = true;
 					// MEJORA: spin empuja. Antes solo danaba y los enemigos quedaban pegados.
@@ -618,7 +723,7 @@ namespace Game
 			dir.Y = 0f;
 			if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
 			s.DashCooldown = RocketDashCooldown;
-			if (!Damage(s, target, 1.45f, "SwordParry", 0.38f)) return;
+			if (!Damage(s, target, 1.45f, "SwordParry", 0.16f)) return;
 			s.ParryCooldown = ParryCooldown; // 6s: el siguiente tap cerca ya es slash normal
 			s.SlashCooldown = MathUtils.Max(s.SlashCooldown, 0.5f);
 			s.ProjectileCooldown = MathUtils.Max(s.ProjectileCooldown, 0.5f);
@@ -763,7 +868,7 @@ namespace Game
 				ComponentCreature t = s.BurnTarget;
 				if (t.ComponentHealth != null && t.ComponentHealth.Health > 0f)
 				{
-					t.ComponentHealth.Injure(CappedDamageAmount(t, 0.05f), s.Creature, false, "FireSlashBurn"); // ANTES 1.5 plano: contra bichos de resiliencia 6 los mataba solo el burn
+					RocketKnightBalance.ApplyLoss(t, s.Creature, RocketKnightBalance.HealthLossCap(0.012f, t), "FireSlashBurn"); // FIX: 1.2% por tick (antes 5% = 20% total). 4 ticks = 4.8% cerdo, 1.7% jefe res 60.
 				}
 				if (m_particleSystem != null && t.ComponentBody != null)
 				{
@@ -847,7 +952,12 @@ namespace Game
 				ComponentCreature creature = miner.Entity.FindComponent<ComponentCreature>(true);
 				ComponentBody body = miner.Entity.FindComponent<ComponentBody>(true);
 				if (creature == null || body == null) return null;
-				s = new PlayerState { Miner = miner, Creature = creature, Body = body, CurrentSword = GetSwordInHand(miner) };
+				float baseAp = miner.AttackPower;
+				if (baseAp <= 0f) baseAp = 1f; // partida guardada con espada -> Miner.Save() persistio 0
+				if (baseAp > 20f) baseAp = 10f; // FIX 65500: un AttackPower de 65500 es 65500 de dano vanilla, no vida. Se clampa.
+				double baseHi = miner.m_basicHitInterval;
+				if (baseHi <= 0.0 || baseHi > 10.0) baseHi = 0.66;
+				s = new PlayerState { Miner = miner, Creature = creature, Body = body, CurrentSword = GetSwordInHand(miner), BaseAttackPower = baseAp, BaseHitInterval = baseHi, AttackPowerSaved = true };
 				m_states[miner] = s;
 			}
 			else
@@ -871,32 +981,33 @@ namespace Game
 			return null;
 		}
 
-		// Tope anti one-shot: Injure(dano) quita dano / AttackResilience de vida (0-1).
-		// dano <= maxHealthLoss * AttackResilience. Ej: resiliencia 12, tope 0.30 -> max 3.6 = 30% de vida.
-		private float CappedDamageAmount(ComponentCreature target, float maxHealthLoss)
+		// Compat: antes era res * tope (eso borraba la resiliencia). Ahora es perdida% * res.
+		private float CappedDamageAmount(ComponentCreature target, float baseCap)
 		{
-			if (target == null || target.ComponentHealth == null) return 0f;
-			float res = target.ComponentHealth.AttackResilience;
-			if (res <= 0.01f) res = 12f;
-			return res * maxHealthLoss;
+			return RocketKnightBalance.DamageForLoss(target, RocketKnightBalance.HealthLossCap(baseCap, target));
 		}
 
 		private bool Damage(PlayerState s, ComponentCreature target, float multiplier, string cause)
 		{
-			return Damage(s, target, multiplier, cause, 0.30f);
+			return Damage(s, target, multiplier, cause, 0.10f);
 		}
 
 		private bool Damage(PlayerState s, ComponentCreature target, float multiplier, string cause, float maxHealthLoss)
 		{
 			if (target == null || s.Miner == null) return false;
-			float goldMult = s.IsGold ? 1.25f : 1f; // ANTES 1.5: con Parry x2 se iba a 3.0x
-													// ANTES: s.Miner.AttackPower. Ahora base fija 7. StrengthFactor si se respeta, el Min() con el tope lo frena igual.
+			if (target.ComponentHealth == null || target.ComponentHealth.Health <= 0f) return false;
+			if (s.GlobalHitCooldown > 0f) return false; // por atacante, 0.25s
+														// Puerta POR OBJETIVO: si el jefe ya recibio un golpe de espada hace <0.6s (de quien sea), no apilar.
+														// Sin esto, slash 10% + dash 14% + spin 12% + parry 16% = 52% en 0.5s, y con 3 atacantes = 156%.
+			if (m_subsystemTime != null && !RocketKnightBalance.TryClaimHit(target, m_subsystemTime.GameTime)) return false;
+			float goldMult = s.IsGold ? 1.25f : 1f;
 			float raw = BaseDamage * multiplier * goldMult * s.Miner.StrengthFactor * m_random.Float(0.8f, 1.2f);
-			float damage = MathUtils.Min(raw, CappedDamageAmount(target, maxHealthLoss));
-			if (target.ComponentHealth != null && target.ComponentHealth.Health > 0f)
-			{
-				target.ComponentHealth.Injure(damage, s.Creature, false, cause);
-			}
+			float res = target.ComponentHealth.AttackResilience;
+			float resForRaw = res <= 0.01f ? 12f : res;
+			float cap = RocketKnightBalance.HealthLossCap(maxHealthLoss, target); // % de vida, ya escalado por resiliencia
+			float loss = MathUtils.Min(raw / resForRaw, cap); // raw/res = % vanilla. Ej: cerdo 7/12=58% -> recortado a 10%. Jefe res 60: 7/60=11% -> recortado a 3.5%.
+			if (loss <= 0f) return false;
+			RocketKnightBalance.ApplyLoss(target, s.Creature, loss, cause);
 			if (s.Creature != null && s.Creature.ComponentCreatureSounds != null)
 			{
 				s.Creature.ComponentCreatureSounds.PlayAttackSound();
