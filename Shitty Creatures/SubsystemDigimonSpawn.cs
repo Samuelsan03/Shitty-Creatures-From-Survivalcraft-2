@@ -82,6 +82,33 @@ namespace Game
 				}));
 		}
 
+		private bool IsValidDigimonGround(Point3 point)
+		{
+			if (point.Y <= 1 || point.Y >= 254)
+				return false;
+
+			int cellGround = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z);
+			int ground = Terrain.ExtractContents(cellGround);
+			if (!IsValidDigimonGroundContents(ground))
+				return false;
+
+			int cellBody = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y, point.Z);
+			int cellHead = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y + 1, point.Z);
+			Block body = BlocksManager.Blocks[Terrain.ExtractContents(cellBody)];
+			Block head = BlocksManager.Blocks[Terrain.ExtractContents(cellHead)];
+			if (body.IsCollidable || body is WaterBlock)
+				return false;
+			if (head.IsCollidable || head is WaterBlock)
+				return false;
+
+			return true;
+		}
+
+		private bool IsValidDigimonGroundContents(int contents)
+		{
+			return contents == GrassBlock.Index || contents == DirtBlock.Index || contents == SandBlock.Index || contents == GravelBlock.Index;
+		}
+
 		public override void OnEntityAdded(Entity entity)
 		{
 			foreach (ComponentCreature component in entity.FindComponents<ComponentCreature>())
@@ -145,13 +172,7 @@ namespace Game
 			{
 				SpawnSuitabilityFunction = delegate (CreatureType creatureType, Point3 point)
 				{
-					int cellValue = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y, point.Z);
-					int blockAbove = Terrain.ExtractContents(cellValue);
-
-					int cellValueHead = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y + 1, point.Z);
-					int blockHead = Terrain.ExtractContents(cellValueHead);
-
-					if (blockAbove == 18 || blockAbove == 92 || blockHead == 18 || blockHead == 92)
+					if (!IsValidDigimonGround(point))
 						return 0f;
 
 					SubsystemTimeOfDay timeOfDay = base.Project.FindSubsystem<SubsystemTimeOfDay>(true);
@@ -161,13 +182,7 @@ namespace Game
 
 					if (this.m_subsystemSky.SkyLightIntensity <= 0.5f) return 0f;
 
-					int cellValueGround = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z);
-					int groundBlock = Terrain.ExtractContents(cellValueGround);
-
-					if (groundBlock == 2 || groundBlock == 3 || groundBlock == 7 || groundBlock == 8)
-						return 0.5f;
-
-					return 0f;
+					return 0.5f;
 				},
 				SpawnFunction = ((CreatureType ct, Point3 p) => this.SpawnCreatures(ct, "Veemon", p, 2).Count)
 			});
@@ -176,13 +191,7 @@ namespace Game
 			{
 				SpawnSuitabilityFunction = delegate (CreatureType creatureType, Point3 point)
 				{
-					int cellValue = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y, point.Z);
-					int blockAbove = Terrain.ExtractContents(cellValue);
-
-					int cellValueHead = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y + 1, point.Z);
-					int blockHead = Terrain.ExtractContents(cellValueHead);
-
-					if (blockAbove == 18 || blockAbove == 92 || blockHead == 18 || blockHead == 92)
+					if (!IsValidDigimonGround(point))
 						return 0f;
 
 					SubsystemTimeOfDay timeOfDay = base.Project.FindSubsystem<SubsystemTimeOfDay>(true);
@@ -192,13 +201,7 @@ namespace Game
 
 					if (this.m_subsystemSky.SkyLightIntensity <= 0.5f) return 0f;
 
-					int cellValueGround = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z);
-					int groundBlock = Terrain.ExtractContents(cellValueGround);
-
-					if (groundBlock == 2 || groundBlock == 3 || groundBlock == 7 || groundBlock == 8)
-						return 0.5f;
-
-					return 0f;
+					return 0.5f;
 				},
 				SpawnFunction = ((CreatureType ct, Point3 p) => this.SpawnCreatures(ct, "Veemon", p, 1).Count)
 			});
@@ -397,13 +400,7 @@ namespace Game
 			{
 				SpawnSuitabilityFunction = delegate (CreatureType creatureType, Point3 point)
 				{
-					int cellValue = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y, point.Z);
-					int blockAbove = Terrain.ExtractContents(cellValue);
-
-					int cellValueHead = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y + 1, point.Z);
-					int blockHead = Terrain.ExtractContents(cellValueHead);
-
-					if (blockAbove == 18 || blockAbove == 92 || blockHead == 18 || blockHead == 92)
+					if (!IsValidDigimonGround(point))
 						return 0f;
 
 					SubsystemTimeOfDay timeOfDay = base.Project.FindSubsystem<SubsystemTimeOfDay>(true);
@@ -418,49 +415,7 @@ namespace Game
 					bool isAutumnOrWinter = (seasons.Season == Season.Autumn || seasons.Season == Season.Winter);
 					if (!isAutumnOrWinter) return 0f;
 
-					int cellValueGround = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z);
-					int groundBlock = Terrain.ExtractContents(cellValueGround);
-
-					if (groundBlock == 2 || groundBlock == 3 || groundBlock == 7 || groundBlock == 8)
-						return 1.0f;
-
-					return 0f;
-				},
-				SpawnFunction = ((CreatureType ct, Point3 p) => this.SpawnCreatures(ct, "BetelGammamon", p, 1).Count)
-			});
-
-			this.m_creatureTypes.Add(new CreatureType("BetelGammamon Constant", SpawnLocationType.Surface, false, true)
-			{
-				SpawnSuitabilityFunction = delegate (CreatureType creatureType, Point3 point)
-				{
-					int cellValue = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y, point.Z);
-					int blockAbove = Terrain.ExtractContents(cellValue);
-
-					int cellValueHead = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y + 1, point.Z);
-					int blockHead = Terrain.ExtractContents(cellValueHead);
-
-					if (blockAbove == 18 || blockAbove == 92 || blockHead == 18 || blockHead == 92)
-						return 0f;
-
-					SubsystemTimeOfDay timeOfDay = base.Project.FindSubsystem<SubsystemTimeOfDay>(true);
-					int currentDay = 0;
-					if (timeOfDay != null) currentDay = (int)Math.Floor(timeOfDay.Day);
-					if (currentDay < 0) return 0f;
-
-					if (this.m_subsystemSky.SkyLightIntensity <= 0.5f) return 0f;
-
-					SubsystemSeasons seasons = base.Project.FindSubsystem<SubsystemSeasons>(true);
-					if (seasons == null) return 0f;
-					bool isAutumnOrWinter = (seasons.Season == Season.Autumn || seasons.Season == Season.Winter);
-					if (!isAutumnOrWinter) return 0f;
-
-					int cellValueGround = this.m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z);
-					int groundBlock = Terrain.ExtractContents(cellValueGround);
-
-					if (groundBlock == 2 || groundBlock == 3 || groundBlock == 7 || groundBlock == 8)
-						return 0.5f;
-
-					return 0f;
+					return 1.0f;
 				},
 				SpawnFunction = ((CreatureType ct, Point3 p) => this.SpawnCreatures(ct, "BetelGammamon", p, 1).Count)
 			});
@@ -1006,14 +961,17 @@ namespace Game
 						if (this.m_subsystemSky.SkyLightValue - cellLightFast > 3) return false;
 
 						int cellValue = this.m_subsystemTerrain.Terrain.GetCellValueFast(x, y - 1, z);
+						int groundContents = Terrain.ExtractContents(cellValue);
+						if (!IsValidDigimonGroundContents(groundContents)) return false;
+
 						int cellValue2 = this.m_subsystemTerrain.Terrain.GetCellValueFast(x, y, z);
 						int cellValue3 = this.m_subsystemTerrain.Terrain.GetCellValueFast(x, y + 1, z);
 
-						Block block = BlocksManager.Blocks[Terrain.ExtractContents(cellValue)];
+						Block block = BlocksManager.Blocks[groundContents];
 						Block block2 = BlocksManager.Blocks[Terrain.ExtractContents(cellValue2)];
 						Block block3 = BlocksManager.Blocks[Terrain.ExtractContents(cellValue3)];
 
-						return (block.IsCollidable || block is WaterBlock) &&
+						return block.IsCollidable &&
 							   !block2.IsCollidable && !(block2 is WaterBlock) &&
 							   !block3.IsCollidable && !(block3 is WaterBlock);
 					}
@@ -1117,7 +1075,7 @@ namespace Game
 
 		public SpawnLocationType GetRandomSpawnLocationType()
 		{
-			return SubsystemDigimonSpawn.m_spawnLocations[this.m_random.Int(0, SubsystemDigimonSpawn.m_spawnLocations.Length - 1)];
+			return SpawnLocationType.Surface;
 		}
 
 		// Fields
