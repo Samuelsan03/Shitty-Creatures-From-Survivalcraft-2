@@ -1,10 +1,13 @@
 {
   "ComponentSpecialInfectedAbilityBehavior": {
-  "1": "被狂暴的 Tank 压碎",
-  "2": "被 Charger 撞击致死",
-  "3": "被 Charger 猛击致死",
-  "4": "被 Boomer 炸得粉身碎骨",
-  "5": "被燃烧的 Boomer 烧成灰烬"
+  "1": "被{0}压碎",
+  "2": "被{0}猛击致死",
+  "3": "被{0}殴打致死",
+  "4": "被{0}炸得粉碎",
+  "5": "被{0}焚烧殆尽",
+  "6": "水下鱼雷",
+  "7": "水下漩涡",
+  "8": "水下喷吐"
 },
   "BossHealthBarWidget": {
   "0": "生命值"
@@ -607,6 +610,7 @@
    },
   "Database": {
     "DisplayName": {
+      "AquaticInfected": "水生感染者",
       "LaBandida": "La Bandida",
       "InfectedSpiderTamed": "蜘蛛感染体 盟友",
       "InfectedSpider": "蜘蛛感染体",
