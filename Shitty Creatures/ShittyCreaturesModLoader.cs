@@ -129,13 +129,15 @@ namespace Game
 		// ---------------------------------------------------------------------------------
 		public override void __ModInitialize()
 		{
+			// NUNCA ShittyCreaturesSettingsManager.Load() aqui.
+			// En __ModInitialize los Settings todavia no son validos (idioma aun no inicializado),
+			// TryGet falla y todo cae al fallback true. La lectura es en vivo en el Manager
+			// y Reload() se hace en OnProjectLoaded.
+
 			// Hooks originales de ShittyModLoader
 			ModsManager.RegisterHook("MenuPlayMusic", this);
 			ModsManager.RegisterHook("OnMainMenuScreenCreated", this);
 			ModsManager.RegisterHook("BeforeWidgetUpdate", this);
-
-			// Settings nativos: ya no hay boton en SettingsScreen, ahora es modinfo.json -> Ajustes -> Ajustes de mods
-			ShittyCreaturesSettingsManager.Load();
 
 			// CreatureInventoryModLoader (prioridad 0)
 			ModsManager.RegisterHook("OnPlayerInputInteract", this);
@@ -274,8 +276,55 @@ namespace Game
 			recipes.Add(recipe);
 		}
 
+		private void OnShittySettingChanged(string id, bool enabled)
+		{
+			if (enabled) return;
+
+			switch (id)
+			{
+				case "BossHealthBarEnabled":
+					m_bossHealthHud.ClearAll();
+					break;
+
+				case "CoordinateDisplayEnabled":
+					RemoveAllCoordinateLabels();
+					break;
+
+				case "DeathMusicEnabled":
+					// Si la musica de muerte esta sonando y la desactivan, pararla ya.
+					if (InGameMusicManager.CurrentContext == InGameMusicManager.MusicContext.Death)
+					{
+						InGameMusicManager.FadeOutAndStop(0.5);
+					}
+					break;
+
+				case "TankMusicEnabled":
+				case "GhostMusicEnabled":
+					// El Manager ya puso ChaseMusicConfig.Tank/Ghost en false.
+					// Esto avisa al reproductor real (suscrito a OnStopRequested) para que pare la que ya suena.
+					// Si ningun reproductor esta suscrito, no pasa nada, no rompe nada.
+					ChaseMusicConfig.RequestStop();
+					break;
+			}
+		}
+
+		private void RemoveAllCoordinateLabels()
+		{
+			foreach (var kvp in m_coordinateLabels.ToArray())
+			{
+				kvp.Value.ParentWidget?.Children.Remove(kvp.Value);
+			}
+			m_coordinateLabels.Clear();
+		}
+
 		public override void OnProjectLoaded(Project project)
 		{
+			ShittyCreaturesSettingsManager.Reload();
+
+			// Para parar la musica / HUD que YA esta activo al desactivar
+			ShittyCreaturesSettingsManager.SettingChanged -= OnShittySettingChanged;
+			ShittyCreaturesSettingsManager.SettingChanged += OnShittySettingChanged;
+
 			m_bossHealthHud.ClearAll();
 
 			// Limpiar caché de stats base al cargar un mundo nuevo
@@ -317,6 +366,7 @@ namespace Game
 					greenNight.GreenNightStarted += () => CancelGreenNightChaseDelay(project);
 				}
 			}
+
 			UpdateCoordinateLabelsPosition(project);
 
 			// ===== SUSCRIBIRSE A ENTIDADES NUEVAS PARA APLICAR DIFICULTAD =====
@@ -935,7 +985,7 @@ namespace Game
 				}
 			}
 
-			// ---------- HUD de coordenadas ----------
+			// ---------- HUD en partida ----------
 			GameWidget gameWidget = widget as GameWidget;
 			if (gameWidget != null)
 			{
@@ -963,93 +1013,111 @@ namespace Game
 					}
 				}
 
-				m_bossHealthHud.Update(gameWidget);
-
-				// --- Coordenadas (solo si están activadas) ---
-				if (ShittyCreaturesSettingsManager.CoordinateDisplayEnabled)
+				// --- Barra de vida de jefe: UNA sola llamada, con gate ---
+				// ANTES habia 2 llamadas: una sin gate + otra con gate, por eso salia aunque estuviera off.
+				if (ShittyCreaturesSettingsManager.BossHealthBarEnabled)
 				{
-					if (player != null && player.ComponentHealth.Health > 0f)
+					m_bossHealthHud.Update(gameWidget);
+				}
+				else
+				{
+					m_bossHealthHud.ClearAll();
+				}
+
+				// --- Coordenadas: SOLO el label aqui dentro ---
+				if (!ShittyCreaturesSettingsManager.CoordinateDisplayEnabled)
+				{
+					if (player != null && m_coordinateLabels.TryGetValue(player, out var oldLabel))
 					{
-						// Elegir la posición según la cámara activa
-						Vector3 displayPos;
-						Camera activeCam = gameWidget.ActiveCamera;
-						if (activeCam is FreeCamera || activeCam is DebugCamera)
+						oldLabel.ParentWidget?.Children.Remove(oldLabel);
+						m_coordinateLabels.Remove(player);
+					}
+				}
+				else if (player != null && player.ComponentHealth.Health > 0f)
+				{
+					// Elegir la posición según la cámara activa
+					Vector3 displayPos;
+					Camera activeCam = gameWidget.ActiveCamera;
+					if (activeCam is FreeCamera || activeCam is DebugCamera)
+					{
+						displayPos = activeCam.ViewPosition; // posición de la cámara
+					}
+					else
+					{
+						displayPos = player.ComponentBody.Position; // posición del jugador
+					}
+
+					if (!m_coordinateLabels.ContainsKey(player))
+					{
+						LabelWidget label = new LabelWidget
 						{
-							displayPos = activeCam.ViewPosition; // posición de la cámara
-						}
-						else
+							FontScale = 0.5f,
+							HorizontalAlignment = WidgetAlignment.Far,
+							VerticalAlignment = WidgetAlignment.Far,
+							Margin = new Vector2(0f, 0f),
+							Color = Color.White,
+							DropShadow = true,
+							IsHitTestVisible = false
+						};
+						gameWidget.GuiWidget.Children.Add(label);
+						m_coordinateLabels[player] = label;
+					}
+
+					LabelWidget coordLabel = m_coordinateLabels[player];
+					string format = LanguageControl.Get(new string[] { "Coordinates", "0" });
+					coordLabel.Text = string.Format(format,
+						displayPos.X.ToString("F1"),
+						displayPos.Z.ToString("F1"),
+						displayPos.Y.ToString("F1"));
+				}
+
+				// --- SIEMPRE, FUERA del if de coordenadas ---
+				// ANTES esto estaba DENTRO de coordenadas: desactivar coordenadas apagaba dificultad y montar.
+				if (player != null && player.ComponentHealth.Health > 0f)
+				{
+					AchievementsManager.UpdateDayAchievements();
+
+					// ===== ACTUALIZACIÓN PERIÓDICA DE ESTADÍSTICAS POR DIFICULTAD =====
+					if (m_subsystemGreenNightSky != null)
+					{
+						var project = m_subsystemGreenNightSky.Project;
+						if (project != null)
 						{
-							displayPos = player.ComponentBody.Position; // posición del jugador
+							EnforceCombatStatsByDifficulty(project);
+							EnforceBlockBreakingByDifficulty(project);
 						}
 
-						if (!m_coordinateLabels.ContainsKey(player))
+						// Detectar intento activo de montar (tecla o botón GUI)
+						if (player.ComponentInput != null)
 						{
-							LabelWidget label = new LabelWidget
+							PlayerInput input = player.ComponentInput.PlayerInput;
+							bool currentToggle = input.ToggleMount;
+
+							// También comprobar si el botón de montar fue clickeado
+							ButtonWidget mountButton = player.GuiWidget?.Children.Find<ButtonWidget>("MountButton", true);
+							bool buttonClicked = mountButton != null && mountButton.IsClicked;
+
+							bool mountingRequested = currentToggle || buttonClicked;
+
+							// Detectar flanco ascendente
+							bool previous = m_previousToggleMountState.GetValueOrDefault(player);
+							if (mountingRequested && !previous)
 							{
-								FontScale = 0.5f,
-								HorizontalAlignment = WidgetAlignment.Far,
-								VerticalAlignment = WidgetAlignment.Far,
-								Margin = new Vector2(0f, 0f),
-								Color = Color.White,
-								DropShadow = true,
-								IsHitTestVisible = false
-							};
-							gameWidget.GuiWidget.Children.Add(label);
-							m_coordinateLabels[player] = label;
-						}
-
-						LabelWidget coordLabel = m_coordinateLabels[player];
-						string format = LanguageControl.Get(new string[] { "Coordinates", "0" });
-						coordLabel.Text = string.Format(format,
-							displayPos.X.ToString("F1"),
-							displayPos.Z.ToString("F1"),
-							displayPos.Y.ToString("F1"));
-
-						AchievementsManager.UpdateDayAchievements();
-						// ===== ACTUALIZACIÓN PERIÓDICA DE ESTADÍSTICAS POR DIFICULTAD =====
-						if (m_subsystemGreenNightSky != null)
-						{
-							{
-								var project = m_subsystemGreenNightSky.Project;
-								if (project != null)
+								// El jugador acaba de intentar montar
+								double now = Time.RealTime;
+								if (!m_lastMountAttemptMessageTime.ContainsKey(player) || now - m_lastMountAttemptMessageTime[player] > 1.0)
 								{
-									EnforceCombatStatsByDifficulty(project);
-									EnforceBlockBreakingByDifficulty(project);
-								}
-
-								// Detectar intento activo de montar (tecla o botón GUI)
-								if (player != null && player.ComponentInput != null)
-								{
-									PlayerInput input = player.ComponentInput.PlayerInput;
-									bool currentToggle = input.ToggleMount;
-
-									// También comprobar si el botón de montar fue clickeado
-									ButtonWidget mountButton = player.GuiWidget?.Children.Find<ButtonWidget>("MountButton", true);
-									bool buttonClicked = mountButton != null && mountButton.IsClicked;
-
-									bool mountingRequested = currentToggle || buttonClicked;
-
-									// Detectar flanco ascendente
-									bool previous = m_previousToggleMountState.GetValueOrDefault(player);
-									if (mountingRequested && !previous)
+									// Buscar monturas zombi no montables cerca
+									ComponentMount nearestZombieMount = FindNearestUnrideableZombieMount(player);
+									if (nearestZombieMount != null)
 									{
-										// El jugador acaba de intentar montar
-										double now = Time.RealTime;
-										if (!m_lastMountAttemptMessageTime.ContainsKey(player) || now - m_lastMountAttemptMessageTime[player] > 1.0)
-										{
-											// Buscar monturas zombi no montables cerca
-											ComponentMount nearestZombieMount = FindNearestUnrideableZombieMount(player);
-											if (nearestZombieMount != null)
-											{
-												m_lastMountAttemptMessageTime[player] = now;
-												string message = LanguageControl.Get("MountLock", 0);
-												player.ComponentGui?.DisplaySmallMessage(message, new Color(255, 110, 110), false, true);
-											}
-										}
+										m_lastMountAttemptMessageTime[player] = now;
+										string message = LanguageControl.Get("MountLock", 0);
+										player.ComponentGui?.DisplaySmallMessage(message, new Color(255, 110, 110), false, true);
 									}
-									m_previousToggleMountState[player] = mountingRequested;
 								}
 							}
+							m_previousToggleMountState[player] = mountingRequested;
 						}
 					}
 				}
@@ -1066,6 +1134,13 @@ namespace Game
 
 		private void UpdateCoordinateLabelsPosition(Project project)
 		{
+			// Si coordenadas esta off, no crear nada y borrar lo que haya.
+			if (!ShittyCreaturesSettingsManager.CoordinateDisplayEnabled)
+			{
+				RemoveAllCoordinateLabels();
+				return;
+			}
+
 			var playersSubsystem = project.FindSubsystem<SubsystemPlayers>(true);
 			if (playersSubsystem == null) return;
 
@@ -1080,7 +1155,6 @@ namespace Game
 					existingLabel.HorizontalAlignment = WidgetAlignment.Near;  // izquierda
 					existingLabel.VerticalAlignment = WidgetAlignment.Near;    // arriba
 					existingLabel.Margin = new Vector2(70f, 10f);              // mismo margen
-																			   // No necesitas QueueLayout, el cambio de propiedades se aplica automáticamente
 				}
 				else
 				{
@@ -1098,44 +1172,6 @@ namespace Game
 					player.GuiWidget.Children.Add(newLabel);
 					m_coordinateLabels[player] = newLabel;
 				}
-			}
-		}
-
-		public override void OnPlayerDead(PlayerData playerData)
-		{
-			if (ShittyCreaturesSettingsManager.DeathMusicEnabled)
-			{
-				// Ya NO se establece FadeOutDuration aquí.
-				// La música de muerte arranca con loop; cuando el jugador
-				// reaparezca, se llama FadeOutAndStop(0.5) explícitamente.
-
-				InGameMusicManager.PlayMusic(
-					"MenuMusic/Ceremony - Secret of Mana",
-					0f,
-					InGameMusicManager.MusicContext.Death,
-					loop: true);
-			}
-
-			if (playerData.ComponentPlayer != null)
-				m_bossHealthHud.ClearPlayer(playerData.ComponentPlayer);
-
-			// Eliminar label de coordenadas
-			foreach (var kvp in m_coordinateLabels.ToArray())
-			{
-				if (kvp.Key.PlayerData == playerData)
-				{
-					kvp.Value.ParentWidget?.Children.Remove(kvp.Value);
-					m_coordinateLabels.Remove(kvp.Key);
-				}
-			}
-
-			// --- NUEVO: Eliminar el botón de logros asociado al ComponentPlayer que muere ---
-			ComponentPlayer deadPlayer = playerData.ComponentPlayer;
-			if (deadPlayer != null && m_achievementButtons.ContainsKey(deadPlayer))
-			{
-				var btn = m_achievementButtons[deadPlayer];
-				btn.ParentWidget?.Children.Remove(btn);  // opcional: eliminar visualmente
-				m_achievementButtons.Remove(deadPlayer);
 			}
 		}
 
@@ -1768,22 +1804,22 @@ ref int priorityPlace)
 
 		public override bool OnPlayerSpawned(PlayerData.SpawnMode spawnMode, ComponentPlayer componentPlayer, Vector3 spawnPosition)
 		{
-
 			// Si la música de muerte está sonando, fade-out de 0.5s.
 			if (InGameMusicManager.CurrentContext == InGameMusicManager.MusicContext.Death)
 			{
 				InGameMusicManager.FadeOutAndStop(0.5);
 			}
 
-			// Crear label de coordenadas para este jugador
-			if (!m_coordinateLabels.ContainsKey(componentPlayer))
+			// Crear label de coordenadas para este jugador SOLO si esta activado.
+			// ANTES se creaba siempre, por eso aparecia aunque estuviera off.
+			if (ShittyCreaturesSettingsManager.CoordinateDisplayEnabled && !m_coordinateLabels.ContainsKey(componentPlayer))
 			{
 				LabelWidget label = new LabelWidget
 				{
 					FontScale = 0.5f,
-					HorizontalAlignment = WidgetAlignment.Near,  // ? izquierda (cerca del triángulo)
-					VerticalAlignment = WidgetAlignment.Near,    // ? arriba
-					Margin = new Vector2(70f, 10f),              // ? desplazado a la derecha para no tapar el botón
+					HorizontalAlignment = WidgetAlignment.Near,  // izquierda (cerca del triángulo)
+					VerticalAlignment = WidgetAlignment.Near,    // arriba
+					Margin = new Vector2(70f, 10f),              // desplazado a la derecha para no tapar el botón
 					Color = Color.White,
 					DropShadow = true,
 					IsHitTestVisible = false
@@ -1846,6 +1882,44 @@ ref int priorityPlace)
 			GiveItemToPlayer(inventory, CookedMeatBlock, 5);
 
 			return true;
+		}
+
+		public override void OnPlayerDead(PlayerData playerData)
+		{
+			if (ShittyCreaturesSettingsManager.DeathMusicEnabled)
+			{
+				// Ya NO se establece FadeOutDuration aquí.
+				// La música de muerte arranca con loop; cuando el jugador
+				// reaparezca, se llama FadeOutAndStop(0.5) explícitamente.
+
+				InGameMusicManager.PlayMusic(
+					"MenuMusic/Ceremony - Secret of Mana",
+					0f,
+					InGameMusicManager.MusicContext.Death,
+					loop: true);
+			}
+
+			if (playerData.ComponentPlayer != null)
+				m_bossHealthHud.ClearPlayer(playerData.ComponentPlayer);
+
+			// Eliminar label de coordenadas
+			foreach (var kvp in m_coordinateLabels.ToArray())
+			{
+				if (kvp.Key.PlayerData == playerData)
+				{
+					kvp.Value.ParentWidget?.Children.Remove(kvp.Value);
+					m_coordinateLabels.Remove(kvp.Key);
+				}
+			}
+
+			// --- NUEVO: Eliminar el botón de logros asociado al ComponentPlayer que muere ---
+			ComponentPlayer deadPlayer = playerData.ComponentPlayer;
+			if (deadPlayer != null && m_achievementButtons.ContainsKey(deadPlayer))
+			{
+				var btn = m_achievementButtons[deadPlayer];
+				btn.ParentWidget?.Children.Remove(btn);  // opcional: eliminar visualmente
+				m_achievementButtons.Remove(deadPlayer);
+			}
 		}
 
 		private void SubscribeToPlayerInjured(ComponentPlayer player)
