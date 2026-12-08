@@ -369,6 +369,10 @@ namespace Game
 		private bool m_chameleonBaseTransparentCaptured;
 		private float m_chameleonLastHealth;
 
+		// --- Camuflaje: RenderingMode base (para restaurar) ---
+		private ModelRenderingMode m_chameleonBaseRenderingMode = ModelRenderingMode.Solid;
+		private bool m_chameleonBaseRenderingModeCaptured;
+
 		// ==================== Componentes ====================
 		public ComponentCreature m_componentCreature;
 		public ComponentHealth m_componentHealth;
@@ -887,16 +891,30 @@ namespace Game
 		// Lo visual va por separado del bonus.
 		// m_chameleonIsCamouflaged = bonus pendiente, sobrevive hasta el primer golpe.
 		// m_chameleonCamoFade = lo que se ve, se apaga al moverse, ver objetivo, atacar o agarrar.
-		// NUNCA escribas Opacity directo: ComponentCreatureModel.Animate lo recalcula cada frame
-		// como Opacity = Min(spawnFade, Transparent) y de ahi pone el RenderingMode.
+		// REGLA: solo tocamos ComponentNewZombieModel. Nunca HumanModel ni el RenderingMode base
+		// de ComponentCreatureModel. Capturamos el RenderingMode original del zombie para poder
+		// restaurarlo, y forzamos tanto Transparent como RenderingMode, porque Animate puede
+		// reescribir Transparent a 1 antes de calcular Opacity y dejarnos con RenderingMode = Solid.
 		private void UpdateChameleonCamoVisual(float dt, bool targetValid)
 		{
-			ComponentCreatureModel model = (m_componentCreature != null) ? m_componentCreature.ComponentCreatureModel : null;
-			if (model == null) return;
+			ComponentCreatureModel baseModel = (m_componentCreature != null) ? m_componentCreature.ComponentCreatureModel : null;
+			if (baseModel == null) return;
+
+			// Solo nuestro zombie personalizado participa del camuflaje.
+			ComponentNewZombieModel zombieModel = baseModel as ComponentNewZombieModel;
+			if (zombieModel == null) return;
+
 			if (!m_chameleonBaseTransparentCaptured)
 			{
-				m_chameleonBaseTransparent = model.Transparent;
+				m_chameleonBaseTransparent = zombieModel.Transparent;
+				// Si por algún motivo arranca a 0 (spawn), no lo usamos como base: forzamos 1.
+				if (m_chameleonBaseTransparent < 0.99f) m_chameleonBaseTransparent = 1f;
 				m_chameleonBaseTransparentCaptured = true;
+			}
+			if (!m_chameleonBaseRenderingModeCaptured)
+			{
+				m_chameleonBaseRenderingMode = zombieModel.RenderingMode;
+				m_chameleonBaseRenderingModeCaptured = true;
 			}
 
 			bool wantCamo = m_chameleonIsCamouflaged && !targetValid && !m_chameleonHasGrab
@@ -911,14 +929,25 @@ namespace Game
 
 			float targetTransparent = m_chameleonBaseTransparent
 				+ (m_chameleonBaseTransparent * ChameleonCamoOpacity - m_chameleonBaseTransparent) * m_chameleonCamoFade;
-			model.Transparent = targetTransparent;
+
+			// Forzamos AMBOS: Transparent alimenta Opacity, RenderingMode decide la pasada.
+			zombieModel.Transparent = targetTransparent;
+			zombieModel.RenderingMode = (targetTransparent < 0.99f)
+				? ModelRenderingMode.TransparentAfterWater
+				: m_chameleonBaseRenderingMode;
 		}
 
 		private void RestoreChameleonCamoVisual()
 		{
 			m_chameleonCamoFade = 0f;
-			if (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null && m_chameleonBaseTransparentCaptured)
-				m_componentCreature.ComponentCreatureModel.Transparent = m_chameleonBaseTransparent;
+			ComponentNewZombieModel zombieModel = (m_componentCreature != null)
+				? (m_componentCreature.ComponentCreatureModel as ComponentNewZombieModel)
+				: null;
+			if (zombieModel == null) return;
+			if (m_chameleonBaseTransparentCaptured)
+				zombieModel.Transparent = m_chameleonBaseTransparent;
+			if (m_chameleonBaseRenderingModeCaptured)
+				zombieModel.RenderingMode = m_chameleonBaseRenderingMode;
 		}
 
 		private void EnterChameleonPhase(ChameleonPhase phase)
@@ -2077,24 +2106,9 @@ namespace Game
 			{
 				case AquaticPhase.None:
 				case AquaticPhase.Combat:
-					{
-						// Natacion de combate: cuerpo inclinado hacia DELANTE alineado con
-						// el avance. Solo cuerpo/cabeza: las piernas siguen pateando el nado.
-						if (IsAquaticInWater() && m_componentBody != null)
-						{
-							float speed = m_componentBody.Velocity.XZ.Length();
-							float k = MathUtils.Saturate((speed - 1.2f) / 3f);
-							if (k > 0.05f)
-							{
-								active = true;
-								fullPose = false;
-								pitch = -0.5f * k;
-								drop = 0.06f * k;
-								head = new Vector2(0f, 0.22f * k);
-							}
-						}
-						break;
-					}
+					// Solo animar durante las habilidades. Sin pose pasiva en combate:
+					// la "animación de nada" (inclinación de nado) confundía y no aportaba.
+					break;
 
 				case AquaticPhase.SpitWindup:
 					{
