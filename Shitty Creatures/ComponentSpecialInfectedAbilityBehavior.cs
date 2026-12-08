@@ -721,6 +721,10 @@ namespace Game
 					UpdateChameleon(dt);
 					break;
 			}
+
+			// Poses de los infectados NO jefes (Chameleon / Aquatic): overlay sobre el modelo
+			// zombie. Dentro solo se acepta ComponentNewZombieModel; los humanos ni se enteran.
+			DriveSpecialInfectedAnimations();
 		}
 
 		// ==================== Chameleon ====================
@@ -1756,6 +1760,358 @@ namespace Game
 			if (!IsTargetInAttackRange(target.ComponentBody)) return;
 			if (target.ComponentHealth.Air <= 0f) return;
 			target.ComponentHealth.Air = MathUtils.Max(0f, target.ComponentHealth.Air - AquaticDrownRate * dt);
+		}
+
+		// ==================== Animaciones de los infectados NO jefes ====================
+		// Escribe cada frame el overlay de pose del ComponentNewZombieModel mientras duran
+		// las fases de las habilidades (camaleon depredador e infectado acuatico).
+		// REGLA DE ORO: solo se toca el modelo ZOMBIE. Si la entidad usa ComponentHumanModel
+		// u otro modelo, el cast devuelve null y salimos sin tocar absolutamente nada.
+		// El Tank y el Charger siguen usando sus canales historicos (DriveTankAnimation /
+		// SetChargerHandAngles), que aqui no se modifican.
+
+		private static float SpecialPoseEase01(float t)
+		{
+			float k = MathUtils.Saturate(t);
+			return k * k * (3f - 2f * k);
+		}
+
+		private void DriveSpecialInfectedAnimations()
+		{
+			if (m_componentCreature == null) return;
+			ComponentNewZombieModel zombieModel = (m_componentCreature.ComponentCreatureModel as ComponentNewZombieModel);
+			if (zombieModel == null) return; // humanos y demas modelos: intactos
+
+			switch (AbilityType)
+			{
+				case SpecialInfectedType.Chameleon:
+					DriveChameleonAnimation(zombieModel);
+					break;
+				case SpecialInfectedType.Aquatic:
+					DriveAquaticAnimation(zombieModel);
+					break;
+			}
+		}
+
+		// --- Camaleon depredador: pose fase por fase ---
+		private void DriveChameleonAnimation(ComponentNewZombieModel model)
+		{
+			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
+			{
+				model.ClearAbilityPose();
+				return;
+			}
+
+
+			bool active = false;
+			bool fullPose = true;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = Vector2.Zero;
+			Vector2 leg2 = Vector2.Zero;
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float roll = 0f;
+			float drop = 0f;
+			float forward = 0f;
+
+			switch (m_chameleonPhase)
+			{
+				case ChameleonPhase.None:
+				case ChameleonPhase.Combat:
+					{
+						// Acecho camuflado: agachado, quieto, escaneando despacio.
+						// Solo cuerpo/cabeza: si camina, las piernas siguen con su ciclo normal.
+						if (m_chameleonIsCamouflaged)
+						{
+							active = true;
+							fullPose = false;
+							float t = (float)m_subsystemTime.GameTime;
+							float scan = MathF.Sin(t * 0.65f);
+							float breath = MathF.Sin(t * 1.15f);
+							drop = 0.22f + 0.02f * breath;
+							head = new Vector2(0.22f * scan, -0.1f + 0.05f * breath);
+						}
+						break;
+					}
+
+				case ChameleonPhase.TongueWindup:
+					{
+						// Se echa atras y alza la cabeza apuntando: cargando la lengua.
+						float k = SpecialPoseEase01(m_chameleonPhaseTimer / MathUtils.Max(ChameleonTongueWindupDuration, 0.05f));
+						active = true;
+						pitch = -0.2f * k;
+						drop = 0.14f * k;
+						head = new Vector2(0f, -0.55f * k);
+						hand1 = new Vector2(0.55f * k, 0.5f * k);
+						hand2 = new Vector2(0.55f * k, -0.5f * k);
+						leg1 = new Vector2(0.28f * k, 0.12f * k);
+						leg2 = new Vector2(-0.28f * k, -0.12f * k);
+						break;
+					}
+
+				case ChameleonPhase.TongueExtend:
+					{
+						// Latigazo: cuerpo lanzado hacia delante tras la presa.
+						float k = SpecialPoseEase01(m_chameleonPhaseTimer / 0.3f);
+						active = true;
+						pitch = 0.3f * k;
+						forward = 0.3f * k;
+						head = new Vector2(0f, 0.18f * k);
+						hand1 = new Vector2(-0.85f * k, 0.5f * k);
+						hand2 = new Vector2(-0.85f * k, -0.5f * k);
+						leg1 = new Vector2(-0.4f * k, 0.1f * k);
+						leg2 = new Vector2(0.3f * k, -0.1f * k);
+						break;
+					}
+
+				case ChameleonPhase.TongueRetract:
+					{
+						active = true;
+						float tug = MathF.Sin(m_chameleonPhaseTimer * 11f);
+						if (m_chameleonGrabbedIsHeavy)
+						{
+							// Presa pesada: la lengua lo arrastra a EL hacia la presa,
+							// cuerpo inclinado tensando la "cuerda" hacia delante.
+							pitch = 0.32f;
+							forward = 0.12f;
+							head = new Vector2(0f, 0.18f);
+							hand1 = new Vector2(-1.0f - 0.15f * tug, 0.35f);
+							hand2 = new Vector2(-1.0f - 0.15f * tug, -0.35f);
+							leg1 = new Vector2(0.3f, 0.12f);
+							leg2 = new Vector2(-0.3f, -0.12f);
+						}
+						else
+						{
+							// Presa ligera: echado atras recogiendola tiro a tiro.
+							pitch = -0.22f;
+							drop = 0.12f;
+							head = new Vector2(0f, -0.3f);
+							hand1 = new Vector2(0.75f + 0.2f * tug, 0.55f);
+							hand2 = new Vector2(0.75f + 0.2f * tug, -0.55f);
+							leg1 = new Vector2(-0.3f, 0.14f);
+							leg2 = new Vector2(0.3f, -0.14f);
+						}
+						break;
+					}
+
+				case ChameleonPhase.TongueRecover:
+					{
+						// Bajon tras el ataque: cabeza gacha, la pose se va deshaciendo sola.
+						float k = 1f - SpecialPoseEase01(m_chameleonPhaseTimer / MathUtils.Max(ChameleonTongueRecoverDuration, 0.05f));
+						active = k > 0.01f;
+						pitch = -0.1f * k;
+						drop = 0.1f * k;
+						head = new Vector2(0f, 0.25f * k);
+						hand1 = new Vector2(0.2f * k, 0.3f * k);
+						hand2 = new Vector2(0.2f * k, -0.3f * k);
+						break;
+					}
+
+				case ChameleonPhase.AmbushLeap:
+					{
+						// Salto de emboscada en el aire: garras al frente, piernas recogidas.
+						active = true;
+						pitch = 0.22f;
+						forward = 0.2f;
+						head = new Vector2(0f, -0.2f);
+						hand1 = new Vector2(-1.5f, 0.25f);
+						hand2 = new Vector2(-1.5f, -0.25f);
+						leg1 = new Vector2(-0.8f, 0.08f);
+						leg2 = new Vector2(-0.8f, -0.08f);
+						break;
+					}
+
+				case ChameleonPhase.AmbushRecover:
+					{
+						// Aterrizaje: agachado sobre las piernas flexionadas, bajando la pose.
+						float k = 1f - SpecialPoseEase01(m_chameleonPhaseTimer / MathUtils.Max(ChameleonAmbushRecoverDuration, 0.05f));
+						active = k > 0.01f;
+						pitch = 0.15f * k;
+						drop = 0.3f * k;
+						head = new Vector2(0f, 0.3f * k);
+						hand1 = new Vector2(-0.5f * k, 0.5f * k);
+						hand2 = new Vector2(-0.5f * k, -0.5f * k);
+						leg1 = new Vector2(0.4f * k, 0.2f * k);
+						leg2 = new Vector2(-0.4f * k, -0.2f * k);
+						break;
+					}
+			}
+
+			if (active)
+				model.SetAbilityPose(hand1, hand2, leg1, leg2, head, pitch, roll, drop, forward, fullPose);
+			else
+				model.ClearAbilityPose();
+		}
+
+		// --- Infectado acuatico: pose fase por fase ---
+		private void DriveAquaticAnimation(ComponentNewZombieModel model)
+		{
+			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
+			{
+				model.ClearAbilityPose();
+				return;
+			}
+
+			bool active = false;
+			bool fullPose = true;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = Vector2.Zero;
+			Vector2 leg2 = Vector2.Zero;
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float roll = 0f;
+			float drop = 0f;
+			float forward = 0f;
+
+			switch (m_aquaticPhase)
+			{
+				case AquaticPhase.None:
+				case AquaticPhase.Combat:
+					{
+						// Natacion de combate: cuerpo alineado con el avance.
+						// Solo cuerpo/cabeza: las piernas siguen pateando con el nado normal.
+						if (IsAquaticInWater() && m_componentBody != null)
+						{
+							float speed = m_componentBody.Velocity.XZ.Length();
+							float k = MathUtils.Saturate((speed - 1.2f) / 3f);
+							if (k > 0.05f)
+							{
+								active = true;
+								fullPose = false;
+								pitch = 0.55f * k;
+								drop = 0.08f * k;
+								head = new Vector2(0f, -0.18f * k);
+							}
+						}
+						break;
+					}
+
+				case AquaticPhase.SpitWindup:
+					{
+						// Carga de agua: echado atras, cabeza arriba, manos hacia la boca.
+						float k = SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticSpitWindupDuration, 0.05f));
+						active = true;
+						pitch = -0.28f * k;
+						drop = 0.08f * k;
+						head = new Vector2(0f, -0.5f * k);
+						hand1 = new Vector2(0.9f * k, 0.55f * k);
+						hand2 = new Vector2(0.9f * k, -0.55f * k);
+						break;
+					}
+
+				case AquaticPhase.SpitRelease:
+					{
+						// Escupitajo: cuerpo adelante, cabeza lanzada, brazos atras de impulso.
+						active = true;
+						pitch = 0.3f;
+						forward = 0.15f;
+						head = new Vector2(0f, 0.35f);
+						hand1 = new Vector2(-1.0f, 0.35f);
+						hand2 = new Vector2(-1.0f, -0.35f);
+						break;
+					}
+
+				case AquaticPhase.SpitRecover:
+					{
+						float k = 1f - SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticSpitRecoverDuration, 0.05f));
+						active = k > 0.01f;
+						pitch = 0.12f * k;
+						head = new Vector2(0f, 0.2f * k);
+						hand1 = new Vector2(0.15f * k, 0.25f * k);
+						hand2 = new Vector2(0.15f * k, -0.25f * k);
+						break;
+					}
+
+				case AquaticPhase.TorpedoWindup:
+					{
+						// Se enrosca: agachado y echado atras antes de soltarse.
+						float k = SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticTorpedoWindupDuration, 0.05f));
+						active = true;
+						pitch = -0.25f * k;
+						drop = 0.28f * k;
+						head = new Vector2(0f, -0.35f * k);
+						hand1 = new Vector2(0.7f * k, 0.4f * k);
+						hand2 = new Vector2(0.7f * k, -0.4f * k);
+						leg1 = new Vector2(0.4f * k, 0.15f * k);
+						leg2 = new Vector2(-0.4f * k, -0.15f * k);
+						break;
+					}
+
+				case AquaticPhase.TorpedoDash:
+					{
+						// TORPEDO: cuerpo horizontal siguiendo la direccion del embolso,
+						// brazos en flecha, piernas juntas pateando rapido.
+						active = true;
+						float vert = m_aquaticTorpedoDirection.Y;
+						pitch = MathUtils.Clamp(1.15f - vert * 0.5f, 0.4f, 1.5f);
+						float kick = MathF.Sin((float)m_subsystemTime.GameTime * 16f) * 0.35f;
+						head = new Vector2(0f, -0.15f);
+						hand1 = new Vector2(-1.4f, 0.12f);
+						hand2 = new Vector2(-1.4f, -0.12f);
+						leg1 = new Vector2(kick, 0.04f);
+						leg2 = new Vector2(-kick, -0.04f);
+						break;
+					}
+
+				case AquaticPhase.TorpedoRecover:
+					{
+						// Frenada flotando: el cuerpo se endereza solo con el suavizado.
+						float k = 1f - SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticTorpedoRecoverDuration, 0.05f));
+						active = k > 0.01f;
+						pitch = 0.5f * k;
+						head = new Vector2(0f, 0.15f * k);
+						hand1 = new Vector2(-0.35f * k, 0.4f * k);
+						hand2 = new Vector2(-0.35f * k, -0.4f * k);
+						break;
+					}
+
+				case AquaticPhase.WhirlpoolWindup:
+					{
+						// Remolino: brazos girando en circulos, cuerpo balanceandose.
+						active = true;
+						float k = SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticWhirlpoolWindupDuration, 0.05f));
+						float spin = (float)m_subsystemTime.GameTime * 7f;
+						hand1 = new Vector2(MathF.Sin(spin) * 0.9f, 0.35f + MathF.Cos(spin) * 0.55f);
+						hand2 = new Vector2(MathF.Sin(spin + MathF.PI) * 0.9f, -0.35f + MathF.Cos(spin + MathF.PI) * 0.55f);
+						pitch = 0.18f * k;
+						roll = MathF.Sin(spin * 0.5f) * 0.12f * k;
+						drop = 0.15f * k;
+						head = new Vector2(0f, -0.2f * k);
+						leg1 = new Vector2(0.3f * k, 0.12f * k);
+						leg2 = new Vector2(-0.3f * k, -0.12f * k);
+						break;
+					}
+
+				case AquaticPhase.WhirlpoolImpact:
+					{
+						// El remolino estalla: brazos abiertos de golpe, cuerpo arriba.
+						active = true;
+						hand1 = new Vector2(0.2f, 1.5f);
+						hand2 = new Vector2(0.2f, -1.5f);
+						pitch = -0.15f;
+						head = new Vector2(0f, -0.35f);
+						break;
+					}
+
+				case AquaticPhase.WhirlpoolRecover:
+					{
+						// Mareo post-remolino: cabeza gacha y balanceo suave.
+						float k = 1f - SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticWhirlpoolRecoverDuration, 0.05f));
+						active = k > 0.01f;
+						head = new Vector2(0f, 0.25f * k);
+						hand1 = new Vector2(0.1f * k, 0.4f * k);
+						hand2 = new Vector2(0.1f * k, -0.4f * k);
+						roll = MathF.Sin(m_aquaticPhaseTimer * 9f) * 0.06f * k;
+						break;
+					}
+			}
+
+			if (active)
+				model.SetAbilityPose(hand1, hand2, leg1, leg2, head, pitch, roll, drop, forward, fullPose);
+			else
+				model.ClearAbilityPose();
 		}
 
 		// ==================== Tank ====================
