@@ -1449,12 +1449,12 @@
   "Description": "Una escopeta de asalto automática de acción por retroceso de gases con sistema de recámara abierta y alimentada por cargador. Diseñada originalmente por Maxwell Atchisson en 1972 para aplicaciones militares y policiales, dispara cartuchos de calibre 12 (12 gauge) con una cadencia de fuego de 300 RPM y capacidad de 8 a 20 cartuchos dependiendo del cargador. Su diseño de tipo bullpup y sistema de retroceso mejorado reduce significativamente la sensación de retroceso, permitiendo disparos automáticos controlables incluso con munición potente. En este mod, utiliza cartuchos AA12Bullet y dispara 8 perdigones por cartucho, siendo devastadora a corta y media distancia.",
   "CRDescription:0": "Escopeta de asalto automática con bajo retroceso, ideal para combate a corta distancia."
 },
-"NewG3Block:0": {
+    "G3Block:0": {
       "DisplayName": "Fusil de Asalto G3",
       "Description": "Un fusil de asalto moderno con construcción de polímero avanzado y precisión mejorada. Diseñado para situaciones de combate versátiles, ofrece un equilibrio entre potencia de fuego y manejo, ideal para enfrentamientos a media y larga distancia.",
       "CRDescription:0": "Fusil de asalto moderno con buen equilibrio entre potencia y precisión, ideal para enfrentamientos a media y larga distancia."
     },
-    "NewG3Bullet:0": {
+    "G3Bullet:0": {
       "DisplayName": "Cargador 7.62×51 mm OTAN",
       "Description": "Un cargador de 10 balas con munición 7.62×51 mm OTAN para el fusil G3. Ofrece penetración fiable y poder de detención contra objetivos blindados.",
       "CRDescription:0": "Munición estándar para el fusil G3, adecuada para enfrentamientos a media y larga distancia."
@@ -1504,7 +1504,7 @@
     "Description": "Bullpup francés con alta cadencia de fuego (~667 RPM). Usa proyectiles NuevaBala4. Diseño compacto con buena controlabilidad.",
     "CRDescription:0": "Rifle de asalto francés con alta cadencia de fuego y diseño bullpup."
   },
-  "G3Block:0": {
+  "FX05Block:0": {
     "DisplayName": "FX05 Xiuhcoatl",
     "Description": "Fusil de asalto mexicano (FX05 Xiuhcoatl) que dispara balas potentes. Usa proyectiles NuevaBala. Buena cadencia de fuego y precisión.",
     "CRDescription:0": "Fusil de asalto mexicano con buen equilibrio entre potencia y precisión."
@@ -1604,7 +1604,7 @@
     "Description": "Cargador de 32 balas para subfusil Uzi. Contiene munición 9×19mm Parabellum.",
     "CRDescription:0": "Munición 9×19 mm para el Uzi."
   },
-  "G3Bullet:0": {
+  "FX05Bullet:0": {
     "DisplayName": "Cargador FX05 5.56×45mm",
     "Description": "Cargador de 30 balas para rifle FX05 Xiuhcoatl. Contiene munición 5.56×45mm OTAN.",
     "CRDescription:0": "Munición 5.56×45 mm para el FX05 Xiuhcoatl."
