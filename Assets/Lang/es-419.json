@@ -1,10 +1,13 @@
 {
   "ComponentSpecialInfectedAbilityBehavior": {
-  "1": "Aplastado por un Tank enfurecido",
-  "2": "Golpeado hasta morir por un Charger",
-  "3": "Apaleado hasta morir por un Charger",
-  "4": "Hecho pedazos por un Boomer",
-  "5": "Incinerado por un Boomer en llamas"
+  "1": "Aplastado por {0}",
+  "2": "Golpeado hasta morir por {0}",
+  "3": "Apaleado hasta morir por {0}",
+  "4": "Hecho pedazos por {0}",
+  "5": "Incinerado por {0}",
+  "6": "Torpedo acuático",
+  "7": "Remolino acuático",
+  "8": "Escupitajo acuático"
 },
   "BossHealthBarWidget": {
   "0": "PS"
@@ -607,6 +610,7 @@
    },
   "Database": {
     "DisplayName": {
+      "AquaticInfected": "Infectado Acuático",
       "LaBandida": "La Bandida",
       "InfectedSpiderTamed": "Araña Infectada Aliada",
       "InfectedSpider": "Araña infectada",
