@@ -111,6 +111,43 @@ namespace Game
 		private float m_poseDuration;
 
 		private ComponentPlayer m_challenger;
+
+		// ===== MODO ALIADO (derrotado, NO muerto) =====
+		// Cuando el jugador gana el duelo por umbral, Infinite pasa a manada "player".
+		// A partir de ahi BossCombat NO se apaga: sigue vivo como aliado y usa el MISMO kit
+		// contra el objetivo del Chase (el enemigo que Infinite esta persiguiendo).
+		// Reglas del modo aliado:
+		// - El Chase manda el movimiento: NO se suprime, NO hay Hover, NO se para Pathfinding.
+		// - Solo se castea si el Chase ya tiene un objetivo valido (no se inventa objetivo).
+		// - Nunca al jugador: IsValidAllyTarget rechaza jugador, misma manada y otro Infinite aliado/en duelo.
+		// - Cooldown propio, mas lento que el duelo, para que no spamee.
+		private ComponentCreature m_allyTarget;
+		private float m_allyAttackTimer = 1f;
+		public float AllyAttackCooldown = 3.2f;
+		public float AllyMaxCastRange = 24f;
+		private bool IsAllyMode => m_challenge != null && m_challenge.HasBeenDefeated && !m_challenge.IsDuelActive;
+		// En duelo el objetivo es el retador, en modo aliado es el objetivo del Chase.
+		private ComponentCreature TargetCreature => IsAllyMode ? m_allyTarget : m_challenger;
+		private bool IsValidAllyTarget(ComponentCreature t)
+		{
+			if (t == null || t == m_infinite) return false;
+			if (t.ComponentHealth == null || t.ComponentHealth.Health <= 0f) return false;
+			if (t.Entity.FindComponent<ComponentPlayer>() != null) return false;
+			try
+			{
+				ComponentNewHerdBehavior myHerd = Entity.FindComponent<ComponentNewHerdBehavior>();
+				if (myHerd != null && myHerd.IsSameHerdOrGuardian(t)) return false;
+			}
+			catch { }
+			try
+			{
+				ComponentInfiniteChallenge other = t.Entity.FindComponent<ComponentInfiniteChallenge>();
+				if (other != null && (other.IsDuelActive || other.HasBeenDefeated)) return false;
+			}
+			catch { }
+			return true;
+		}
+
 		private Engine.Random m_random = new Engine.Random();
 		private bool m_isActive;
 
@@ -248,17 +285,106 @@ namespace Game
 			SetChaseSuppressed(false);
 			PlayPose(InfinitePose.None, 0f);
 			m_faceLocked = false;
+			m_allyTarget = null;
 			m_challenger = null;
 			// Se resetea en el proximo StartCombat.
 		}
 
 		public void Update(float dt)
 		{
-			if (m_challenge == null || !m_challenge.IsDuelActive)
+			if (m_challenge == null) return;
+			if (m_challenge.IsDuelActive) { UpdateDuel(dt); return; }
+			// Derrotado (NO muerto) + sin duelo: modo aliado. NO StopCombat, si no se apagarian las habilidades.
+			if (IsAllyMode) { UpdateAlly(dt); return; }
+			if (m_isActive) StopCombat();
+		}
+
+		private void UpdateAlly(float dt)
+		{
+			if (m_infinite == null || m_infiniteHealth == null || m_infiniteBody == null) return;
+			if (m_infiniteHealth.Health <= 0f) return; // muerto de verdad: sin habilidades
+			ComponentCreature chaseTarget = m_newChase != null ? m_newChase.Target : null;
+			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending || (m_phantoms.Count > 0 && !m_phantomTeleportDone);
+			bool keepTarget = busy || m_projectiles.Count > 0;
+			if (IsValidAllyTarget(chaseTarget))
 			{
-				if (m_isActive) StopCombat();
+				m_allyTarget = chaseTarget;
+			}
+			else if (!keepTarget && (m_allyTarget == null || !IsValidAllyTarget(m_allyTarget)))
+			{
+				// Sin objetivo valido y sin ataque/proyectil en curso: no castear.
+				// El Chase sigue buscando / siguiendo a la manada por su cuenta.
+				m_allyTarget = null;
+				m_allyAttackTimer = 1f;
+			}
+			// Sin objetivo: solo poses + proyectiles en vuelo (si los hay, keepTarget mantuvo el ultimo objetivo).
+			if (m_allyTarget == null)
+			{
+				UpdatePose(dt);
+				DriveLegacyModel();
+				if (m_projectiles.Count > 0) UpdateProjectiles(dt);
 				return;
 			}
+			if (m_overdriveCooldown > 0f) m_overdriveCooldown -= dt;
+			if (m_playerGraceTimer > 0f) m_playerGraceTimer -= dt;
+			// NO SetChaseSuppressed(true), NO Hover, NO FacePlayerSmooth: el Chase manda movimiento y giro.
+			UpdateHeadLook();
+			UpdatePose(dt);
+			DriveLegacyModel();
+			// NO fases en modo aliado: el kit es completo siempre (tras ganar queda al 10% de vida,
+			// si usaramos fases seria siempre Fase 3 por vida, pero no queremos mensaje ni teleport de fase).
+			if (!busy)
+			{
+				if (!AnyHomingProjectile()) m_allyAttackTimer -= dt;
+				if (m_allyAttackTimer <= 0f)
+				{
+					float dist = Vector3.Distance(m_infiniteBody.Position, m_allyTarget.ComponentBody.Position);
+					if (dist <= AllyMaxCastRange)
+					{
+						AttackType next = PickAllyAttack(dist);
+						LockFaceNow();
+						ExecuteAttack(next);
+						m_lastAttack = next;
+						m_allyAttackTimer = AllyAttackCooldown + m_random.Float(-0.3f, 0.4f);
+					}
+					else m_allyAttackTimer = 0.5f; // el Chase lo esta acercando, re-checar pronto
+				}
+			}
+			UpdateProjectiles(dt);
+			UpdateWall(dt);
+			UpdateRift(dt);
+			UpdateOverdrive(dt);
+			UpdatePhantoms(dt);
+			UpdatePendingSlash(dt);
+			UpdatePendingSpear(dt);
+			UpdatePendingCubes(dt);
+			// NO UpdateHover() aqui: eso pisaria Velocity y pelearia con el Chase.
+		}
+
+		private AttackType PickAllyAttack(float dist)
+		{
+			// Misma regla que el duelo: de CERCA no salen Cubos ni Tajo (sin ventana de esquiva).
+			bool close = dist < 5f;
+			for (int tries = 0; tries < 4; tries++)
+			{
+				AttackType pick;
+				int roll = (int)m_random.Float(0f, 100f);
+				if (roll < 20) pick = AttackType.HomingCubes;
+				else if (roll < 35) pick = AttackType.CubeWall;
+				else if (roll < 50) pick = AttackType.EnergySpear;
+				else if (roll < 65) pick = AttackType.PhantomCopies;
+				else if (roll < 80) pick = AttackType.TeleportSlash;
+				else if (roll < 90) pick = AttackType.NullRift;
+				else pick = AttackType.MaximumOverdrive;
+				if (close && (pick == AttackType.HomingCubes || pick == AttackType.TeleportSlash)) continue;
+				if (pick == AttackType.MaximumOverdrive && m_overdriveCooldown > 0f) continue;
+				if (pick != m_lastAttack || tries == 3) return pick;
+			}
+			return close ? AttackType.CubeWall : AttackType.HomingCubes;
+		}
+
+		private void UpdateDuel(float dt)
+		{
 			if (!m_isActive) return;
 
 			// Challenger puede venir del Challenge si StartCombat no se llamo (por compatibilidad).
@@ -267,7 +393,7 @@ namespace Game
 				try { m_challenger = m_challenge.Challenger; } catch { m_challenger = null; }
 				if (m_challenger == null) return;
 			}
-			if (m_challenger.ComponentHealth == null || m_challenger.ComponentHealth.Health <= 0f) return;
+			if (TargetCreature.ComponentHealth == null || TargetCreature.ComponentHealth.Health <= 0f) return;
 			if (m_infinite == null || m_infiniteHealth == null || m_infiniteBody == null) return;
 			if (m_infiniteHealth.Health <= 0f) return;
 
@@ -348,7 +474,7 @@ namespace Game
 			// - Tajo: cae a 2.5 bloques DELANTE de ti, justo donde corres para pegarle en melee.
 			// De cerca Infinite usa Muro / Rift / Lanza / Fantasmas: todos con aviso y esquive.
 			// Cuando te alejas, vuelve el kit completo. El fallback tambien respeta esto.
-			float distToPlayer = Vector3.Distance(m_infiniteBody.Position, m_challenger.ComponentBody.Position);
+			float distToPlayer = Vector3.Distance(m_infiniteBody.Position, TargetCreature.ComponentBody.Position);
 			bool closeRange = distToPlayer < 5f;
 			// No repetir el mismo ataque dos veces seguidas si hay otra opcion.
 			for (int tries = 0; tries < 3; tries++)
@@ -421,7 +547,7 @@ namespace Game
 			PlayPose(InfinitePose.PowerUp, 1.4f);
 			m_projectiles.Clear();
 			// Cambio de fase: se aleja para que el jugador respire.
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			// Teletransporte LEJOS, no encima: 11-14 bloques del jugador, a su altura.
 			// Antes caia a 4 bloques y el Chase melee te pegaba instantaneo, sin forma de safarte.
 			// Ahora tienes 1.4s de gracia con el Chase suprimido para respirar y reposicionarte.
@@ -453,7 +579,7 @@ namespace Game
 			string msg = newPhase == BossPhase.Phase2
 	? LanguageControl.Get("ComponentInfiniteBossCombat", 6)
 	: LanguageControl.Get("ComponentInfiniteBossCombat", 7);
-			try { m_challenger.ComponentGui.DisplaySmallMessage(msg, new Color(255, 60, 60), false, true); } catch { }
+			try { if (!IsAllyMode) m_challenger.ComponentGui.DisplaySmallMessage(msg, new Color(255, 60, 60), false, true); } catch { }
 		}
 
 		// ===== 1. CUBOS TELECIRIGIDOS (Metropolis) =====
@@ -477,7 +603,7 @@ namespace Game
 			// 1 cubo por llamada: UpdatePendingCubes los escalona 0.14s para que no lleguen todos juntos.
 			int count = 1;
 			Vector3 start = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
-			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
+			Vector3 playerChest = TargetCreature.ComponentBody.Position + new Vector3(0f, 1f, 0f);
 			for (int i = 0; i < count; i++)
 			{
 				Vector3 offset = new Vector3(m_random.Float(-1f, 1f), m_random.Float(0f, 1f), m_random.Float(-1f, 1f));
@@ -516,7 +642,7 @@ namespace Game
 			// Punteria BLOQUEADA aqui: antes FireEnergySpear reapuntaba al disparar,
 			// asi que moverte durante la carga no servia de nada.
 			Vector3 spearStart = m_infiniteBody.Position + new Vector3(0f, 1.2f, 0f);
-			Vector3 spearChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
+			Vector3 spearChest = TargetCreature.ComponentBody.Position + new Vector3(0f, 1f, 0f);
 			m_spearDir = spearChest - spearStart;
 			if (m_spearDir.LengthSquared() < 0.01f) m_spearDir = new Vector3(0f, 0f, 1f);
 			m_spearDir = Vector3.Normalize(m_spearDir);
@@ -555,7 +681,7 @@ namespace Game
 		private void StartCubeWall()
 		{
 			FacePlayer();
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			Vector3 toPlayer = playerPos - m_infiniteBody.Position;
 			toPlayer.Y = 0f;
 			if (toPlayer.LengthSquared() < 0.01f) toPlayer = new Vector3(0f, 0f, 1f);
@@ -592,7 +718,7 @@ namespace Game
 			if (m_wallTelegraphTimer > 0f) return;
 
 			// El muro sube. Solo pega si el jugador sigue en la linea.
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			Vector3 rel = playerPos - m_wallCenter;
 			float along = Vector3.Dot(rel, m_wallDir);
 			float perp = MathF.Abs(Vector3.Dot(rel, m_wallNormal));
@@ -629,7 +755,7 @@ namespace Game
 			FacePlayer();
 			m_phantoms.Clear();
 			int count = m_phase == BossPhase.Phase2 ? 2 : 3;
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			for (int i = 0; i < count; i++)
 			{
 				float angle = (float)i / (float)count * MathF.PI * 2f + m_random.Float(0f, 1f);
@@ -676,9 +802,9 @@ namespace Game
 			// Si el jugador le pega a una copia, se disuelve.
 			try
 			{
-				if (m_challenger.ComponentMiner != null && m_challenger.ComponentMiner.PokingPhase > 0f)
+				if (!IsAllyMode && m_challenger != null && m_challenger.ComponentMiner != null && m_challenger.ComponentMiner.PokingPhase > 0f)
 				{
-					Vector3 playerPos = m_challenger.ComponentBody.Position;
+					Vector3 playerPos = TargetCreature.ComponentBody.Position;
 					for (int i = m_phantoms.Count - 1; i >= 0; i--)
 					{
 						if (Vector3.Distance(playerPos, m_phantoms[i]) < 2.2f)
@@ -697,9 +823,9 @@ namespace Game
 		// Aparece detras del jugador y corta. El aviso es el burst en la posicion vieja + nueva.
 		private void StartTeleportSlash()
 		{
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			Vector3 forward = new Vector3(0f, 0f, 1f);
-			try { forward = m_challenger.ComponentBody.Matrix.Forward; forward.Y = 0f; if (forward.LengthSquared() > 0.01f) forward = Vector3.Normalize(forward); } catch { }
+			try { forward = TargetCreature.ComponentBody.Matrix.Forward; forward.Y = 0f; if (forward.LengthSquared() > 0.01f) forward = Vector3.Normalize(forward); } catch { }
 			// Solo AVISA: marca donde va a caer el tajo, no teletransporta todavia.
 			// Tienes 0.8s para correr y salir del radio. Si te quedas, ahi si pega.
 			// ANTES: detras de ti (-forward*3), invisible. AHORA: delante (+forward*2.5), lo ves venir.
@@ -731,7 +857,7 @@ namespace Game
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomDark, 25, 4f, 0.4f, 0.6f);
 			PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_slashPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 30, 5f, 0.45f, 0.7f);
 			PlaySoundAt("Audio/Shapeshift", m_slashPos);
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			float dist = Vector3.Distance(m_slashPos, playerPos);
 			if (dist < 2.6f)
 			{
@@ -748,7 +874,7 @@ namespace Game
 		private void StartRift()
 		{
 			FacePlayer();
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			// ANTES: nacia encima de ti. AHORA: 3.5 bloques a un lado, empiezas fuera y puedes huir.
 			Vector3 riftAway = new Vector3(m_random.Float(-1f, 1f), 0f, m_random.Float(-1f, 1f));
 			if (riftAway.LengthSquared() < 0.01f) riftAway = new Vector3(1f, 0f, 0f);
@@ -775,7 +901,7 @@ namespace Game
 				m_riftParticleTimer = 0.12f;
 				PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_riftCenter, PhantomRubyParticleSystem.PhantomEffect.Vortex, PhantomDark, 8, 3f, 0.4f, 0.8f);
 			}
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			Vector3 toRift = m_riftCenter - playerPos;
 			float dist = toRift.Length();
 			if (dist > 1.4f)
@@ -785,9 +911,9 @@ namespace Game
 				{
 					Vector3 pullDir = Vector3.Normalize(toRift);
 					pullDir.Y = 0f;
-					float towardSpeed = Vector3.Dot(m_challenger.ComponentBody.Velocity, pullDir);
+					float towardSpeed = Vector3.Dot(TargetCreature.ComponentBody.Velocity, pullDir);
 					if (towardSpeed < 4f)
-						m_challenger.ComponentBody.Velocity += pullDir * 7f * dt;
+						TargetCreature.ComponentBody.Velocity += pullDir * 7f * dt;
 				}
 				m_riftInsideTimer = 0f;
 			}
@@ -818,7 +944,7 @@ namespace Game
 			m_overdriveStage = OverdriveStage.Charging;
 			m_overdriveTimer = 0.9f;
 			m_overdriveParticleTimer = 0f;
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			Vector3 dir = playerPos - m_infiniteBody.Position;
 			dir.Y = 0f;
 			if (dir.LengthSquared() < 0.01f) dir = new Vector3(0f, 0f, 1f);
@@ -869,10 +995,10 @@ namespace Game
 					m_overdriveParticleTimer = 0.05f;
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_infiniteBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomRed, 6, 2f, 0.4f, 0.4f);
 				}
-				float dist = Vector3.Distance(m_infiniteBody.Position, m_challenger.ComponentBody.Position);
+				float dist = Vector3.Distance(m_infiniteBody.Position, TargetCreature.ComponentBody.Position);
 				if (dist < 1.5f)
 				{
-					Vector3 knock = m_challenger.ComponentBody.Position - m_infiniteBody.Position;
+					Vector3 knock = TargetCreature.ComponentBody.Position - m_infiniteBody.Position;
 					knock.Y = 0.5f;
 					if (knock.LengthSquared() > 0.01f) knock = Vector3.Normalize(knock);
 					DealDamageToPlayer(OverdriveDamage, LanguageControl.Get("ComponentInfiniteBossCombat", 5), knock, 12f);
@@ -914,7 +1040,7 @@ namespace Game
 		private void UpdateProjectiles(float dt)
 		{
 			if (m_projectiles.Count == 0) return;
-			Vector3 playerChest = m_challenger.ComponentBody.Position + new Vector3(0f, 1f, 0f);
+			Vector3 playerChest = TargetCreature.ComponentBody.Position + new Vector3(0f, 1f, 0f);
 			for (int i = m_projectiles.Count - 1; i >= 0; i--)
 			{
 				Projectile p = m_projectiles[i];
@@ -1021,14 +1147,14 @@ namespace Game
 		// Solo se pausa en: cambio de fase (power-up quieto, canon), carga de Spear (apuntar quieto) y Overdrive (su propio dash).
 		private void UpdateHover(float dt)
 		{
-			if (m_challenger == null || m_infiniteBody == null) return;
+			if (TargetCreature == null || m_infiniteBody == null) return;
 			if (m_phaseShiftTimer > 0f) return;
 			if (m_overdriveStage != OverdriveStage.None) return;
 			if (m_spearPending) return;
 			m_hoverTime += dt;
 			m_hoverStrafeTimer -= dt;
 			if (m_hoverStrafeTimer <= 0f) { m_hoverStrafeDir = -m_hoverStrafeDir; m_hoverStrafeTimer = 2.5f + m_random.Float(0f, 2f); }
-			Vector3 playerPos = m_challenger.ComponentBody.Position;
+			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			Vector3 myPos = m_infiniteBody.Position;
 			Vector3 toPlayer = playerPos - myPos;
 			float dist = new Vector3(toPlayer.X, 0f, toPlayer.Z).Length();
@@ -1112,6 +1238,7 @@ namespace Game
 		{
 			if (m_infiniteBody == null) return;
 			m_infiniteBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, m_lockedYaw);
+			if (IsAllyMode) { UpdateHeadLook(); return; } // no parar Pathfinding: el Chase sigue persiguiendo
 			try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
 			try { if (m_locomotion != null) { m_locomotion.TurnOrder = Vector2.Zero; m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } } catch { }
 			UpdateHeadLook();
@@ -1129,7 +1256,7 @@ namespace Game
 
 		private void FacePlayerSmooth(float dt, float turnSpeed)
 		{
-			if (m_challenger == null || m_infiniteBody == null) return;
+			if (TargetCreature == null || m_infiniteBody == null) return;
 			Vector3 dir;
 			if (m_overdriveStage == OverdriveStage.Dashing)
 			{
@@ -1140,7 +1267,7 @@ namespace Game
 			}
 			else
 			{
-				dir = m_challenger.ComponentBody.Position - m_infiniteBody.Position;
+				dir = TargetCreature.ComponentBody.Position - m_infiniteBody.Position;
 				dir.Y = 0f;
 				if (dir.LengthSquared() < 0.01f) return;
 				dir = Vector3.Normalize(dir);
@@ -1155,8 +1282,14 @@ namespace Game
 			float step = MathUtils.Clamp(delta, -turnSpeed * dt, turnSpeed * dt);
 			float newYaw = currentYaw + step;
 			m_infiniteBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, newYaw);
-			try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
-			try { if (m_locomotion != null) { m_locomotion.TurnOrder = Vector2.Zero; m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } } catch { }
+			if (!IsAllyMode)
+			{
+				if (!IsAllyMode)
+				{
+					try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
+					try { if (m_locomotion != null) { m_locomotion.TurnOrder = Vector2.Zero; m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } } catch { }
+				}
+			}
 			UpdateHeadLook();
 		}
 
@@ -1167,17 +1300,20 @@ namespace Game
 		// Forward en Engine = (-sin(yaw), 0, -cos(yaw)), por eso yaw = Atan2(-dx, -dz).
 		private void FacePlayer()
 		{
-			if (m_challenger == null || m_infiniteBody == null) return;
+			if (TargetCreature == null || m_infiniteBody == null) return;
 			try
 			{
-				Vector3 toPlayer = m_challenger.ComponentBody.Position - m_infiniteBody.Position;
+				Vector3 toPlayer = TargetCreature.ComponentBody.Position - m_infiniteBody.Position;
 				toPlayer.Y = 0f;
 				if (toPlayer.LengthSquared() < 0.01f) return;
 				toPlayer = Vector3.Normalize(toPlayer);
 				float yaw = MathF.Atan2(-toPlayer.X, -toPlayer.Z);
 				m_infiniteBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
-				try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
-				try { if (m_locomotion != null) { m_locomotion.TurnOrder = Vector2.Zero; m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } } catch { }
+				if (!IsAllyMode)
+				{
+					try { if (m_pathfinding != null) m_pathfinding.Stop(); } catch { }
+					try { if (m_locomotion != null) { m_locomotion.TurnOrder = Vector2.Zero; m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } } catch { }
+				}
 			}
 			catch { }
 		}
@@ -1217,18 +1353,18 @@ namespace Game
 		// Devuelve false si la gracia de esquive bloqueo el golpe: el proyectil sigue sin hacer doble dano.
 		private bool DealDamageToPlayer(float amount, string cause, Vector3 knockDir, float knockForce)
 		{
-			if (m_challenger == null || m_challenger.ComponentHealth == null) return false;
-			if (m_challenger.ComponentHealth.Health <= 0f) return false;
+			if (TargetCreature == null || TargetCreature.ComponentHealth == null) return false;
+			if (TargetCreature.ComponentHealth.Health <= 0f) return false;
 			if (m_playerGraceTimer > 0f) return false;
 			m_playerGraceTimer = PlayerDodgeGraceTime;
 			try
 			{
-				m_challenger.ComponentHealth.Injure(amount, m_infinite, false, cause);
+				TargetCreature.ComponentHealth.Injure(amount, m_infinite, false, cause);
 			}
 			catch { }
-			if (knockForce > 0f && m_challenger.ComponentBody != null)
+			if (knockForce > 0f && TargetCreature.ComponentBody != null)
 			{
-				try { m_challenger.ComponentBody.Velocity += knockDir * knockForce; } catch { }
+				try { TargetCreature.ComponentBody.Velocity += knockDir * knockForce; } catch { }
 			}
 			return true;
 		}
@@ -1259,6 +1395,9 @@ namespace Game
 		// AHORA: cada frame se mata todo lo vanilla y solo BossCombat mueve (Body.Velocity directo).
 		private void SetChaseSuppressed(bool suppressed)
 		{
+			// Modo aliado: el Chase manda. Suprimirlo dejaria a Infinite quieto sin perseguir.
+			// Solo se permite des-suprimir (false), que es lo que hace StopCombat al terminar el duelo.
+			if (IsAllyMode && suppressed) return;
 			try { if (m_baseChase != null) m_baseChase.Suppressed = suppressed; } catch { }
 			try { if (m_newChase != null) m_newChase.Suppressed = suppressed; } catch { }
 			if (!suppressed) return;
@@ -1284,8 +1423,8 @@ namespace Game
 		{
 			try
 			{
-				if (m_creatureModel != null && m_challenger != null && m_challenger.ComponentBody != null)
-					m_creatureModel.LookAtOrder = new Vector3?(m_challenger.ComponentBody.Position + new Vector3(0f, 1.4f, 0f));
+				if (m_creatureModel != null && TargetCreature != null && TargetCreature.ComponentBody != null)
+					m_creatureModel.LookAtOrder = new Vector3?(TargetCreature.ComponentBody.Position + new Vector3(0f, 1.4f, 0f));
 			}
 			catch { }
 		}
