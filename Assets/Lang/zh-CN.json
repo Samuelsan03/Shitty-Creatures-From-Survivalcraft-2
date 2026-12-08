@@ -1461,17 +1461,17 @@
     "Description": "法国无托式步枪，射速高（约667发/分钟）。使用NuevaBala4弹头。紧凑设计，可控性好。",
     "CRDescription:0": "法国无托突击步枪，射速高，适合近距离战斗。"
   },
-  "G3Block:0": {
+  "FX05Block:0": {
     "DisplayName": "FX05 Xiuhcoatl突击步枪",
     "Description": "墨西哥突击步枪（FX05 Xiuhcoatl），发射威力强大的弹药。使用NuevaBala弹头。射速和精度良好。",
     "CRDescription:0": "墨西哥 FX05 Xiuhcoatl 突击步枪，发射威力强大的弹药。"
   },
-  "NewG3Block:0": {
+    "G3Block:0": {
       "DisplayName": "G3突击步枪",
       "Description": "一款采用先进聚合物结构、精度提升的现代突击步枪。专为多样化战斗场景设计，兼具火力与操控性，适合中远距离交战。",
       "CRDescription:0": "现代化的 G3 突击步枪，采用先进材料和设计，提升了性能和可靠性。"
     },
-    "NewG3Bullet:0": {
+    "G3Bullet:0": {
       "DisplayName": "7.62×51 毫米北约弹匣",
       "Description": "适用于 G3 步枪的 10 发 7.62×51 毫米北约弹药弹匣。提供可靠的穿透力与停止作用，有效对抗装甲目标。",
       "CRDescription:0": "G3 步枪专用弹药，提供可靠的穿透力和停止作用。"
@@ -1586,7 +1586,7 @@
     "Description": "乌兹冲锋枪的32发弹匣。内含9×19毫米巴拉贝鲁姆弹药。",
     "CRDescription:0": "乌兹的 9×19 毫米巴拉贝鲁姆弹药。"
   },
-  "G3Bullet:0": {
+  "FX05Bullet:0": {
     "DisplayName": "5.56×45毫米FX05弹匣",
     "Description": "FX05 Xiuhcoatl步枪的30发弹匣。内含5.56×45毫米北约弹药。",
     "CRDescription:0": "FX05 Xiuhcoatl 的 5.56×45 毫米北约弹药。"
