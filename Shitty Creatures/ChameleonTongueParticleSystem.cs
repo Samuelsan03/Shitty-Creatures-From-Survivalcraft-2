@@ -48,7 +48,7 @@ namespace Game
 					// Punta ligeramente más gruesa y carnosa; base más fina
 					float size = MathUtils.Lerp(0.11f, 0.18f, t);
 					p.Size = new Vector2(size);
-					p.TextureSlot = (i == desiredSegments - 1) ? 4 : (i % 3);
+					p.TextureSlot = (i == desiredSegments - 1) ? 2 : (i % 3); // CORREGIDO: antes 4, fuera de rango con TextureSlotsCount = 3
 					p.FlipX = false;
 					p.FlipY = false;
 					anyActive = true;
