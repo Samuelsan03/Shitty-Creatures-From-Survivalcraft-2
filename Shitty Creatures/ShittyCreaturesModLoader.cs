@@ -1628,12 +1628,19 @@ ref int priorityPlace)
 				return;
 			}
 
-			// ===== ROCKET KNIGHT: tope anti one-shot del golpe vanilla =====
+			// ===== ROCKET KNIGHT: tope anti one-shot del golpe vanilla (V5) =====
 			// Tocar al bicho = Miner.Hit() vanilla, NO pasa por Subsystem.OnUse ni por el behavior.
-			// Vanilla: MeleePower(7) * AttackPower * random * StrengthFactor, luego Injury divide por Resiliencia.
-			// Aqui recortamos attackPower (que TODAVIA no lleva StrengthFactor: Miner lo multiplica
-			// DESPUES del hook) a 0.30 * Resiliencia / StrengthFactor, para que el golpe final no pase del 30% de vida.
-			// Solo cuando el arma en mano es una de las dos espadas. Otras armas quedan intactas.
+			// Vanilla: MeleePower * AttackPower * random * StrengthFactor, luego AttackInjury divide por Resiliencia.
+			// OJO: esto es DISTINTO de Injure(float) del subsystem. Injure(float) es DIRECTO (Health -= amount),
+			// por eso ApplyLoss V5 ya no hace *res. Aqui SI hay que hacer *res, porque este attackPower
+			// todavia va a ser dividido por res en AttackInjury.Process().
+			// V5: el tope viejo era 0.30 * res sin escalar ni puerta. Eso dejaba 30% vanilla + 10% subsystem = 40%
+			// en un mismo golpe, y con 3 atacantes se apilaba. Ahora usa el MISMO HealthLossCap(0.10) que el
+			// subsystem/NPC (10% cerdo, 3.5% MachineGun res 65500) + la MISMA puerta 0.6s por objetivo.
+			// Ej MachineGun: capHealth 0.035, swordCap = 0.035*65500/1 = 2292. num vanilla ~7 < 2292, no recorta.
+			// Final = 7/65500 = 0.01% de vida. Correcto, NO one-shot.
+			// Ej cerdo res 12: capHealth 0.10, swordCap = 0.10*12 = 1.2. num 7 > 1.2, recorta a 1.2.
+			// Final = 1.2/12 = 10% de vida. Correcto.
 			// Va DESPUES de la celebracion (que pone 0 y retorna) y ANTES de la defensa Creativa:
 			// si es criatura -> jugador en Creativo + Noche Verde Imposible + sin armadura, la logica de abajo
 			// pone 999999 y gana a este tope (letal intencional en ese modo). Si el atacante es el jugador,
@@ -1647,15 +1654,36 @@ ref int priorityPlace)
 				int swordContents = Terrain.ExtractContents(miner.ActiveBlockValue);
 				if (swordContents == s_rocketKnightSparksterIndex || swordContents == s_rocketKnightAxelIndex)
 				{
+					ComponentCreature swordTargetCreature = targetBody.Entity != null ? targetBody.Entity.FindComponent<ComponentCreature>() : null;
 					ComponentHealth swordTargetHealth = targetBody.Entity != null ? targetBody.Entity.FindComponent<ComponentHealth>() : null;
-					if (swordTargetHealth != null)
+					if (swordTargetHealth != null && swordTargetCreature != null && attackPower > 0f)
 					{
-						float swordRes = swordTargetHealth.AttackResilience;
-						if (swordRes <= 0.01f) swordRes = 12f;
-						float swordStrength = miner.StrengthFactor;
-						if (swordStrength < 0.01f) swordStrength = 1f;
-						float swordCap = 0.30f * swordRes / swordStrength;
-						if (attackPower > swordCap) attackPower = swordCap;
+						// V5 PUERTA COMPARTIDA: si el objetivo ya recibio un golpe de espada hace <0.6s
+						// NOTA: si attackPower ya es 0 (V4 pone AttackPower=0 con espada en mano para que el vanilla sea 0),
+						// NO se reclama puerta. Si lo hicieramos, el vanilla de 0 dano gastaria la puerta y el OnUse
+						// real (Damage con tope) quedaria bloqueado y la espada no pegaria nada.
+						// (por vanilla, por OnUse, por NPC o por jugador), este vanilla se anula.
+						// Sin esto, vanilla 10% + OnUse 10% + NPC 10% se apilan en el mismo frame.
+						// No se hace return: se deja que la defensa Creativa de abajo pueda poner 999999
+						// en el modo letal intencional (criatura -> jugador Creativo + Imposible + sin armadura).
+						SubsystemTime swordTime = miner.Project != null ? miner.Project.FindSubsystem<SubsystemTime>(true) : null;
+						if (swordTime != null && !SubsystemRocketKnightSword.RocketKnightBalance.TryClaimHit(swordTargetCreature, swordTime.GameTime))
+						{
+							attackPower = 0f;
+							hitProbability = 0f;
+							hitProbability2 = 0f;
+						}
+						else
+						{
+							float swordRes = swordTargetHealth.AttackResilience;
+							if (swordRes <= 0.01f) swordRes = 12f;
+							float swordStrength = miner.StrengthFactor;
+							if (swordStrength < 0.01f) swordStrength = 1f;
+							// V5: mismo cap que el subsystem. HealthLossCap ya escala por res (12/res, min 0.35).
+							float swordCapHealth = SubsystemRocketKnightSword.RocketKnightBalance.HealthLossCap(0.10f, swordTargetCreature);
+							float swordCap = swordCapHealth * swordRes / swordStrength;
+							if (attackPower > swordCap) attackPower = swordCap;
+						}
 					}
 				}
 			}
