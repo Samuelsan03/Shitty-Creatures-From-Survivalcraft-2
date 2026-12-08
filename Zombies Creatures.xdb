@@ -8388,6 +8388,8 @@
             <MemberComponentTemplate Name="Creature" Guid="ea7f8965-d4f0-4930-826f-272b53be4530">
               <Parameter Name="DisplayName" Guid="4f5f4561-21b4-4e68-ad74-24005cfd7744" Value="[DisplayName:InfectedWolf]" Type="string" />
               <Parameter Name="Description" Guid="1b4fd90b-196a-4995-a9b0-503dabe5a60e" Value="[Description:InfectedWolf]" Type="string" />
+              <Parameter Name="Category" Guid="85214c30-9020-4b2a-bb43-11c65c5c43a5" Value="LandPredator" Type="Game.CreatureCategory" />
+              <Parameter Name="KillVerbs" Guid="4fe5c2b3-c6c7-4483-9828-30ded68608de" Value="killed" Type="string" />
             </MemberComponentTemplate>
             <MemberComponentTemplate Name="ZombieHerdBehavior" Guid="890f0f0d-4708-4911-ba39-d7eff160236b" InheritanceParent="384dbb1e-8baf-4880-9e86-db1ef0b51169">
         <Parameter Name="HerdName" Guid="2556d33f-8429-4ba2-9d14-b5e92628e7c0" Value="Zombie" Type="string"/>
@@ -8414,8 +8416,15 @@
         <Parameter Name="FleeDistance" Guid="2b1ce721-9e7c-4de9-a919-c3a2b1482552" Value="10" Type="float"/>
         <Parameter Name="ForceAttackDuringGreenNight" Guid="c02f0fee-b8ba-4dd6-859b-a5c0c0a56d6c" Value="true" Type="bool"/>
     </MemberComponentTemplate>
-            <MemberComponentTemplate Name="FourLeggedModel" Guid="133f0c29-b10e-4dab-ab1a-a79d2a8f8566">
-              <Parameter Name="TextureOverride" Guid="994abeec-8044-4734-9c41-4bc598df1fac" Value="Textures/ZombiesDeMierda/Lobo infectado" Type="string" />
+            <MemberComponentTemplate Name="FourLeggedModel" Guid="c185d760-b50b-40b2-ab97-07743ab02b33" InheritanceParent="76d24f74-5f25-4d30-92ef-658c1a4d66c8">
+              <Parameter Name="UseCanterSound" Guid="85b2ac1c-f5e4-4398-a689-c642f7b59a0b" Value="False" Type="bool" />
+              <Parameter Name="WalkFrontLegsAngle" Guid="e5baae92-a6d4-4a3b-bc2d-76eec31e0e20" Value="0.55" Type="float" />
+              <Parameter Name="CanterLegsAngleFactor" Guid="6bbd458c-9b77-49b2-b4f7-82a6fd3be182" Value="1.65" Type="float" />
+              <Parameter Name="WalkHindLegsAngle" Guid="823d5ff5-7f24-43a1-bcc0-a45265f141d4" Value="0.4" Type="float" />
+              <Parameter Name="ModelName" Guid="e36f0ae7-c4d4-4168-bec1-64f972fa84df" Value="Models/Wolf" Type="string" />
+              <Parameter Name="CanTrot" Guid="72a49709-d6e0-41ea-aae7-b3cfe55bcfd8" Value="True" Type="bool" />
+              <Parameter Name="WalkAnimationSpeed" Guid="8cf6ac0c-3de4-4703-8ebb-141035713585" Value="0.9" Type="float" />
+              <Parameter Name="TextureOverride" Guid="f2cd1e24-6c68-46fe-8b19-256b66e720cf" Value="Textures/ZombiesDeMierda/Lobo infectado" Type="string" />
             </MemberComponentTemplate>
             <MemberComponentTemplate Name="Miner" Guid="90b6a3e9-d59f-4d4f-94f9-86425251ef90" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
         <Parameter Name="AttackPower" Value="3.5" Type="float" Guid="e8c6fbd8-eb07-4dbc-a869-f733aeb42f93"/>
@@ -8426,6 +8435,13 @@
     <MemberComponentTemplate Name="AvoidPlayerBehavior" Guid="89227f98-ea8c-4881-a6b4-fb6c5f1b813e" InheritanceParent="3942e891-6b50-467c-8da5-a15bc63e59e0">
         <Parameter Name="DayRange" Value="0" Type="float" Guid="2c0c0049-697f-4afc-85dd-b881f073e996"/>
         <Parameter Name="NightRange" Value="0" Type="float" Guid="ae1a4eee-87e1-436b-b4f6-0998cc650794"/>
+    </MemberComponentTemplate>
+    <MemberComponentTemplate Name="Locomotion" Guid="f4383bda-f277-44da-968e-3614e20572df">
+        <Parameter Name="AccelerationFactor" Value="1.2" Type="float" Guid="a1a1b871-e5ae-4951-864f-71acee950937"/>
+        <Parameter Name="FlySpeed" Value="0" Type="float" Guid="ad1905af-80e9-4979-a735-249a995cc6bf"/>
+        <Parameter Name="TurnSpeed" Value="8" Type="float" Guid="e7f31b99-9848-411f-8d05-0f6f3bac8625"/>
+        <Parameter Name="WalkSpeed" Value="4.5" Type="float" Guid="44efdd4a-1aff-47bf-b0c8-22b27aad67d3"/>
+        <Parameter Name="LadderSpeed" Value="0" Type="float" Guid="aec4be5d-0a3e-4c27-8997-e327b451ebe7"/>
     </MemberComponentTemplate>
           </EntityTemplate>
 
@@ -11931,7 +11947,7 @@
               <Parameter Name="Description" Guid="18ca5f0d-843a-496f-ab8a-1555aa34a5d3" Value="[Description:InfectedSpider]" Type="string" />
             </MemberComponentTemplate>
             <MemberComponentTemplate Name="Locomotion" Guid="dc32d587-abf8-40d9-ba7a-4cc6b230e64e">
-              <Parameter Name="FlySpeed" Guid="7fe7fa9d-c86e-4ea2-8034-5764331d7833" Value="0" Type="float" />
+              <Parameter Name="FlySpeed" Guid="7fe7fa9d-c86e-4ea2-8034-5764331d7833" Value="0" Type="float" />2
               <Parameter Name="JumpSpeed" Guid="f52a7216-c6da-4598-a6e1-4d6b76c8ab08" Value="12" Type="float" />
               <Parameter Name="LadderSpeed" Guid="ae216643-a185-4d50-87a2-189b1da9d339" Value="0" Type="float" />
               <Parameter Name="TurnSpeed" Guid="af0db34a-4527-4104-aacf-980bc98ffadf" Value="14" Type="float" />
