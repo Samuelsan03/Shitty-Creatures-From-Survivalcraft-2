@@ -125,7 +125,7 @@ namespace Game
 		private float m_allyAttackTimer = 1f;
 		public float AllyAttackCooldown = 3.2f;
 		public float AllyMaxCastRange = 24f;
-		private bool IsAllyMode => m_challenge != null && m_challenge.HasBeenDefeated && !m_challenge.IsDuelActive;
+		public bool IsAllyMode => m_challenge != null && m_challenge.HasBeenDefeated && !m_challenge.IsDuelActive;
 		// En duelo el objetivo es el retador, en modo aliado es el objetivo del Chase.
 		private ComponentCreature TargetCreature => IsAllyMode ? m_allyTarget : m_challenger;
 		private bool IsValidAllyTarget(ComponentCreature t)
@@ -317,9 +317,11 @@ namespace Game
 				m_allyTarget = null;
 				m_allyAttackTimer = 1f;
 			}
-			// Sin objetivo: solo poses + proyectiles en vuelo (si los hay, keepTarget mantuvo el ultimo objetivo).
+			// IDLE (sin objetivo): animacion normal. UpdatePose en aliado ya deja la pose en None,
+			// asi el modelo usa el vanilla (parado / caminar siguiendo a la manada).
 			if (m_allyTarget == null)
 			{
+				m_faceLocked = false;
 				UpdatePose(dt);
 				DriveLegacyModel();
 				if (m_projectiles.Count > 0) UpdateProjectiles(dt);
@@ -333,6 +335,8 @@ namespace Game
 			DriveLegacyModel();
 			// NO fases en modo aliado: el kit es completo siempre (tras ganar queda al 10% de vida,
 			// si usaramos fases seria siempre Fase 3 por vida, pero no queremos mensaje ni teleport de fase).
+			// Persiguiendo sin castear: cara libre + pose None = caminar + punch del Chase, no LevitateIdle.
+			if (!busy) m_faceLocked = false;
 			if (!busy)
 			{
 				if (!AnyHomingProjectile()) m_allyAttackTimer -= dt;
@@ -1112,6 +1116,24 @@ namespace Game
 		private void UpdatePose(float dt)
 		{
 			if (m_currentPose == InfinitePose.None) return;
+			// MODO ALIADO: no existe LevitateIdle.
+			// Idle = animacion normal vanilla (parado / caminar por Locomotion).
+			// Persiguiendo = animacion normal vanilla (caminar + punch del Chase).
+			// Solo las poses de CASTEo pisan al vanilla, y al terminar vuelven a None.
+			// ANTES: al terminar el primer cast caia a LevitateIdle 9999f y se quedaba ahi para
+			// siempre: ApplyInfinitePose pisaba piernas (0,0) y manos, asi que nunca se veia caminar.
+			if (IsAllyMode)
+			{
+				if (m_currentPose == InfinitePose.LevitateIdle) { PlayPose(InfinitePose.None, 0f); return; }
+				// En aliado el timer SI corre durante Overdrive/Rift: cada etapa pisa su propia pose
+				// (Charge 0.9 / Dash 0.5 / Recover 2.0 / Rift 3.5), y al terminar la etapa la pose
+				// ya expiro y vuelve a None = vanilla al instante. Si lo congelaramos como en duelo,
+				// Recover se quedaria 2s extra con las manos caidas en vez de volver a perseguir.
+				m_poseTimer -= dt;
+				if (m_poseTimer <= 0f) PlayPose(InfinitePose.None, 0f);
+				return;
+			}
+			// DUELO: si levita siempre, como en Forces.
 			if (m_currentPose == InfinitePose.LevitateIdle) return;
 			m_poseTimer -= dt;
 			if (m_poseTimer <= 0f)
@@ -1127,6 +1149,9 @@ namespace Game
 			if (m_creatureModel == null) return;
 			try
 			{
+				// Aliado sin pose = animacion normal: soltar la mano que quedo en +0.9 del ultimo cast.
+				// AttackOrder NO se toca: lo usa el Chase para el punch melee persiguiendo.
+				if (IsAllyMode && m_currentPose == InfinitePose.None) m_creatureModel.AimHandAngleOrder = 0f;
 				if (m_currentPose == InfinitePose.Slash) m_creatureModel.AttackOrder = true;
 				// AimHandAngleOrder = mano ADELANTE en vanilla (positivo = adelante, igual que el poke del miner).
 				// Cubos / Lanza / Rift salen con la mano adelante en el fallback. La animacion completa
