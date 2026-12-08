@@ -161,19 +161,22 @@ namespace Game
 										{
 											gameWidget3.ActiveCamera = gameWidget3.FindCamera<FppCamera>(true);
 										}
-										int value = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(NuevaBala6), true, false), 0, 180);
+										int projectileValue = Terrain.MakeBlockValue(
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.SNIPER));
+
 										Vector3 vector2 = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition + componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.35f - componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
 										Vector3 v2 = vector;
 										IScalableCamera scalableCamera2 = gameWidget3.ActiveCamera as IScalableCamera;
-										bool flag17 = scalableCamera2 != null;
-										if (flag17)
+										if (scalableCamera2 != null)
 										{
 											v2 = Vector3.Normalize(scalableCamera2.GetDirection());
 										}
 										Vector3 vector3 = Vector3.Normalize(vector2 + v2 * 10f - vector2);
 										float num4 = 0.001f;
 										Vector3 v3 = new Vector3(this.m_random.Float(-num4, num4), this.m_random.Float(-num4, num4), this.m_random.Float(-num4, num4));
-										this.m_subsystemProjectiles.FireProjectile(value, vector2, 450f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature);
+										this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 450f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature);
 										ComponentPlayer componentPlayer4 = componentMiner.ComponentPlayer;
 										bool flag18 = componentPlayer4 != null;
 										if (flag18)
