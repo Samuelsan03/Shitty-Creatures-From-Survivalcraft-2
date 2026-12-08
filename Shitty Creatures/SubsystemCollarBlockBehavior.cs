@@ -9,6 +9,37 @@ namespace Game
 {
 	public class SubsystemCollarBlockBehavior : SubsystemBlockBehavior
 	{
+
+		private static class TamedMessageIndex
+		{
+			public const int Default = 0;
+			public const int FlyingBoss = 1;
+			public const int MachineGun = 2;
+			public const int FrozenTank = 3;
+			public const int FrozenTankGhost = 4;
+			public const int FrozenGhostBoomer = 5;
+			public const int BoomerFrozen = 6;
+			public const int FrozenGhost = 7;
+			public const int InfectedFreezer = 8;
+			public const int Tank = 9;
+			public const int GhostTank = 10;
+			public const int Boomer = 11;
+			public const int GhostBoomer = 12;
+			public const int Charger = 13;
+			public const int GhostCharger = 14;
+			public const int Ghost = 15;
+			public const int InfectedWolf = 16;
+			public const int InfectedWerewolf = 17;
+			public const int InfectedHyena = 18;
+			public const int InfectedBear = 19;
+			public const int HumanoidSkeleton = 20;
+			public const int PredatoryChameleon = 21;
+			public const int InfectedBird = 22;
+			public const int InfectedWildboar = 23;
+			public const int InfectedSpider = 24;
+			public const int AquaticInfected = 25; // NUEVO
+		}
+
 		private SubsystemGameInfo m_subsystemGameInfo;
 		private SubsystemPlayers m_subsystemPlayers;
 		private SubsystemAudio m_subsystemAudio;
@@ -34,6 +65,7 @@ namespace Game
 					new CreatureEntry { Wild = "Charger1", Tamed = "ChargerTamed1" },
 					new CreatureEntry { Wild = "Charger2", Tamed = "ChargerTamed2" },
 					new CreatureEntry { Wild = "InfectedFreezer", Tamed = "InfectedFreezerTamed" },
+					new CreatureEntry { Wild = "AquaticInfected", Tamed = "AquaticInfectedTamed" },
 				}
 			},
 			{
@@ -111,7 +143,12 @@ namespace Game
 
 		public override int[] HandledBlocks
 		{
-			get { return new int[] { 437 }; }
+			get
+			{
+				int collarIndex = BlocksManager.GetBlockIndex("CollarBlock");
+				if (collarIndex < 0) return Array.Empty<int>();
+				return new int[] { collarIndex };
+			}
 		}
 
 		public override void Load(ValuesDictionary valuesDictionary)
@@ -201,9 +238,9 @@ namespace Game
 		// DISPLAY Y SONIDO
 		// ==========================================
 
-		private void GetTamingDisplayInfo(string tamedName, out string messageKey, out Color messageColor, out string sound)
+		private void GetTamingDisplayInfo(string tamedName, out int messageIndex, out Color messageColor, out string sound)
 		{
-			messageKey = "CollarTamedMessage";
+			messageIndex = TamedMessageIndex.Default;
 			messageColor = new Color(0, 255, 128);
 			sound = "Audio/UI/Tada";
 
@@ -212,55 +249,62 @@ namespace Game
 			switch (tamedName)
 			{
 				case "FlyingInfectedBossTamed":
-					messageKey = "CollarTamedBossMessage";
+					messageIndex = TamedMessageIndex.FlyingBoss;
 					messageColor = new Color(66, 0, 142);
 					sound = "Audio/UI/Bosses FNAF 3";
 					return;
 
 				case "MachineGunInfectedTamed":
-					messageKey = "CollarTamedMachineGunMessage";
+					messageIndex = TamedMessageIndex.MachineGun;
 					messageColor = new Color(255, 140, 0);
 					sound = "Audio/UI/Tank Tamed Sound";
 					return;
 
 				case "FrozenTankTamed":
-					messageKey = "CollarTamedFrozenTankMessage";
+					messageIndex = TamedMessageIndex.FrozenTank;
 					messageColor = new Color(0, 191, 255);
 					sound = "Audio/UI/Tank Tamed Sound";
 					return;
 
 				case "FrozenTankGhostTamed":
-					messageKey = "CollarTamedFrozenTankGhostMessage";
+					messageIndex = TamedMessageIndex.FrozenTankGhost;
 					messageColor = new Color(100, 200, 255);
 					sound = "Audio/UI/Tank Tamed Sound";
 					return;
 
 				case "FrozenGhostBoomerTamed":
-					messageKey = "CollarTamedFrozenGhostBoomerMessage";
+					messageIndex = TamedMessageIndex.FrozenGhostBoomer;
 					messageColor = new Color(0, 191, 255);
 					sound = "Audio/UI/Bosses FNAF 3";
 					return;
 
 				case "BoomerFrozenTamed":
-					messageKey = "CollarTamedBoomerFrozenMessage";
+					messageIndex = TamedMessageIndex.BoomerFrozen;
 					messageColor = new Color(0, 191, 255);
 					sound = "Audio/UI/Bosses FNAF 3";
 					return;
 
 				case "FrozenGhostTamed":
-					messageKey = "CollarTamedFrozenGhostMessage";
+					messageIndex = TamedMessageIndex.FrozenGhost;
 					messageColor = new Color(0, 191, 255);
 					return;
 
 				case "InfectedFreezerTamed":
-					messageKey = "CollarTamedInfectedFreezerMessage";
+					messageIndex = TamedMessageIndex.InfectedFreezer;
 					messageColor = new Color(0, 191, 255);
 					return;
+
+				// ===== NUEVO =====
+				case "AquaticInfectedTamed":
+					messageIndex = TamedMessageIndex.AquaticInfected;
+					messageColor = new Color(0, 128, 200);
+					return;
+					// =================
 			}
 
 			if (tamedName.StartsWith("TankTamed"))
 			{
-				messageKey = "CollarTamedTankMessage";
+				messageIndex = TamedMessageIndex.Tank;
 				messageColor = new Color(153, 0, 0);
 				sound = "Audio/UI/Tank Tamed Sound";
 				return;
@@ -268,7 +312,7 @@ namespace Game
 
 			if (tamedName.StartsWith("TankGhostTamed"))
 			{
-				messageKey = "CollarTamedGhostTankMessage";
+				messageIndex = TamedMessageIndex.GhostTank;
 				messageColor = new Color(139, 0, 139);
 				sound = "Audio/UI/Tank Tamed Sound";
 				return;
@@ -276,7 +320,7 @@ namespace Game
 
 			if (tamedName.StartsWith("BoomerTamed"))
 			{
-				messageKey = "CollarTamedBoomerMessage";
+				messageIndex = TamedMessageIndex.Boomer;
 				messageColor = new Color(153, 0, 76);
 				sound = "Audio/UI/Bosses FNAF 3";
 				return;
@@ -284,7 +328,7 @@ namespace Game
 
 			if (tamedName.StartsWith("GhostBoomerTamed"))
 			{
-				messageKey = "CollarTamedGhostBoomerMessage";
+				messageIndex = TamedMessageIndex.GhostBoomer;
 				messageColor = new Color(102, 0, 153);
 				sound = "Audio/UI/Bosses FNAF 3";
 				return;
@@ -292,7 +336,7 @@ namespace Game
 
 			if (tamedName.StartsWith("ChargerTamed"))
 			{
-				messageKey = "CollarTamedChargerMessage";
+				messageIndex = TamedMessageIndex.Charger;
 				messageColor = new Color(44, 44, 110);
 				sound = "Audio/UI/Bosses FNAF 3";
 				return;
@@ -300,7 +344,7 @@ namespace Game
 
 			if (tamedName == "GhostChargerTamed")
 			{
-				messageKey = "CollarTamedGhostChargerMessage";
+				messageIndex = TamedMessageIndex.GhostCharger;
 				messageColor = new Color(75, 0, 130);
 				sound = "Audio/UI/Bosses FNAF 3";
 				return;
@@ -308,7 +352,7 @@ namespace Game
 
 			if (tamedName == "GhostNormalTamed" || tamedName == "GhostFastTamed" || tamedName == "PoisonousGhostTamed")
 			{
-				messageKey = "CollarTamedGhostMessage";
+				messageIndex = TamedMessageIndex.Ghost;
 				messageColor = new Color(128, 0, 128);
 				return;
 			}
@@ -316,47 +360,47 @@ namespace Game
 			switch (tamedName)
 			{
 				case "InfectedWolfTamed":
-					messageKey = "CollarTamedInfectedWolfMessage";
+					messageIndex = TamedMessageIndex.InfectedWolf;
 					messageColor = new Color(0, 255, 128);
 					return;
 
 				case "InfectedWerewolfTamed":
-					messageKey = "CollarTamedInfectedWerewolfMessage";
+					messageIndex = TamedMessageIndex.InfectedWerewolf;
 					messageColor = new Color(0, 255, 128);
 					return;
 
 				case "InfectedHyenaTamed":
-					messageKey = "CollarTamedInfectedHyenaMessage";
+					messageIndex = TamedMessageIndex.InfectedHyena;
 					messageColor = new Color(255, 215, 0);
 					return;
 
 				case "InfectedBearTamed":
-					messageKey = "CollarTamedInfectedBearMessage";
+					messageIndex = TamedMessageIndex.InfectedBear;
 					messageColor = new Color(131, 0, 0);
 					return;
 
 				case "HumanoidSkeletonTamed":
-					messageKey = "CollarTamedHumanoidSkeletonMessage";
+					messageIndex = TamedMessageIndex.HumanoidSkeleton;
 					messageColor = new Color(200, 200, 200);
 					return;
 
 				case "PredatoryChameleonTamed":
-					messageKey = "CollarTamedPredatoryChameleonMessage";
+					messageIndex = TamedMessageIndex.PredatoryChameleon;
 					messageColor = new Color(50, 205, 50);
 					return;
 
 				case "InfectedBirdTamed":
-					messageKey = "CollarTamedInfectedBirdMessage";
+					messageIndex = TamedMessageIndex.InfectedBird;
 					messageColor = new Color(135, 206, 235);
 					return;
 
 				case "InfectedWildboarTamed":
-					messageKey = "CollarTamedInfectedWildboarMessage";
+					messageIndex = TamedMessageIndex.InfectedWildboar;
 					messageColor = new Color(139, 69, 19);
 					return;
 
 				case "InfectedSpiderTamed":
-					messageKey = "CollarTamedInfectedSpiderMessage";
+					messageIndex = TamedMessageIndex.InfectedSpider;
 					messageColor = new Color(128, 0, 128);
 					return;
 			}
@@ -458,9 +502,8 @@ namespace Game
 
 				if (componentPlayer != null)
 				{
-					GetTamingDisplayInfo(entry.Tamed, out string messageKey, out Color messageColor, out string sound);
-
-					string message = LanguageControl.Get("Messages", messageKey);
+					GetTamingDisplayInfo(entry.Tamed, out int messageIndex, out Color messageColor, out string sound);
+					string message = LanguageControl.Get("CollarTamedMessages", messageIndex);
 					componentPlayer.ComponentGui.DisplaySmallMessage(message, messageColor, false, false);
 
 					if (this.m_subsystemAudio != null)
