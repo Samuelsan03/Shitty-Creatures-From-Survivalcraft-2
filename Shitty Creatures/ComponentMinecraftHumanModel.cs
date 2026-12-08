@@ -401,6 +401,11 @@ namespace Game
 		private void ApplyInfinitePose()
 		{
 			if (m_infiniteCombat == null || !m_infiniteCombat.IsPosing) return;
+			// MODO ALIADO: LevitateIdle NO pisa al vanilla.
+			// Idle = parado normal, persiguiendo = caminar + punch del Chase (piernas y manos del vanilla).
+			// Solo las poses de casteo (Cubos/Lanza/Muro/Fantasmas/Tajo/Rift/Overdrive) pisan.
+			// Sin este guard, si la pose quedaba en LevitateIdle, las piernas se quedaban en (0,0) y nunca se veia caminar.
+			if (m_infiniteCombat.IsAllyMode && m_infiniteCombat.CurrentPose == ComponentInfiniteBossCombat.InfinitePose.LevitateIdle) return;
 			ComponentInfiniteBossCombat.InfinitePose pose = m_infiniteCombat.CurrentPose;
 			if (pose == ComponentInfiniteBossCombat.InfinitePose.None) return;
 			float p = m_infiniteCombat.PoseProgress;
