@@ -335,6 +335,8 @@ namespace Game
 
 		public float ChameleonCamoTime = 3f; // Quieto sin objetivo este tiempo = camuflado.
 		public float ChameleonCamoBonusDamage = 0.08f; // Daño extra del primer golpe saliendo del camuflaje.
+		public float ChameleonCamoOpacity = 0.18f; // Transparencia final en camuflaje: 1 = opaco, 0 = invisible. 0.18 deja silueta.
+		public float ChameleonCamoFadeDuration = 0.6f; // Tiempo de fundido al entrar / salir del camuflaje.
 
 		private ChameleonPhase m_chameleonPhase = ChameleonPhase.None;
 		private float m_chameleonPhaseTimer;
@@ -360,8 +362,12 @@ namespace Game
 		private bool m_chameleonHasGrab;
 		// --- Camuflaje ---
 		private float m_chameleonCamoTimer;
-		private bool m_chameleonIsCamouflaged;
+		private bool m_chameleonIsCamouflaged; // Bonus pendiente, no el estado visual.
 		private bool m_chameleonCamoBonusPending;
+		private float m_chameleonCamoFade; // 0 = opaco, 1 = camuflaje completo. Esto es lo que se ve.
+		private float m_chameleonBaseTransparent = 1f; // Transparent original del XML, capturado la primera vez.
+		private bool m_chameleonBaseTransparentCaptured;
+		private float m_chameleonLastHealth;
 
 		// ==================== Componentes ====================
 		public ComponentCreature m_componentCreature;
@@ -602,9 +608,12 @@ namespace Game
 
 				ChameleonCamoTime = valuesDictionary.GetValue<float>("ChameleonCamoTime", ChameleonCamoTime);
 				ChameleonCamoBonusDamage = valuesDictionary.GetValue<float>("ChameleonCamoBonusDamage", ChameleonCamoBonusDamage);
+				ChameleonCamoOpacity = valuesDictionary.GetValue<float>("ChameleonCamoOpacity", ChameleonCamoOpacity);
+				ChameleonCamoFadeDuration = valuesDictionary.GetValue<float>("ChameleonCamoFadeDuration", ChameleonCamoFadeDuration);
 
 				m_chameleonTongueCooldown = m_random.Float(1.5f, 3.5f);
 				m_chameleonAmbushCooldown = m_random.Float(2f, 4.5f);
+				m_chameleonLastHealth = (m_componentHealth != null) ? m_componentHealth.Health : 0f;
 			}
 
 			m_stateMachine.AddState("Idle", null, null, null);
@@ -744,20 +753,33 @@ namespace Game
 			ComponentCreature target = GetTarget();
 			bool targetValid = (target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f);
 
-			// --- Camuflaje: solo se carga quieto y SIN objetivo. Al aparecer un objetivo se
-			// mantiene el bonus hasta el primer golpe, no se borra al verlo. ---
-			if (!targetValid && (m_chameleonPhase == ChameleonPhase.None || m_chameleonPhase == ChameleonPhase.Combat))
+			// Recibir daño rompe el camuflaje y pierde el bonus.
+			if (m_componentHealth != null)
+			{
+				if (m_chameleonLastHealth > 0f && m_componentHealth.Health < m_chameleonLastHealth - 0.001f && m_chameleonIsCamouflaged)
+				{
+					m_chameleonIsCamouflaged = false;
+					m_chameleonCamoBonusPending = false;
+					m_chameleonCamoTimer = 0f;
+				}
+				m_chameleonLastHealth = m_componentHealth.Health;
+			}
+
+			// Camuflaje: solo se carga quieto, sin objetivo, sin agarre, en None / Combat.
+			// Si se mueve, aparece un objetivo o ataca, el timer se resetea, no se queda a 2.9 / 3.
+			bool canChargeCamo = !targetValid && !m_chameleonHasGrab
+				&& (m_chameleonPhase == ChameleonPhase.None || m_chameleonPhase == ChameleonPhase.Combat);
+			if (!m_chameleonIsCamouflaged && canChargeCamo && IsChameleonStill())
 			{
 				m_chameleonCamoTimer += dt;
-				if (m_chameleonCamoTimer >= ChameleonCamoTime && !m_chameleonIsCamouflaged)
+				if (m_chameleonCamoTimer >= ChameleonCamoTime)
 				{
 					m_chameleonIsCamouflaged = true;
 					m_chameleonCamoBonusPending = true;
 				}
 			}
-			else if (targetValid && m_chameleonPhase == ChameleonPhase.None)
+			else if (!m_chameleonIsCamouflaged)
 			{
-				// Tiene objetivo pero aun no entro en combate: no sigue cargando camuflaje.
 				m_chameleonCamoTimer = 0f;
 			}
 
@@ -789,6 +811,7 @@ namespace Game
 					if (!targetValid)
 					{
 						ReleaseChameleonGrab();
+						m_chameleonTongueCooldown = m_random.Float(ChameleonTongueCooldownMin, ChameleonTongueCooldownMax);
 						EnterChameleonPhase(ChameleonPhase.TongueRecover);
 						break;
 					}
@@ -804,12 +827,14 @@ namespace Game
 
 				case ChameleonPhase.TongueExtend:
 					SuppressMovementFrame();
+					if (targetValid) TrackTarget(target);
 					m_chameleonPhaseTimer += dt;
 					UpdateChameleonTongueExtend(dt);
 					break;
 
 				case ChameleonPhase.TongueRetract:
 					SuppressMovementFrame();
+					if (m_chameleonHasGrab && m_chameleonGrabbedCreature != null) TrackTarget(m_chameleonGrabbedCreature);
 					m_chameleonPhaseTimer += dt;
 					UpdateChameleonTongueRetract(dt);
 					break;
@@ -823,6 +848,7 @@ namespace Game
 
 				case ChameleonPhase.AmbushLeap:
 					m_chameleonPhaseTimer += dt;
+					if (targetValid) TrackTarget(target);
 					if (targetValid && !m_chameleonAmbushHitApplied && IsTargetInAttackRange(target.ComponentBody))
 					{
 						DoChameleonAmbushHit(target);
@@ -845,6 +871,54 @@ namespace Game
 						EnterChameleonPhase(ChameleonPhase.Combat);
 					break;
 			}
+
+			UpdateChameleonCamoVisual(dt, targetValid);
+		}
+
+		private bool IsChameleonStill()
+		{
+			if (m_componentBody == null) return false;
+			if (m_componentBody.StandingOnValue == null && m_componentBody.StandingOnBody == null) return false;
+			Vector3 v = m_componentBody.Velocity;
+			float horizontalSpeed = new Vector3(v.X, 0f, v.Z).Length();
+			return horizontalSpeed < 0.4f && MathF.Abs(v.Y) < 0.5f;
+		}
+
+		// Lo visual va por separado del bonus.
+		// m_chameleonIsCamouflaged = bonus pendiente, sobrevive hasta el primer golpe.
+		// m_chameleonCamoFade = lo que se ve, se apaga al moverse, ver objetivo, atacar o agarrar.
+		// NUNCA escribas Opacity directo: ComponentCreatureModel.Animate lo recalcula cada frame
+		// como Opacity = Min(spawnFade, Transparent) y de ahi pone el RenderingMode.
+		private void UpdateChameleonCamoVisual(float dt, bool targetValid)
+		{
+			ComponentCreatureModel model = (m_componentCreature != null) ? m_componentCreature.ComponentCreatureModel : null;
+			if (model == null) return;
+			if (!m_chameleonBaseTransparentCaptured)
+			{
+				m_chameleonBaseTransparent = model.Transparent;
+				m_chameleonBaseTransparentCaptured = true;
+			}
+
+			bool wantCamo = m_chameleonIsCamouflaged && !targetValid && !m_chameleonHasGrab
+				&& (m_chameleonPhase == ChameleonPhase.None || m_chameleonPhase == ChameleonPhase.Combat)
+				&& IsChameleonStill();
+
+			float step = dt / MathUtils.Max(ChameleonCamoFadeDuration, 0.05f);
+			if (wantCamo)
+				m_chameleonCamoFade = MathUtils.Min(1f, m_chameleonCamoFade + step);
+			else
+				m_chameleonCamoFade = MathUtils.Max(0f, m_chameleonCamoFade - step);
+
+			float targetTransparent = m_chameleonBaseTransparent
+				+ (m_chameleonBaseTransparent * ChameleonCamoOpacity - m_chameleonBaseTransparent) * m_chameleonCamoFade;
+			model.Transparent = targetTransparent;
+		}
+
+		private void RestoreChameleonCamoVisual()
+		{
+			m_chameleonCamoFade = 0f;
+			if (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null && m_chameleonBaseTransparentCaptured)
+				m_componentCreature.ComponentCreatureModel.Transparent = m_chameleonBaseTransparent;
 		}
 
 		private void EnterChameleonPhase(ChameleonPhase phase)
@@ -866,7 +940,13 @@ namespace Game
 			m_chameleonTongueTarget = null;
 			m_chameleonTongueHitApplied = false;
 			m_chameleonAmbushHitApplied = false;
+			m_chameleonCamoTimer = 0f;
+			m_chameleonIsCamouflaged = false;
+			m_chameleonCamoBonusPending = false;
+			if (m_componentHealth != null)
+				m_chameleonLastHealth = m_componentHealth.Health;
 			ReleaseChameleonGrab();
+			RestoreChameleonCamoVisual();
 			StopChameleonTongueParticles();
 			if (m_componentCreature != null && m_componentCreature.ComponentCreatureModel != null)
 				m_componentCreature.ComponentCreatureModel.LookAtOrder = null;
@@ -992,14 +1072,17 @@ namespace Game
 
 		private void UpdateChameleonTongueRetract(float dt)
 		{
-			// La base siempre sigue a la boca.
 			m_chameleonTongueStart = GetChameleonMouthPosition();
 
-			// ===== CASO CON PRESA ENGANCHADA: AQUI ESTABA EL BUG PRINCIPAL =====
-			// Antes la retraccion solo movia la punta visual y nunca movia a la presa:
-			// solo habia un impulso unico en ApplyChameleonTongueSnare que el drag del
-			// suelo, el MaxSpeed y el chase de la victima mataban al instante.
-			// Ahora el arrastre es CONTINUO cada frame hasta que llega a la boca.
+			// La presa despawneo en mitad del agarre: no dejar HasGrab en true para siempre.
+			if (m_chameleonHasGrab && (m_chameleonGrabbedCreature == null || m_chameleonGrabbedBody == null))
+			{
+				ReleaseChameleonGrab();
+				StopChameleonTongueParticles();
+				EnterChameleonPhase(ChameleonPhase.TongueRecover);
+				return;
+			}
+
 			if (m_chameleonHasGrab && m_chameleonGrabbedCreature != null && m_chameleonGrabbedBody != null)
 			{
 				ComponentHealth grabbedHealth = m_chameleonGrabbedCreature.ComponentHealth;
@@ -1007,11 +1090,11 @@ namespace Game
 				Vector3 victimCenter = m_chameleonGrabbedBody.BoundingBox.Center();
 				float distToMouth = Vector3.Distance(victimCenter, mouth);
 
-				// La presa murio / desaparecio / se alejo demasiado / tardo demasiado -> soltar.
+				m_chameleonGrabTimer += dt;
+
 				bool grabBroken = (grabbedHealth != null && grabbedHealth.Health <= 0f)
 					|| distToMouth > ChameleonTongueBreakDistance
 					|| m_chameleonGrabTimer >= ChameleonTongueGrabMaxTime;
-				// La presa se defendio: si le pego al camaleon durante el agarre, rompe la lengua.
 				if (m_componentHealth != null && m_componentHealth.Health < m_chameleonGrabStartHealth - ChameleonTongueBreakDamage)
 					grabBroken = true;
 
@@ -1023,9 +1106,6 @@ namespace Game
 					return;
 				}
 
-				m_chameleonGrabTimer += dt;
-
-				// Llego a la boca -> mordida devoradora y fin del agarre.
 				if (distToMouth <= ChameleonTongueArriveDistance)
 				{
 					DoChameleonDevourBite(m_chameleonGrabbedCreature);
@@ -1043,10 +1123,15 @@ namespace Game
 
 				if (m_chameleonGrabbedIsHeavy)
 				{
-					// Presa pesada: NO se puede arrastrar a la presa, la lengua arrastra
-					// el CUERPO DEL CAMALEON hacia la presa (efecto gancho / Scorpion).
-					// Se usa Velocity directa porque ApplyImpulse solo se acumula un frame
-					// y el chase / drag lo cancelarian. MaxSpeed ya se subio en el enganche.
+					// Presa pesada: la lengua arrastra al camaleon hacia la presa.
+					// Aturdir SU propia locomocion, si no su chase pelea contra el tiron.
+					if (m_componentLocomotion != null)
+					{
+						m_componentLocomotion.StunTime = 0.15f;
+						m_componentLocomotion.WalkOrder = null;
+						m_componentLocomotion.FlyOrder = null;
+						m_componentLocomotion.SwimOrder = null;
+					}
 					Vector3 toVictim = victimCenter - m_componentBody.Position;
 					toVictim.Y = 0f;
 					if (toVictim.LengthSquared() > 0.001f)
@@ -1055,13 +1140,10 @@ namespace Game
 						Vector3 myVel = m_componentBody.Velocity;
 						m_componentBody.Velocity = new Vector3(toVictim.X * ChameleonTonguePullSpeed, myVel.Y, toVictim.Z * ChameleonTonguePullSpeed);
 					}
-					// La punta queda pegada a la presa.
 					m_chameleonTongueCurrentTip = victimCenter;
 				}
 				else
 				{
-					// Presa normal / ligera: arrastrar SU CUERPO hacia el camaleon.
-					// 1) Congelar su locomocion: si no, su chase sigue caminando y cancela el tiron.
 					if (m_chameleonGrabbedCreature.ComponentLocomotion != null)
 					{
 						m_chameleonGrabbedCreature.ComponentLocomotion.StunTime = 0.15f;
@@ -1069,13 +1151,14 @@ namespace Game
 						m_chameleonGrabbedCreature.ComponentLocomotion.FlyOrder = null;
 						m_chameleonGrabbedCreature.ComponentLocomotion.SwimOrder = null;
 					}
-					// 2) Velocity directa hacia la boca, con un poco de elevacion para que
-					// no se atasque contra el suelo / bloques bajos mientras lo arrastras.
 					Vector3 desired = pullDir * ChameleonTonguePullSpeed;
-					if (m_chameleonGrabbedBody.StandingOnValue != null || m_chameleonGrabbedBody.StandingOnBody != null)
+					// Levantar solo si la presa esta POR DEBAJO de la boca y en suelo.
+					// Antes la empujaba hacia arriba incluso si ya estaba por encima.
+					bool victimBelowMouth = victimCenter.Y < mouth.Y;
+					bool victimGrounded = m_chameleonGrabbedBody.StandingOnValue != null || m_chameleonGrabbedBody.StandingOnBody != null;
+					if (victimBelowMouth && victimGrounded)
 						desired.Y = MathUtils.Max(desired.Y, 2.5f);
 					m_chameleonGrabbedBody.Velocity = desired;
-					// 3) Empujon extra por frame para que la fisica no lo frene en seco.
 					m_chameleonGrabbedBody.ApplyImpulse(pullDir * ChameleonTonguePullForce * dt * 2f);
 
 					m_chameleonTongueCurrentTip = victimCenter;
@@ -1085,7 +1168,7 @@ namespace Game
 				return;
 			}
 
-			// ===== SIN PRESA: retraccion visual normal (fallo) =====
+			// SIN PRESA: retraccion visual normal (fallo)
 			float retractSpeed = ChameleonTongueSpeed * 1.25f;
 			Vector3 toStart = m_chameleonTongueStart - m_chameleonTongueCurrentTip;
 			float dist = toStart.Length();
@@ -1113,11 +1196,14 @@ namespace Game
 			if (m_subsystemBodies == null) return false;
 
 			Vector3 segment = tip - start;
-			float segmentLenSq = segment.LengthSquared();
+			float segmentLength = segment.Length();
+			// La lengua aun no salio de la boca: no puede haber pegado a nadie a 1 m.
+			if (segmentLength < 1.2f) return false;
+			float segmentLenSq = segmentLength * segmentLength;
 			float hitRadius = 1.15f;
 
 			ComponentCreature best = null;
-			float bestDistSq = float.MaxValue;
+			float bestT = float.MaxValue;
 
 			foreach (ComponentBody body in m_subsystemBodies.Bodies)
 			{
@@ -1129,20 +1215,15 @@ namespace Game
 				if (health == null || health.Health <= 0f) continue;
 
 				Vector3 center = body.BoundingBox.Center();
-				// Punto mas cercano del segmento lengua -> centro de la criatura.
-				float t = 0f;
-				if (segmentLenSq > 0.0001f)
-				{
-					t = Vector3.Dot(center - start, segment) / segmentLenSq;
-					t = MathUtils.Clamp(t, 0f, 1f);
-				}
+				float t = Vector3.Dot(center - start, segment) / segmentLenSq;
+				t = MathUtils.Clamp(t, 0f, 1f);
 				Vector3 closest = start + segment * t;
 				float distSq = Vector3.DistanceSquared(closest, center);
-				// Radio segun el tamaño de la victima: criaturas grandes son mas faciles de pegar.
 				float radius = hitRadius + body.BoxSize.X * 0.35f;
-				if (distSq <= radius * radius && distSq < bestDistSq)
+				// Menor t = primera criatura que la lengua toca en su camino.
+				if (distSq <= radius * radius && t < bestT)
 				{
-					bestDistSq = distSq;
+					bestT = t;
 					best = creature;
 				}
 			}
@@ -1273,12 +1354,17 @@ namespace Game
 			if (target == null || target.ComponentBody == null) return false;
 			bool grounded = (m_componentBody.StandingOnValue != null || m_componentBody.StandingOnBody != null);
 			if (!grounded) return false;
-			return m_random.Float(0f, 1f) < 0.45f;
+			float dy = MathF.Abs(target.ComponentBody.Position.Y - m_componentBody.Position.Y);
+			if (dy > 3f) return false;
+			if (!HasLineOfSightToTarget(m_componentBody.BoundingBox.Center(), target.ComponentBody.BoundingBox.Center())) return false;
+			return m_random.Float(0f, 1f) <= Probability * 0.45f;
 		}
 
 		private void StartChameleonAmbush(ComponentCreature target)
 		{
 			m_chameleonAmbushHitApplied = false;
+			// Cooldown desde el salto, no solo al golpear: si falla, no spamea saltos.
+			m_chameleonAmbushCooldown = ChameleonAmbushCooldown;
 			EnterChameleonPhase(ChameleonPhase.AmbushLeap);
 			TrackTarget(target);
 
@@ -1800,6 +1886,13 @@ namespace Game
 		}
 
 		// --- Camaleon depredador: pose fase por fase ---
+		// El modelo del camaleon es HUMANOIDE (cuerpo, cabeza, 2 brazos y 2 piernas,
+		// como el del humano): las poses mueven brazos y piernas de PERSONA,
+		// nunca una postura cuadrupeda de 4 patas.
+		// Convenciones verificadas contra el codigo original del juego:
+		//   pitch < 0 = cuerpo inclinado hacia DELANTE (buceo / boca abajo),
+		//   pitch > 0 = cuerpo echado ATRAS (boca arriba, la rotacion de morir).
+		//   head.Y > 0 = mirar arriba. hand.X < 0 = brazo adelante. leg.X > 0 = pierna adelante.
 		private void DriveChameleonAnimation(ComponentNewZombieModel model)
 		{
 			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
@@ -1807,7 +1900,6 @@ namespace Game
 				model.ClearAbilityPose();
 				return;
 			}
-
 
 			bool active = false;
 			bool fullPose = true;
@@ -1826,48 +1918,51 @@ namespace Game
 				case ChameleonPhase.None:
 				case ChameleonPhase.Combat:
 					{
-						// Acecho camuflado: agachado, quieto, escaneando despacio.
-						// Solo cuerpo/cabeza: si camina, las piernas siguen con su ciclo normal.
-						if (m_chameleonIsCamouflaged)
+						// Acecho: la pose sigue al fade visual, no al bonus.
+						// Asi al ver objetivo o moverse, se endereza aunque el bonus siga pendiente hasta el primer golpe.
+						float camoK = m_chameleonCamoFade;
+						if (camoK > 0.01f)
 						{
 							active = true;
 							fullPose = false;
 							float t = (float)m_subsystemTime.GameTime;
 							float scan = MathF.Sin(t * 0.65f);
 							float breath = MathF.Sin(t * 1.15f);
-							drop = 0.22f + 0.02f * breath;
-							head = new Vector2(0.22f * scan, -0.1f + 0.05f * breath);
+							drop = (0.2f + 0.02f * breath) * camoK;
+							pitch = (-0.07f + 0.015f * breath) * camoK;
+							head = new Vector2(0.24f * scan, 0.08f + 0.04f * breath) * camoK;
 						}
 						break;
 					}
 
 				case ChameleonPhase.TongueWindup:
 					{
-						// Se echa atras y alza la cabeza apuntando: cargando la lengua.
+						// Se echa ATRAS apuntando (pitch > 0 = atras): carga de la lengua.
+						// La cabeza ya mira a la presa via LookAtOrder; solo alza el menton.
 						float k = SpecialPoseEase01(m_chameleonPhaseTimer / MathUtils.Max(ChameleonTongueWindupDuration, 0.05f));
 						active = true;
-						pitch = -0.2f * k;
-						drop = 0.14f * k;
-						head = new Vector2(0f, -0.55f * k);
-						hand1 = new Vector2(0.55f * k, 0.5f * k);
-						hand2 = new Vector2(0.55f * k, -0.5f * k);
-						leg1 = new Vector2(0.28f * k, 0.12f * k);
-						leg2 = new Vector2(-0.28f * k, -0.12f * k);
+						pitch = 0.16f * k;
+						drop = 0.12f * k;
+						head = new Vector2(0f, 0.18f * k);
+						hand1 = new Vector2(0.42f * k, 0.16f * k);   // mano derecha recogida junto al cuello
+						hand2 = new Vector2(-0.3f * k, -0.12f * k);  // mano izquierda apuntando a la presa
+						leg1 = new Vector2(0.3f * k, 0.06f * k);     // base: pierna derecha adelantada
+						leg2 = new Vector2(-0.24f * k, -0.06f * k);  // base: pierna izquierda atras
 						break;
 					}
 
 				case ChameleonPhase.TongueExtend:
 					{
-						// Latigazo: cuerpo lanzado hacia delante tras la presa.
+						// Latigazo: lanza el cuerpo ADELANTE (pitch < 0) tras la presa.
 						float k = SpecialPoseEase01(m_chameleonPhaseTimer / 0.3f);
 						active = true;
-						pitch = 0.3f * k;
-						forward = 0.3f * k;
-						head = new Vector2(0f, 0.18f * k);
-						hand1 = new Vector2(-0.85f * k, 0.5f * k);
-						hand2 = new Vector2(-0.85f * k, -0.5f * k);
-						leg1 = new Vector2(-0.4f * k, 0.1f * k);
-						leg2 = new Vector2(0.3f * k, -0.1f * k);
+						pitch = -0.28f * k;
+						forward = 0.28f * k;
+						head = new Vector2(0f, 0.12f * k);
+						hand1 = new Vector2(-1.15f * k, 0.14f * k);  // brazo derecho disparado al frente
+						hand2 = new Vector2(0.45f * k, -0.14f * k);  // brazo izquierdo atras de contrapeso
+						leg1 = new Vector2(0.42f * k, 0.05f * k);    // zancada adelante
+						leg2 = new Vector2(-0.38f * k, -0.05f * k);  // pierna trasera estirada
 						break;
 					}
 
@@ -1877,26 +1972,28 @@ namespace Game
 						float tug = MathF.Sin(m_chameleonPhaseTimer * 11f);
 						if (m_chameleonGrabbedIsHeavy)
 						{
-							// Presa pesada: la lengua lo arrastra a EL hacia la presa,
-							// cuerpo inclinado tensando la "cuerda" hacia delante.
-							pitch = 0.32f;
+							// Presa pesada: la lengua lo arrastra a EL hacia la presa. Humanoide
+							// arrastrado: cuerpo cayendo hacia delante, brazos extendidos
+							// agarrando la lengua, pies quedandose atras.
+							pitch = -0.3f;
 							forward = 0.12f;
-							head = new Vector2(0f, 0.18f);
-							hand1 = new Vector2(-1.0f - 0.15f * tug, 0.35f);
-							hand2 = new Vector2(-1.0f - 0.15f * tug, -0.35f);
-							leg1 = new Vector2(0.3f, 0.12f);
-							leg2 = new Vector2(-0.3f, -0.12f);
+							head = new Vector2(0f, 0.28f);
+							hand1 = new Vector2(-1.05f - 0.1f * tug, 0.16f);
+							hand2 = new Vector2(-1.05f - 0.1f * tug, -0.16f);
+							leg1 = new Vector2(-0.22f, 0.07f);
+							leg2 = new Vector2(-0.38f, -0.07f);
 						}
 						else
 						{
-							// Presa ligera: echado atras recogiendola tiro a tiro.
-							pitch = -0.22f;
-							drop = 0.12f;
-							head = new Vector2(0f, -0.3f);
-							hand1 = new Vector2(0.75f + 0.2f * tug, 0.55f);
-							hand2 = new Vector2(0.75f + 0.2f * tug, -0.55f);
-							leg1 = new Vector2(-0.3f, 0.14f);
-							leg2 = new Vector2(0.3f, -0.14f);
+							// Presa ligera: echado ATRAS recogiendola tirada a tirada,
+							// mano sobre mano (una tira mientras la otra va a por el siguiente agarre).
+							pitch = 0.2f;
+							drop = 0.1f;
+							head = new Vector2(0f, -0.12f);
+							hand1 = new Vector2(0.5f + 0.3f * tug, 0.14f);
+							hand2 = new Vector2(0.5f - 0.3f * tug, -0.14f);
+							leg1 = new Vector2(0.28f, 0.06f);
+							leg2 = new Vector2(-0.28f, -0.06f);
 						}
 						break;
 					}
@@ -1906,40 +2003,42 @@ namespace Game
 						// Bajon tras el ataque: cabeza gacha, la pose se va deshaciendo sola.
 						float k = 1f - SpecialPoseEase01(m_chameleonPhaseTimer / MathUtils.Max(ChameleonTongueRecoverDuration, 0.05f));
 						active = k > 0.01f;
-						pitch = -0.1f * k;
+						pitch = -0.08f * k;
 						drop = 0.1f * k;
-						head = new Vector2(0f, 0.25f * k);
-						hand1 = new Vector2(0.2f * k, 0.3f * k);
-						hand2 = new Vector2(0.2f * k, -0.3f * k);
+						head = new Vector2(0f, -0.22f * k);
+						hand1 = new Vector2(0.16f * k, 0.12f * k);
+						hand2 = new Vector2(0.16f * k, -0.12f * k);
 						break;
 					}
 
 				case ChameleonPhase.AmbushLeap:
 					{
-						// Salto de emboscada en el aire: garras al frente, piernas recogidas.
+						// Placaje humanoide en el aire: manos al frente para agarrar,
+						// piernas recogidas detras, cuerpo en picado hacia la presa.
 						active = true;
-						pitch = 0.22f;
+						pitch = -0.3f;
 						forward = 0.2f;
-						head = new Vector2(0f, -0.2f);
-						hand1 = new Vector2(-1.5f, 0.25f);
-						hand2 = new Vector2(-1.5f, -0.25f);
-						leg1 = new Vector2(-0.8f, 0.08f);
-						leg2 = new Vector2(-0.8f, -0.08f);
+						head = new Vector2(0f, 0.18f);
+						hand1 = new Vector2(-1.35f, 0.16f);
+						hand2 = new Vector2(-1.2f, -0.16f);
+						leg1 = new Vector2(-0.68f, 0.06f);
+						leg2 = new Vector2(-0.48f, -0.06f);
 						break;
 					}
 
 				case ChameleonPhase.AmbushRecover:
 					{
-						// Aterrizaje: agachado sobre las piernas flexionadas, bajando la pose.
+						// Aterrizaje humanoide: flexion profunda de piernas, una mano
+						// baja amortiguando y la otra mantiene el equilibrio.
 						float k = 1f - SpecialPoseEase01(m_chameleonPhaseTimer / MathUtils.Max(ChameleonAmbushRecoverDuration, 0.05f));
 						active = k > 0.01f;
-						pitch = 0.15f * k;
+						pitch = -0.16f * k;
 						drop = 0.3f * k;
-						head = new Vector2(0f, 0.3f * k);
-						hand1 = new Vector2(-0.5f * k, 0.5f * k);
-						hand2 = new Vector2(-0.5f * k, -0.5f * k);
-						leg1 = new Vector2(0.4f * k, 0.2f * k);
-						leg2 = new Vector2(-0.4f * k, -0.2f * k);
+						head = new Vector2(0f, -0.24f * k);
+						hand1 = new Vector2(-0.5f * k, 0.18f * k);
+						hand2 = new Vector2(-0.3f * k, -0.18f * k);
+						leg1 = new Vector2(0.5f * k, 0.1f * k);
+						leg2 = new Vector2(0.12f * k, -0.1f * k);
 						break;
 					}
 			}
@@ -1951,6 +2050,9 @@ namespace Game
 		}
 
 		// --- Infectado acuatico: pose fase por fase ---
+		// Mismo modelo humanoide del zombie. CORREGIDO: el torpedo ahora va
+		// boca ABAJO (pitch negativo = inclinacion hacia delante). Pitch
+		// positivo es echarse atras / boca arriba (la rotacion de morir).
 		private void DriveAquaticAnimation(ComponentNewZombieModel model)
 		{
 			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
@@ -1976,8 +2078,8 @@ namespace Game
 				case AquaticPhase.None:
 				case AquaticPhase.Combat:
 					{
-						// Natacion de combate: cuerpo alineado con el avance.
-						// Solo cuerpo/cabeza: las piernas siguen pateando con el nado normal.
+						// Natacion de combate: cuerpo inclinado hacia DELANTE alineado con
+						// el avance. Solo cuerpo/cabeza: las piernas siguen pateando el nado.
 						if (IsAquaticInWater() && m_componentBody != null)
 						{
 							float speed = m_componentBody.Velocity.XZ.Length();
@@ -1986,9 +2088,9 @@ namespace Game
 							{
 								active = true;
 								fullPose = false;
-								pitch = 0.55f * k;
-								drop = 0.08f * k;
-								head = new Vector2(0f, -0.18f * k);
+								pitch = -0.5f * k;
+								drop = 0.06f * k;
+								head = new Vector2(0f, 0.22f * k);
 							}
 						}
 						break;
@@ -1996,26 +2098,26 @@ namespace Game
 
 				case AquaticPhase.SpitWindup:
 					{
-						// Carga de agua: echado atras, cabeza arriba, manos hacia la boca.
+						// Carga de agua: echado ATRAS con la cabeza arriba, manos a la boca.
 						float k = SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticSpitWindupDuration, 0.05f));
 						active = true;
-						pitch = -0.28f * k;
+						pitch = 0.26f * k;
 						drop = 0.08f * k;
-						head = new Vector2(0f, -0.5f * k);
-						hand1 = new Vector2(0.9f * k, 0.55f * k);
-						hand2 = new Vector2(0.9f * k, -0.55f * k);
+						head = new Vector2(0f, 0.25f * k);
+						hand1 = new Vector2(-0.38f * k, 0.2f * k);
+						hand2 = new Vector2(-0.38f * k, -0.2f * k);
 						break;
 					}
 
 				case AquaticPhase.SpitRelease:
 					{
-						// Escupitajo: cuerpo adelante, cabeza lanzada, brazos atras de impulso.
+						// Escupitajo: cuerpo lanzado ADELANTE, brazos latigueando al frente.
 						active = true;
-						pitch = 0.3f;
+						pitch = -0.3f;
 						forward = 0.15f;
-						head = new Vector2(0f, 0.35f);
-						hand1 = new Vector2(-1.0f, 0.35f);
-						hand2 = new Vector2(-1.0f, -0.35f);
+						head = new Vector2(0f, -0.15f);
+						hand1 = new Vector2(-1.05f, 0.18f);
+						hand2 = new Vector2(-0.95f, -0.18f);
 						break;
 					}
 
@@ -2023,53 +2125,57 @@ namespace Game
 					{
 						float k = 1f - SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticSpitRecoverDuration, 0.05f));
 						active = k > 0.01f;
-						pitch = 0.12f * k;
-						head = new Vector2(0f, 0.2f * k);
-						hand1 = new Vector2(0.15f * k, 0.25f * k);
-						hand2 = new Vector2(0.15f * k, -0.25f * k);
+						pitch = -0.1f * k;
+						head = new Vector2(0f, -0.18f * k);
+						hand1 = new Vector2(0.14f * k, 0.2f * k);
+						hand2 = new Vector2(0.14f * k, -0.2f * k);
 						break;
 					}
 
 				case AquaticPhase.TorpedoWindup:
 					{
-						// Se enrosca: agachado y echado atras antes de soltarse.
+						// Se enrosca: agachado y echado ATRAS antes de soltarse (muelle).
 						float k = SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticTorpedoWindupDuration, 0.05f));
 						active = true;
-						pitch = -0.25f * k;
-						drop = 0.28f * k;
-						head = new Vector2(0f, -0.35f * k);
-						hand1 = new Vector2(0.7f * k, 0.4f * k);
-						hand2 = new Vector2(0.7f * k, -0.4f * k);
-						leg1 = new Vector2(0.4f * k, 0.15f * k);
-						leg2 = new Vector2(-0.4f * k, -0.15f * k);
+						pitch = 0.22f * k;
+						drop = 0.26f * k;
+						head = new Vector2(0f, 0.15f * k);
+						hand1 = new Vector2(0.55f * k, 0.14f * k);
+						hand2 = new Vector2(0.55f * k, -0.14f * k);
+						leg1 = new Vector2(0.5f * k, 0.08f * k);
+						leg2 = new Vector2(0.3f * k, -0.08f * k);
 						break;
 					}
 
 				case AquaticPhase.TorpedoDash:
 					{
-						// TORPEDO: cuerpo horizontal siguiendo la direccion del embolso,
-						// brazos en flecha, piernas juntas pateando rapido.
+						// TORPEDO: cuerpo casi horizontal BOCA ABAJO siguiendo la direccion
+						// real del embolso (mas vertical si bucea, mas plano si va a ras).
+						// CORREGIDO: pitch NEGATIVO = inclinacion hacia delante / boca
+						// abajo. Antes iba con pitch positivo y quedaba boca arriba.
 						active = true;
 						float vert = m_aquaticTorpedoDirection.Y;
-						pitch = MathUtils.Clamp(1.15f - vert * 0.5f, 0.4f, 1.5f);
+						pitch = -MathUtils.Clamp(1.15f - vert * 0.5f, 0.4f, 1.5f);
 						float kick = MathF.Sin((float)m_subsystemTime.GameTime * 16f) * 0.35f;
-						head = new Vector2(0f, -0.15f);
-						hand1 = new Vector2(-1.4f, 0.12f);
+						// La cabeza es relativa al cuerpo inclinado: se alza para que la
+						// mirada siga hacia delante y no se clave en el fondo.
+						head = new Vector2(0f, MathUtils.Clamp(-pitch * 0.65f, 0.15f, 1f));
+						hand1 = new Vector2(-1.4f, 0.12f);   // flecha: brazos pegados al frente
 						hand2 = new Vector2(-1.4f, -0.12f);
-						leg1 = new Vector2(kick, 0.04f);
+						leg1 = new Vector2(kick, 0.04f);     // aletazo rapido alternado
 						leg2 = new Vector2(-kick, -0.04f);
 						break;
 					}
 
 				case AquaticPhase.TorpedoRecover:
 					{
-						// Frenada flotando: el cuerpo se endereza solo con el suavizado.
+						// Frenada: aun boca abajo, el cuerpo se endereza solo con el suavizado.
 						float k = 1f - SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticTorpedoRecoverDuration, 0.05f));
 						active = k > 0.01f;
-						pitch = 0.5f * k;
-						head = new Vector2(0f, 0.15f * k);
-						hand1 = new Vector2(-0.35f * k, 0.4f * k);
-						hand2 = new Vector2(-0.35f * k, -0.4f * k);
+						pitch = -0.45f * k;
+						head = new Vector2(0f, 0.3f * k);
+						hand1 = new Vector2(-0.35f * k, 0.35f * k);
+						hand2 = new Vector2(-0.35f * k, -0.35f * k);
 						break;
 					}
 
@@ -2081,23 +2187,23 @@ namespace Game
 						float spin = (float)m_subsystemTime.GameTime * 7f;
 						hand1 = new Vector2(MathF.Sin(spin) * 0.9f, 0.35f + MathF.Cos(spin) * 0.55f);
 						hand2 = new Vector2(MathF.Sin(spin + MathF.PI) * 0.9f, -0.35f + MathF.Cos(spin + MathF.PI) * 0.55f);
-						pitch = 0.18f * k;
+						pitch = -0.15f * k;
 						roll = MathF.Sin(spin * 0.5f) * 0.12f * k;
 						drop = 0.15f * k;
-						head = new Vector2(0f, -0.2f * k);
-						leg1 = new Vector2(0.3f * k, 0.12f * k);
-						leg2 = new Vector2(-0.3f * k, -0.12f * k);
+						head = new Vector2(0f, 0.15f * k);
+						leg1 = new Vector2(0.28f * k, 0.1f * k);
+						leg2 = new Vector2(0.05f * k, -0.1f * k);
 						break;
 					}
 
 				case AquaticPhase.WhirlpoolImpact:
 					{
-						// El remolino estalla: brazos abiertos de golpe, cuerpo arriba.
+						// El remolino estalla: brazos abiertos de golpe, cuerpo echado ATRAS.
 						active = true;
 						hand1 = new Vector2(0.2f, 1.5f);
 						hand2 = new Vector2(0.2f, -1.5f);
-						pitch = -0.15f;
-						head = new Vector2(0f, -0.35f);
+						pitch = 0.18f;
+						head = new Vector2(0f, 0.35f);
 						break;
 					}
 
@@ -2106,9 +2212,9 @@ namespace Game
 						// Mareo post-remolino: cabeza gacha y balanceo suave.
 						float k = 1f - SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticWhirlpoolRecoverDuration, 0.05f));
 						active = k > 0.01f;
-						head = new Vector2(0f, 0.25f * k);
-						hand1 = new Vector2(0.1f * k, 0.4f * k);
-						hand2 = new Vector2(0.1f * k, -0.4f * k);
+						head = new Vector2(0f, -0.25f * k);
+						hand1 = new Vector2(0.1f * k, 0.35f * k);
+						hand2 = new Vector2(0.1f * k, -0.35f * k);
 						roll = MathF.Sin(m_aquaticPhaseTimer * 9f) * 0.06f * k;
 						break;
 					}
