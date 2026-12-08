@@ -87,6 +87,7 @@
     <Entry template="PredatoryChameleon"/>
     <Entry template="InfectedWolf"/>
     <Entry template="InfectedWerewolf"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="InfectedFreezer"/>
   </Wave>
   <Wave number="7">
@@ -111,6 +112,7 @@
     <Entry template="PredatoryChameleon"/>
     <Entry template="InfectedWolf"/>
     <Entry template="InfectedWerewolf"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="InfectedFreezer"/>
   </Wave>
   <Wave number="8">
@@ -138,6 +140,7 @@
     <Entry template="InfectedWerewolf"/>
     <Entry template="InfectedSpider"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="9">
@@ -166,6 +169,7 @@
     <Entry template="InfectedWerewolf"/>
     <Entry template="InfectedSpider"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="10">
@@ -198,6 +202,7 @@
     <Entry template="InfectedWerewolf"/>
     <Entry template="InfectedSpider"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="11">
@@ -232,6 +237,7 @@
     <Entry template="InfectedWerewolf"/>
     <Entry template="InfectedSpider"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="12">
@@ -268,6 +274,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="FlyingInfectedBoss"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="13">
@@ -307,6 +314,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="Tank1"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="14">
@@ -346,6 +354,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="Tank2"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="15">
@@ -385,6 +394,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="Tank3"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="16">
@@ -424,6 +434,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="FrozenTank"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="17">
@@ -463,6 +474,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="TankGhost1"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="18">
@@ -502,6 +514,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="TankGhost2"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="19">
@@ -541,6 +554,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="TankGhost3"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="20">
@@ -580,6 +594,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="FrozenTankGhost"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="21">
@@ -619,6 +634,7 @@
     <Entry template="InfectedSpider"/>
     <Entry template="MachineGunInfected"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <Wave number="22">
@@ -667,6 +683,7 @@
     <Entry template="FrozenTankGhost"/>
     <Entry template="MachineGunInfected"/>
     <Entry template="InfectedFreezer"/>
+    <Entry template="AquaticInfected"/>
     <Entry template="FrozenGhost"/>
   </Wave>
   <!-- NUEVA OLA ESPECIAL (SIN JEFES) -->
@@ -698,6 +715,7 @@
   <Entry template="InfectedWerewolf"/>
   <Entry template="InfectedSpider"/>
   <Entry template="InfectedFreezer"/>
+  <Entry template="AquaticInfected"/>
   <Entry template="FrozenGhost"/>
 </Wave>
 </Waves>
