@@ -2218,33 +2218,32 @@ ref int priorityPlace)
 
 		public override void OnProjectileHitBody(Projectile projectile, BodyRaycastResult bodyRaycastResult, ref Attackment attackment, ref Vector3 velocityAfterAttack, ref Vector3 angularVelocityAfterAttack, ref bool ignoreBody)
 		{
-			// --- Lógica para balas personalizadas (ya existente) ---
+			// Un solo bloque para todas las balas de fuego: FirearmProjectileBlock.
+			// Sus tipos (AK47, M4...) van en el data, no son bloques separados,
+			// por eso se comprueba solo por Index y no se lista ningún tipo.
 			int blockIndex = Terrain.ExtractContents(projectile.Value);
-			Block block = BlocksManager.Blocks[blockIndex];
-			string blockName = block.GetType().Name;
+			bool isFirearmProjectile = blockIndex == FirearmProjectileBlock.Index;
+			bool isBigStone = blockIndex == BigStoneChunkBlock.Index ||
+					blockIndex == BigStoneFlameChunkBlock.Index ||
+					blockIndex == BigStoneFrozenChunkBlock.Index ||
+					blockIndex == BigStonePoisonChunkBlock.Index;
 
-			if (blockName == "NuevaBala" ||
-				blockName == "NuevaBala2" ||
-				blockName == "NuevaBala3" ||
-				blockName == "NuevaBala4" ||
-				blockName == "NuevaBala5" ||
-				blockName == "NuevaBala6" ||
-				blockName == "BigStoneChunkBlock" ||
-				blockName == "BigStoneFlameChunkBlock" ||
-				blockName == "BigStoneFrozenChunkBlock" ||
-				blockName == "BigStonePoisonChunkBlock")
+			// --- Sin empujes al impactar el proyectil de arma de fuego ---
+			if (isFirearmProjectile)
+			{
+				attackment.ImpulseFactor = 0f;
+				attackment.StunTimeSet = 0f;
+				velocityAfterAttack = Vector3.Zero;
+				angularVelocityAfterAttack = Vector3.Zero;
+			}
+			else if (isBigStone)
 			{
 				attackment.ImpulseFactor = 0f;
 				attackment.StunTimeSet = 0f;
 			}
 
-			// --- NUEVO: Protección antibalas contra NuevaBala* si el jugador lleva el set completo ---
-			if (blockName == "NuevaBala" ||
-				blockName == "NuevaBala2" ||
-				blockName == "NuevaBala3" ||
-				blockName == "NuevaBala4" ||
-				blockName == "NuevaBala5" ||
-				blockName == "NuevaBala6")
+			// --- Protección antibalas contra FirearmProjectileBlock si el jugador lleva el set completo ---
+			if (isFirearmProjectile)
 			{
 				ComponentPlayer targetBulletproofPlayer = bodyRaycastResult.ComponentBody.Entity.FindComponent<ComponentPlayer>();
 				if (targetBulletproofPlayer != null && IsWearingFullBulletproofArmor(targetBulletproofPlayer))
@@ -2257,9 +2256,9 @@ ref int priorityPlace)
 			// --- NUEVO: Protección contra rocas grandes si hay armadura ---
 			// Verificamos nuevamente si es una roca grande (usando blockIndex)
 			if (blockIndex == BigStoneChunkBlock.Index ||
-				blockIndex == BigStoneFlameChunkBlock.Index ||
-				blockIndex == BigStoneFrozenChunkBlock.Index ||
-				blockIndex == BigStonePoisonChunkBlock.Index)
+					blockIndex == BigStoneFlameChunkBlock.Index ||
+					blockIndex == BigStoneFrozenChunkBlock.Index ||
+					blockIndex == BigStonePoisonChunkBlock.Index)
 			{
 				ComponentPlayer targetPlayer = bodyRaycastResult.ComponentBody.Entity.FindComponent<ComponentPlayer>();
 				if (targetPlayer != null)
