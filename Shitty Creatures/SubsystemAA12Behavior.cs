@@ -109,13 +109,17 @@ namespace Game
 										Vector3 vector3 = Vector3.Normalize(vector2 + vector * 10f - vector2);
 										Vector3 vector4 = Vector3.Normalize(Vector3.Cross(vector3, Vector3.UnitY));
 										Vector3 v2 = Vector3.Normalize(Vector3.Cross(vector3, vector4));
+										int projectileValue = Terrain.MakeBlockValue(
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.AA12));
+
 										int num5 = 8; // 8 perdigones por disparo
-										Vector3 vector5 = new Vector3(0.03f, 0.03f, 0.06f); // Mayor dispersión
+										Vector3 vector5 = new Vector3(0.03f, 0.03f, 0.06f);
 										for (int i = 0; i < num5; i++)
 										{
-											int value = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(NuevaBala6), true, false), 0, 2);
-											Vector3 v3 = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
-											this.m_subsystemProjectiles.FireProjectile(value, vector2, 350f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature);
+											Vector3 spread = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
+											this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 350f * (vector3 + spread), Vector3.Zero, componentMiner.ComponentCreature);
 										}
 										this.m_subsystemAudio.PlaySound("Audio/Armas/AA12 fuego", 1.5f, this.m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
 										Vector3 vector6 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
