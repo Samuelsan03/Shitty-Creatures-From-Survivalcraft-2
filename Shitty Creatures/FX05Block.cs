@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -6,7 +6,7 @@ using Engine.Graphics;
 namespace Game
 {
 	// Token: 0x0200001E RID: 30
-	public class G3Block : Block
+	public class FX05Block : Block
 	{
 		// Token: 0x060000A4 RID: 164 RVA: 0x00007C58 File Offset: 0x00005E58
 		public override void Initialize()
@@ -42,7 +42,7 @@ namespace Game
 		}
 
 		// Token: 0x0400007E RID: 126
-		public const int Index = 456;
+		public const int Index = 548;
 
 		// Token: 0x0400007F RID: 127
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
