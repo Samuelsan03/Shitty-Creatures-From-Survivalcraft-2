@@ -268,12 +268,12 @@
     "ac"
     "ac"
 </Recipe>
-<Recipe Result="G3Block" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="5" a="rod" b="ironblock" c="copperblock" d="semiconductorblock" Description="[0]">
+<Recipe Result="FX05Block" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="5" a="rod" b="ironblock" c="copperblock" d="semiconductorblock" Description="[0]">
     "aab"
     "acd"
     " bb"
 </Recipe>
-<Recipe Result="G3Bullet" ResultCount="10" RequiredHeatLevel="0" RequiredPlayerLevel="5" a="bullet" b="rod" c="sulphurchunk" d="copperingot" Description="[0]">
+<Recipe Result="FX05Bullet" ResultCount="10" RequiredHeatLevel="0" RequiredPlayerLevel="5" a="bullet" b="rod" c="sulphurchunk" d="copperingot" Description="[0]">
     "bab"
     "cdc"
     "bab"
@@ -297,11 +297,11 @@
     "abc"
     "abd"
 </Recipe>
-<Recipe Result="SWM500Block" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="4" a="rod" b="ironingot" c="diamond" Description="[0]">
+<Recipe Result="DesertEagleBlock" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="4" a="rod" b="ironingot" c="diamond" Description="[0]">
     "abb"
     "a c"
 </Recipe>
-<Recipe Result="SWM500Bullet" ResultCount="5" RequiredHeatLevel="0" RequiredPlayerLevel="4" a="bullet" b="sulphurchunk" c="diamond" Description="[0]">
+<Recipe Result="DesertEagleBullet" ResultCount="5" RequiredHeatLevel="0" RequiredPlayerLevel="4" a="bullet" b="sulphurchunk" c="diamond" Description="[0]">
     "aa"
     "bc"
     "bc"
@@ -385,12 +385,12 @@
     "cdc"
 </Recipe>
 
-<Recipe Result="NewG3Block" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="4" a="ironblock" b="rod" c="copperblock" d="semiconductorblock" Description="[0]">
+<Recipe Result="G3Block" ResultCount="1" RequiredHeatLevel="0" RequiredPlayerLevel="4" a="ironblock" b="rod" c="copperblock" d="semiconductorblock" Description="[0]">
     "aab"
     "acd"
     " b "
 </Recipe>
-<Recipe Result="NewG3Bullet" ResultCount="10" RequiredHeatLevel="0" RequiredPlayerLevel="4" a="bullet" b="sulphurchunk" c="copperingot" Description="[0]">
+<Recipe Result="G3Bullet" ResultCount="10" RequiredHeatLevel="0" RequiredPlayerLevel="4" a="bullet" b="sulphurchunk" c="copperingot" Description="[0]">
     "bab"
     "c c"
 </Recipe>
