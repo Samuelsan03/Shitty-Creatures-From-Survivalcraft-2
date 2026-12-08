@@ -1465,7 +1465,7 @@ namespace Game
 					float falloff = 1f - (dist / SlamRadius);
 					ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
 					if (health != null && health.Health > 0f)
-						health.Injure(SlamDamage * (0.45f + 0.55f * falloff), m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 1));
+						health.Injure(SlamDamage * (0.45f + 0.55f * falloff), m_componentCreature, false, string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 1), m_componentCreature?.DisplayName));
 					Vector3 dir = offset / dist;
 					dir.Y += 0.45f;
 					dir = (dir.LengthSquared() > 0.001f) ? Vector3.Normalize(dir) : Vector3.UnitY;
@@ -2120,7 +2120,7 @@ namespace Game
 				float perHitFraction = 1f - (float)Math.Pow(0.05, 1.0 / n);
 				float resilience = MathUtils.Max(victimHealth.AttackResilience, 1f);
 				float amount = victimHealth.Health * perHitFraction * resilience;
-				victimHealth.Injure(amount, m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 3));
+				victimHealth.Injure(amount, m_componentCreature, false, string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 3), m_componentCreature?.DisplayName));
 			}
 
 			if (m_miner != null)
@@ -2351,7 +2351,7 @@ namespace Game
 				ComponentHealth victimHealth = m_chargeVictim.ComponentHealth;
 				if (victimHealth != null)
 				{
-					victimHealth.Injure(ChargerSlamDamage, m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 2));
+					victimHealth.Injure(ChargerSlamDamage, m_componentCreature, false, string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 2), m_componentCreature?.DisplayName));
 				}
 				if (m_chargeVictim.ComponentLocomotion != null)
 				{
@@ -2831,7 +2831,7 @@ namespace Game
 					float finalDamage = damage * (1f - (distance / radius));
 					ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
 					if (health != null && finalDamage > 1f)
-						health.Injure(finalDamage, null, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 4));
+						health.Injure(finalDamage, m_componentCreature, false, string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 4), m_componentCreature?.DisplayName));
 					if (force > 0 && body.Entity != base.Entity && distance > 0.1f)
 					{
 						Vector3 forceDirection = offset / distance;
@@ -2959,7 +2959,7 @@ namespace Game
 					if (health != null && damage > 1f)
 					{
 						if (IsIncendiary) damage *= 1.3f;
-						health.Injure(damage, null, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 5));
+						health.Injure(damage, m_componentCreature, false, string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 5), m_componentCreature?.DisplayName));
 					}
 					if (currentForce > 0 && body.Entity != base.Entity && distance > 0.1f)
 					{
