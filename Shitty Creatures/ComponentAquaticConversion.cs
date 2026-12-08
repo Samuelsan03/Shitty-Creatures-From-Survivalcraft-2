@@ -115,7 +115,8 @@ namespace Game
 
 			if (this.m_particleSystem == null)
 			{
-				this.m_particleSystem = new ShapeshiftParticleSystem();
+				// Mezcla shapes + agua, independiente. Ya no usa el shapes original.
+				this.m_particleSystem = new AquaticConversionParticleSystem(this.m_subsystemTerrain, this.m_componentBody.BoundingBox);
 				this.m_subsystemParticles.AddParticleSystem(this.m_particleSystem, false);
 			}
 			this.m_particleSystem.BoundingBox = this.m_componentBody.BoundingBox;
@@ -200,7 +201,7 @@ namespace Game
 			if (this.m_isConverting)
 			{
 				this.m_componentHealth.IsInvulnerable = true;
-				this.m_particleSystem = new ShapeshiftParticleSystem();
+				this.m_particleSystem = new AquaticConversionParticleSystem(this.m_subsystemTerrain, this.m_componentBody.BoundingBox);
 				this.m_subsystemParticles.AddParticleSystem(this.m_particleSystem, false);
 				this.m_particleSystem.BoundingBox = this.m_componentBody.BoundingBox;
 			}
@@ -235,6 +236,6 @@ namespace Game
 		public float m_conversionTimeLeft;
 		public bool m_hasTransformed;
 		public string m_spawnEntityTemplateName;
-		public ShapeshiftParticleSystem m_particleSystem;
+		public AquaticConversionParticleSystem m_particleSystem;
 	}
 }
