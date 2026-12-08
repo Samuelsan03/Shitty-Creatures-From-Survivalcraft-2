@@ -1,6 +1,12 @@
 <Zombie xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://gitee.com/THPRC/survivalcraft-api/raw/SCAPI1.8/Survivalcraft/Content/Assets/Database.xsd">
 
 <EntityTemplate Name="InfectedNormal1" Guid="0077d291-fd9a-425a-b08f-d423e1bd57c1" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+<MemberComponentTemplate Name="AquaticConversion" Guid="db345579-1159-4ed4-a47b-c5467b4a9829" InheritanceParent="aa39ebc9-1988-48b7-885c-94296e5d5cd2">
+  <Parameter Name="AquaticEntityTemplateName" Guid="830c215c-f272-446d-bc10-d8604b35b914" Value="AquaticInfected" Type="string" />
+  <Parameter Name="TimeUnderwaterToStartConversion" Guid="18a56f74-8eda-4cd1-94bb-fd388132ab2a" Value="30" Type="float" />
+  <Parameter Name="ConversionDuration" Guid="99372803-0348-48d4-a83e-be7da17118b0" Value="15" Type="float" />
+  <Parameter Name="LowHealthThreshold" Value="0.2" Type="float" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="NoiseAttraction" Guid="390abd0e-8c33-429f-99cb-11247c681b52" InheritanceParent="bab44679-20b3-426a-b178-ab6a79326f4c"/>
         <MemberComponentTemplate Name="DeathSpawner" Guid="0388f4c3-3233-440a-8385-ddfc048ac8b0" InheritanceParent="32905e25-1938-46fb-8659-a86ee79cfaa4">
     <Parameter Name="DeathSpawnProbability" Value="0.5" Type="float" Guid="9447c9cb-6b17-4a86-a4bf-39223a3e2772"/>
@@ -298,9 +304,21 @@
             <MemberComponentTemplate Name="FeedBehavior" Guid="9b93868a-e03d-43c7-8c35-fe273774be77" InheritanceParent="3d5c9b46-1592-45de-ae90-9d050021a5ad">
                 <Parameter Name="AutoFeed" Guid="3cbf9c6e-606b-42a2-b70c-5b874ee91657" Value="False" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="AquaticConversion" Guid="adc89f24-2afb-4b89-855f-c4af5cc297ab" InheritanceParent="aa39ebc9-1988-48b7-885c-94296e5d5cd2">
+  <Parameter Name="AquaticEntityTemplateName" Guid="e56ade96-c3fa-43f1-b5b9-e0659aa08aad" Value="AquaticInfected" Type="string" />
+  <Parameter Name="TimeUnderwaterToStartConversion" Guid="36545cbd-e5e5-492a-b0fc-b17c77364c37" Value="30" Type="float" />
+  <Parameter Name="ConversionDuration" Guid="443d25e4-07ba-46d4-b177-62efca8e1901" Value="15" Type="float" />
+  <Parameter Name="LowHealthThreshold" Value="0.2" Type="float" />
+</MemberComponentTemplate>
         </EntityTemplate>
 
         <EntityTemplate Name="InfectedNormal2" Guid="cfbb6a98-d6a1-42b8-a459-80c3e44b78c1" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+        <MemberComponentTemplate Name="AquaticConversion" Guid="c12f99bd-9c51-4363-92cf-8076a46efa67" InheritanceParent="aa39ebc9-1988-48b7-885c-94296e5d5cd2">
+  <Parameter Name="AquaticEntityTemplateName" Guid="0377aeb9-cb6b-4b8f-bd0a-589095ad4d37" Value="AquaticInfected" Type="string" />
+  <Parameter Name="TimeUnderwaterToStartConversion" Guid="ce6860ca-1ff2-492e-9886-cccf22356516" Value="30" Type="float" />
+  <Parameter Name="ConversionDuration" Guid="312bda58-451a-49f6-adcb-0c7374196725" Value="15" Type="float" />
+  <Parameter Name="LowHealthThreshold" Value="0.2" Type="float" />
+</MemberComponentTemplate>
         <MemberComponentTemplate Name="NoiseAttraction" Guid="ce840f99-910e-4f78-850d-ba61198201c7" InheritanceParent="bab44679-20b3-426a-b178-ab6a79326f4c"/>
         <MemberComponentTemplate Name="Rider" Guid="06ea33f6-5c52-4d21-989f-adf4d5134f41" InheritanceParent="894cdf33-9691-4320-a342-3aba1fd1c746">
               <Parameter Name="RiderOffset" Guid="2d13ae23-bbd5-4436-83f3-c0f9c92209a5" Value="0,-0.71,0" Type="Vector3" />
@@ -599,6 +617,12 @@
             <MemberComponentTemplate Name="FeedBehavior" Guid="3725d6cd-3443-47fa-b2e2-e7a750fb9f37" InheritanceParent="3d5c9b46-1592-45de-ae90-9d050021a5ad">
                 <Parameter Name="AutoFeed" Guid="cd8765e7-baf7-45df-9be5-0addec674a35" Value="False" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="AquaticConversion" Guid="baa3dead-0dc6-44aa-937d-7e9c47f48d4d" InheritanceParent="aa39ebc9-1988-48b7-885c-94296e5d5cd2">
+  <Parameter Name="AquaticEntityTemplateName" Guid="103b3735-404a-481c-9114-94b0469d178e" Value="AquaticInfected" Type="string" />
+  <Parameter Name="TimeUnderwaterToStartConversion" Guid="2e06fced-acbe-4024-9636-8a54500a4990" Value="30" Type="float" />
+  <Parameter Name="ConversionDuration" Guid="70e6c4ff-3a82-4d94-994f-d4f12156081a" Value="15" Type="float" />
+  <Parameter Name="LowHealthThreshold" Value="0.2" Type="float" />
+</MemberComponentTemplate>
         </EntityTemplate>
 
         <EntityTemplate Name="InfectedFast1" Guid="7d0d1036-b3fe-45ae-921b-be488111412f" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
@@ -1652,6 +1676,12 @@
         </EntityTemplate>
 
         <EntityTemplate Name="PoisonousInfected1" Guid="c431a439-532b-4460-ac1e-df6fa2d783b1" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+        <MemberComponentTemplate Name="AquaticConversion" Guid="f0ab920e-3981-4e36-8156-1fad523e141c" InheritanceParent="aa39ebc9-1988-48b7-885c-94296e5d5cd2">
+  <Parameter Name="AquaticEntityTemplateName" Guid="7019d8f5-9dc8-4ed5-b298-e197391ca8bd" Value="AquaticInfected" Type="string" />
+  <Parameter Name="TimeUnderwaterToStartConversion" Guid="f56156fb-c561-4646-b5c1-b1c7e13b85c0" Value="30" Type="float" />
+  <Parameter Name="ConversionDuration" Guid="a3894f7a-7da9-4879-8962-8c815f5b1f7a" Value="15" Type="float" />
+  <Parameter Name="LowHealthThreshold" Value="0.2" Type="float" />
+</MemberComponentTemplate>
         <MemberComponentTemplate Name="NoiseAttraction" Guid="c0cb8485-1f08-4613-8a35-353a15bc0a2c" InheritanceParent="bab44679-20b3-426a-b178-ab6a79326f4c"/>
         <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="871b17bb-9d73-4773-aa13-62a640aa8791" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
   <Parameter Name="VomitShit" Guid="7b22f2f9-e70e-4001-8b5c-f2556e5d31c8" Value="true" Type="bool"/>
@@ -1790,6 +1820,12 @@
         </EntityTemplate>
 
         <EntityTemplate Name="PoisonousInfectedTamed1" Guid="6990ec17-91bf-4b4f-9fb7-470f88d63b09" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+        <MemberComponentTemplate Name="AquaticConversion" Guid="11da7f48-62d7-41a2-904e-15417b53b054" InheritanceParent="aa39ebc9-1988-48b7-885c-94296e5d5cd2">
+  <Parameter Name="AquaticEntityTemplateName" Guid="975d6b5e-203a-4f68-a7ed-fbdc3358b6bd" Value="AquaticInfected" Type="string" />
+  <Parameter Name="TimeUnderwaterToStartConversion" Guid="4043d995-dae2-4b5b-8eb6-31895af8d008" Value="30" Type="float" />
+  <Parameter Name="ConversionDuration" Guid="92367f44-5f25-4355-b595-1c86b10ae15c" Value="15" Type="float" />
+  <Parameter Name="LowHealthThreshold" Value="0.2" Type="float" />
+</MemberComponentTemplate>
         <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="8ff0bc71-db7a-477d-a9dc-d267d352873e" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
   <Parameter Name="VomitShit" Guid="cfa436f5-3ac7-4d84-9279-0bd73f64123c" Value="true" Type="bool"/>
   <Parameter Name="VomitCooldown" Guid="00644da4-185b-4b49-af16-e27633a3a9d1" Value="35" Type="float"/>+
@@ -1923,6 +1959,12 @@
         </EntityTemplate>
 
         <EntityTemplate Name="PoisonousInfected2" Guid="926580df-3c33-4d94-8e36-eb64ae703ab1" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+        <MemberComponentTemplate Name="AquaticConversion" Guid="5cbffe26-bd57-4228-a721-433c4909056c" InheritanceParent="aa39ebc9-1988-48b7-885c-94296e5d5cd2">
+  <Parameter Name="AquaticEntityTemplateName" Guid="b0fd79fb-b780-437c-8dd9-3c3522440108" Value="AquaticInfected" Type="string" />
+  <Parameter Name="TimeUnderwaterToStartConversion" Guid="54ae82f5-06cb-4742-8c6f-1b71bb78d2ae" Value="30" Type="float" />
+  <Parameter Name="ConversionDuration" Guid="3a31b07c-ba05-43fa-af05-55c054de1361" Value="15" Type="float" />
+  <Parameter Name="LowHealthThreshold" Value="0.2" Type="float" />
+</MemberComponentTemplate>
         <MemberComponentTemplate Name="NoiseAttraction" Guid="0d0c6ef5-4a01-47dd-b8ce-6ecbea40c18a" InheritanceParent="bab44679-20b3-426a-b178-ab6a79326f4c"/>
         <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="64aadfc2-d6c5-4028-9330-6ffcfd12a757" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
   <Parameter Name="VomitShit" Guid="1ccd6b19-0a19-4edb-a181-49162a458693" Value="true" Type="bool"/>
@@ -2061,6 +2103,12 @@
         </EntityTemplate>
 
         <EntityTemplate Name="PoisonousInfectedTamed2" Guid="ce1a9422-a91e-48de-b251-98917cef397d" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+        <MemberComponentTemplate Name="AquaticConversion" Guid="c92354be-2d9d-44e0-8c47-549637e7f462" InheritanceParent="aa39ebc9-1988-48b7-885c-94296e5d5cd2">
+  <Parameter Name="AquaticEntityTemplateName" Guid="b4bf7cd6-bc4a-44a8-b286-979088cd40ee" Value="AquaticInfected" Type="string" />
+  <Parameter Name="TimeUnderwaterToStartConversion" Guid="161c9dde-ffa6-438f-8006-e285687cb847" Value="30" Type="float" />
+  <Parameter Name="ConversionDuration" Guid="4f0c126c-a943-44fc-a9eb-248901c6e10c" Value="15" Type="float" />
+  <Parameter Name="LowHealthThreshold" Value="0.2" Type="float" />
+</MemberComponentTemplate>
         <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="36298e31-69d8-45b7-9c6e-8affe9904ad6" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
   <Parameter Name="VomitShit" Guid="f02a5200-ec66-4830-aaf0-82ee90f7b4ba" Value="true" Type="bool"/>
   <Parameter Name="VomitCooldown" Guid="adaa39d5-63aa-4573-88c7-60b02808851c" Value="35" Type="float"/>
@@ -8317,35 +8365,11 @@
             </MemberComponentTemplate>
         </EntityTemplate>
 
-    <EntityTemplate Name="InfectedWolf" Guid="5bbc19e3-f2bd-4cba-9a99-da65db3c863b" InheritanceParent="49a9845c-3810-4092-ba53-df213d10d563">
-    <MemberComponentTemplate Name="NoiseAttraction" Guid="cd608f3c-04ee-4b1c-8ff4-6462030a7a67" InheritanceParent="bab44679-20b3-426a-b178-ab6a79326f4c"/>
-        <MemberComponentTemplate Name="ZombieRunAwayBehavior" Guid="60f6c597-1c82-4fb0-aa8b-22af6cb9bc33" InheritanceParent="4cb713ec-4ae6-472b-b102-2d629200fe10"/>
-        <MemberComponentTemplate Name="RunAwayBehavior" Guid="d6091aec-eed5-4456-b797-f07a3b88a9a2" InheritanceParent="4cb713ec-4ae6-472b-b102-2d629200fe10"/>
-    <MemberComponentTemplate Name="AvoidPlayerBehavior" Guid="f85745c2-112e-462a-b22d-a544982602af" InheritanceParent="3942e891-6b50-467c-8da5-a15bc63e59e0">
-        <Parameter Name="DayRange" Value="0" Type="float" Guid="d7411ded-2792-4be7-b0d1-f1740fb10d7c"/>
-        <Parameter Name="NightRange" Value="0" Type="float" Guid="580af5cf-e010-41d8-a33a-72d57fddfa13"/>
-    </MemberComponentTemplate>
-    <MemberComponentTemplate Name="EatPickableBehavior" Guid="1a38f194-df79-48d4-9618-d0edf01778d8">
-        <ParameterSet Name="FoodFactors" Guid="97a0ff37-f586-4fd2-ab08-38b7ec21533a">
-            <Parameter Name="Meat" Value="1" Type="float" Guid="5bbcce01-b87e-4bbd-ab4c-aa583f0d7980"/>
-            <Parameter Name="Fish" Value="1" Type="float" Guid="ae9c993b-0027-4b8a-b076-12103a70f5f9"/>
-        </ParameterSet>
-    </MemberComponentTemplate>
-    <MemberComponentTemplate Name="Spawn" Guid="56121548-2e0b-4a12-9bcd-b68dc6e3d00b">
-        <Parameter Name="AutoDespawn" Value="False" Type="bool" Guid="e7ee9f5c-2cd3-42f2-b0ef-0b07293e98bd"/>
-    </MemberComponentTemplate>
-    <MemberComponentTemplate Name="CreatureSounds" Guid="c4c3b840-7146-47cf-aa56-d267c273636c">
-        <Parameter Name="PainSound" Value="Audio/Creatures/Infected Wolf/Pain" Type="string" Guid="766950dd-34cb-4e95-a76f-6a4eafb1126f"/>
-        <Parameter Name="AttackSound" Value="Audio/Creatures/Infected Wolf/Attack" Type="string" Guid="15679127-59f8-4f45-8a62-472d74dc2d32"/>
-        <Parameter Name="IdleSound" Value="Audio/Creatures/Infected Wolf/Attack" Type="string" Guid="708d3665-0156-4187-8d98-c5734d35bfee"/>
-    </MemberComponentTemplate>
-    <MemberComponentTemplate Name="AvoidFireBehavior" Guid="8fe00b6c-c1de-4bd6-b63e-ab05ac98b2e4" InheritanceParent="885b2df5-b47b-4c53-bda0-5c1a0c988a3c"/>
-    <MemberComponentTemplate Name="Locomotion" Guid="41e30919-5bcd-48f8-8647-e772f96ea0ce">
-        <Parameter Name="AccelerationFactor" Value="1.2" Type="float" Guid="010a859d-b52b-4a0a-afb7-980ae45f535a"/>
-        <Parameter Name="FlySpeed" Value="0" Type="float" Guid="05935017-f210-4f87-954d-c53e0b464ace"/>
-        <Parameter Name="TurnSpeed" Value="8" Type="float" Guid="6f4eb218-19e3-462a-99a0-76b33740d6ba"/>
-        <Parameter Name="WalkSpeed" Value="4.5" Type="float" Guid="236adef8-f17e-4b2d-b998-16848e5c929a"/>
-        <Parameter Name="LadderSpeed" Value="0" Type="float" Guid="41c20d11-58f2-43bc-8d4c-0dcc0e0274be"/>
+    <EntityTemplate Name="InfectedWolf" Guid="05321def-047d-4ab5-ab52-a52789fa1449" InheritanceParent="49a9845c-3810-4092-ba53-df213d10d563">
+     <MemberComponentTemplate Name="CreatureSounds" Guid="37adca2e-c082-4a25-997b-c814a5bdf419">
+        <Parameter Name="PainSound" Value="Audio/Creatures/Infected Wolf/Pain" Type="string" Guid="842291d2-a3ae-43c6-8016-1be34de3119d"/>
+        <Parameter Name="AttackSound" Value="Audio/Creatures/Infected Wolf/Attack" Type="string" Guid="462896af-683c-4fca-96dd-baf8f805af64"/>
+        <Parameter Name="IdleSound" Value="Audio/Creatures/Infected Wolf/Attack" Type="string" Guid="96992253-fb4d-4a9c-b2cd-637d1c38de25"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="Loot" Guid="8f741c40-0348-47d0-b4ba-784af276afb9">
         <ParameterSet Name="Loot" Guid="3d1f8791-7b7a-4ad9-aae0-2c7ee4759efe">
@@ -8353,78 +8377,57 @@
             <Parameter Name="2" Value="LeatherBlock;1;2;0.7" Type="string" Guid="0833af7a-fdff-4ff2-b7e2-e720221a1bcf"/>
             <Parameter Name="3" Value="NuclearCoinBlock;3;5;0.5" Type="string" Guid="fa70cd3f-2dcd-409a-9b56-de8f044a0225"/>
         </ParameterSet>
-        <ParameterSet Name="LootOnFire" Guid="5eafa654-e790-4e0d-98d6-803de8959c4f"/>
     </MemberComponentTemplate>
-    <MemberComponentTemplate Name="Body" Guid="b3abe013-33e7-4567-a740-0845fc7fd38a">
-        <Parameter Name="Mass" Value="45" Type="float" Guid="6d098189-8266-4864-aad6-6b154f3c9650"/>
-        <Parameter Name="BoxSize" Value="0.8,0.9,0.8" Type="Vector3" Guid="3f4c00d1-d049-44fe-b5b6-de0484c493db"/>
+    <MemberComponentTemplate Name="NoiseAttraction" Guid="d56d6de4-26f7-4420-8e90-10934b870962" InheritanceParent="bab44679-20b3-426a-b178-ab6a79326f4c"/>
+        <MemberComponentTemplate Name="ZombieRunAwayBehavior" Guid="ed68e1c8-10b0-48dc-bce4-aeffd51db33b" InheritanceParent="4cb713ec-4ae6-472b-b102-2d629200fe10"/>
+        <MemberComponentTemplate Name="RunAwayBehavior" Guid="19ba6423-797f-4613-b71b-f3bae2f085a9" InheritanceParent="4cb713ec-4ae6-472b-b102-2d629200fe10"/>
+    <MemberComponentTemplate Name="Health" Guid="4ccd1b3b-fd56-43ad-8c80-8a31a4a818b4">
+              <Parameter Name="AttackResilience" Guid="c0ec04d4-ae80-4597-90ba-af2f9bec2c49" Value="20" Type="float" />
+              <Parameter Name="FireResilience" Guid="2f8197e0-81a5-431f-ae86-6111ca14f35d" Value="15" Type="float" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="Creature" Guid="ea7f8965-d4f0-4930-826f-272b53be4530">
+              <Parameter Name="DisplayName" Guid="4f5f4561-21b4-4e68-ad74-24005cfd7744" Value="[DisplayName:InfectedWolf]" Type="string" />
+              <Parameter Name="Description" Guid="1b4fd90b-196a-4995-a9b0-503dabe5a60e" Value="[Description:InfectedWolf]" Type="string" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="ZombieHerdBehavior" Guid="890f0f0d-4708-4911-ba39-d7eff160236b" InheritanceParent="384dbb1e-8baf-4880-9e86-db1ef0b51169">
+        <Parameter Name="HerdName" Guid="2556d33f-8429-4ba2-9d14-b5e92628e7c0" Value="Zombie" Type="string"/>
+        <Parameter Name="HerdingRange" Guid="ffed491d-afef-47c9-91be-2df490b40f2b" Value="60" Type="float"/>
+        <Parameter Name="AutoNearbyCreaturesHelp" Guid="f9bc65c8-39aa-44c2-af74-f184e8476ad6" Value="true" Type="bool"/>
+        <Parameter Name="CallForHelpWhenAttacked" Guid="ffcc1fc6-5723-4eaa-93c2-7ff67f126dcb" Value="true" Type="bool"/>
+        <Parameter Name="HelpCallRange" Guid="9726c8a0-cac2-4414-b80f-f9826f000abe" Value="25" Type="float"/>
+        <Parameter Name="HelpChaseTime" Guid="101029c8-0072-447a-a15c-305f3b631d53" Value="30" Type="float"/>
+        <Parameter Name="IsPersistentHelp" Guid="bb5c283b-2a9e-440d-9e33-c882d34a2a47" Value="false" Type="bool"/>
+        <Parameter Name="ZombieAggressiveGrouping" Guid="2e81676c-d419-4272-83e9-bbfd7ba134a2" Value="false" Type="bool"/>
     </MemberComponentTemplate>
-    <MemberComponentTemplate Name="Creature" Guid="97a23abe-30f3-4040-aa26-1e259ea818f1">
-        <Parameter Name="DisplayName" Value="[DisplayName:InfectedWolf]" Type="string" Guid="8b393fe4-5bcc-438b-b215-623f4048868b"/>
-        <Parameter Name="ConstantSpawn" Value="True" Type="bool" Guid="8ae5f6fd-a5c9-4a64-ab6b-e9f06298cd85"/>
-        <Parameter Name="Category" Value="LandPredator" Type="Game.CreatureCategory" Guid="f98aaa38-3025-4f77-8627-f65a172c8d46"/>
-        <Parameter Name="Description" Value="[Description:InfectedWolf]" Type="string" Guid="9c7659d5-a670-448b-b212-ae01f8559599"/>
-        <Parameter Name="KillVerbs" Value="killed" Type="string" Guid="65cb61a6-ff54-454a-8367-a07082a62ea9"/>
+    <MemberComponentTemplate Name="ZombieChaseBehavior" Guid="c7dbedfc-d3e6-4643-97cf-eddffda043f4" InheritanceParent="1a05e72e-fd6b-4eb3-b72b-59e530c4c7b9">
+        <Parameter Name="DayChaseRange" Guid="cc6ddf4e-3074-4033-aa85-ceda4ea0ce47" Value="999" Type="float"/>
+        <Parameter Name="NightChaseRange" Guid="aab4c2bd-12d0-46c3-af3e-a82f98d96ead" Value="999" Type="float"/>
+        <Parameter Name="NightChaseTime" Guid="63c48aae-fc07-4f05-aebe-764f9636e133" Value="999" Type="float"/>
+        <Parameter Name="DayChaseTime" Guid="4e458f84-5e5f-4d97-be4f-f0cdb9a66b39" Value="999" Type="float"/>
+        <Parameter Name="ChaseWhenAttackedProbability" Guid="d40fa729-15d4-48dc-8179-1e517e3d8611" Value="1" Type="float"/>
+        <Parameter Name="ChaseOnTouchProbability" Guid="f692452e-2f32-45fd-9c45-25def5759fc9" Value="1" Type="float"/>
+        <Parameter Name="AutoChaseMask" Guid="e7c84bf7-0da7-43af-bb0d-7a0a3c4c0e90" Value="LandPredator, LandOther, WaterPredator, WaterOther, Bird" Type="Game.CreatureCategory"/>
+        <Parameter Name="ChaseNonPlayerProbability" Guid="fe824eed-af28-4753-8846-593233134011" Value="1" Type="float"/>
+        <Parameter Name="AttacksSameHerd" Guid="73a21247-0ea3-4463-834c-f3fa04e74359" Value="false" Type="bool"/>
+        <Parameter Name="AttacksAllCategories" Guid="3acf3f9c-48f5-44d9-a43a-c20094c75270" Value="true" Type="bool"/>
+        <Parameter Name="FleeFromSameHerd" Guid="4db93b3a-4183-4ded-864b-6280d0deeb9f" Value="true" Type="bool"/>
+        <Parameter Name="FleeDistance" Guid="2b1ce721-9e7c-4de9-a919-c3a2b1482552" Value="10" Type="float"/>
+        <Parameter Name="ForceAttackDuringGreenNight" Guid="c02f0fee-b8ba-4dd6-859b-a5c0c0a56d6c" Value="true" Type="bool"/>
     </MemberComponentTemplate>
-    <MemberComponentTemplate Name="FindPlayerBehavior" Guid="1739b7b3-8cc5-47ac-838c-f5e993a5ce57" InheritanceParent="44c9a961-258c-4eb3-81d1-d3ae249ae031"/>
-    <MemberComponentTemplate Name="Miner" Guid="90b6a3e9-d59f-4d4f-94f9-86425251ef90" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
+            <MemberComponentTemplate Name="FourLeggedModel" Guid="133f0c29-b10e-4dab-ab1a-a79d2a8f8566">
+              <Parameter Name="TextureOverride" Guid="994abeec-8044-4734-9c41-4bc598df1fac" Value="Textures/ZombiesDeMierda/Lobo infectado" Type="string" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="Miner" Guid="90b6a3e9-d59f-4d4f-94f9-86425251ef90" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
         <Parameter Name="AttackPower" Value="3.5" Type="float" Guid="e8c6fbd8-eb07-4dbc-a869-f733aeb42f93"/>
     </MemberComponentTemplate>
-<MemberComponentTemplate Name="FourLeggedModel" Guid="5aee9f79-edc8-4a65-8165-feceae7eb970" InheritanceParent="76d24f74-5f25-4d30-92ef-658c1a4d66c8">
-        <Parameter Name="ModelName" Value="Models/Wolf" Type="string" Guid="befc98db-f8a4-43ed-a006-2fd8544695ba"/>
-        <Parameter Name="TextureOverride" Value="Textures/ZombiesDeMierda/Lobo infectado" Type="string" Guid="1e7d00f6-6e96-4466-9ad8-6f9073945caf"/>
-        <Parameter Name="WalkAnimationSpeed" Value="0.8" Type="float" Guid="b1d8d544-fb5e-4629-a611-908a48c71c71"/>
-        <Parameter Name="CanTrot" Value="True" Type="bool" Guid="2d48d215-8cef-47b0-84f1-b7a278d16a8f"/>
-        <Parameter Name="WalkFrontLegsAngle" Value="0.55" Type="float" Guid="f0aec4ca-6601-4964-b71f-629573fdd6ce"/>
-        <Parameter Name="WalkHindLegsAngle" Value="0.4" Type="float" Guid="d420e82e-cc36-4a6a-923b-ea9922a8e695"/>
-        <Parameter Name="LegSmoothness" Guid="ad65d80a-7aa7-4944-8dde-e5d4bf91fe4b" Value="6" Type="float" />
-        <Parameter Name="HeadSmoothness" Guid="e1216659-4501-45be-9ada-5f745e0a69e3" Value="8" Type="float" />
-        <Parameter Name="BobSmoothness" Guid="ab55792a-d91b-4f66-8765-aa023ce24dde" Value="8" Type="float" />
-        <Parameter Name="FeedSmoothness" Guid="606d63b9-7eab-4f9c-8b3f-8a49350079c3" Value="1.2" Type="float" />
-        <Parameter Name="AttackSmoothness" Guid="81a78dba-cf9a-4bb7-b2aa-7c8ead6dacd7" Value="2.5" Type="float" />
+    <MemberComponentTemplate Name="Spawn" Guid="8874e74b-3572-4f8e-97bc-efd5ab694e34">
+        <Parameter Name="AutoDespawn" Value="False" Type="bool" Guid="1bec8a00-8a8c-4db9-bad4-8f16fddb6a7a"/>
     </MemberComponentTemplate>
-    <MemberComponentTemplate Name="Health" Guid="606a56ce-3272-4a38-bf24-74ce17653ecc">
-        <Parameter Name="AttackResilience" Value="50.0" Type="float" Guid="2905a64e-698f-4c1d-834d-4fb544c3bdee"/>
-        <Parameter Name="FireResilience" Value="30.0" Type="float" Guid="4942481e-0a54-4406-8f8f-116fb2b6cd7b"/>
+    <MemberComponentTemplate Name="AvoidPlayerBehavior" Guid="89227f98-ea8c-4881-a6b4-fb6c5f1b813e" InheritanceParent="3942e891-6b50-467c-8da5-a15bc63e59e0">
+        <Parameter Name="DayRange" Value="0" Type="float" Guid="2c0c0049-697f-4afc-85dd-b881f073e996"/>
+        <Parameter Name="NightRange" Value="0" Type="float" Guid="ae1a4eee-87e1-436b-b4f6-0998cc650794"/>
     </MemberComponentTemplate>
-    <MemberComponentTemplate Name="PoisonInfected" Guid="bbe82f42-5953-4b8d-a890-22d04c8de15f">
-        <Parameter Name="Class" Value="Game.ComponentPoisonInfected" Type="string" Guid="0ae69c8c-f36e-4acf-8283-e83cedd3b7a0"/>
-        <Parameter Name="IsOptional" Value="true" Type="bool" Guid="aa73ebda-fbfe-46c7-bd7b-0bcdbf524c42"/>
-        <Parameter Name="LoadOrder" Value="60" Type="int" Guid="3a2ca5d1-07b9-47f3-ad8d-d8ef77bc4542"/>
-        <Parameter Name="PoisonResistance" Value="30.0" Type="float" Guid="563c5374-5587-465b-baa4-5c2d5bfc826a"/>
-        <Parameter Name="IsJumpMove" Value="false" Type="bool" Guid="45a8e560-03c8-49a8-828b-5eeb4581cd69"/>
-    </MemberComponentTemplate>
-    <MemberComponentTemplate Name="OnFire" Guid="577a5364-6e14-4ace-b01d-3960f33cba17"/>
-    <MemberComponentTemplate Name="WalkAroundBehavior" Guid="2e0efd97-1c55-4f27-a1c5-6f7fb8d0700a" InheritanceParent="aebb86ce-4ee6-4ca0-850d-cd60051e1d71"/>
-<MemberComponentTemplate Name="ZombieHerdBehavior" Guid="6bad6bf3-8089-464c-91c1-5315f068349a" InheritanceParent="384dbb1e-8baf-4880-9e86-db1ef0b51169">
-    <Parameter Name="HerdName" Value="Zombie" Type="string" Guid="3abcc45b-94d1-462c-b211-0e15ffb128af"/>
-    <Parameter Name="HerdingRange" Value="60" Type="float" Guid="d0ff880d-278a-4b47-99cb-db5579e7cd1b"/>
-    <Parameter Name="AutoNearbyCreaturesHelp" Value="true" Type="bool" Guid="8fed12ec-8849-4fe5-b812-f50cfff8f6c0"/>
-    <Parameter Name="CallForHelpWhenAttacked" Value="true" Type="bool" Guid="dfcf4b61-1182-4bc9-af94-e0d4c51187bf"/>
-    <Parameter Name="HelpCallRange" Value="25" Type="float" Guid="024465d5-ae18-4afa-a945-d56b45f3faeb"/>
-    <Parameter Name="HelpChaseTime" Value="30" Type="float" Guid="4290ea07-171d-47c4-b03d-ec170d3c414f"/>
-    <Parameter Name="IsPersistentHelp" Value="false" Type="bool" Guid="b042211b-ae82-498b-b111-c884cd2a8de2"/>
-    <Parameter Name="ZombieAggressiveGrouping" Value="false" Type="bool" Guid="a40a7024-818a-4063-b9b6-dc2ed197a3b9"/>
-</MemberComponentTemplate>
-    <MemberComponentTemplate Name="ZombieChaseBehavior" Guid="915e04d6-112d-45dc-a587-b9dce604c6d7" InheritanceParent="1a05e72e-fd6b-4eb3-b72b-59e530c4c7b9">
-  <Parameter Name="DayChaseRange" Guid="a5fa89bb-25db-410f-99e1-12c880131a0c" Value="999" Type="float"/>
-  <Parameter Name="NightChaseRange" Guid="80a5f7f9-75e7-4049-9b57-cbf5208b3a2a" Value="999" Type="float"/>
-  <Parameter Name="NightChaseTime" Guid="93f9b792-1dcf-45e6-ad4e-9034e32f4dfd" Value="999" Type="float"/>
-  <Parameter Name="DayChaseTime" Guid="acd1ef67-ac9d-4aac-83f5-ee7ae4ee789e" Value="999" Type="float"/>
-  <Parameter Name="ChaseWhenAttackedProbability" Guid="04210cbb-d7a9-4ff6-830c-38205a9e104d" Value="1" Type="float"/>
-  <Parameter Name="ChaseOnTouchProbability" Guid="8ac0b8c8-cbaa-4431-af1c-b0b37ca1127c" Value="1" Type="float"/>
-  <Parameter Name="AutoChaseMask" Guid="d296d539-08d4-48b9-a12c-7056c63a6725" Value="LandPredator, LandOther, WaterPredator, WaterOther, Bird" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="a0b0dfbd-4df2-4502-ac3f-6d1132799843" Value="1" Type="float"/>
-  <Parameter Name="AttacksSameHerd" Guid="cd49ee39-8ac1-4f13-a5d7-80e47e50a89e" Value="false" Type="bool"/>
-  <Parameter Name="AttacksAllCategories" Guid="ab95e202-1bb0-4da7-b18e-2065adc95448" Value="true" Type="bool"/>
-  <Parameter Name="FleeFromSameHerd" Guid="442a03bc-9d1b-4908-8f82-3eaac8ae604e" Value="true" Type="bool"/>
-  <Parameter Name="FleeDistance" Guid="540162f3-8eee-490f-ad08-bac52a038b37" Value="10" Type="float"/>
-  <Parameter Name="ForceAttackDuringGreenNight" Guid="496d34c2-0a3d-4c76-8e71-15187c02206e" Value="true" Type="bool"/>
-</MemberComponentTemplate>
-    <MemberComponentTemplate Name="FeedBehavior" Guid="88b73c40-5b91-4e88-9fdb-63bba33c638d" InheritanceParent="3d5c9b46-1592-45de-ae90-9d050021a5ad">
-        <Parameter Name="AutoFeed" Value="False" Type="bool" Guid="451c68ad-3b50-443f-b8d7-6a8f61deb00f"/>
-    </MemberComponentTemplate>
-</EntityTemplate>
+          </EntityTemplate>
 
 <EntityTemplate Name="InfectedWolfTamed" Guid="0283fba2-5837-4536-8f74-52d42bf66cf8" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
         <MemberComponentTemplate Name="SummonBehavior" Guid="7436becb-a852-4371-8a74-dadd12e7eee0" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
@@ -9731,6 +9734,9 @@
     <MemberComponentTemplate Name="NewAutoInteract" Guid="98b6a8f7-8884-4687-b9f5-31132844246c" InheritanceParent="0d193534-6d05-4939-bba8-4a8755d3b064">
     <Parameter Name="AutoInteractRate" Value="1.0" Type="float"/>
 </MemberComponentTemplate>
+<MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="94fdfe41-2a0f-4fc4-8550-b8dd24940afe" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
+  <Parameter Name="AbilityType" Guid="c1187bd5-4e2c-4fb9-854e-27207b40f06f" Value="Chameleon" Type="Game.SpecialInfectedType" />
+</MemberComponentTemplate>
 </EntityTemplate>
 
 <EntityTemplate Name="PredatoryChameleonTamed" Guid="09fcb5bf-1456-4b1c-bc10-6460fe19d048" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
@@ -9837,6 +9843,9 @@
 	</MemberComponentTemplate>
     <MemberComponentTemplate Name="NewAutoInteract" Guid="e6253d0a-49df-44f8-af0e-51d44a16a50b" InheritanceParent="0d193534-6d05-4939-bba8-4a8755d3b064">
     <Parameter Name="AutoInteractRate" Value="1.0" Type="float"/>
+</MemberComponentTemplate>
+<MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="a99081c5-82e0-4557-aa79-e5d23d7a365e" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
+  <Parameter Name="AbilityType" Guid="ced7ad9b-e5c1-43c8-8e76-e47f458f6648" Value="Chameleon" Type="Game.SpecialInfectedType" />
 </MemberComponentTemplate>
 </EntityTemplate>
 
@@ -12118,4 +12127,199 @@
     <Parameter Name="AutoDespawn" Guid="b4f713f7-4c50-44b3-a286-17ce87a5b114" Value="False" Type="bool"/>
 </MemberComponentTemplate>
           </EntityTemplate>
+
+          <EntityTemplate Name="AquaticInfected" Guid="670bd24f-0f3c-45cf-a238-f75aa071fe77" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+          <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="f64b254a-12be-4d51-97b0-5f0b644ea7c4" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
+  <Parameter Name="AbilityType" Guid="e4c9bfe5-60a8-43d7-b8e4-cacbb2bb1a23" Value="Aquatic" Type="Game.SpecialInfectedType" />
+</MemberComponentTemplate>
+          <MemberComponentTemplate Name="DeathSpawner" Guid="1eed6068-123d-42a6-b8ed-aa5317123094" InheritanceParent="32905e25-1938-46fb-8659-a86ee79cfaa4">
+    <Parameter Name="DeathSpawnProbability" Value="0.5" Type="float" Guid="c8dad6d9-7d49-4663-bbc7-8b71b3334aa9"/>
+    <Parameter Name="DeathSpawnTemplates" Value="GhostNormal" Type="string" Guid="742abadb-1c9e-4415-9b5e-f3c0570c2bb0"/>
+</MemberComponentTemplate>
+            <MemberComponentTemplate Name="Creature" Guid="ea0b3105-c6fb-445c-baea-f44a64764349">
+              <Parameter Name="Description" Guid="6d5cdbaf-a344-4716-8738-3c0d65ec243d" Value="[Description:AquaticInfected]" Type="string" />
+              <Parameter Name="Category" Guid="8cbcb775-3d5f-4f4b-b8b8-3373a06af868" Value="LandPredator" Type="Game.CreatureCategory" />
+              <Parameter Name="DisplayName" Guid="1308dbc9-159b-4786-9a11-4779343c88ee" Value="[DisplayName:AquaticInfected]" Type="string" />
+              <Parameter Name="ConstantSpawn" Guid="5cddc0d4-63fa-437a-911b-849b6c8dcb96" Value="True" Type="bool" />
+              <Parameter Name="KillVerbs" Guid="6299c113-db76-46e7-afa6-de319e48befb" Value="massacred" Type="string" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="Body" Guid="38f199c1-1239-4f89-9a7c-b3f1817865db">
+              <Parameter Name="BoxSize" Guid="934ca6f6-b509-453a-97b6-7443c84f7fe3" Value="0.7,1.8,0.7" Type="Vector3" />
+              <Parameter Name="Mass" Guid="24b8172d-dc07-47c9-b579-3b0ad71db7ec" Value="120" Type="float" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="WalkAroundBehavior" Guid="8dd27c76-172b-4876-9933-657764c72f09" InheritanceParent="aebb86ce-4ee6-4ca0-850d-cd60051e1d71" />
+            <MemberComponentTemplate Name="CreatureSounds" Guid="5a23164e-458a-438c-a444-3c8a9aec47fc">
+                <Parameter Name="PainSound" Guid="0bbf7b01-bd2b-4860-987a-98015e00db56" Value="Audio/Creatures/Zombie 1/Pain" Type="string"/>
+        <Parameter Name="IdleSound" Guid="d0ed1f3a-06b2-4e0c-bb2e-76ddc7d98e03" Value="Audio/Creatures/Zombie 1/Idie" Type="string"/>
+        <Parameter Name="AttackSound" Guid="dd0f1efb-69d9-40c1-b60e-c92f2e64a481" Value="Audio/Creatures/Zombie 1/Attack" Type="string"/>
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="Loot" Guid="b7fa74f4-7a5c-474e-a865-2b7bd9201147">
+              <ParameterSet Name="Loot" Guid="574159b1-9865-4775-9552-9b29b9ebca0e">
+                <Parameter Name="1" Guid="ce483ae6-744c-4c07-a4ef-5aca6de2bba6" Value="RottenMeatBlock;1;1;5" Type="string" />
+              </ParameterSet>
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="GlowingEyes" Guid="43e9aed8-1b4a-4781-8934-9a82877a44f9" InheritanceParent="bb8701d3-3a4f-44f7-8a1f-3a455533f632">
+              <Parameter Name="GlowingEyesColor" Guid="89eca3a2-2cfb-44a9-8bb7-8498205c51c5" Value="0,255,0" Type="Color" />
+              <Parameter Name="GlowingEyesOffset" Guid="501fbf51-c67a-4043-ad93-67884c0939f7" Value="0.06,0.2,0.1" Type="Vector3" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="Health" Guid="68114dc2-8958-4d47-9cb9-ed00d3dd80f4">
+              <Parameter Name="AttackResilience" Guid="9e1b6a51-0123-40a0-9f26-2b2cbd1ca8bd" Value="65" Type="float" />
+              <Parameter Name="AirCapacity" Guid="d4a4047a-d55b-4f4a-a0f5-dcbbce6ad61c" Value="10" Type="float" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="NewZombieModel" Guid="18c2a640-ceb6-4f16-8333-99e5eeee2acd" InheritanceParent="aac9f762-4b85-4cee-a9f1-39d9c11f106d">
+    <Parameter Name="ModelName" Guid="fe78017c-c7a3-4a0a-b69d-3112840d6ead" Value="Models/Zombies Modelos De Cagada/ZombieNormal" Type="string"/>
+    <Parameter Name="TextureOverride" Guid="6de3a16b-ab05-4ead-ac23-e150f64a8ec6" Value="Textures/ZombiesDeMierda/infectado del agua" Type="string"/>
+    <Parameter Name="WalkAnimationSpeed" Guid="85efc79c-5d4f-46c3-8ab9-a412dd9f871c" Value="0.65" Type="float"/>
+    <Parameter Name="WalkBobHeight" Guid="a0fe546b-dd7a-4745-b975-470e1880bf45" Value="0.045" Type="float"/>
+    <Parameter Name="WalkLegsAngle" Guid="5676f034-9f8b-4dd7-a258-d2c8627922c8" Value="0.75" Type="float"/>
+    <Parameter Name="SmoothFactor" Guid="aa584288-372e-49fb-a74c-c90a41f757c9" Value="0.12" Type="float"/>
+    <Parameter Name="AnimationResponsiveness" Guid="1ca8ffd8-c031-4dc1-b0ac-27d1b9d54e67" Value="15" Type="float"/>
+    <Parameter Name="AimSmoothFactor" Guid="d601705e-b51c-4180-8e8c-375b0635960e" Value="0.2" Type="float"/>
+    <Parameter Name="AimTransitionSpeed" Guid="664540e6-027f-4f00-aa24-ae1fb6ec3835" Value="7" Type="float"/>
+    <Parameter Name="MovementAnimationPhase" Guid="cc92782d-d849-49a0-ae4b-df88d07c8a1d" Value="0" Type="float"/>
+    <Parameter Name="DeathPhase" Guid="14bca982-dedd-4862-926c-26a0d80b2abd" Value="0" Type="float"/>
+    <Parameter Name="Bob" Guid="cb57431d-fedf-4d30-8b75-3961166f0d40" Value="0" Type="float"/>
+    <Parameter Name="IsAttackHitMoment" Guid="8901fe31-66ea-40e4-bb0e-2b81b2343545" Value="false" Type="bool"/>
+    <Parameter Name="AttackOrder" Guid="e95100eb-bbdf-4aad-84ed-9f2539665af3" Value="false" Type="bool"/>
+</MemberComponentTemplate>
+            <MemberComponentTemplate Name="Miner" Guid="17b04916-2559-41fe-a2c0-3172fefeb8b1" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
+              <Parameter Name="AttackPower" Guid="fe820981-bfac-46b3-a029-9e6346cfc69f" Value="3" Type="float" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="ZombieChaseBehavior" Guid="2f282a63-5fe7-4225-a0f0-db6fd84180dc" InheritanceParent="1a05e72e-fd6b-4eb3-b72b-59e530c4c7b9">
+  <Parameter Name="DayChaseRange" Guid="d83b0fcf-298d-4915-b307-63805f1f286d" Value="999" Type="float"/>
+  <Parameter Name="NightChaseRange" Guid="6c36acb2-6fe9-4230-b16a-9ff786a4f86e" Value="999" Type="float"/>
+  <Parameter Name="NightChaseTime" Guid="f3d6d0f9-dd68-41ad-97ef-dd05b2111049" Value="999" Type="float"/>
+  <Parameter Name="DayChaseTime" Guid="7258553f-61c8-4d6b-bd1f-949e7e31dd85" Value="999" Type="float"/>
+  <Parameter Name="ChaseWhenAttackedProbability" Guid="720928fe-243f-470f-8f12-f6529f661ed0" Value="1" Type="float"/>
+  <Parameter Name="ChaseOnTouchProbability" Guid="b980bc98-1937-4dc7-a70d-014072b6d694" Value="1" Type="float"/>
+  <Parameter Name="AutoChaseMask" Guid="8dbe2ffd-140e-4568-aaed-15733b309350" Value="LandPredator, LandOther, WaterPredator, WaterOther, Bird" Type="Game.CreatureCategory"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="43e26a88-a32c-40eb-9e2a-449322f7bf31" Value="1" Type="float"/>
+  <Parameter Name="AttacksSameHerd" Guid="cb7453e4-e303-427f-88f3-6c655f0b88bc" Value="false" Type="bool"/>
+  <Parameter Name="AttacksAllCategories" Guid="8df5c286-a141-4477-a997-8b2f50128e78" Value="true" Type="bool"/>
+  <Parameter Name="FleeFromSameHerd" Guid="435ecdbb-c453-440d-a002-ab31f7b4bd6c" Value="true" Type="bool"/>
+  <Parameter Name="FleeDistance" Guid="bbd8e467-f400-4cdb-94db-28968b3c90fa" Value="10" Type="float"/>
+  <Parameter Name="ForceAttackDuringGreenNight" Guid="1d5289e0-6c5c-42aa-851c-125a81938f74" Value="true" Type="bool"/>
+</MemberComponentTemplate>
+<MemberComponentTemplate Name="ZombieHerdBehavior" Guid="0c6243b4-f438-43f7-9cf1-613d83e6a0a9" InheritanceParent="384dbb1e-8baf-4880-9e86-db1ef0b51169">
+    <Parameter Name="HerdName" Value="Zombie" Type="string" Guid="f6edc1d4-5485-4bb3-8a60-c4eee6357b39"/>
+    <Parameter Name="HerdingRange" Value="60" Type="float" Guid="e0f9c56b-4132-41ef-bb56-370f6206f546"/>
+    <Parameter Name="AutoNearbyCreaturesHelp" Value="true" Type="bool" Guid="a8c6ab4d-6182-40b2-8d9e-0974d0745445"/>
+    <Parameter Name="CallForHelpWhenAttacked" Value="true" Type="bool" Guid="078d9b1f-21b5-49d1-ab90-a1d253835ad3"/>
+    <Parameter Name="HelpCallRange" Value="25" Type="float" Guid="5062f122-71e8-4344-8dac-547f1cb4e9fc"/>
+    <Parameter Name="HelpChaseTime" Value="30" Type="float" Guid="e576d51d-f426-4824-b132-8c54dcabbc65"/>
+    <Parameter Name="IsPersistentHelp" Value="false" Type="bool" Guid="d4401e58-7f08-43b5-b470-a0881344d80c"/>
+    <Parameter Name="ZombieAggressiveGrouping" Value="false" Type="bool" Guid="d91c8fc7-fc4d-429a-9857-f0bd678c3299"/>
+</MemberComponentTemplate>
+            <MemberComponentTemplate Name="Locomotion" Guid="df548fb8-9163-4efc-a2b1-3466b291292c">
+              <Parameter Name="FlySpeed" Guid="d8a9d361-3b72-472e-aace-468f57e2e7f3" Value="0" Type="float" />
+              <Parameter Name="AccelerationFactor" Guid="2f64ca37-5d17-47dd-9d90-dee0ed22def8" Value="1.2" Type="float" />
+              <Parameter Name="LadderSpeed" Guid="9200694f-c3ae-4d81-97ae-74c5be08efe7" Value="0" Type="float" />
+              <Parameter Name="WalkSpeed" Guid="1b12bf4f-4ea0-426f-abfe-b8746c33edf5" Value="4" Type="float" />
+              <Parameter Name="TurnSpeed" Guid="0ccf4058-5bb9-4e17-b93a-9f0b173002c0" Value="8" Type="float" />
+              <Parameter Name="SwimSpeed" Guid="79a322dc-5cc8-48a5-a03b-e559a0f721e6" Value="5.5" Type="float" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="PoisonInfected" Guid="f835fcde-0cab-4940-aed4-104aa42b33f6">
+    <Parameter Name="Class" Value="Game.ComponentPoisonInfected" Type="string"/>
+    <Parameter Name="IsOptional" Value="true" Type="bool"/>
+    <Parameter Name="LoadOrder" Value="60" Type="int"/>
+    <Parameter Name="PoisonResistance" Value="1" Type="float"/>
+</MemberComponentTemplate>
+<MemberComponentTemplate Name="ZombieRunAwayBehavior" Guid="7684af59-9166-4935-91f5-6b83a814a669" InheritanceParent="4cb713ec-4ae6-472b-b102-2d629200fe10"/>
+        <MemberComponentTemplate Name="RunAwayBehavior" Guid="5da79eab-b486-4c73-990b-e7bd17e25e7b" InheritanceParent="4cb713ec-4ae6-472b-b102-2d629200fe10"/>
+            </EntityTemplate>
+
+            <EntityTemplate Name="AquaticInfectedTamed" Guid="343cf8a4-ec43-4dd1-83e7-00edd6ca16f4" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+          <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="f55be2e0-6f85-4711-a603-dfbe8ca8a2e8" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
+  <Parameter Name="AbilityType" Guid="18031112-5082-4fe2-aabb-6438f0493adf" Value="Aquatic" Type="Game.SpecialInfectedType" />
+</MemberComponentTemplate>
+          <MemberComponentTemplate Name="DeathSpawner" Guid="503366c9-2334-4dde-bd2d-10924ffc3a26" InheritanceParent="32905e25-1938-46fb-8659-a86ee79cfaa4">
+    <Parameter Name="DeathSpawnProbability" Value="0.5" Type="float" Guid="ba6d6f7d-e0cc-4008-b11d-562c6e2f5826"/>
+    <Parameter Name="DeathSpawnTemplates" Value="AquaticInfected" Type="string" Guid="94173d45-8143-47c7-a6cd-b8ddfad5ab8a"/>
+</MemberComponentTemplate>
+            <MemberComponentTemplate Name="Creature" Guid="64a8952a-2478-42c9-9cbe-88e68e1bb0c4">
+              <Parameter Name="Category" Guid="16cee46d-8941-4f12-98ab-77546e8278c3" Value="LandOther" Type="Game.CreatureCategory" />
+              <Parameter Name="DisplayName" Guid="31dec92b-6308-46cc-a5df-81810ac5816a" Value="[DisplayName:AquaticInfectedTamed]" Type="string" />
+              <Parameter Name="ConstantSpawn" Guid="022095e5-b876-49c4-9cf4-165e15ba2185" Value="True" Type="bool" />
+              <Parameter Name="KillVerbs" Guid="dec28c11-799c-46d3-8621-b3e3c8ddd1fa" Value="massacred" Type="string" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="Body" Guid="b99c72cb-7d3c-4007-92a4-02887f7ff2df">
+              <Parameter Name="BoxSize" Guid="1fc0613a-bfba-45a6-9bd0-1bcab28c502d" Value="0.7,1.8,0.7" Type="Vector3" />
+              <Parameter Name="Mass" Guid="d19db66e-0a89-493d-a717-ce789ecdc009" Value="120" Type="float" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="WalkAroundBehavior" Guid="f241baa8-6327-4c36-b050-49215d806bbf" InheritanceParent="aebb86ce-4ee6-4ca0-850d-cd60051e1d71" />
+            <MemberComponentTemplate Name="CreatureSounds" Guid="44cdd701-f68a-4758-a1fb-75ded2d3594d">
+                <Parameter Name="PainSound" Guid="485b3d22-dde8-4f99-975e-a31121248fb8" Value="Audio/Creatures/Zombie 1/Pain" Type="string"/>
+        <Parameter Name="IdleSound" Guid="364e9f5c-3260-472f-801c-6a3a49eaa8d3" Value="Audio/Creatures/Zombie 1/Idie" Type="string"/>
+        <Parameter Name="AttackSound" Guid="29d12058-1222-4ac4-8349-df40379f8259" Value="Audio/Creatures/Zombie 1/Attack" Type="string"/>
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="Loot" Guid="17efd30e-8bc2-4728-9f49-010033033a6e">
+              <ParameterSet Name="Loot" Guid="3cc98389-6aa4-47f3-ba75-2beace936937">
+                <Parameter Name="1" Guid="ac4aa87c-4db7-476d-895e-a517428069f1" Value="RottenMeatBlock;1;1;5" Type="string" />
+              </ParameterSet>
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="GlowingEyes" Guid="3b856cb1-b35b-423b-84d1-325e98e14316" InheritanceParent="bb8701d3-3a4f-44f7-8a1f-3a455533f632">
+              <Parameter Name="GlowingEyesColor" Guid="564f74b2-e074-4770-8b64-8b70b89cf649" Value="0,255,0" Type="Color" />
+              <Parameter Name="GlowingEyesOffset" Guid="3048fdf5-5f45-4e0e-8437-6cbe0d4246b9" Value="0.06,0.2,0.1" Type="Vector3" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="Health" Guid="0c7d8422-d8ee-4a2e-bfcb-5f7b0296d893">
+              <Parameter Name="AttackResilience" Guid="bf9a50b7-10ca-4a6a-b903-ce4f2b0a4cc8" Value="65" Type="float" />
+              <Parameter Name="AirCapacity" Guid="6ae66f1b-6f35-4888-a6f5-cb1c553820d3" Value="10" Type="float" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="NewZombieModel" Guid="6415c91b-728c-4fd9-9bc5-8dc0b0901c18" InheritanceParent="aac9f762-4b85-4cee-a9f1-39d9c11f106d">
+    <Parameter Name="ModelName" Guid="b40583b1-b7d4-4a83-8d51-9dd80e68a4a2" Value="Models/Zombies Modelos De Cagada/ZombieNormal" Type="string"/>
+    <Parameter Name="TextureOverride" Guid="0ff393c1-c45c-41b2-82ff-d2222a10e67a" Value="Textures/ZombiesDeMierda/infectado del agua" Type="string"/>
+    <Parameter Name="WalkAnimationSpeed" Guid="543c06e2-f5c0-4165-a12f-8eeda063f065" Value="0.65" Type="float"/>
+    <Parameter Name="WalkBobHeight" Guid="1a6088ca-394a-46aa-8a2f-50bcb4080367" Value="0.045" Type="float"/>
+    <Parameter Name="WalkLegsAngle" Guid="433d917c-e26e-4c83-a0c5-2a7a09caec3f" Value="0.75" Type="float"/>
+    <Parameter Name="SmoothFactor" Guid="ce36a1cb-8afe-4ced-b518-a2b8935e7242" Value="0.12" Type="float"/>
+    <Parameter Name="AnimationResponsiveness" Guid="90286225-e80f-4e01-b47b-cae569687835" Value="15" Type="float"/>
+    <Parameter Name="AimSmoothFactor" Guid="279a7c33-24c8-4e39-aa57-35e5f0c67131" Value="0.2" Type="float"/>
+    <Parameter Name="AimTransitionSpeed" Guid="78265344-f4cc-469f-ae74-0f625fdcab93" Value="7" Type="float"/>
+    <Parameter Name="MovementAnimationPhase" Guid="c31ee882-ae0d-47e4-9d3e-67da56f2d008" Value="0" Type="float"/>
+    <Parameter Name="DeathPhase" Guid="e9550dea-4d4b-44bb-8418-7a3edb4d7a3f" Value="0" Type="float"/>
+    <Parameter Name="Bob" Guid="89e7ece7-0920-4ccb-98de-4f4f97e4da65" Value="0" Type="float"/>
+    <Parameter Name="IsAttackHitMoment" Guid="201897c8-ec9d-41d8-90a8-131ff20ae513" Value="false" Type="bool"/>
+    <Parameter Name="AttackOrder" Guid="d5a8bd57-0c41-43f6-b13c-c401ded30705" Value="false" Type="bool"/>
+</MemberComponentTemplate>
+            <MemberComponentTemplate Name="Miner" Guid="a1ae8ac0-5c8c-4c0e-a9ea-52c3d453236b" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
+              <Parameter Name="AttackPower" Guid="bc14b94e-fc3e-4492-8b5c-7eddfa4b46ec" Value="3" Type="float" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="NewChaseBehavior" Guid="e45cb290-0df7-4277-aa80-6e3eaccb2b4c" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
+  <Parameter Name="ChaseWhenAttackedProbability" Guid="6f97470d-5350-4218-9702-083853cf1e31" Value="1" Type="float"/>
+  <Parameter Name="NightChaseTime" Guid="bd148e1d-bc4a-4ad0-9061-f68ce68d92b5" Value="90" Type="float"/>
+  <Parameter Name="DayChaseRange" Guid="9027d3db-8874-4337-a450-9e34a019dd5a" Value="60" Type="float"/>
+  <Parameter Name="ChaseOnTouchProbability" Guid="f5089ea6-4c3d-4dd0-8d73-e3a1cc788872" Value="1" Type="float"/>
+  <Parameter Name="DayChaseTime" Guid="16485161-eeec-4b18-8904-aba18527f709" Value="60" Type="float"/>
+  <Parameter Name="NightChaseRange" Guid="ba7ec518-a2d9-49a3-acae-8137ccdfebaa" Value="75" Type="float"/>
+  <Parameter Name="AutoChaseMask" Guid="ef292257-36cb-4829-ae9a-eb0b7e6c2f63" Value="LandPredator, WaterPredator" Type="Game.CreatureCategory"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="fb64eeab-7c4f-4cf8-9c85-258bced5088e" Value="0" Type="float"/>
+</MemberComponentTemplate>
+    <MemberComponentTemplate Name="NewHerdBehavior" Guid="cf8b8ef8-0bf8-44a5-b8e4-32ba739c2ab0" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
+        <Parameter Name="HerdName" Value="player" Type="string" Guid="c6991b61-06ed-4629-a58f-2e2a357d16c6"/>
+        <Parameter Name="HerdingRange" Value="20" Type="float" Guid="9f12f290-00e9-48a6-b5b0-9c270c9d8100"/>
+        <Parameter Name="AutoNearbyCreaturesHelp" Value="true" Type="bool" Guid="389c8bb8-64bb-433b-8226-3098288549b0"/>
+        <Parameter Name="HelpCallRange" Value="16" Type="float" Guid="81b6ff6b-8d45-4257-91a0-0c80df398b06"/>
+        <Parameter Name="MaxHelpChaseTime" Value="30" Type="float" Guid="2ef7dc7c-c14c-486c-ac6a-8b9b371ab639"/>
+        <Parameter Name="AvoidAttackingSameHerd" Value="true" Type="bool" Guid="73b83648-13db-457a-b1f7-a5d9db571934"/>
+    </MemberComponentTemplate>
+            <MemberComponentTemplate Name="Locomotion" Guid="5de57ccb-b90c-42ce-be04-8250552e6dc5">
+              <Parameter Name="FlySpeed" Guid="4a0e4128-97fb-4624-95bf-046ea7ee2b3d" Value="0" Type="float" />
+              <Parameter Name="AccelerationFactor" Guid="792bcefc-7587-4206-a389-b805cc0e4a4e" Value="1.2" Type="float" />
+              <Parameter Name="LadderSpeed" Guid="730748e1-bb1a-4295-8dfc-60ce428ac5a0" Value="0" Type="float" />
+              <Parameter Name="WalkSpeed" Guid="4cfc4978-e43b-4528-a353-ddbb0a514a9d" Value="4" Type="float" />
+              <Parameter Name="TurnSpeed" Guid="a54c2c16-9c42-4425-ba83-8575a2b4ec58" Value="8" Type="float" />
+              <Parameter Name="SwimSpeed" Guid="5da2da7f-e23f-4514-a2bb-46fe6610d26d" Value="5.5" Type="float" />
+            </MemberComponentTemplate>
+            <MemberComponentTemplate Name="PoisonInfected" Guid="6ae62d3d-2c13-4fd0-a670-d6078630dc6f">
+    <Parameter Name="Class" Value="Game.ComponentPoisonInfected" Type="string"/>
+    <Parameter Name="IsOptional" Value="true" Type="bool"/>
+    <Parameter Name="LoadOrder" Value="60" Type="int"/>
+    <Parameter Name="PoisonResistance" Value="1" Type="float"/>
+</MemberComponentTemplate>
+<MemberComponentTemplate Name="DefensiveRunAwayBehavior" Guid="978eab1c-7302-4ce7-9dc3-f713702a2e3e" InheritanceParent="fd28cb72-1c75-4a8e-920e-3cd1457ee6e1"/>
+        <MemberComponentTemplate Name="RunAwayBehavior" Guid="4b6d613d-2a3b-4605-9320-533190372759" InheritanceParent="fd28cb72-1c75-4a8e-920e-3cd1457ee6e1"/>
+        <MemberComponentTemplate Name="SummonBehavior" Guid="a4ee96f8-cc15-40bf-8709-6a8fc4cd272f" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
+              <Parameter Name="IsEnabled" Guid="e2594671-9e36-4f14-9fee-187f033fba1c" Value="True" Type="bool"/>
+            </MemberComponentTemplate>
+            </EntityTemplate>
         </Zombie>
