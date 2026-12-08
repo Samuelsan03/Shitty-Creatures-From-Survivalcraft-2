@@ -18,6 +18,14 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+    <ComponentTemplate Name="AquaticConversion" Description="Convierte a la criatura en AquaticInfected cuando se esta ahogando bajo el agua" Guid="aa39ebc9-1988-48b7-885c-94296e5d5cd2" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+  <Parameter Name="Class" Description="Clase C# que hace la conversion" Guid="fa7e1a61-4ce0-4c63-8cee-8931c8fe1f24" Value="Game.ComponentAquaticConversion" Type="string" />
+  <Parameter Name="AquaticEntityTemplateName" Description="Nombre de la criatura en la que se transforma, por defecto AquaticInfected" Guid="e69ca526-28d6-4d01-9da4-ff42eb06eaa1" Value="AquaticInfected" Type="string" />
+  <Parameter Name="TimeUnderwaterToStartConversion" Description="Segundos con la cabeza bajo el agua para empezar a convertirse, por defecto 30" Guid="1a3d72c3-c334-4711-9388-54f88f64f543" Value="30" Type="float" />
+  <Parameter Name="ConversionDuration" Description="Segundos que dura la conversion una vez que empieza, por defecto 15" Guid="43736996-d44a-4215-83f1-983e52217ee1" Value="15" Type="float" />
+  <Parameter Name="LowHealthThreshold" Description="Si la vida baja de este valor estando bajo el agua, empieza a convertirse de inmediato sin esperar" Guid="2dacfe7c-0b4c-4040-909a-8dbb67ba0a63" Value="0.2" Type="float" />
+</ComponentTemplate>
+
     <ComponentTemplate Name="TankLauncherBehavior" Description="Controls the creature's projectile launching behavior, including target detection, launch distance, projectile selection, cooldown and launch animation." Guid="97d34ed1-a2db-49bb-81e4-08eb68944d63" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
   <Parameter Name="Class" Guid="1a4b0dad-e9a4-48fb-831c-07b09f198be1" Value="Game.ComponentTankLauncherBehavior" Type="string" />
   <Parameter Name="ItemsToLaunch" Description="Comma-separated list of block names, block indices or block variants to launch. Variants can be specified using the format BlockName:Variant." Guid="cc9bc525-6429-45d3-afcb-80500472164b" Value="" Type="string" />
@@ -719,8 +727,8 @@
 <MemberSubsystemTemplate Name="MP5SSDBehavior" Guid="66222ac5-1ee5-4e91-84d6-11454cee187f" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
     <Parameter Name="Class" Value="Game.SubsystemMP5SSDBehavior" Type="string" Guid="655c171b-2f39-4259-b62f-fdc9133508e9"/>
 </MemberSubsystemTemplate>
-<MemberSubsystemTemplate Name="NewG3Behavior" Guid="4a34d5ca-fa05-4c7b-9873-66c097652c21" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
-    <Parameter Name="Class" Value="Game.SubsystemNewG3Behavior" Type="string" Guid="f8536698-7715-4cf1-b806-aa67c49b25a4"/>
+<MemberSubsystemTemplate Name="G3Behavior" Guid="4a34d5ca-fa05-4c7b-9873-66c097652c21" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+    <Parameter Name="Class" Value="Game.SubsystemG3Behavior" Type="string" Guid="f8536698-7715-4cf1-b806-aa67c49b25a4"/>
 </MemberSubsystemTemplate>
 <MemberSubsystemTemplate Name="AA12Behavior" Guid="b76ab09d-7e52-4740-a5fe-117c4cd96ef4" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
     <Parameter Name="Class" Value="Game.SubsystemAA12Behavior" Type="string" Guid="bd42705e-e758-4b49-9f09-7ab9e100302d"/>
@@ -746,8 +754,8 @@
 <MemberSubsystemTemplate Name="SniperBehavior" Guid="cffc7256-0469-4064-a0db-ffe6bb1451d8" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
     <Parameter Name="Class" Value="Game.SubsystemSniperBehavior" Type="string" Guid="3d77b7e6-5846-4de9-9cbb-d158343fd9bd"/>
 </MemberSubsystemTemplate>
-<MemberSubsystemTemplate Name="G3Behavior" Guid="e091ef1a-6458-4b28-9532-56f3e8723bca" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
-    <Parameter Name="Class" Value="Game.SubsystemG3Behavior" Type="string" Guid="13711768-d191-45d6-9b67-2e10920a95dc"/>
+<MemberSubsystemTemplate Name="FX05Behavior" Guid="e091ef1a-6458-4b28-9532-56f3e8723bca" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+    <Parameter Name="Class" Value="Game.SubsystemFX05Behavior" Type="string" Guid="13711768-d191-45d6-9b67-2e10920a95dc"/>
 </MemberSubsystemTemplate>
 <MemberSubsystemTemplate Name="SWM500Behavior" Guid="3b7f0f69-4a31-4d47-938c-b9f4aa2943b6" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
     <Parameter Name="Class" Value="Game.SubsystemSWM500Behavior" Type="string" Guid="3d92ff02-d783-4451-aeac-de4ac41360cd"/>
