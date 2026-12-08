@@ -17,6 +17,9 @@ namespace Game
 	// 4) Combo dorado con ventana de 5s: antes 3 dashes en toda la vida daban dorado. Ahora si
 	//    pasan 5s sin pegar un dash, SuccessfulDashes vuelve a 0 (igual que en el jugador).
 	// 5) Spin empuja: cada enemigo golpeado por el spin recibe PushTarget, no solo dano.
+	// 6b) FIX ONE-SHOT V3: ver RocketKnightBalance en SubsystemRocketKnightSword.cs. Tope viejo res*30% borraba
+	//     la resiliencia y hacia al jefe tan blando como un cerdo. Ahora tope en % de vida escalado por res
+	//     (cerdo 10% slash, jefe res 60 -> 3.5%) + puerta por objetivo 0.6s compartida con el jugador.
 	// 6) Jetpack intacto para NPC: el NPC SI vuela con jetpack (FlyOrder/FlySpeed). Esto NO se aplica
 	//    al jugador: en SubsystemRocketKnightSword el jugador NUNCA vuela.
 	public class ComponentRocketKnightBehavior : ComponentBehavior, IUpdateable
@@ -138,8 +141,8 @@ namespace Game
 		public float GoldArmorDuration = 12f;
 		public int DashesForGoldArmor = 3;
 
-		// ANTI ONE-SHOT V2: dano base fijo. NO es AttackPower del template.
-		// 7 = machete de diamante con AttackPower 1 (el vanilla). El tope de HitWithMultiplier lo recorta a 30%/38%.
+		// DANO BASE: 7 = machete diamante vanilla (MeleePower 7). Raw vanilla = 7 * mult / res.
+		// HitWithMultiplier lo convierte a % de vida y lo recorta con RocketKnightBalance.
 		// Si usaramos AttackPower del template (10-20) x MeleePower 7, el vanilla ya era 70-140.
 		private const float BaseDamage = 7f;
 
@@ -255,7 +258,7 @@ namespace Game
 			// El ChaseBehavior del caballero ataca con ComponentMiner.Hit() vanilla, que NO pasa por
 			// HitWithMultiplier ni por ningun tope: hace MeleePower(7) * AttackPower(template) / Resiliencia.
 			// Con AttackPower 10 del template = 70 / 12 = 583% de vida, un solo golpe, antes de que nuestro dano con tope siquiera se aplique.
-			// Al poner AttackPower = 0, ese Hit vanilla hace 0. El unico dano que queda es el nuestro, con tope 30%/38%.
+			// Al poner AttackPower = 0, ese Hit vanilla hace 0. El unico dano que queda es el nuestro, con tope 10%/14%/16% escalado por res + puerta 0.6s por objetivo.
 			// Se restauran AttackPower + HitInterval en Update() si pierde la espada, para que pueda pegar normal con otra arma.
 			if (m_componentMiner != null)
 			{
@@ -264,6 +267,13 @@ namespace Game
 				// Si una partida vieja se guardo con espada, Miner.Save() ya persistio AttackPower = 0.
 				// Sin este fallback, al recargar m_baseAttackPower naceria en 0 y sin espada seguiria pegando 0.
 				if (m_baseAttackPower <= 0f) m_baseAttackPower = 1f;
+				// V4 - FIX 65500 (MachineGunInfected): AttackPower NO es vida, es dano que HACES.
+				// Vanilla = MeleePower * AttackPower / res. Con 65500, un solo machetazo vanilla = 7*65500/12 = 38208 = one-shot
+				// contra CUALQUIER cosa, aunque su AttackResilience sea alta. El tanqueo es AttackResilience, no AttackPower.
+				// Si tu jefe tiene attack=65500 y lo dejas asi, va a one-shotear con CUALQUIER arma, no solo con espada.
+				// Para un Rocket Knight el base sano es 1-10. Si venia >20, se clampa a 10 al restaurar sin espada.
+				// Y con espada en mano, Update() ya lo fuerza a 0 cada frame, asi que el vanilla hace 0.
+				if (m_baseAttackPower > 20f) m_baseAttackPower = 10f;
 				m_baseHitInterval = m_componentMiner.m_basicHitInterval;
 				if (m_baseHitInterval <= 0.0 || m_baseHitInterval > 10.0) m_baseHitInterval = 0.66;
 				m_componentMiner.AttackPower = 0f;
@@ -468,8 +478,8 @@ namespace Game
 				float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
 				if (dist <= 2.2f)
 				{
-					float mult = m_isCounterDash ? 1.45f : 1.3f; // ANTES 2.0 / 1.8: con dorado era 3.0x = one-shot. El tope de HitWithMultiplier (38%) lo refuerza.
-					if (IsTargetInFront(target) && HitWithMultiplier(target, mult, 0.38f))
+					float mult = m_isCounterDash ? 1.45f : 1.3f; // ANTES 2.0 / 1.8: con dorado era 3.0x = one-shot. Tope ahora 16% parry / 14% dash, escalado por res + puerta 0.6s por objetivo.
+					if (IsTargetInFront(target) && HitWithMultiplier(target, mult, m_isCounterDash ? 0.16f : 0.14f))
 					{
 						PushTarget(target, dir, m_isCounterDash ? 18f : 12f);
 						m_successfulDashes++;
@@ -521,7 +531,7 @@ namespace Game
 						// reseteamos entre enemigos, el spin en area solo pegaria al primero.
 						// Lo reseteamos antes de cada golpe y al final queda en 0.25s (1 spin = 1 cooldown).
 						m_globalHitCooldown = 0f;
-						if (!HitWithMultiplier(t, m_effect.SpinDamageMultiplier, 0.30f)) continue;
+						if (!HitWithMultiplier(t, m_effect.SpinDamageMultiplier, 0.12f)) continue;
 						hitAny = true;
 						// MEJORA: spin empuja a cada enemigo golpeado.
 						Vector3 away = t.ComponentBody.Position - m_componentBody.Position;
@@ -752,8 +762,9 @@ namespace Game
 			m_currentMove = RocketMove.Projectile;
 			if (m_effect.BurnDuration > 0f)
 			{
-				m_burnTarget = target;
-				m_burnTimer = m_effect.BurnDuration;
+				// FIX: no refrescar a 2s enteros en cada proyectil (burn infinito). Solo extender 0.5s si ya quema al mismo.
+				if (m_burnTarget == target && m_burnTimer > 0f) m_burnTimer = MathUtils.Min(m_burnTimer + 0.5f, m_effect.BurnDuration);
+				else { m_burnTarget = target; m_burnTimer = m_effect.BurnDuration; }
 				m_burnTick = 0f;
 			}
 			m_projectileCooldown = SwordProjectileCooldown;
@@ -789,8 +800,8 @@ namespace Game
 				float dist = Vector3.Distance(m_componentBody.Position, m_burnTarget.ComponentBody.Position);
 				if (dist <= m_effect.ProjectileRange + 2f)
 				{
-					float burnDamage = CappedDamageAmount(m_burnTarget, 0.05f); // ANTES AttackPower x 0.25 por tick = +1.0x en 2s. Ahora 5% por tick, 20% total, sin dorado
-					m_burnTarget.ComponentHealth.Injure(burnDamage, m_componentCreature, false, "FireSlash");
+					float burnLoss = SubsystemRocketKnightSword.RocketKnightBalance.HealthLossCap(0.012f, m_burnTarget); // FIX: 1.2% por tick (antes 5% = 20% total). 4 ticks = 4.8% cerdo, 1.7% jefe res 60.
+					SubsystemRocketKnightSword.RocketKnightBalance.ApplyLoss(m_burnTarget, m_componentCreature, burnLoss, "FireSlash");
 					SpawnBurnEffect(m_burnTarget);
 				}
 				m_burnTick = 0.5f;
@@ -1018,7 +1029,7 @@ namespace Game
 
 		private bool TryHitWithMultiplier(ComponentCreature target, float multiplier)
 		{
-			return TryHitWithMultiplier(target, multiplier, 0.30f);
+			return TryHitWithMultiplier(target, multiplier, 0.10f);
 		}
 
 		private bool TryHitWithMultiplier(ComponentCreature target, float multiplier, float maxHealthLoss)
@@ -1049,35 +1060,33 @@ namespace Game
 		}
 
 		// ===== DANO / HELPERS =====
-		// Tope en dano: Injure(dano) quita dano / AttackResilience de vida (vida 0-1).
-		// Para que un golpe nunca mate de lleno, dano <= maxHealthLoss * AttackResilience.
-		// Ej: AttackResilience 12, tope 0.30 -> dano max 3.6 -> quita 30% de vida, minimo 4 golpes.
-		private float CappedDamageAmount(ComponentCreature target, float maxHealthLoss)
+		// Compat: antes era res * tope (eso borraba la resiliencia). Ahora es perdida% * res.
+		// V5: CappedDamageAmount ahora devuelve perdida DIRECTA (sin *res) porque usa RocketKnightBalance.DamageForLoss V5.
+		private float CappedDamageAmount(ComponentCreature target, float baseCap)
 		{
-			if (target == null || target.ComponentHealth == null) return 0f;
-			float res = target.ComponentHealth.AttackResilience;
-			if (res <= 0.01f) res = 12f; // fallback tipo cerdo si el template no trae resiliencia
-			return res * maxHealthLoss;
+			return SubsystemRocketKnightSword.RocketKnightBalance.DamageForLoss(target, SubsystemRocketKnightSword.RocketKnightBalance.HealthLossCap(baseCap, target));
 		}
 
 		private bool HitWithMultiplier(ComponentCreature target, float multiplier)
 		{
-			return HitWithMultiplier(target, multiplier, 0.30f);
+			return HitWithMultiplier(target, multiplier, 0.10f);
 		}
 
 		private bool HitWithMultiplier(ComponentCreature target, float multiplier, float maxHealthLoss)
 		{
 			if (target == null || m_componentMiner == null || !m_hasSword) return false;
+			if (target.ComponentHealth == null || target.ComponentHealth.Health <= 0f) return false;
 			if (m_globalHitCooldown > 0f) return false; // frena Slash+Dash / Slash+Spin en el mismo instante
-			float goldMult = m_isGold ? 1.25f : 1f; // ANTES 1.5: con Dash x2.0 se iba a 3.0x
-													// ANTES: m_componentMiner.AttackPower (del template, 10-20). Ahora base fija 7.
-													// StrengthFactor si se respeta (buffs de fuerza), pero el Min() con el tope lo frena igual.
+														// Puerta POR OBJETIVO (compartida con el jugador): si el jefe ya recibio un golpe de espada hace <0.6s, no apilar.
+			if (m_subsystemTime != null && !SubsystemRocketKnightSword.RocketKnightBalance.TryClaimHit(target, m_subsystemTime.GameTime)) return false;
+			float goldMult = m_isGold ? 1.25f : 1f;
 			float raw = BaseDamage * multiplier * goldMult * m_componentMiner.StrengthFactor * m_random.Float(0.8f, 1.2f);
-			float damage = MathUtils.Min(raw, CappedDamageAmount(target, maxHealthLoss));
-			if (target.ComponentHealth != null && target.ComponentHealth.Health > 0f)
-			{
-				target.ComponentHealth.Injure(damage, m_componentCreature, false, "SwordSlash");
-			}
+			float res = target.ComponentHealth.AttackResilience;
+			float resForRaw = res <= 0.01f ? 12f : res;
+			float cap = SubsystemRocketKnightSword.RocketKnightBalance.HealthLossCap(maxHealthLoss, target);
+			float loss = MathUtils.Min(raw / resForRaw, cap);
+			if (loss <= 0f) return false;
+			SubsystemRocketKnightSword.RocketKnightBalance.ApplyLoss(target, m_componentCreature, loss, "SwordSlash");
 			m_globalHitCooldown = 0.25f;
 			if (m_componentCreature.ComponentCreatureSounds != null)
 			{
