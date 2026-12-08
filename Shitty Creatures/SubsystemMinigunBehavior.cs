@@ -99,6 +99,20 @@ namespace Game
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.3f;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.1f, -0.1f, 0.05f);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.8f, 0f, 0f);
+									// Spool Up: solo 1 mensaje por apuntada, sin lang
+									if (num3 < MinigunSpoolUpTime)
+									{
+										if (!this.m_spoolUpMessageShown.Contains(componentMiner))
+										{
+											this.m_spoolUpMessageShown.Add(componentMiner);
+											ComponentPlayer spoolPlayer = componentMiner.ComponentPlayer;
+											if (spoolPlayer != null)
+											{
+												spoolPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get("SubsystemMinigunBehavior", 1), Color.Yellow, true, false);
+											}
+										}
+										break;
+									}
 									int bulletNum = MinigunBlock.GetBulletNum(Terrain.ExtractData(slotValue));
 									bool flag9 = bulletNum > 0;
 									bool flag10 = this.m_subsystemTime.PeriodicGameTimeEvent(0.08, 0.0) && flag9;
@@ -161,6 +175,7 @@ this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 330f * (vec
 							case AimState.Cancelled:
 								{
 									this.m_aimStartTimes.Remove(componentMiner);
+									this.m_spoolUpMessageShown.Remove(componentMiner);
 									bool flag14 = num2 != slotValue;
 									if (flag14)
 									{
@@ -182,6 +197,7 @@ this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 330f * (vec
 							case AimState.Completed:
 								{
 									this.m_aimStartTimes.Remove(componentMiner);
+									this.m_spoolUpMessageShown.Remove(componentMiner);
 									bool flag16 = num2 != slotValue;
 									if (flag16)
 									{
@@ -263,6 +279,9 @@ this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 330f * (vec
 				}
 			}
 		}
+
+		public const float MinigunSpoolUpTime = 1f;
+		public HashSet<ComponentMiner> m_spoolUpMessageShown = new HashSet<ComponentMiner>();
 
 		public SubsystemTerrain m_subsystemTerrain;
 		public SubsystemTime m_subsystemTime;
