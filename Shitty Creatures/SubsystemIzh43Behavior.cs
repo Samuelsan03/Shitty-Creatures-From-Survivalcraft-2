@@ -131,14 +131,16 @@ namespace Game
 							bool flag14 = flag13;
 							if (flag14)
 							{
-								int value = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(NuevaBala), true, false), 0, 2);
+								int projectileValue = Terrain.MakeBlockValue(
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.IZH43));
+
 								Vector3 vector = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition + componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f - componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
 								Vector3 vector2 = Vector3.Normalize(vector + aim.Direction * 10f - vector);
-								float num4 = this.m_random.Float(-1f * num, num);
-								new Vector3(0f, num4, num4);
 								for (int i = 0; i < 8; i++)
 								{
-									this.m_subsystemProjectiles.FireProjectile(value, vector, 280f * (vector2 + new Vector3(0f, this.m_random.Float(-1f * num, num), this.m_random.Float(-1f * num, num))), Vector3.Zero, componentMiner.ComponentCreature);
+									this.m_subsystemProjectiles.FireProjectile(projectileValue, vector, 290f * (vector2 + new Vector3(0f, this.m_random.Float(-1f * num, num), this.m_random.Float(-1f * num, num))), Vector3.Zero, componentMiner.ComponentCreature);
 								}
 								ComponentPlayer componentPlayer3 = componentMiner.ComponentPlayer;
 								bool flag15 = componentPlayer3 != null;
