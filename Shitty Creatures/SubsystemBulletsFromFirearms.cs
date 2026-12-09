@@ -13,7 +13,7 @@ namespace Game
 
 		public override bool OnHitAsProjectile(CellFace? cellFace, ComponentBody componentBody, WorldItem worldItem)
 		{
-			// Siempre suena el ricochet
+			// Solo suena si pegó en terreno. Si pegó en cuerpo, cellFace es null.
 			if (cellFace != null)
 			{
 				m_subsystemAudio.PlayRandomSound(
@@ -24,27 +24,17 @@ namespace Game
 					8f,
 					true);
 			}
-			return true; // La bala se destruye, no rebota
+			return true; // El proyectil se destruye, no rebota
 		}
 
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
 			base.Load(valuesDictionary);
 			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
-
-			var indices = new List<int>();
-			Type[] bulletTypes = new Type[]
+			m_handledBlocks = new int[]
 			{
-				typeof(NuevaBala), typeof(NuevaBala2), typeof(NuevaBala3),
-				typeof(NuevaBala4), typeof(NuevaBala5), typeof(NuevaBala6)
+				BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false)
 			};
-
-			foreach (Block block in BlocksManager.Blocks)
-			{
-				if (block != null && Array.IndexOf(bulletTypes, block.GetType()) >= 0)
-					indices.Add(block.BlockIndex);
-			}
-			m_handledBlocks = indices.ToArray();
 		}
 
 		SubsystemAudio m_subsystemAudio;
