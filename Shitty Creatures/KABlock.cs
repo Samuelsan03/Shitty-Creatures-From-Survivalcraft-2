@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -26,17 +26,37 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.4f * size, ref matrix, environmentData);
 		}
 
+		public enum KAState
+		{
+			Empty,
+			Loaded
+		}
+
+		public static KAState GetKAState(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return KAState.Loaded;
+			}
+			return (KAState)(data & 3);
+		}
+
+		public static int SetKAState(int data, KAState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
 			return data >> 4 & 63;
 		}
 
-		public static int SetBulletNum(int bulletNum)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (bulletNum & 63) << 4;
+			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
 
-		public const int Index = 464;
+		public const int Index = 556;
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
