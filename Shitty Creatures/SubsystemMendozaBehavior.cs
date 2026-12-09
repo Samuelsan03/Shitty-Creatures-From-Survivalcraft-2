@@ -101,21 +101,21 @@ namespace Game
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
 									int bulletNum = MendozaBlock.GetBulletNum(Terrain.ExtractData(slotValue));
 									bool flag9 = bulletNum > 0;
-									bool flag10 = this.m_subsystemTime.PeriodicGameTimeEvent(0.12, 0.0) && flag9;
+									bool flag10 = this.m_subsystemTime.PeriodicGameTimeEvent(0.10, 0.0) && flag9;
 									if (flag10)
 									{
 										Vector3 vector2 = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition + componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f - componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
 										Vector3 vector3 = Vector3.Normalize(vector2 + vector * 10f - vector2);
 										Vector3 vector4 = Vector3.Normalize(Vector3.Cross(vector3, Vector3.UnitY));
 										Vector3 v2 = Vector3.Normalize(Vector3.Cross(vector3, vector4));
-										int num5 = 2;
-										Vector3 vector5 = new Vector3(0.009f, 0.009f, 0.04f);
-										for (int i = 0; i < num5; i++)
-										{
-											int value = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(NuevaBala3), true, false), 0, 2);
-											Vector3 v3 = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
-											this.m_subsystemProjectiles.FireProjectile(value, vector2, 290f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature);
-										}
+										int projectileValue = Terrain.MakeBlockValue(
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.MENDOZA));
+
+										Vector3 vector5 = new Vector3(0.012f, 0.012f, 0.04f);
+										Vector3 spread = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
+										this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 200f * (vector3 + spread), Vector3.Zero, componentMiner.ComponentCreature);
 										this.m_subsystemAudio.PlaySound("Audio/Armas/Mendoza fuego", 1f, this.m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
 										Vector3 vector6 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
 										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.3f * vector6, vector6), false);
