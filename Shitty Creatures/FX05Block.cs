@@ -30,15 +30,34 @@ namespace Game
 		}
 
 		// Token: 0x060000A7 RID: 167 RVA: 0x00007D38 File Offset: 0x00005F38
+		public enum FX05State
+		{
+			Empty,
+			Loaded
+		}
+
+		public static FX05State GetFX05State(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return FX05State.Loaded;
+			}
+			return (FX05State)(data & 3);
+		}
+
+		public static int SetFX05State(int data, FX05State state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
 			return data >> 4 & 63;
 		}
 
-		// Token: 0x060000A8 RID: 168 RVA: 0x00007D50 File Offset: 0x00005F50
-		public static int SetBulletNum(int data)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (data & -64) | (data & 63) << 4;
+			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
 
 		// Token: 0x0400007E RID: 126
