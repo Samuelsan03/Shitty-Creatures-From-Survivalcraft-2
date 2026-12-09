@@ -40,6 +40,7 @@ namespace Game
 		// Campos nuevos, como en SubsystemMusketBlockBehavior:
 		public int m_AKBlockIndex;
 		public int m_AKBulletBlockIndex;
+		private const float FireInterval = 0.1f; // 600 rpm reales: 10 disparos/s
 
 		// Token: 0x060000FA RID: 250 RVA: 0x00008FCC File Offset: 0x000071CC
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
@@ -128,7 +129,7 @@ namespace Game
 
 						if (akState == AKBlock.AKState.Loaded && bulletNum > 0)
 						{
-							if (m_subsystemTime.PeriodicGameTimeEvent(0.17, 0.0))
+							if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
 							{
 								Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
 									+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
