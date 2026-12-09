@@ -117,19 +117,16 @@ namespace Game
 										Vector3 rightVec = Vector3.Normalize(Vector3.Cross(dirNorm, Vector3.UnitY));
 										Vector3 upVec = Vector3.Normalize(Vector3.Cross(dirNorm, rightVec));
 
-										int projectileCount = 2;
+										int projectileValue = Terrain.MakeBlockValue(
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.AK48));
+
 										Vector3 spreadRange = new Vector3(0.01f, 0.01f, 0.05f);
-										for (int i = 0; i < projectileCount; i++)
-										{
-											// Proyectil exclusivo: NuevaBala6
-											int projectileValue = Terrain.MakeBlockValue(
-												BlocksManager.GetBlockIndex(typeof(NuevaBala6), true, false), 0, 2);
-											Vector3 randomSpread = m_random.Float(-spreadRange.X, spreadRange.X) * rightVec +
-																   m_random.Float(-spreadRange.Y, spreadRange.Y) * upVec +
-																   m_random.Float(-spreadRange.Z, spreadRange.Z) * dirNorm;
-											m_subsystemProjectiles.FireProjectile(projectileValue, firePos,
-												280f * (dirNorm + randomSpread), Vector3.Zero, componentMiner.ComponentCreature);
-										}
+										Vector3 randomSpread = m_random.Float(-spreadRange.X, spreadRange.X) * rightVec +
+											m_random.Float(-spreadRange.Y, spreadRange.Y) * upVec +
+											m_random.Float(-spreadRange.Z, spreadRange.Z) * dirNorm;
+										m_subsystemProjectiles.FireProjectile(projectileValue, firePos, 280f * (dirNorm + randomSpread), Vector3.Zero, componentMiner.ComponentCreature);
 
 										// Sonido de disparo personalizado
 										m_subsystemAudio.PlaySound("Audio/Armas/AK48 fire", 1f,
