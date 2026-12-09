@@ -229,7 +229,11 @@ namespace Game
 			TorpedoRecover,
 			WhirlpoolWindup,
 			WhirlpoolImpact,
-			WhirlpoolRecover
+			WhirlpoolRecover,
+			BreachWindup,
+			BreachLeap,
+			BreachDrag,
+			BreachRecover
 		}
 
 		public float AquaticSpitMinRange = 5f;
@@ -268,6 +272,28 @@ namespace Game
 		public float AquaticSpitGravity = 9f;
 		public float AquaticTorpedoTurnSpeed = 3f;
 		public float AquaticRegenInWater = 0.015f;
+		public float AquaticBreachMinRange = 3f;
+		public float AquaticBreachMaxRange = 8f;
+		public float AquaticBreachWindupDuration = 0.7f;
+		public float AquaticBreachLeapDuration = 0.7f;
+		public float AquaticBreachLeapForce = 14f;
+		public float AquaticBreachCooldown = 10f;
+		public float AquaticBreachDamage = 0.08f;
+		public float AquaticBreachGrabRadius = 1.9f;
+		public float AquaticBreachDragDuration = 0.9f;
+		public float AquaticBreachRecoverDuration = 0.8f;
+		public float AquaticBreachAirSteal = 0.3f;
+		public float AquaticBreachMaxFallSpeed = 5f;
+
+		private float m_aquaticBreachCooldown;
+		private Vector3 m_aquaticBreachDirection;
+		private Vector3 m_aquaticBreachWaterPosition;
+		private ComponentCreature m_aquaticBreachTarget;
+		private ComponentCreature m_aquaticBreachVictim;
+		private ComponentBody m_aquaticBreachVictimBody;
+		private float m_aquaticBreachFxTimer;
+		private float m_aquaticBreachSavedFallFactor = 1f;
+		private bool m_aquaticBreachFallShield;
 
 		private AquaticPhase m_aquaticPhase = AquaticPhase.None;
 		private float m_aquaticPhaseTimer;
@@ -582,6 +608,19 @@ namespace Game
 				AquaticSpitGravity = valuesDictionary.GetValue<float>("AquaticSpitGravity", AquaticSpitGravity);
 				AquaticTorpedoTurnSpeed = valuesDictionary.GetValue<float>("AquaticTorpedoTurnSpeed", AquaticTorpedoTurnSpeed);
 				AquaticRegenInWater = valuesDictionary.GetValue<float>("AquaticRegenInWater", AquaticRegenInWater);
+				AquaticBreachMinRange = valuesDictionary.GetValue<float>("AquaticBreachMinRange", AquaticBreachMinRange);
+				AquaticBreachMaxRange = valuesDictionary.GetValue<float>("AquaticBreachMaxRange", AquaticBreachMaxRange);
+				AquaticBreachWindupDuration = valuesDictionary.GetValue<float>("AquaticBreachWindupDuration", AquaticBreachWindupDuration);
+				AquaticBreachLeapDuration = valuesDictionary.GetValue<float>("AquaticBreachLeapDuration", AquaticBreachLeapDuration);
+				AquaticBreachLeapForce = valuesDictionary.GetValue<float>("AquaticBreachLeapForce", AquaticBreachLeapForce);
+				AquaticBreachCooldown = valuesDictionary.GetValue<float>("AquaticBreachCooldown", AquaticBreachCooldown);
+				AquaticBreachDamage = valuesDictionary.GetValue<float>("AquaticBreachDamage", AquaticBreachDamage);
+				AquaticBreachGrabRadius = valuesDictionary.GetValue<float>("AquaticBreachGrabRadius", AquaticBreachGrabRadius);
+				AquaticBreachDragDuration = valuesDictionary.GetValue<float>("AquaticBreachDragDuration", AquaticBreachDragDuration);
+				AquaticBreachRecoverDuration = valuesDictionary.GetValue<float>("AquaticBreachRecoverDuration", AquaticBreachRecoverDuration);
+				AquaticBreachAirSteal = valuesDictionary.GetValue<float>("AquaticBreachAirSteal", AquaticBreachAirSteal);
+				AquaticBreachMaxFallSpeed = valuesDictionary.GetValue<float>("AquaticBreachMaxFallSpeed", AquaticBreachMaxFallSpeed);
+				m_aquaticBreachCooldown = m_random.Float(2f, 4f);
 				m_aquaticSpitCooldown = m_random.Float(1f, 3f);
 			}
 
@@ -1502,6 +1541,7 @@ namespace Game
 			}
 			m_aquaticSpitCooldown -= dt;
 			m_aquaticTorpedoCooldown -= dt;
+			m_aquaticBreachCooldown -= dt;
 			m_aquaticWhirlpoolCooldown -= dt;
 			UpdateAquaticSlowTimer();
 			UpdateAquaticSpit(dt);
@@ -1544,14 +1584,15 @@ namespace Game
 					if (m_aquaticDecisionTimer < 0.25f) break;
 					m_aquaticDecisionTimer = 0f;
 					float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
 					if (ShouldAquaticWhirlpool(target))
 						EnterAquaticPhase(AquaticPhase.WhirlpoolWindup);
+					else if (ShouldAquaticBreach(target, dist))
+						EnterAquaticPhase(AquaticPhase.BreachWindup);
 					else if (ShouldAquaticTorpedo(target, dist))
 						EnterAquaticPhase(AquaticPhase.TorpedoWindup);
 					else if (ShouldAquaticSpit(target, dist))
 						EnterAquaticPhase(AquaticPhase.SpitWindup);
-					else if (ShouldAquaticTorpedo(target, dist)) EnterAquaticPhase(AquaticPhase.TorpedoWindup);
-					else if (ShouldAquaticSpit(target, dist)) EnterAquaticPhase(AquaticPhase.SpitWindup);
 					break;
 				case AquaticPhase.SpitWindup:
 					if (!targetValid) { EnterAquaticPhase(AquaticPhase.SpitRecover); break; }
@@ -1702,6 +1743,108 @@ namespace Game
 						EnterAquaticPhase(AquaticPhase.Combat);
 
 					break;
+
+				case AquaticPhase.BreachWindup:
+					if (!targetValid) { EnterAquaticPhase(AquaticPhase.BreachRecover); break; }
+					SuppressMovementFrame();
+					TrackTarget(target);
+					m_aquaticPhaseTimer += dt;
+					if (m_aquaticPhaseTimer >= AquaticBreachWindupDuration)
+					{
+						m_aquaticBreachWaterPosition = m_componentBody.Position;
+						m_aquaticBreachTarget = target;
+						Vector3 toTarget = target.ComponentBody.Position - m_componentBody.Position;
+						toTarget.Y = 0f;
+						if (toTarget.LengthSquared() < 0.001f) { EnterAquaticPhase(AquaticPhase.BreachRecover); break; }
+						toTarget = Vector3.Normalize(toTarget);
+						m_aquaticBreachDirection = Vector3.Normalize(toTarget + new Vector3(0f, 0.55f, 0f));
+						m_aquaticBreachFxTimer = 0f;
+						EnableAquaticBreachFallShield();
+						Vector3 v = m_componentBody.Velocity;
+						m_componentBody.Velocity = new Vector3(v.X * 0.2f, 0f, v.Z * 0.2f);
+						m_componentBody.ApplyImpulse(m_aquaticBreachDirection * AquaticBreachLeapForce);
+						SpawnAquaticSplash(m_componentBody.Position, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Torpedo, m_aquaticBreachDirection);
+						PlayAquaticWaterSound("Audio/Splashes/Splash1", m_componentBody.Position, 14f, 1f);
+						EnterAquaticPhase(AquaticPhase.BreachLeap);
+					}
+					break;
+				case AquaticPhase.BreachLeap:
+					{
+						m_aquaticPhaseTimer += dt;
+						if (m_aquaticBreachTarget == null || m_aquaticBreachTarget.ComponentHealth == null || m_aquaticBreachTarget.ComponentHealth.Health <= 0f)
+						{ EnterAquaticPhase(AquaticPhase.BreachRecover); break; }
+						SuppressMovementFrame();
+						ClampAquaticBreachFall();
+						m_aquaticBreachFxTimer -= dt;
+						if (m_aquaticBreachFxTimer <= 0f)
+						{
+							m_aquaticBreachFxTimer = 0.12f;
+							SpawnAquaticSplash(m_componentBody.Position, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Torpedo, m_aquaticBreachDirection);
+						}
+						if (TryAquaticBreachGrab(m_aquaticBreachTarget))
+						{
+							EnterAquaticPhase(AquaticPhase.BreachDrag);
+							break;
+						}
+						if (m_aquaticPhaseTimer > 0.15f && (m_componentBody.StandingOnValue != null || m_componentBody.StandingOnBody != null))
+						{ EnterAquaticPhase(AquaticPhase.BreachRecover); break; }
+						if (Vector3.Distance(m_componentBody.Position, m_aquaticBreachWaterPosition) > AquaticBreachMaxRange + 3f)
+						{ EnterAquaticPhase(AquaticPhase.BreachRecover); break; }
+						if (m_aquaticPhaseTimer >= AquaticBreachLeapDuration) EnterAquaticPhase(AquaticPhase.BreachRecover);
+						break;
+					}
+				case AquaticPhase.BreachDrag:
+					{
+						m_aquaticPhaseTimer += dt;
+						if (m_aquaticBreachVictim == null || m_aquaticBreachVictimBody == null || m_aquaticBreachVictim.ComponentHealth == null || m_aquaticBreachVictim.ComponentHealth.Health <= 0f)
+						{
+							ReleaseAquaticBreachVictim(false);
+							EnterAquaticPhase(AquaticPhase.BreachRecover);
+							break;
+						}
+						SuppressMovementFrame();
+						ClampAquaticBreachFall();
+						Vector3 toWater = m_aquaticBreachWaterPosition - m_componentBody.Position;
+						if (toWater.LengthSquared() > 0.001f)
+						{
+							toWater = Vector3.Normalize(toWater);
+							m_componentBody.ApplyImpulse((toWater + new Vector3(0f, -0.25f, 0f)) * 22f * dt);
+						}
+						if (IsBodyInWater(m_aquaticBreachVictimBody) && m_aquaticBreachVictim.ComponentHealth.Air > 0f)
+						{
+							m_aquaticBreachVictim.ComponentHealth.Air = MathUtils.Max(0f, m_aquaticBreachVictim.ComponentHealth.Air - AquaticDrownRate * 2f * dt);
+						}
+						if (IsAquaticInWater() && IsBodyInWater(m_aquaticBreachVictimBody))
+						{
+							ReleaseAquaticBreachVictim(true);
+							EnterAquaticPhase(AquaticPhase.BreachRecover);
+							break;
+						}
+						if (m_aquaticPhaseTimer >= AquaticBreachDragDuration)
+						{
+							ReleaseAquaticBreachVictim(IsBodyInWater(m_aquaticBreachVictimBody));
+							EnterAquaticPhase(AquaticPhase.BreachRecover);
+						}
+						break;
+					}
+				case AquaticPhase.BreachRecover:
+					{
+						m_aquaticPhaseTimer += dt;
+						ClampAquaticBreachFall();
+						if (!IsAquaticInWater())
+						{
+							Vector3 back = m_aquaticBreachWaterPosition - m_componentBody.Position;
+							if (back.LengthSquared() > 2.25f) m_componentBody.ApplyImpulse(Vector3.Normalize(back) * 22f * dt);
+						}
+						if (m_aquaticPhaseTimer >= AquaticBreachRecoverDuration)
+						{
+							DisableAquaticBreachFallShield();
+							m_aquaticBreachCooldown = AquaticBreachCooldown;
+							m_aquaticBreachTarget = null;
+							EnterAquaticPhase(AquaticPhase.Combat);
+						}
+						break;
+					}
 			}
 		}
 
@@ -1735,12 +1878,91 @@ namespace Game
 			PlayAquaticWaterSound("Audio/WaterFallin/WaterFallIn1", center, 16f, 1f);
 		}
 
+		private bool ShouldAquaticBreach(ComponentCreature target, float dist)
+		{
+			if (m_aquaticBreachCooldown > 0f) return false;
+			if (!IsAquaticInWater()) return false;
+			if (target == null || target.ComponentBody == null) return false;
+			if (IsBodyInWater(target.ComponentBody)) return false;
+			if (dist < AquaticBreachMinRange || dist > AquaticBreachMaxRange) return false;
+			float dy = target.ComponentBody.Position.Y - m_componentBody.Position.Y;
+			if (dy < -1f || dy > 4f) return false;
+			if (!HasLineOfSightToTarget(m_componentBody.BoundingBox.Center(), target.ComponentBody.BoundingBox.Center())) return false;
+			return m_random.Float(0f, 1f) < 0.7f;
+		}
+
+		private bool TryAquaticBreachGrab(ComponentCreature target)
+		{
+			if (target == null || target.ComponentBody == null) return false;
+			if (target.ComponentHealth == null || target.ComponentHealth.Health <= 0f) return false;
+			float grabDist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+			if (grabDist > AquaticBreachGrabRadius && !IsTargetInAttackRange(target.ComponentBody)) return false;
+			GrabAquaticBreachVictim(target);
+			return true;
+		}
+
+		private void GrabAquaticBreachVictim(ComponentCreature victim)
+		{
+			m_aquaticBreachVictim = victim;
+			m_aquaticBreachVictimBody = victim.ComponentBody;
+			StopVictimChaseBehaviors(victim);
+			m_aquaticBreachVictimBody.ParentBody = m_componentBody;
+			m_aquaticBreachVictimBody.ParentBodyPositionOffset = new Vector3(0f, 0.4f, -1.1f);
+			if (victim.ComponentHealth != null && victim.ComponentHealth.Health > 0f)
+				victim.ComponentHealth.Injure(AquaticBreachDamage, m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 11));
+			SpawnAquaticSplash(m_componentBody.Position, true, AquaticWaterParticleSystem.AquaticAbilityEffectType.Spit);
+			PlayAquaticWaterSound("Audio/Splashes/Splash2", m_componentBody.Position, 16f, 1f);
+			if (m_componentCreature != null) m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+		}
+
+		private void ReleaseAquaticBreachVictim(bool dropInWater)
+		{
+			if (m_aquaticBreachVictimBody != null && m_aquaticBreachVictimBody.ParentBody == m_componentBody)
+				m_aquaticBreachVictimBody.ParentBody = null;
+			if (dropInWater && m_aquaticBreachVictim != null && m_aquaticBreachVictimBody != null)
+			{
+				if (m_aquaticBreachVictim.ComponentHealth != null && m_aquaticBreachVictim.ComponentHealth.Health > 0f)
+				{
+					ApplyAquaticSlow(m_aquaticBreachVictimBody);
+					m_aquaticBreachVictim.ComponentHealth.Air = MathUtils.Max(0f, m_aquaticBreachVictim.ComponentHealth.Air - AquaticBreachAirSteal);
+				}
+				m_aquaticBreachVictimBody.ApplyImpulse(new Vector3(0f, -4f, 0f));
+				SpawnAquaticSplash(m_aquaticBreachVictimBody.Position, true, AquaticWaterParticleSystem.AquaticAbilityEffectType.Whirlpool);
+				PlayAquaticWaterSound("Audio/Splashes/Splash3", m_aquaticBreachVictimBody.Position, 16f, 1f);
+			}
+			m_aquaticBreachVictim = null;
+			m_aquaticBreachVictimBody = null;
+		}
+
+		private void EnableAquaticBreachFallShield()
+		{
+			if (m_componentHealth == null || m_aquaticBreachFallShield) return;
+			m_aquaticBreachSavedFallFactor = m_componentHealth.FallResilienceFactor;
+			m_componentHealth.FallResilienceFactor = MathUtils.Max(m_aquaticBreachSavedFallFactor, 50f);
+			m_aquaticBreachFallShield = true;
+		}
+
+		private void DisableAquaticBreachFallShield()
+		{
+			if (!m_aquaticBreachFallShield) return;
+			if (m_componentHealth != null) m_componentHealth.FallResilienceFactor = m_aquaticBreachSavedFallFactor;
+			m_aquaticBreachFallShield = false;
+		}
+
+		private void ClampAquaticBreachFall()
+		{
+			if (m_componentBody == null) return;
+			Vector3 v = m_componentBody.Velocity;
+			if (v.Y < -AquaticBreachMaxFallSpeed) m_componentBody.Velocity = new Vector3(v.X, -AquaticBreachMaxFallSpeed, v.Z);
+		}
+
 		private void EnterAquaticPhase(AquaticPhase phase)
 		{
 			m_aquaticPhase = phase;
 			m_aquaticPhaseTimer = 0f;
 			if (phase == AquaticPhase.Combat) m_aquaticDecisionTimer = 0f;
 			if (phase == AquaticPhase.WhirlpoolWindup && m_componentBody != null) PlayAquaticWaterSound("Audio/Sinking", m_componentBody.Position, 14f, 1f);
+			if (phase == AquaticPhase.BreachWindup && m_componentBody != null) PlayAquaticWaterSound("Audio/Sinking", m_componentBody.Position, 14f, 1f);
 		}
 
 		private void ResetAquaticCombat()
@@ -1751,6 +1973,9 @@ namespace Game
 			m_aquaticTorpedoTarget = null;
 			m_aquaticSpitActive = false;
 			m_aquaticSpitTarget = null;
+			ReleaseAquaticBreachVictim(false);
+			m_aquaticBreachTarget = null;
+			DisableAquaticBreachFallShield();
 		}
 
 		private bool IsAquaticInWater()
@@ -2386,6 +2611,55 @@ namespace Game
 						hand1 = new Vector2(0.1f * k, 0.35f * k);
 						hand2 = new Vector2(0.1f * k, -0.35f * k);
 						roll = MathF.Sin(m_aquaticPhaseTimer * 9f) * 0.06f * k;
+						break;
+					}
+
+				case AquaticPhase.BreachWindup:
+					{
+						float k = SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticBreachWindupDuration, 0.05f));
+						active = true;
+						pitch = 0.3f * k;
+						drop = 0.3f * k;
+						head = new Vector2(0f, 0.2f * k);
+						hand1 = new Vector2(0.6f * k, 0.2f * k);
+						hand2 = new Vector2(0.6f * k, -0.2f * k);
+						leg1 = new Vector2(0.55f * k, 0.08f * k);
+						leg2 = new Vector2(0.55f * k, -0.08f * k);
+						break;
+					}
+				case AquaticPhase.BreachLeap:
+					{
+						active = true;
+						pitch = -1.05f;
+						forward = 0.12f;
+						head = new Vector2(0f, 0.55f);
+						hand1 = new Vector2(-1.4f, 0.12f);
+						hand2 = new Vector2(-1.4f, -0.12f);
+						float kick = MathF.Sin((float)m_subsystemTime.GameTime * 18f) * 0.4f;
+						leg1 = new Vector2(kick, 0.04f);
+						leg2 = new Vector2(-kick, -0.04f);
+						break;
+					}
+				case AquaticPhase.BreachDrag:
+					{
+						active = true;
+						pitch = -0.45f;
+						head = new Vector2(0f, 0.25f);
+						hand1 = new Vector2(-0.9f, 0.35f);
+						hand2 = new Vector2(-0.9f, -0.35f);
+						leg1 = new Vector2(-0.3f, 0.05f);
+						leg2 = new Vector2(-0.3f, -0.05f);
+						break;
+					}
+				case AquaticPhase.BreachRecover:
+					{
+						float k = 1f - SpecialPoseEase01(m_aquaticPhaseTimer / MathUtils.Max(AquaticBreachRecoverDuration, 0.05f));
+						active = k > 0.01f;
+						pitch = 0.15f * k;
+						head = new Vector2(0f, -0.2f * k);
+						hand1 = new Vector2(0.2f * k, 0.4f * k);
+						hand2 = new Vector2(0.2f * k, -0.4f * k);
+						roll = MathF.Sin(m_aquaticPhaseTimer * 10f) * 0.08f * k;
 						break;
 					}
 			}
@@ -4691,9 +4965,11 @@ namespace Game
 
 			if (AbilityType == SpecialInfectedType.Aquatic)
 			{
+				ReleaseAquaticBreachVictim(false);
 				RestoreAquaticSlow();
 				m_aquaticSpitActive = false;
 				m_aquaticSpitTarget = null;
+				DisableAquaticBreachFallShield();
 			}
 
 			if (AbilityType == SpecialInfectedType.Chameleon)
