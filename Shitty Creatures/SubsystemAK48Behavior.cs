@@ -133,7 +133,12 @@ namespace Game
 											m_random.Float(-0.0001f, 0.00001f),
 											componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
 
-										Vector3 viewDir = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
+										Vector3 viewDir = direction;
+										ComponentPlayer playerForView = componentMiner.ComponentPlayer;
+										if (playerForView != null && playerForView.GameWidget != null && playerForView.GameWidget.ActiveCamera != null)
+										{
+											viewDir = Vector3.Normalize(playerForView.GameWidget.ActiveCamera.ViewDirection);
+										}
 										m_subsystemParticles.AddParticleSystem(
 											new GunFireParticleSystem(m_subsystemTerrain, firePos + 1.3f * viewDir, viewDir), false);
 										m_subsystemNoise.MakeNoise(firePos, 1f, 40f);
