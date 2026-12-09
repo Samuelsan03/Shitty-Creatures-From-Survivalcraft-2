@@ -264,6 +264,10 @@ namespace Game
 		public float AquaticWhirlpoolSlowDuration = 1.5f;
 
 		public float AquaticDrownRate = 0.35f;
+		public float AquaticWhirlpoolDuration = 2f;
+		public float AquaticSpitGravity = 9f;
+		public float AquaticTorpedoTurnSpeed = 3f;
+		public float AquaticRegenInWater = 0.015f;
 
 		private AquaticPhase m_aquaticPhase = AquaticPhase.None;
 		private float m_aquaticPhaseTimer;
@@ -273,8 +277,10 @@ namespace Game
 		private float m_aquaticWhirlpoolCooldown;
 		private Vector3 m_aquaticTorpedoDirection;
 		private ComponentCreature m_aquaticTorpedoTarget;
-		private ComponentBody m_aquaticSlowedBody;
-		private float m_aquaticSlowedOriginalMaxSpeed;
+		private float m_aquaticTorpedoOutOfWaterTime;
+		private float m_aquaticWhirlpoolElapsed;
+		private float m_aquaticWhirlpoolFxTimer;
+		private Dictionary<ComponentBody, float> m_aquaticSlowedBodies = new Dictionary<ComponentBody, float>();
 		private double m_aquaticSlowEndTime;
 		private bool m_aquaticSpitActive;
 		private Vector3 m_aquaticSpitPosition;
@@ -572,6 +578,10 @@ namespace Game
 				AquaticWhirlpoolSlowFactor = valuesDictionary.GetValue<float>("AquaticWhirlpoolSlowFactor", AquaticWhirlpoolSlowFactor);
 				AquaticWhirlpoolSlowDuration = valuesDictionary.GetValue<float>("AquaticWhirlpoolSlowDuration", AquaticWhirlpoolSlowDuration);
 				AquaticDrownRate = valuesDictionary.GetValue<float>("AquaticDrownRate", AquaticDrownRate);
+				AquaticWhirlpoolDuration = valuesDictionary.GetValue<float>("AquaticWhirlpoolDuration", AquaticWhirlpoolDuration);
+				AquaticSpitGravity = valuesDictionary.GetValue<float>("AquaticSpitGravity", AquaticSpitGravity);
+				AquaticTorpedoTurnSpeed = valuesDictionary.GetValue<float>("AquaticTorpedoTurnSpeed", AquaticTorpedoTurnSpeed);
+				AquaticRegenInWater = valuesDictionary.GetValue<float>("AquaticRegenInWater", AquaticRegenInWater);
 				m_aquaticSpitCooldown = m_random.Float(1f, 3f);
 			}
 
@@ -1495,8 +1505,34 @@ namespace Game
 			m_aquaticWhirlpoolCooldown -= dt;
 			UpdateAquaticSlowTimer();
 			UpdateAquaticSpit(dt);
+
+			// Ahogo siempre activo mientras exista un objetivo válido.
+			ComponentCreature targetEarly = GetTarget();
+			bool targetEarlyValid = targetEarly != null &&
+				targetEarly.ComponentHealth != null &&
+				targetEarly.ComponentHealth.Health > 0f;
+
+			if (targetEarlyValid)
+			{
+				UpdateAquaticDrown(targetEarly, dt);
+			}
+
+			// Regeneración pasiva mientras está dentro del agua.
+			if (IsAquaticInWater() &&
+				m_componentHealth != null &&
+				m_componentHealth.Health > 0f &&
+				m_componentHealth.Health < 1f)
+			{
+				m_componentHealth.Health = MathUtils.Min(
+					1f,
+					m_componentHealth.Health + AquaticRegenInWater * dt
+				);
+			}
+
 			ComponentCreature target = GetTarget();
-			bool targetValid = (target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f);
+			bool targetValid = (target != null &&
+				target.ComponentHealth != null &&
+				target.ComponentHealth.Health > 0f);
 			switch (m_aquaticPhase)
 			{
 				case AquaticPhase.None:
@@ -1504,12 +1540,16 @@ namespace Game
 					break;
 				case AquaticPhase.Combat:
 					if (!targetValid) { EnterAquaticPhase(AquaticPhase.None); break; }
-					UpdateAquaticDrown(target, dt);
 					m_aquaticDecisionTimer += dt;
 					if (m_aquaticDecisionTimer < 0.25f) break;
 					m_aquaticDecisionTimer = 0f;
 					float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-					if (ShouldAquaticWhirlpool()) EnterAquaticPhase(AquaticPhase.WhirlpoolWindup);
+					if (ShouldAquaticWhirlpool(target))
+						EnterAquaticPhase(AquaticPhase.WhirlpoolWindup);
+					else if (ShouldAquaticTorpedo(target, dist))
+						EnterAquaticPhase(AquaticPhase.TorpedoWindup);
+					else if (ShouldAquaticSpit(target, dist))
+						EnterAquaticPhase(AquaticPhase.SpitWindup);
 					else if (ShouldAquaticTorpedo(target, dist)) EnterAquaticPhase(AquaticPhase.TorpedoWindup);
 					else if (ShouldAquaticSpit(target, dist)) EnterAquaticPhase(AquaticPhase.SpitWindup);
 					break;
@@ -1546,7 +1586,14 @@ namespace Game
 						if (toTarget.LengthSquared() < 0.001f) { EnterAquaticPhase(AquaticPhase.TorpedoRecover); break; }
 						m_aquaticTorpedoDirection = Vector3.Normalize(toTarget);
 						m_aquaticTorpedoTarget = target;
-						SpawnAquaticSplash(m_componentBody.Position, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Torpedo, m_aquaticTorpedoDirection);
+						m_aquaticTorpedoOutOfWaterTime = 0f;
+
+						SpawnAquaticSplash(
+							m_componentBody.Position,
+							false,
+							AquaticWaterParticleSystem.AquaticAbilityEffectType.Torpedo,
+							m_aquaticTorpedoDirection
+						);
 						PlayAquaticWaterSound("Audio/Splashes/Splash1", m_componentBody.Position, 14f, 1f);
 						EnterAquaticPhase(AquaticPhase.TorpedoDash);
 					}
@@ -1556,6 +1603,22 @@ namespace Game
 						m_aquaticPhaseTimer += dt;
 						if (m_aquaticTorpedoTarget == null || m_aquaticTorpedoTarget.ComponentHealth == null || m_aquaticTorpedoTarget.ComponentHealth.Health <= 0f)
 						{ EnterAquaticPhase(AquaticPhase.TorpedoRecover); break; }
+						if (!IsAquaticInWater())
+						{
+							m_aquaticTorpedoOutOfWaterTime += dt;
+							if (m_aquaticTorpedoOutOfWaterTime > 0.35f) { EnterAquaticPhase(AquaticPhase.TorpedoRecover); break; }
+						}
+						else m_aquaticTorpedoOutOfWaterTime = 0f;
+						if (m_aquaticTorpedoTarget.ComponentBody != null)
+						{
+							Vector3 desired = m_aquaticTorpedoTarget.ComponentBody.Position - m_componentBody.Position;
+							if (desired.LengthSquared() > 0.001f)
+							{
+								desired = Vector3.Normalize(desired);
+								float turn = MathUtils.Clamp(AquaticTorpedoTurnSpeed * dt, 0f, 1f);
+								m_aquaticTorpedoDirection = Vector3.Normalize(m_aquaticTorpedoDirection * (1f - turn) + desired * turn);
+							}
+						}
 						Vector3 vel = m_componentBody.Velocity;
 						float forwardSpeed = vel.X * m_aquaticTorpedoDirection.X + vel.Y * m_aquaticTorpedoDirection.Y + vel.Z * m_aquaticTorpedoDirection.Z;
 						if (m_aquaticPhaseTimer > 0.12f && forwardSpeed < AquaticTorpedoDashForce * 0.02f)
@@ -1568,10 +1631,9 @@ namespace Game
 							if (victimHealth != null && victimHealth.Health > 0f)
 								victimHealth.Injure(AquaticTorpedoDamage, m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 6));
 							Vector3 push = m_aquaticTorpedoDirection;
-							push.Y = 0.4f;
+							push.Y += 0.25f;
 							if (push.LengthSquared() > 0.001f) push = Vector3.Normalize(push);
 							m_aquaticTorpedoTarget.ComponentBody.ApplyImpulse(push * AquaticTorpedoForce);
-							if (m_componentCreature != null) m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
 							EnterAquaticPhase(AquaticPhase.TorpedoRecover);
 							break;
 						}
@@ -1590,25 +1652,87 @@ namespace Game
 					break;
 				case AquaticPhase.WhirlpoolWindup:
 					SuppressMovementFrame();
-					if (targetValid) TrackTarget(target);
+
+					if (targetValid)
+						TrackTarget(target);
+
 					m_aquaticPhaseTimer += dt;
+
 					if (m_aquaticPhaseTimer >= AquaticWhirlpoolWindupDuration)
 					{
-						DoAquaticWhirlpool();
+						m_aquaticWhirlpoolElapsed = 0f;
+						m_aquaticWhirlpoolFxTimer = 0f;
+
 						m_aquaticWhirlpoolCooldown = AquaticWhirlpoolCooldown;
+
 						EnterAquaticPhase(AquaticPhase.WhirlpoolImpact);
 					}
 					break;
+
 				case AquaticPhase.WhirlpoolImpact:
 					SuppressMovementFrame();
+
 					m_aquaticPhaseTimer += dt;
-					if (m_aquaticPhaseTimer >= 0.2f) EnterAquaticPhase(AquaticPhase.WhirlpoolRecover);
+					m_aquaticWhirlpoolElapsed += dt;
+
+					DoAquaticWhirlpoolTick(dt);
+
+					m_aquaticWhirlpoolFxTimer -= dt;
+
+					if (m_aquaticWhirlpoolFxTimer <= 0f)
+					{
+						m_aquaticWhirlpoolFxTimer = 0.3f;
+
+						SpawnAquaticSplash(
+							m_componentBody.Position,
+							true,
+							AquaticWaterParticleSystem.AquaticAbilityEffectType.Whirlpool
+						);
+					}
+
+					if (m_aquaticWhirlpoolElapsed >= AquaticWhirlpoolDuration)
+						EnterAquaticPhase(AquaticPhase.WhirlpoolRecover);
+
 					break;
+
 				case AquaticPhase.WhirlpoolRecover:
 					m_aquaticPhaseTimer += dt;
-					if (m_aquaticPhaseTimer >= AquaticWhirlpoolRecoverDuration) EnterAquaticPhase(AquaticPhase.Combat);
+
+					if (m_aquaticPhaseTimer >= AquaticWhirlpoolRecoverDuration)
+						EnterAquaticPhase(AquaticPhase.Combat);
+
 					break;
 			}
+		}
+
+		private void DoAquaticWhirlpoolTick(float dt)
+		{
+			Vector3 center = m_componentBody.Position;
+			if (m_subsystemBodies != null)
+			{
+				foreach (ComponentBody body in m_subsystemBodies.Bodies)
+				{
+					if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+					ComponentCreature victimCreature = body.Entity.FindComponent<ComponentCreature>();
+					if (victimCreature != null && IsAquaticAlly(victimCreature)) continue;
+					Vector3 offset = body.Position - center;
+					float dist = offset.Length();
+					if (dist > AquaticWhirlpoolRadius || dist < 0.001f) continue;
+					if (!IsBodyInWater(body)) continue;
+					float falloff = 1f - (dist / AquaticWhirlpoolRadius);
+					ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
+					if (health != null && health.Health > 0f)
+						health.Injure(AquaticWhirlpoolDamage * dt * (0.45f + 0.55f * falloff), m_componentCreature, false, LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 7));
+					Vector3 dir = (center - body.Position) / dist;
+					dir.Y -= 0.2f;
+					if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
+					body.ApplyImpulse(dir * AquaticWhirlpoolPullForce * dt * (0.4f + 0.6f * falloff));
+					ApplyAquaticSlow(body);
+				}
+			}
+			if (m_componentCreature != null) m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			if (m_subsystemNoise != null) m_subsystemNoise.MakeNoise(m_componentBody, 0.6f, 14f);
+			PlayAquaticWaterSound("Audio/WaterFallin/WaterFallIn1", center, 16f, 1f);
 		}
 
 		private void EnterAquaticPhase(AquaticPhase phase)
@@ -1646,8 +1770,20 @@ namespace Game
 			if (m_aquaticSpitCooldown > 0f) return false;
 			if (dist < AquaticSpitMinRange || dist > AquaticSpitMaxRange) return false;
 			if (m_subsystemTerrain == null) return false;
+			if (target == null || target.ComponentBody == null) return false;
+			if (!HasLineOfSightToTarget(m_componentBody.BoundingBox.Center(), target.ComponentBody.BoundingBox.Center())) return false;
 			if (m_random.Float(0f, 1f) > Probability) return false;
 			return true;
+		}
+
+		private bool ShouldAquaticWhirlpool(ComponentCreature target)
+		{
+			if (m_aquaticWhirlpoolCooldown > 0f) return false;
+			if (!IsAquaticInWater()) return false;
+			if (target == null || target.ComponentBody == null) return false;
+			if (!IsBodyInWater(target.ComponentBody)) return false;
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > AquaticWhirlpoolRadius) return false;
+			return CountHostilesInWaterAround(AquaticWhirlpoolRadius) >= 1;
 		}
 
 		private bool ShouldAquaticTorpedo(ComponentCreature target, float dist)
@@ -1676,7 +1812,10 @@ namespace Game
 			foreach (ComponentBody body in m_subsystemBodies.Bodies)
 			{
 				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
-				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
+				ComponentCreature creature = body.Entity.FindComponent<ComponentCreature>();
+				if (creature == null) continue;
+				if (IsAquaticAlly(creature)) continue;
+				ComponentHealth health = creature.ComponentHealth;
 				if (health == null || health.Health <= 0f) continue;
 				if (!IsBodyInWater(body)) continue;
 				if (Vector3.DistanceSquared(m_componentBody.Position, body.Position) <= radiusSq) count++;
@@ -1702,7 +1841,11 @@ namespace Game
 				direction = predicted - launchPosition;
 			}
 			if (direction.LengthSquared() < 0.001f) return false;
-			Vector3 velocity = Vector3.Normalize(direction) * AquaticSpitSpeed + new Vector3(0f, 1f, 0f);
+
+			float finalFlightTime = direction.Length() / MathUtils.Max(AquaticSpitSpeed, 1f);
+
+			Vector3 velocity = Vector3.Normalize(direction) * AquaticSpitSpeed
+				+ new Vector3(0f, AquaticSpitGravity * finalFlightTime * 0.5f + 1f, 0f);
 			m_aquaticSpitActive = true;
 			m_aquaticSpitPosition = launchPosition;
 			m_aquaticSpitVelocity = velocity;
@@ -1726,6 +1869,7 @@ namespace Game
 				m_aquaticSpitTarget = null;
 				return;
 			}
+			m_aquaticSpitVelocity.Y -= AquaticSpitGravity * dt;
 			m_aquaticSpitPosition += m_aquaticSpitVelocity * dt;
 			m_aquaticSpitTrailTimer -= dt;
 			if (m_aquaticSpitTrailTimer <= 0f)
@@ -1774,9 +1918,12 @@ namespace Game
 			foreach (ComponentBody body in m_subsystemBodies.Bodies)
 			{
 				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+				ComponentCreature victimCreature = body.Entity.FindComponent<ComponentCreature>();
+				if (victimCreature != null && IsAquaticAlly(victimCreature)) continue;
 				Vector3 offset = body.Position - position;
 				float distSq = offset.LengthSquared();
 				if (distSq > radiusSq) continue;
+				if (!HasLineOfSightToTarget(position, body.BoundingBox.Center())) continue;
 				float dist = MathUtils.Sqrt(distSq);
 				float falloff = 1f - (dist / MathUtils.Max(AquaticSpitRadius, 0.001f));
 				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
@@ -1850,26 +1997,35 @@ namespace Game
 		private void ApplyAquaticSlow(ComponentBody body)
 		{
 			if (body == null) return;
-			RestoreAquaticSlow();
-			m_aquaticSlowedBody = body;
-			m_aquaticSlowedOriginalMaxSpeed = body.MaxSpeed;
+			if (m_aquaticSlowedBodies.ContainsKey(body))
+			{
+				if (m_subsystemTime != null) m_aquaticSlowEndTime = m_subsystemTime.GameTime + AquaticWhirlpoolSlowDuration;
+				return;
+			}
+			m_aquaticSlowedBodies[body] = body.MaxSpeed;
 			body.MaxSpeed = MathUtils.Max(body.MaxSpeed * AquaticWhirlpoolSlowFactor, 0.5f);
 			if (m_subsystemTime != null) m_aquaticSlowEndTime = m_subsystemTime.GameTime + AquaticWhirlpoolSlowDuration;
 		}
 
 		private void UpdateAquaticSlowTimer()
 		{
-			if (m_aquaticSlowedBody == null || m_subsystemTime == null) return;
+			if (m_aquaticSlowedBodies.Count == 0 || m_subsystemTime == null) return;
 			if (m_subsystemTime.GameTime >= m_aquaticSlowEndTime) RestoreAquaticSlow();
 		}
 
 		private void RestoreAquaticSlow()
 		{
-			if (m_aquaticSlowedBody != null)
+			foreach (KeyValuePair<ComponentBody, float> pair in m_aquaticSlowedBodies)
 			{
-				m_aquaticSlowedBody.MaxSpeed = m_aquaticSlowedOriginalMaxSpeed;
-				m_aquaticSlowedBody = null;
+				if (pair.Key != null) pair.Key.MaxSpeed = pair.Value;
 			}
+			m_aquaticSlowedBodies.Clear();
+		}
+
+		private bool IsAquaticAlly(ComponentCreature other)
+		{
+			if (other == null || m_componentCreature == null) return false;
+			return (Convert.ToInt32(other.Category) & Convert.ToInt32(m_componentCreature.Category)) != 0;
 		}
 
 		private void UpdateAquaticDrown(ComponentCreature target, float dt)
