@@ -1996,7 +1996,12 @@ namespace Game
 			if (dist < AquaticSpitMinRange || dist > AquaticSpitMaxRange) return false;
 			if (m_subsystemTerrain == null) return false;
 			if (target == null || target.ComponentBody == null) return false;
-			if (!HasLineOfSightToTarget(m_componentBody.BoundingBox.Center(), target.ComponentBody.BoundingBox.Center())) return false;
+			Vector3 fromEye = m_componentCreature.ComponentCreatureModel.EyePosition;
+			Vector3 toCenter = target.ComponentBody.BoundingBox.Center();
+			if (!HasLineOfSightToTarget(fromEye, toCenter))
+			{
+				if (!HasLineOfSightToTarget(fromEye + new Vector3(0f, 1f, 0f), toCenter + new Vector3(0f, 0.5f, 0f))) return false;
+			}
 			if (m_random.Float(0f, 1f) > Probability) return false;
 			return true;
 		}
@@ -2048,38 +2053,69 @@ namespace Game
 			return count;
 		}
 
+
 		private bool FireAquaticSpitAt(ComponentCreature target)
 		{
 			if (target == null || target.ComponentBody == null) return false;
 			if (m_subsystemTerrain == null) return false;
-			// Ya no tira bloque de agua. El chorro es nuestro: posicion + velocidad
-			// que viaja en UpdateAquaticSpit, deja estela de AquaticWaterParticleSystem (propia, ya no hereda del splash original)
-			// y al pegar hace dano de verdad en area + empuje. Si el objetivo se mueve
-			// de lado, lo esquiva, porque el impacto se chequea contra su posicion actual.
-			Vector3 launchPosition = m_componentCreature.ComponentCreatureModel.EyePosition + m_componentCreature.ComponentBody.Matrix.Forward * 0.4f;
-			Vector3 aimPoint = target.ComponentBody.Position + new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.75f, 0f);
+
+			Vector3 launchPosition = m_componentCreature.ComponentCreatureModel.EyePosition
+				+ m_componentCreature.ComponentBody.Matrix.Forward * 0.4f;
+
+			bool targetInWater = IsBodyInWater(target.ComponentBody);
+
+			float aimHeight = target.ComponentBody.StanceBoxSize.Y * 0.75f
+				+ (targetInWater ? 0f : 0.5f);
+
+			Vector3 aimPoint = target.ComponentBody.Position
+				+ new Vector3(0f, aimHeight, 0f);
+
 			Vector3 direction = aimPoint - launchPosition;
+
 			for (int pass = 0; pass < 2; pass++)
 			{
-				float flightTime = (direction.Length() + 1f) / MathUtils.Max(AquaticSpitSpeed, 1f);
-				Vector3 predicted = target.ComponentBody.Position + target.ComponentBody.Velocity * flightTime * 0.85f + new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.75f, 0f);
+				float flightTime = (direction.Length() + 1f)
+					/ MathUtils.Max(AquaticSpitSpeed, 1f);
+
+				Vector3 predicted = target.ComponentBody.Position
+					+ target.ComponentBody.Velocity * flightTime * 0.85f
+					+ new Vector3(0f, aimHeight, 0f);
+
 				direction = predicted - launchPosition;
 			}
+
 			if (direction.LengthSquared() < 0.001f) return false;
 
-			float finalFlightTime = direction.Length() / MathUtils.Max(AquaticSpitSpeed, 1f);
+			float finalFlightTime = direction.Length()
+				/ MathUtils.Max(AquaticSpitSpeed, 1f);
+
+			float extraLift = targetInWater ? 0f : 2.5f;
 
 			Vector3 velocity = Vector3.Normalize(direction) * AquaticSpitSpeed
-				+ new Vector3(0f, AquaticSpitGravity * finalFlightTime * 0.5f + 1f, 0f);
+				+ new Vector3(
+					0f,
+					AquaticSpitGravity * finalFlightTime * 0.5f + 1f + extraLift,
+					0f
+				);
+
 			m_aquaticSpitActive = true;
 			m_aquaticSpitPosition = launchPosition;
 			m_aquaticSpitVelocity = velocity;
 			m_aquaticSpitTarget = target;
 			m_aquaticSpitLife = 0f;
-			m_aquaticSpitMaxLife = direction.Length() / MathUtils.Max(AquaticSpitSpeed, 1f) + 0.6f;
+			m_aquaticSpitMaxLife = direction.Length()
+				/ MathUtils.Max(AquaticSpitSpeed, 1f) + 0.6f;
 			m_aquaticSpitTrailTimer = 0f;
-			SpawnAquaticSplash(launchPosition, false, AquaticWaterParticleSystem.AquaticAbilityEffectType.Spit, velocity);
+
+			SpawnAquaticSplash(
+				launchPosition,
+				false,
+				AquaticWaterParticleSystem.AquaticAbilityEffectType.Spit,
+				velocity
+			);
+
 			PlayAquaticWaterSound("Audio/Splashes/Splash1", launchPosition, 12f, 1f);
+
 			return true;
 		}
 
@@ -2105,7 +2141,7 @@ namespace Game
 			if (m_aquaticSpitTarget != null && m_aquaticSpitTarget.ComponentBody != null && m_aquaticSpitTarget.ComponentHealth != null && m_aquaticSpitTarget.ComponentHealth.Health > 0f)
 			{
 				Vector3 targetCenter = m_aquaticSpitTarget.ComponentBody.Position + new Vector3(0f, m_aquaticSpitTarget.ComponentBody.StanceBoxSize.Y * 0.5f, 0f);
-				if (Vector3.Distance(m_aquaticSpitPosition, targetCenter) < 1.2f)
+				if (Vector3.Distance(m_aquaticSpitPosition, targetCenter) < AquaticSpitRadius)
 				{
 					DoAquaticSpitImpact(m_aquaticSpitPosition);
 					m_aquaticSpitActive = false;
@@ -2125,7 +2161,13 @@ namespace Game
 					Block block = BlocksManager.Blocks[contents];
 					if (block.IsCollidable_(cellValue))
 					{
-						DoAquaticSpitImpact(m_aquaticSpitPosition);
+						Vector3 impactPos = m_aquaticSpitPosition;
+						if (m_aquaticSpitTarget != null && m_aquaticSpitTarget.ComponentBody != null)
+						{
+							Vector3 targetCenter = m_aquaticSpitTarget.ComponentBody.BoundingBox.Center();
+							if (Vector3.Distance(impactPos, targetCenter) < AquaticSpitRadius + 1f) impactPos = targetCenter;
+						}
+						DoAquaticSpitImpact(impactPos);
 						m_aquaticSpitActive = false;
 						m_aquaticSpitTarget = null;
 						return;
@@ -2145,11 +2187,13 @@ namespace Game
 				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
 				ComponentCreature victimCreature = body.Entity.FindComponent<ComponentCreature>();
 				if (victimCreature != null && IsAquaticAlly(victimCreature)) continue;
-				Vector3 offset = body.Position - position;
+				Vector3 center = body.BoundingBox.Center();
+				Vector3 offset = center - position;
 				float distSq = offset.LengthSquared();
 				if (distSq > radiusSq) continue;
-				if (!HasLineOfSightToTarget(position, body.BoundingBox.Center())) continue;
 				float dist = MathUtils.Sqrt(distSq);
+				Vector3 from = position + new Vector3(0f, 0.6f, 0f);
+				if (dist > 0.9f && !HasLineOfSightToTarget(from, center)) continue;
 				float falloff = 1f - (dist / MathUtils.Max(AquaticSpitRadius, 0.001f));
 				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
 				if (health != null && health.Health > 0f)
