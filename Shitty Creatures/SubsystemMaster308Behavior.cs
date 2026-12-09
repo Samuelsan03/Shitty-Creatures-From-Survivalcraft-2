@@ -115,11 +115,12 @@ namespace Game
 										Vector3 firePos = eyePos + right * 0.3f - up * 0.2f;
 										Vector3 dirNorm = Vector3.Normalize(firePos + direction * 10f - firePos);
 
-										// Un solo proyectil, sin dispersión
 										int projectileValue = Terrain.MakeBlockValue(
-											BlocksManager.GetBlockIndex(typeof(NuevaBala4), true, false), 0, 0);
-										m_subsystemProjectiles.FireProjectile(projectileValue, firePos,
-											300f * dirNorm, Vector3.Zero, componentMiner.ComponentCreature);
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.MASTER308));
+
+										m_subsystemProjectiles.FireProjectile(projectileValue, firePos, 300f * dirNorm, Vector3.Zero, componentMiner.ComponentCreature);
 
 										// Sonido personalizado
 										m_subsystemAudio.PlaySound("Audio/Armas/308 Master fire", 1f,
