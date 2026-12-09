@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Engine;
@@ -118,10 +118,41 @@ namespace Game
 									bool flag19 = flag18;
 									if (flag19)
 									{
-										Vector3 vector2 = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition + componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f - componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
-										Vector3 v2 = Vector3.Normalize(vector2 + vector * 10f - vector2);
-										int value = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(NuevaBala3), true, false), 0, 0);
-										this.m_subsystemProjectiles.FireProjectile(value, vector2, 300f * v2, Vector3.Zero, componentMiner.ComponentCreature);
+										Vector3 vector2 = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
+	+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
+	- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
+
+										int projectileValue = Terrain.MakeBlockValue(
+											BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+											0,
+											FirearmProjectileBlock.SetProjectileType(
+												0,
+												FirearmProjectileBlock.FirearmProjectileType.BK43
+											)
+										);
+
+										Vector3 dir = Vector3.Normalize(vector2 + vector * 10f - vector2);
+
+										Vector3 rightVec = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
+										Vector3 upVec = Vector3.Normalize(Vector3.Cross(dir, rightVec));
+
+										Vector3 spreadRange = new Vector3(0.035f, 0.035f, 0.04f);
+
+										for (int i = 0; i < 8; i++)
+										{
+											Vector3 spread =
+												this.m_random.Float(-spreadRange.X, spreadRange.X) * rightVec
+												+ this.m_random.Float(-spreadRange.Y, spreadRange.Y) * upVec
+												+ this.m_random.Float(-spreadRange.Z, spreadRange.Z) * dir;
+
+											this.m_subsystemProjectiles.FireProjectile(
+												projectileValue,
+												vector2,
+												300f * (dir + spread),
+												Vector3.Zero,
+												componentMiner.ComponentCreature
+											);
+										}
 										this.m_subsystemAudio.PlaySound("Audio/Armas/bk 43", 1f, this.m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
 										Vector3 vector3 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
 										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.3f * vector3, vector3), false);
