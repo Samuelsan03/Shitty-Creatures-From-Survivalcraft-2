@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -30,19 +30,38 @@ namespace Game
 		}
 
 		// Token: 0x060000C5 RID: 197 RVA: 0x0000841C File Offset: 0x0000661C
+		public enum Mac10State
+		{
+			Empty,
+			Loaded
+		}
+
+		public static Mac10State GetMac10State(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return Mac10State.Loaded;
+			}
+			return (Mac10State)(data & 3);
+		}
+
+		public static int SetMac10State(int data, Mac10State state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
 			return data >> 4 & 63;
 		}
 
-		// Token: 0x060000C6 RID: 198 RVA: 0x00008434 File Offset: 0x00006634
-		public static int SetBulletNum(int data)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (data & -64) | (data & 63) << 4;
+			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
 
 		// Token: 0x04000090 RID: 144
-		public const int Index = 480;
+		public const int Index = 573;
 
 		// Token: 0x04000091 RID: 145
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
