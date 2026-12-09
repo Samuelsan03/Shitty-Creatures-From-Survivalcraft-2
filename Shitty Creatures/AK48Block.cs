@@ -6,7 +6,7 @@ namespace Game
 {
 	public class AK48Block : Block
 	{
-		public const int Index = 409; // Elige un índice único, por ejemplo 393. Verifica que no esté en uso.
+		public const int Index = 503; // Elige un índice único, por ejemplo 393. Verifica que no esté en uso.
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
@@ -32,16 +32,38 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, m_standaloneBlockMesh, texture, color, 2.4f * size, ref matrix, environmentData);
 		}
 
-		// --- Métodos para la gestión de la munición (data del bloque) ---
-		// Usaremos los 6 bits siguientes para la cantidad de balas.
-		public static int GetBulletNum(int data)
+		public enum AKState
 		{
-			return data >> 4 & 63; // Máscara 63 (6 bits) para el cargador
+			Empty,
+			Loaded
 		}
 
-		public static int SetBulletNum(int bulletNum)
+		public static AKState GetAKState(int data)
 		{
-			return (bulletNum & 63) << 4;
+			// Compatibilidad con guardados viejos: antes solo se guardaba el nº de balas
+			// y los bits 0-1 quedaban en 0 (Empty) aunque hubiera balas.
+			if (GetBulletNum(data) > 0)
+			{
+				return AKState.Loaded;
+			}
+			return (AKState)(data & 3);
+		}
+
+		public static int SetAKState(int data, AKState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
+		public static int GetBulletNum(int data)
+		{
+			return data >> 4 & 63;
+		}
+
+		public static int SetBulletNum(int data, int bulletNum)
+		{
+			// Antes era SetBulletNum(bulletNum) y borraba el resto de data.
+			// Ahora es como el mosquete: SetBulletNum(data, bulletNum)
+			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
 	}
 }
