@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -31,19 +31,38 @@ namespace Game
 		}
 
 		// Token: 0x060000BB RID: 187 RVA: 0x000081D0 File Offset: 0x000063D0
+		public enum M4State
+		{
+			Empty,
+			Loaded
+		}
+
+		public static M4State GetM4State(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return M4State.Loaded;
+			}
+			return (M4State)(data & 3);
+		}
+
+		public static int SetM4State(int data, M4State state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
 			return data >> 4 & 63;
 		}
 
-		// Token: 0x060000BC RID: 188 RVA: 0x000081E8 File Offset: 0x000063E8
-		public static int SetBulletNum(int data)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (data & -64) | (data & 63) << 4;
+			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
 
 		// Token: 0x0400008A RID: 138
-		public const int Index = 479;
+		public const int Index = 572;
 
 		// Token: 0x0400008B RID: 139
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
