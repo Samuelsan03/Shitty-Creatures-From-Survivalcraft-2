@@ -124,13 +124,8 @@ namespace Game
 										this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 280f * (vector3 + spread), Vector3.Zero, componentMiner.ComponentCreature);
 
 										this.m_subsystemAudio.PlaySound("Audio/Armas/ak 47 fuego", 1f, m_random.Float(-0.0001f, 0.00001f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
-										Vector3 viewDir = vector;
-										ComponentPlayer playerForView = componentMiner.ComponentPlayer;
-										if (playerForView != null && playerForView.GameWidget != null && playerForView.GameWidget.ActiveCamera != null)
-										{
-											viewDir = Vector3.Normalize(playerForView.GameWidget.ActiveCamera.ViewDirection);
-										}
-										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.3f * viewDir, viewDir), false);
+										Vector3 vector6 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
+										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.3f * vector6, vector6), false);
 										this.m_subsystemNoise.MakeNoise(vector2, 1f, 40f);
 										int bulletNum2 = bulletNum - 1;
 										num2 = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(AKBlock), true, false), 0, AKBlock.SetBulletNum(bulletNum2));
