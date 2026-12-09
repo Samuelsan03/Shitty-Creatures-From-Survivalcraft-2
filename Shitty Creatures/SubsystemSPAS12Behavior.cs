@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Engine;
 using TemplatesDatabase;
+using static Game.SPAS12Block;
 
 namespace Game
 {
@@ -20,168 +21,212 @@ namespace Game
 			}
 		}
 
+		private const int MaxBullets = 8;
+		private const int Pellets = 8;
+		private const float FireInterval = 0.25f; // 240 rpm semi-auto
+
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
 			base.Load(valuesDictionary);
-			this.m_subsystemTerrain = base.Project.FindSubsystem<SubsystemTerrain>(true);
-			this.m_subsystemTime = base.Project.FindSubsystem<SubsystemTime>(true);
-			this.m_subsystemProjectiles = base.Project.FindSubsystem<SubsystemProjectiles>(true);
-			this.m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
-			this.m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
-			this.m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
-			this.m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
-			this.fire = true;
+			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
+			m_subsystemTime = Project.FindSubsystem<SubsystemTime>(true);
+			m_subsystemProjectiles = Project.FindSubsystem<SubsystemProjectiles>(true);
+			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
+			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
+			m_subsystemNoise = Project.FindSubsystem<SubsystemNoise>(true);
+			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
+			m_SPAS12BlockIndex = BlocksManager.GetBlockIndex<SPAS12Block>(false, false);
+			m_SPAS12BulletBlockIndex = BlocksManager.GetBlockIndex<SPAS12BulletBlock>(false, false);
 		}
+
+		// Campos nuevos:
+		private int m_SPAS12BlockIndex;
+		private int m_SPAS12BulletBlockIndex;
 
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
 		{
-			string name = "Audio/Armas/SPAS 12 fuego";
-			float num = 0.09f;
-			int slotValue = componentMiner.Inventory.GetSlotValue(componentMiner.Inventory.ActiveSlotIndex);
-			bool flag = Terrain.ExtractContents(slotValue) == BlocksManager.GetBlockIndex(typeof(SPAS12Block), true, false);
-			bool flag2 = flag;
-			if (flag2)
+			IInventory inventory = componentMiner.Inventory;
+			if (inventory != null)
 			{
-				double gameTime;
-				bool flag3 = !this.m_aimStartTimes.TryGetValue(componentMiner, out gameTime);
-				bool flag4 = flag3;
-				if (flag4)
+				int activeSlotIndex = inventory.ActiveSlotIndex;
+				if (activeSlotIndex >= 0)
 				{
-					gameTime = this.m_subsystemTime.GameTime;
-					this.m_aimStartTimes[componentMiner] = gameTime;
-				}
-				float num2 = (float)(this.m_subsystemTime.GameTime - gameTime);
-				float num3 = (float)MathUtils.Remainder(this.m_subsystemTime.GameTime, 1000.0);
-				Vector3 v = (float)((componentMiner.ComponentCreature.ComponentBody.IsSneaking ? 0.00999999977648258 : 0.0299999993294477) + 0.200000002980232 * (double)MathUtils.Saturate((num2 - 6.5f) / 40f)) * new Vector3
-				{
-					X = SimplexNoise.OctavedNoise(num3, 2f, 3, 2f, 0.5f, false),
-					Y = SimplexNoise.OctavedNoise(num3 + 100f, 2f, 3, 2f, 0.5f, false),
-					Z = SimplexNoise.OctavedNoise(num3 + 200f, 2f, 3, 2f, 0.5f, false)
-				};
-				bool flag5 = num2 > 1f;
-				bool flag6 = flag5;
-				if (flag6)
-				{
-					bool flag7 = num2 < 6f;
-					bool flag8 = flag7;
-					if (flag8)
-					{
-						aim.Direction.Y = aim.Direction.Y + num * 0.6f * (num2 - 1f);
-					}
-					else
-					{
-						aim.Direction.Y = aim.Direction.Y + num * 2f;
-					}
-				}
-				aim.Direction = Vector3.Normalize(aim.Direction + v * 2f);
-				switch (state)
-				{
-					case AimState.InProgress:
-						{
-							ComponentFirstPersonModel componentFirstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-							bool flag9 = componentFirstPersonModel != null;
-							if (flag9)
-							{
-								ComponentPlayer componentPlayer = componentMiner.ComponentPlayer;
-								bool flag10 = componentPlayer != null;
-								if (flag10)
-								{
-									componentPlayer.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
-								}
-								componentFirstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
-								componentFirstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
-							}
-							componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.4f;
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
-							break;
-						}
-					case AimState.Cancelled:
-						{
-							this.m_aimStartTimes.Remove(componentMiner);
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
-							componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-							ComponentFirstPersonModel componentFirstPersonModel2 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-							bool flag11 = componentFirstPersonModel2 != null;
-							if (flag11)
-							{
-								componentFirstPersonModel2.ItemOffsetOrder = Vector3.Zero;
-								componentFirstPersonModel2.ItemRotationOrder = Vector3.Zero;
-							}
+					int slotValue = inventory.GetSlotValue(activeSlotIndex);
+					int slotCount = inventory.GetSlotCount(activeSlotIndex);
+					int contents = Terrain.ExtractContents(slotValue);
+					int newValue = slotValue;
 
-							ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
-							bool flag12 = componentPlayer2 != null;
-							if (flag12)
-							{
-							}
-							break;
-						}
-					case AimState.Completed:
+					if (contents == m_SPAS12BlockIndex && slotCount > 0)
+					{
+						double aimStartTime;
+						if (!m_aimStartTimes.TryGetValue(componentMiner, out aimStartTime))
 						{
-							this.m_aimStartTimes.Remove(componentMiner);
-							int bulletNum = SPAS12Block.GetBulletNum(Terrain.ExtractData(slotValue));
-							this.fire = (bulletNum > 0);
-							bool flag13 = this.fire;
-							bool flag14 = flag13;
-							if (flag14)
+							aimStartTime = m_subsystemTime.GameTime;
+							m_aimStartTimes[componentMiner] = aimStartTime;
+						}
+						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
+						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
+						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01 : 0.03)
+							+ 0.2 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
 							{
-								int projectileValue = Terrain.MakeBlockValue(
-	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
-	0,
-	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.SPAS12));
-
-								Vector3 vector = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition + componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f - componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
-								Vector3 vector2 = Vector3.Normalize(vector + aim.Direction * 10f - vector);
-								for (int i = 0; i < 8; i++)
-								{
-									Vector3 spread = new Vector3(0f, this.m_random.Float(-1f * num, num), this.m_random.Float(-1f * num, num));
-									this.m_subsystemProjectiles.FireProjectile(projectileValue, vector, 280f * (vector2 + spread), Vector3.Zero, componentMiner.ComponentCreature);
-								}
-								ComponentPlayer componentPlayer3 = componentMiner.ComponentPlayer;
-								bool flag15 = componentPlayer3 != null;
-								if (flag15)
-								{
-									componentPlayer3.ComponentGui.DisplaySmallMessage((bulletNum - 1).ToString(CultureInfo.InvariantCulture), Color.White, false, false);
-								}
-								componentMiner.Inventory.RemoveSlotItems(componentMiner.Inventory.ActiveSlotIndex, 1);
-								componentMiner.Inventory.AddSlotItems(componentMiner.Inventory.ActiveSlotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(SPAS12Block), true, false), 0, SPAS12Block.SetBulletNum(SPAS12Block.GetBulletNum(Terrain.ExtractData(slotValue)) - 1)), 1);
-								Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
-								componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.3f, 0f, 0f);
-								this.m_subsystemAudio.PlaySound(name, 1.5f, this.m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
-								this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector + 0.3f * vector2, vector2), false);
-								this.m_subsystemNoise.MakeNoise(vector, 1f, 40f);
-								// La línea de retroceso ha sido eliminada
+								X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
+								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
+								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
+							};
+						if (aimTime > 1f)
+						{
+							if (0.2f * aimTime < 1.2f)
+							{
+								aim.Direction.Y += 0.1f * (aimTime - 1f);
 							}
 							else
 							{
-								// Sonido de disparo sin balas
-								this.m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f,
-									this.m_random.Float(-0.1f, 0.1f),
-									componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
-
-								// Mostrar mensaje de que necesita munición
-								ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
-								if (componentPlayer2 != null)
-								{
-									string bulletName = LanguageControl.Get("Blocks", "SPAS12BulletBlock:0", "DisplayName");
-									componentPlayer2.ComponentGui.DisplaySmallMessage(
-										LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName),
-										Color.White, true, false);
-								}
+								aim.Direction.Y += 0.3f;
 							}
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
-							componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-							ComponentFirstPersonModel componentFirstPersonModel3 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-							bool flag16 = componentFirstPersonModel3 != null;
-							if (flag16)
-							{
-								componentFirstPersonModel3.ItemOffsetOrder = Vector3.Zero;
-								componentFirstPersonModel3.ItemRotationOrder = Vector3.Zero;
-							}
-							break;
 						}
+						aim.Direction = Vector3.Normalize(aim.Direction + noise * 2f);
+
+						int data = Terrain.ExtractData(slotValue);
+						SPAS12State spasState = SPAS12Block.GetSPAS12State(data);
+						int bulletNum = SPAS12Block.GetBulletNum(data);
+
+						switch (state)
+						{
+							case AimState.InProgress:
+								{
+									ComponentFirstPersonModel firstPersonModel =
+										componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (firstPersonModel != null)
+									{
+										ComponentPlayer player = componentMiner.ComponentPlayer;
+										if (player != null)
+										{
+											player.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
+										}
+										firstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
+										firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
+									}
+									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.4f;
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder =
+										new Vector3(-0.08f, -0.08f, 0.07f);
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder =
+										new Vector3(-1.7f, 0f, 0f);
+
+									// FIX: disparo aquí, donde Periodic sí funciona
+									if (spasState == SPAS12State.Loaded && bulletNum > 0)
+									{
+										if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
+										{
+											Vector3 muzzle =
+												componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
+												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
+												- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
+											Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 10f - muzzle);
+											Vector3 right = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
+											Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
+
+											int projectileValue = Terrain.MakeBlockValue(
+												BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+												0,
+												FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.SPAS12));
+
+											Vector3 spreadSize = new Vector3(0.09f, 0.09f, 0.02f);
+											for (int i = 0; i < Pellets; i++)
+											{
+												Vector3 spread =
+													m_random.Float(-spreadSize.X, spreadSize.X) * right
+													+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
+													+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
+												m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 280f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
+											}
+
+											m_subsystemAudio.PlaySound("Audio/Armas/SPAS 12 fuego", 1.5f, m_random.Float(-0.1f, 0.1f),
+												componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
+
+											ComponentPlayer player2 = componentMiner.ComponentPlayer;
+											if (player2 != null)
+											{
+												Vector3 viewDir = Vector3.Normalize(player2.GameWidget.ActiveCamera.ViewDirection);
+												m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * viewDir, viewDir), false);
+											}
+											m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
+
+											int remaining = bulletNum - 1;
+											int newData = SPAS12Block.SetSPAS12State(SPAS12Block.SetBulletNum(data, remaining),
+												remaining > 0 ? SPAS12State.Loaded : SPAS12State.Empty);
+											newValue = Terrain.MakeBlockValue(m_SPAS12BlockIndex, 0, newData);
+
+											if (player2 != null)
+											{
+												player2.ComponentGui.DisplaySmallMessage(remaining.ToString(CultureInfo.InvariantCulture), Color.White, true, false);
+											}
+											if (firstPersonModel != null)
+											{
+												firstPersonModel.ItemRotationOrder = new Vector3(-1.3f, 0f, 0f);
+											}
+										}
+									}
+									else if (spasState == SPAS12State.Empty)
+									{
+										// FIX: en InProgress el Periodic de 0.5 sí funciona
+										if (m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0))
+										{
+											m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f, m_random.Float(-0.1f, 0.1f),
+												componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
+											ComponentPlayer player3 = componentMiner.ComponentPlayer;
+											if (player3 != null)
+											{
+												string bulletName = LanguageControl.Get("Blocks", "SPAS12BulletBlock:0", "DisplayName");
+												player3.ComponentGui.DisplaySmallMessage(
+													LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName),
+													Color.White, true, false);
+											}
+										}
+									}
+									break;
+								}
+
+							case AimState.Cancelled:
+								{
+									m_aimStartTimes.Remove(componentMiner);
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
+									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
+									ComponentFirstPersonModel firstPersonModel =
+										componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (firstPersonModel != null)
+									{
+										firstPersonModel.ItemOffsetOrder = Vector3.Zero;
+										firstPersonModel.ItemRotationOrder = Vector3.Zero;
+									}
+									break;
+								}
+
+							case AimState.Completed:
+								{
+									// FIX: ya NO dispara aquí, solo resetea
+									m_aimStartTimes.Remove(componentMiner);
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
+									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
+									ComponentFirstPersonModel firstPersonModel =
+										componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (firstPersonModel != null)
+									{
+										firstPersonModel.ItemOffsetOrder = Vector3.Zero;
+										firstPersonModel.ItemRotationOrder = Vector3.Zero;
+									}
+									break;
+								}
+						}
+
+						// Una sola escritura, igual que AK / Uzi / FX-05
+						if (state == AimState.InProgress && newValue != slotValue)
+						{
+							inventory.RemoveSlotItems(activeSlotIndex, 1);
+							inventory.AddSlotItems(activeSlotIndex, newValue, 1);
+						}
+					}
 				}
 			}
 			return false;
@@ -189,48 +234,74 @@ namespace Game
 
 		public override int GetProcessInventoryItemCapacity(IInventory inventory, int slotIndex, int value)
 		{
-			bool flag = value == BlocksManager.GetBlockIndex(typeof(SPAS12BulletBlock), true, false) && SPAS12Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < 8;
-			bool flag2 = flag;
-			int result;
-			if (flag2)
+			if (value == m_SPAS12BulletBlockIndex &&
+				SPAS12Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < MaxBullets)
 			{
-				result = 1;
+				return 1;
 			}
-			else
-			{
-				result = 0;
-			}
-			return result;
+
+			return 0;
 		}
 
-		public override void ProcessInventoryItem(IInventory inventory, int slotIndex, int value, int count, int processCount, out int processedValue, out int processedCount)
+		public override void ProcessInventoryItem(
+	IInventory inventory,
+	int slotIndex,
+	int value,
+	int count,
+	int processCount,
+	out int processedValue,
+	out int processedCount)
 		{
 			processedValue = value;
 			processedCount = count;
-			int bulletNum = SPAS12Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex)));
-			bool flag = bulletNum < 8;
-			bool flag2 = flag;
-			if (flag2)
+
+			int currentValue = inventory.GetSlotValue(slotIndex);
+			int data = Terrain.ExtractData(currentValue);
+
+			int bulletNum = SPAS12Block.GetBulletNum(data);
+
+			if (bulletNum < MaxBullets)
 			{
 				processedValue = 0;
 				processedCount = 0;
-				inventory.RemoveSlotItems(slotIndex, 1);
-				inventory.AddSlotItems(slotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(SPAS12Block), true, false), 0, SPAS12Block.SetBulletNum(8)), 1);
 
-				// Reproducir sonido de recarga
+				int newData = SPAS12Block.SetBulletNum(data, MaxBullets);
+
+				newData = SPAS12Block.SetSPAS12State(
+					newData,
+					SPAS12State.Loaded);
+
+				int newValue = Terrain.MakeBlockValue(
+					m_SPAS12BlockIndex,
+					0,
+					newData);
+
+				inventory.RemoveSlotItems(slotIndex, 1);
+				inventory.AddSlotItems(slotIndex, newValue, 1);
+
+				// Sonido de recarga
 				var subsystemPlayers = base.Project.FindSubsystem<SubsystemPlayers>(true);
-				if (subsystemPlayers != null && this.m_subsystemAudio != null)
+
+				if (subsystemPlayers != null && m_subsystemAudio != null)
 				{
-					// Buscar entre todos los jugadores cuál tiene este inventario
 					for (int i = 0; i < subsystemPlayers.ComponentPlayers.Count; i++)
 					{
 						var componentPlayer = subsystemPlayers.ComponentPlayers[i];
-						if (componentPlayer != null && componentPlayer.ComponentMiner != null &&
+
+						if (componentPlayer != null &&
+							componentPlayer.ComponentMiner != null &&
 							componentPlayer.ComponentMiner.Inventory == inventory)
 						{
 							Vector3 position = componentPlayer.ComponentCreatureModel.EyePosition;
-							this.m_subsystemAudio.PlaySound("Audio/Armas/reload", 1f,
-								this.m_random.Float(-0.1f, 0.1f), position, 5f, true);
+
+							m_subsystemAudio.PlaySound(
+								"Audio/Armas/reload",
+								1f,
+								m_random.Float(-0.1f, 0.1f),
+								position,
+								5f,
+								true);
+
 							break;
 						}
 					}
