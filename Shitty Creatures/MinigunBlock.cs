@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -25,17 +25,37 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.6f * size, ref matrix, environmentData);
 		}
 
+		public enum MinigunState
+		{
+			Empty,
+			Loaded
+		}
+
+		public static MinigunState GetMinigunState(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return MinigunState.Loaded;
+			}
+			return (MinigunState)(data & 3);
+		}
+
+		public static int SetMinigunState(int data, MinigunState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
 			return data >> 4 & 127;
 		}
 
-		public static int SetBulletNum(int bulletNum)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (bulletNum & 127) << 4;
+			return (data & -2033) | ((bulletNum & 127) << 4);
 		}
 
-		public const int Index = 486;
+		public const int Index = 579;
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
