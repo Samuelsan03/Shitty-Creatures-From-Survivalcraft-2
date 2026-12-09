@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -30,19 +30,42 @@ namespace Game
 		}
 
 		// Token: 0x06000093 RID: 147 RVA: 0x000078A4 File Offset: 0x00005AA4
+		public enum AKState
+		{
+			Empty,
+			Loaded
+		}
+
+		public static AKState GetAKState(int data)
+		{
+			// Compatibilidad con guardados viejos: antes solo se guardaba el nº de balas
+			// y los bits 0-1 quedaban en 0 (Empty) aunque hubiera balas.
+			if (GetBulletNum(data) > 0)
+			{
+				return AKState.Loaded;
+			}
+			return (AKState)(data & 3);
+		}
+
+		public static int SetAKState(int data, AKState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
 			return data >> 4 & 63;
 		}
 
-		// Token: 0x06000094 RID: 148 RVA: 0x000078BC File Offset: 0x00005ABC
-		public static int SetBulletNum(int data)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (data & -64) | (data & 63) << 4;
+			// Antes era SetBulletNum(bulletNum) y borraba el resto de data.
+			// Ahora es como el mosquete: SetBulletNum(data, bulletNum)
+			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
 
 		// Token: 0x04000074 RID: 116
-		public const int Index = 411;
+		public const int Index = 505;
 
 		// Token: 0x04000075 RID: 117
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
