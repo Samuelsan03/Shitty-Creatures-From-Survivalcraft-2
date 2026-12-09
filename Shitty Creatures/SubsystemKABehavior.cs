@@ -108,14 +108,14 @@ namespace Game
 										Vector3 vector3 = Vector3.Normalize(vector2 + vector * 10f - vector2);
 										Vector3 vector4 = Vector3.Normalize(Vector3.Cross(vector3, Vector3.UnitY));
 										Vector3 v2 = Vector3.Normalize(Vector3.Cross(vector3, vector4));
-										int num5 = 3; // Más balas por ráfaga
-										Vector3 vector5 = new Vector3(0.007f, 0.007f, 0.03f); // Menor dispersión
-										for (int i = 0; i < num5; i++)
-										{
-											int value = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(NuevaBala5), true, false), 0, 0);
-											Vector3 v3 = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
-											this.m_subsystemProjectiles.FireProjectile(value, vector2, 320f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature); // Mayor velocidad
-										}
+										int projectileValue = Terrain.MakeBlockValue(
+	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+	0,
+	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.KA));
+
+										Vector3 vector5 = new Vector3(0.007f, 0.007f, 0.03f);
+										Vector3 spread = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
+										this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 320f * (vector3 + spread), Vector3.Zero, componentMiner.ComponentCreature);
 										this.m_subsystemAudio.PlaySound("Audio/Armas/KA fuego", 1f, this.m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
 										Vector3 vector6 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
 										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.3f * vector6, vector6), false);
