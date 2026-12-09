@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -30,19 +30,38 @@ namespace Game
 		}
 
 		// Token: 0x060000F1 RID: 241 RVA: 0x00008D98 File Offset: 0x00006F98
+		public enum SPAS12State
+		{
+			Empty,
+			Loaded
+		}
+
+		public static SPAS12State GetSPAS12State(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return SPAS12State.Loaded;
+			}
+			return (SPAS12State)(data & 3);
+		}
+
+		public static int SetSPAS12State(int data, SPAS12State state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
 			return data >> 4 & 63;
 		}
 
-		// Token: 0x060000F2 RID: 242 RVA: 0x00008DB0 File Offset: 0x00006FB0
-		public static int SetBulletNum(int data)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (data & -64) | (data & 63) << 4;
+			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
 
 		// Token: 0x040000A7 RID: 167
-		public const int Index = 520;
+		public const int Index = 614;
 
 		// Token: 0x040000A8 RID: 168
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
