@@ -32,6 +32,7 @@ namespace Game
 		private ComponentCreature m_componentCreature;
 		private ComponentPathfinding m_componentPathfinding;
 		private ComponentMiner m_componentMiner;
+		private ComponentHireableNPC m_hireableNPC;   // <-- NUEVO
 
 		// Componentes de persecución (Chase)
 		private ComponentChaseBehavior m_chaseBehavior;
@@ -110,6 +111,9 @@ namespace Game
 			{
 				Log.Warning("ComponentCollectPickableBehavior: No se encontró ComponentMiner en la entidad.");
 			}
+
+			// NUEVO: si la entidad es un NPC contratable, respetar su estado de contratación.
+			m_hireableNPC = base.Entity.FindComponent<ComponentHireableNPC>(false);
 
 			// Componentes de persecución
 			m_chaseBehavior = base.Entity.FindComponent<ComponentChaseBehavior>(false);
@@ -342,7 +346,8 @@ namespace Game
 
 			// ===== Supresión externa (Infinite antes/durante el duelo) =====
 			// Debe ir ANTES de IsAnyChaseActive para que el estado quede realmente inactivo.
-			if (CollectionSuppressed)
+			bool notHired = m_hireableNPC != null && !m_hireableNPC.IsHired;
+			if (CollectionSuppressed || notHired)
 			{
 				if (m_stateMachine.CurrentState != "Inactive")
 				{
@@ -401,6 +406,10 @@ namespace Game
 		private bool TryAddPickable(Pickable pickable)
 		{
 			if (pickable == null || pickable.ToRemove)
+				return false;
+
+			// NUEVO: si es un NPC contratable y aún no está contratado, no mostrar interés por pickables.
+			if (m_hireableNPC != null && !m_hireableNPC.IsHired)
 				return false;
 
 			int contents = Terrain.ExtractContents(pickable.Value);
