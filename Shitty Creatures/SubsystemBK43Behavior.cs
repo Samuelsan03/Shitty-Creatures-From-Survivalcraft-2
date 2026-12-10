@@ -105,7 +105,7 @@ namespace Game
 
 									if (bk43State == BK43State.Loaded && bulletNum > 0)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
+										if (GetCanFire(componentMiner, FireInterval))
 										{
 											Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
 												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
@@ -130,11 +130,7 @@ namespace Game
 
 											m_subsystemAudio.PlaySound("Audio/Armas/bk 43", 1f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
 											ComponentPlayer p2 = componentMiner.ComponentPlayer;
-											if (p2 != null)
-											{
-												Vector3 viewDir = Vector3.Normalize(p2.GameWidget.ActiveCamera.ViewDirection);
-												m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * viewDir, viewDir), false);
-											}
+											m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * dir, dir), false);
 											m_subsystemNoise.MakeNoise(muzzle, 1.5f, 50f);
 
 											int remaining = bulletNum - 1;
@@ -147,7 +143,7 @@ namespace Game
 									}
 									else if (bk43State == BK43State.Empty)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0))
+										if (GetCanFire(componentMiner, 0.5f))
 										{
 											m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
 											ComponentPlayer p3 = componentMiner.ComponentPlayer;
@@ -222,6 +218,23 @@ namespace Game
 					}
 				}
 			}
+		}
+
+		public Dictionary<ComponentMiner, double> m_lastFireTimes = new Dictionary<ComponentMiner, double>();
+
+		private bool GetCanFire(ComponentMiner componentMiner, float interval)
+		{
+			double lastFireTime;
+			if (!m_lastFireTimes.TryGetValue(componentMiner, out lastFireTime))
+			{
+				lastFireTime = -1.0;
+			}
+			if (m_subsystemTime.GameTime - lastFireTime >= interval)
+			{
+				m_lastFireTimes[componentMiner] = m_subsystemTime.GameTime;
+				return true;
+			}
+			return false;
 		}
 
 		// Token: 0x0400078B RID: 1931
