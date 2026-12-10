@@ -5,17 +5,22 @@ namespace Game
 {
 	public class Master308Block : Block
 	{
-		public const int Index = 481;
+		public const int Index = 575;
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 		public Texture2D texture = ContentManager.Get<Texture2D>("Textures/Armas De Mierda/GUN");
 
 		public override void Initialize()
 		{
+			// DAE: 2 meshes, Musket + Hammer. Antes solo agregabas Musket y se perdía el martillo.
 			Model model = ContentManager.Get<Model>("Models/Armas De Porqueria/Master 308");
-			Matrix boneAbsoluteTransform = BlockMesh.GetBoneAbsoluteTransform(model.FindMesh("Musket", true).ParentBone);
+			Matrix musketTransform = BlockMesh.GetBoneAbsoluteTransform(model.FindMesh("Musket", true).ParentBone);
+			Matrix hammerTransform = BlockMesh.GetBoneAbsoluteTransform(model.FindMesh("Hammer", true).ParentBone);
 			m_standaloneBlockMesh.AppendModelMeshPart(model.FindMesh("Musket", true).MeshParts[0],
-				boneAbsoluteTransform * Matrix.CreateTranslation(0f, -0.1f, 0f),
+				musketTransform * Matrix.CreateTranslation(0f, -0.1f, 0f),
+				false, false, true, false, Color.White);
+			m_standaloneBlockMesh.AppendModelMeshPart(model.FindMesh("Hammer", true).MeshParts[0],
+				hammerTransform * Matrix.CreateTranslation(0f, -0.1f, 0f),
 				false, false, true, false, Color.White);
 			base.Initialize();
 		}
@@ -30,15 +35,35 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, m_standaloneBlockMesh, texture, color, 2.4f * size, ref matrix, environmentData);
 		}
 
-		// Gestión de munición (similar a AKBlock)
-		public static int GetBulletNum(int data)
+		public enum Master308State
 		{
-			return data >> 4 & 63; // 6 bits para la cantidad de cartuchos (máximo 63, pero usaremos 2)
+			Empty,
+			Loaded
 		}
 
-		public static int SetBulletNum(int bulletNum)
+		public static Master308State GetMaster308State(int data)
 		{
-			return (bulletNum & 63) << 4;
+			if (GetBulletNum(data) > 0)
+			{
+				return Master308State.Loaded;
+			}
+			return (Master308State)(data & 3);
+		}
+
+		public static int SetMaster308State(int data, Master308State state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
+		public static int GetBulletNum(int data)
+		{
+			return (data >> 4) & 63;
+		}
+
+		public static int SetBulletNum(int data, int bulletNum)
+		{
+			bulletNum = MathUtils.Clamp(bulletNum, 0, 10);
+			return (data & ~1008) | ((bulletNum & 63) << 4);
 		}
 	}
 }
