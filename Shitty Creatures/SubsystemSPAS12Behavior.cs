@@ -43,6 +43,21 @@ namespace Game
 		private int m_SPAS12BlockIndex;
 		private int m_SPAS12BulletBlockIndex;
 
+		private bool GetCanFire(ComponentMiner componentMiner, float interval)
+		{
+			double lastFireTime;
+			if (!m_lastFireTimes.TryGetValue(componentMiner, out lastFireTime))
+			{
+				lastFireTime = -1.0;
+			}
+			if (m_subsystemTime.GameTime - lastFireTime >= interval)
+			{
+				m_lastFireTimes[componentMiner] = m_subsystemTime.GameTime;
+				return true;
+			}
+			return false;
+		}
+
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
 		{
 			IInventory inventory = componentMiner.Inventory;
@@ -115,7 +130,7 @@ namespace Game
 									// FIX: disparo aquí, donde Periodic sí funciona
 									if (spasState == SPAS12State.Loaded && bulletNum > 0)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
+										if (GetCanFire(componentMiner, FireInterval))
 										{
 											Vector3 muzzle =
 												componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
@@ -144,11 +159,7 @@ namespace Game
 												componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
 
 											ComponentPlayer player2 = componentMiner.ComponentPlayer;
-											if (player2 != null)
-											{
-												Vector3 viewDir = Vector3.Normalize(player2.GameWidget.ActiveCamera.ViewDirection);
-												m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * viewDir, viewDir), false);
-											}
+											m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * dir, dir), false);
 											m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
 
 											int remaining = bulletNum - 1;
@@ -169,7 +180,7 @@ namespace Game
 									else if (spasState == SPAS12State.Empty)
 									{
 										// FIX: en InProgress el Periodic de 0.5 sí funciona
-										if (m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0))
+										if (GetCanFire(componentMiner, 0.5f))
 										{
 											m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f, m_random.Float(-0.1f, 0.1f),
 												componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
@@ -318,6 +329,7 @@ namespace Game
 		public SubsystemNoise m_subsystemNoise;
 		public Game.Random m_random = new Game.Random();
 		public Dictionary<ComponentMiner, double> m_aimStartTimes = new Dictionary<ComponentMiner, double>();
+		public Dictionary<ComponentMiner, double> m_lastFireTimes = new Dictionary<ComponentMiner, double>();
 		public bool fire;
 	}
 }
