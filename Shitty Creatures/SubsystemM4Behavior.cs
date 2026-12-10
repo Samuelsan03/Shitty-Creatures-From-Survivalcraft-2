@@ -47,6 +47,21 @@ namespace Game
 
 		// Token: 0x06000112 RID: 274 RVA: 0x0000B5F4 File Offset: 0x000097F4
 
+		private bool GetCanFire(ComponentMiner componentMiner, float interval)
+		{
+			double lastFireTime;
+			if (!m_lastFireTimes.TryGetValue(componentMiner, out lastFireTime))
+			{
+				lastFireTime = -1.0;
+			}
+			if (m_subsystemTime.GameTime - lastFireTime >= interval)
+			{
+				m_lastFireTimes[componentMiner] = m_subsystemTime.GameTime;
+				return true;
+			}
+			return false;
+		}
+
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
 		{
 			Vector3 vector = aim.Direction;
@@ -149,8 +164,7 @@ namespace Game
 
 									if (m4State == M4State.Loaded && bulletNum > 0)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(
-											FireInterval, 0.0))
+										if (GetCanFire(componentMiner, FireInterval))
 										{
 											Vector3 muzzle =
 												componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
@@ -197,18 +211,12 @@ namespace Game
 												10f,
 												true);
 
-											if (player != null)
-											{
-												Vector3 viewDir = Vector3.Normalize(
-													player.GameWidget.ActiveCamera.ViewDirection);
-
-												m_subsystemParticles.AddParticleSystem(
-													new GunFireParticleSystem(
-														m_subsystemTerrain,
-														muzzle + 1.3f * viewDir,
-														viewDir),
-													false);
-											}
+											m_subsystemParticles.AddParticleSystem(
+												new GunFireParticleSystem(
+													m_subsystemTerrain,
+													muzzle + 1.3f * dir,
+													dir),
+												false);
 
 											m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
 
@@ -243,7 +251,7 @@ namespace Game
 									}
 									else if (m4State == M4State.Empty)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0))
+										if (GetCanFire(componentMiner, 0.5f))
 										{
 											m_subsystemAudio.PlaySound(
 												"Audio/Armas/Empty fire",
@@ -452,6 +460,7 @@ namespace Game
 
 		// Token: 0x040000DD RID: 221
 		public Dictionary<ComponentMiner, double> m_aimStartTimes = new Dictionary<ComponentMiner, double>();
+		public Dictionary<ComponentMiner, double> m_lastFireTimes = new Dictionary<ComponentMiner, double>();
 
 		// Token: 0x040000DE RID: 222
 		public bool fire;
