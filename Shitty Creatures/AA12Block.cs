@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Engine;
 using Engine.Graphics;
 
@@ -24,9 +24,29 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.7f * size, ref matrix, environmentData);
 		}
 
+		public enum AA12State
+		{
+			Empty,
+			Loaded
+		}
+
+		public static AA12State GetAA12State(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return AA12State.Loaded;
+			}
+			return (AA12State)(data & 3);
+		}
+
+		public static int SetAA12State(int data, AA12State state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
-			return (data >> 4) & 31; // 5 bits para 0-31 (0-20 balas, capacidad del cargador real)
+			return (data >> 4) & 31;
 		}
 
 		public static int SetBulletNum(int data, int bulletNum)
@@ -35,7 +55,7 @@ namespace Game
 			return (data & ~496) | ((bulletNum & 31) << 4);
 		}
 
-		public const int Index = 406;
+		public const int Index = 500;
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
