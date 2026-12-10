@@ -138,7 +138,6 @@ namespace Game
 
 							ComponentPlayer p2 = componentMiner.ComponentPlayer;
 							if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(), Color.White, true, false);
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.5f, 0f, 0f);
 						}
 						else
 						{
