@@ -5,11 +5,11 @@ using Engine.Graphics;
 
 namespace Game
 {
-	public class SCARBlock : Block
+	public class AUGBlock : Block
 	{
 		public override void Initialize()
 		{
-			Model model = ContentManager.Get<Model>("Models/Armas De Porqueria/sarch", null);
+			Model model = ContentManager.Get<Model>("Models/Armas De Porqueria/aug", null);
 			Matrix boneAbsoluteTransform = BlockMesh.GetBoneAbsoluteTransform(model.FindMesh("Gun", true).ParentBone);
 			this.m_standaloneBlockMesh.AppendModelMeshPart(model.FindMesh("Gun", true).MeshParts[0], boneAbsoluteTransform * Matrix.CreateTranslation(0f, -0.1f, 0f), false, false, true, false, Color.White);
 			base.Initialize();
@@ -22,25 +22,25 @@ namespace Game
 
 		public override void DrawBlock(PrimitivesRenderer3D primitivesRenderer, int value, Color color, float size, ref Matrix matrix, DrawBlockEnvironmentData environmentData)
 		{
-			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.7f * size, ref matrix, environmentData);
+			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.6f * size, ref matrix, environmentData);
 		}
 
-		public enum SCARState
+		public enum AUGState
 		{
 			Empty,
 			Loaded
 		}
 
-		public static SCARState GetSCARState(int data)
+		public static AUGState GetAUGState(int data)
 		{
 			if (GetBulletNum(data) > 0)
 			{
-				return SCARState.Loaded;
+				return AUGState.Loaded;
 			}
-			return (SCARState)(data & 3);
+			return (AUGState)(data & 3);
 		}
 
-		public static int SetSCARState(int data, SCARState state)
+		public static int SetAUGState(int data, AUGState state)
 		{
 			return (data & -4) | ((int)state & 3);
 		}
@@ -55,10 +55,10 @@ namespace Game
 			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
 
-		public const int Index = 609;
+		public const int Index = 513;
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
-		public Texture2D texture = ContentManager.Get<Texture2D>("Textures/Armas De Mierda/sarch", null);
+		public Texture2D texture = ContentManager.Get<Texture2D>("Textures/Armas De Mierda/aug", null);
 	}
 }
