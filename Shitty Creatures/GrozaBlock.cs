@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -25,17 +25,38 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.4f * size, ref matrix, environmentData);
 		}
 
+		public enum GrozaState
+		{
+			Empty,
+			Loaded
+		}
+
+		public static GrozaState GetGrozaState(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return GrozaState.Loaded;
+			}
+			return (GrozaState)(data & 3);
+		}
+
+		public static int SetGrozaState(int data, GrozaState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
-			return data >> 4 & 63;
+			return (data >> 4) & 63;
 		}
 
-		public static int SetBulletNum(int data)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (data & -64) | (data & 63) << 4;
+			bulletNum = MathUtils.Clamp(bulletNum, 0, 30);
+			return (data & ~1008) | ((bulletNum & 63) << 4);
 		}
 
-		public const int Index = 457;
+		public const int Index = 549;
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
