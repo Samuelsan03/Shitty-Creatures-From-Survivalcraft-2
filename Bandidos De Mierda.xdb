@@ -64,21 +64,12 @@
     <MemberComponentTemplate Name="NewInventory" Guid="c7ff22be-b261-4ea9-a88c-64ae043a6ed5" InheritanceParent="3271afdb-a575-4749-ba8e-f8debddfce17">
     <ParameterSet Name="CreatureItems">
         <ParameterSet Name="Bandit1">
-          <Parameter Name="SWM500Block" Value="1" Type="int" /> <!-- Tiene puesto su desert eagle-->
+          <Parameter Name="DesertEagleBlock" Value="1" Type="int" /> <!-- Tiene puesto su desert eagle-->
         </ParameterSet>
       </ParameterSet>
     </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="4e739ae6-49fd-44b3-8973-63abaaf0ea39" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="3416bcad-f3a5-41e2-9886-1787314f2fb6" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="3601992e-a18f-430f-8860-3101b89d599a">
         <Parameter Name="Mass" Guid="6c0086a9-adc6-4347-855b-975759304db4" Value="999" Type="float"/>
@@ -190,16 +181,7 @@
         <Parameter Name="LadderSpeed" Guid="48721dc6-37eb-43f2-94a8-d4d1d4ff0d4b" Value="1.0" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="FirearmsShooters" Guid="05c5b50a-48ce-4591-90e6-46e47db4a383" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="da4c4771-a770-4ae1-94f1-55590f64a162" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="NewInventory" Guid="416816e5-f69f-4fd3-816b-bd085731f70f" InheritanceParent="3271afdb-a575-4749-ba8e-f8debddfce17">
   <ParameterSet Name="CreatureItems">
@@ -372,16 +354,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="d4732868-27cd-424d-844e-c48dea14658f" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="688c25b3-0526-4f65-918d-edc03516172a" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="NewAutoInteract" Guid="d2183f44-fd48-4882-bdb6-2f475e425a05" InheritanceParent="0d193534-6d05-4939-bba8-4a8755d3b064">
     <Parameter Name="AutoInteractRate" Value="1.0" Type="float"/>
@@ -470,16 +443,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="51e9a598-f359-48e5-9c7d-f89b1ebbe533" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="877cc8e5-3837-4c7c-811d-117949730ec5" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="582a45dd-5e7a-4d16-b9a1-4a7044841b64">
         <Parameter Name="Mass" Guid="4f5af964-70cf-4a34-a618-631b6f6c4417" Value="999" Type="float"/>
@@ -609,16 +573,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="b3d07cc2-3e9b-4287-b03c-edbd0983f8d5" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="678227b5-5b76-4029-b9f3-9c6be131b0c2" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="f622f2fb-5cfd-4157-9f0e-bf3d433e6303">
         <Parameter Name="Mass" Guid="b2623d42-aebe-47b5-b4c3-1862f072d9d7" Value="999" Type="float"/>
@@ -748,16 +703,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="6b4a8a92-5b66-4f71-8ae0-463e1ee35a0e" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="c9b22da3-f26e-424a-a2db-0da4ff1d3de5" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="db8f7bb1-8cb3-4a41-920a-29abb78ff3ac">
         <Parameter Name="Mass" Guid="2f394c71-def3-411c-9af8-46bbdaa4c64c" Value="999" Type="float"/>
@@ -1044,16 +990,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="0770a2ea-48b0-4c48-844b-02bc33066790" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="e485fb71-b2e8-4b66-8965-c9808035a92f" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="aaf0a76f-6c01-4d28-9545-a3f378619f9d">
         <Parameter Name="Mass" Guid="29b7d123-4686-4ed5-a0f2-a47c322be980" Value="999" Type="float"/>
@@ -1183,16 +1120,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="b232f3bb-27c3-48f8-81f1-9458c3fa3113" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="6d99f8b5-2bb3-4404-81a9-2f00768a2230" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="26838e36-3949-472a-a71f-043a1dac9671">
         <Parameter Name="Mass" Guid="45a0738d-d1b5-41e1-9fbb-f27839a4f2f4" Value="999" Type="float"/>
@@ -1322,16 +1250,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="e80aa648-2019-46ba-ab34-f89cbcd4c6de" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="a674ffbe-4cdc-4cc5-96f3-d6e63a1ff0f4" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="5133b180-0089-47ae-8ca9-b9c2ede5e7e2">
         <Parameter Name="Mass" Guid="cccfba51-57be-4933-b27d-7c891d58bc31" Value="999" Type="float"/>
@@ -1775,16 +1694,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="f28daca9-dfdc-46fc-8ac4-6b493591fd05" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.05" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="32ac0502-7b5a-4216-b4a0-a2e792811aa6" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="9ebcb514-c6de-4782-ab46-a824617435f1">
         <Parameter Name="Mass" Guid="d46de97b-6095-423d-9743-746f4c7fe001" Value="999" Type="float"/>
@@ -1914,16 +1824,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="47d41234-c306-4732-9a2d-5bfe419167b5" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="3357ed7d-0312-4421-bc9c-d048aa20b39c" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="7c8cec6b-cd8c-493a-8a39-b709ca90d6f4">
         <Parameter Name="Mass" Guid="34e7a7d2-0400-4ec2-b26b-af8fcbcd86ad" Value="999" Type="float"/>
@@ -2054,16 +1955,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="f7d0bead-de29-4e5b-bab5-013eb405ce1c" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="12d2fcb4-cf16-4503-a1be-374bdeb1cb87" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="a28c6609-54c7-4d6e-ae67-dd9d4c1ffa5c">
         <Parameter Name="Mass" Guid="de02d9a3-6fd3-447c-a088-2b0ab7330e7a" Value="999" Type="float"/>
@@ -2325,16 +2217,7 @@
               <Parameter Name="ModelName" Guid="44b307bd-08cc-4937-8b94-4f840266fd77" Value="Models/OuterClothingFemale" Type="string"/>
             </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="9c6ee1c3-e65e-4f21-aa71-cefa83bdcf22" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="3b6324da-6d9e-4485-a871-53a0fc8c7baf" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="BanditHerdBehavior" Guid="29416a7e-8614-4f6f-a314-ae2001ee250e" InheritanceParent="a511bc31-fbbf-47af-a2a8-4d51dad1d563">
     <Parameter Name="HerdName" Value="bandits" Type="string"/>
@@ -2578,16 +2461,7 @@
       </ParameterSet>
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FirearmsShooters" Guid="4279b925-4fed-450a-b158-58b6f713a0c2" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-    <Parameter Name="SelfHealProbability" Value="0.3" Type="float"/>
+    <Parameter Name="SelfHealProbability" Guid="a51bcfb8-5960-4114-841c-cb7221f59415" Value="0.3" Type="float"/>
 </MemberComponentTemplate>
             <MemberComponentTemplate Name="BanditHerdBehavior" Guid="f40c5d9a-49a4-4540-8277-6306cf7aeabc" InheritanceParent="a511bc31-fbbf-47af-a2a8-4d51dad1d563">
     <Parameter Name="HerdName" Value="bandits" Type="string"/>
