@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Engine;
 using TemplatesDatabase;
+using static Game.Izh43Block;
 
 namespace Game
 {
@@ -24,167 +25,162 @@ namespace Game
 		}
 
 		// Token: 0x0600010B RID: 267 RVA: 0x0000AC90 File Offset: 0x00008E90
+		private const int MaxBullets = 2;
+		private const int Pellets = 8;
+
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
 			base.Load(valuesDictionary);
-			this.m_subsystemTerrain = base.Project.FindSubsystem<SubsystemTerrain>(true);
-			this.m_subsystemTime = base.Project.FindSubsystem<SubsystemTime>(true);
-			this.m_subsystemProjectiles = base.Project.FindSubsystem<SubsystemProjectiles>(true);
-			this.m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
-			this.m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
-			this.m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
-			this.m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
-			this.fire = true;
+			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
+			m_subsystemTime = Project.FindSubsystem<SubsystemTime>(true);
+			m_subsystemProjectiles = Project.FindSubsystem<SubsystemProjectiles>(true);
+			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
+			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
+			m_subsystemNoise = Project.FindSubsystem<SubsystemNoise>(true);
+			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
+			m_Izh43BlockIndex = BlocksManager.GetBlockIndex<Izh43Block>(false, false);
+			m_Izh43BulletBlockIndex = BlocksManager.GetBlockIndex<Izh43Bullet>(false, false);
+			fire = true;
 		}
+
+		private int m_Izh43BlockIndex;
+		private int m_Izh43BulletBlockIndex;
 
 		// Token: 0x0600010C RID: 268 RVA: 0x0000AD2C File Offset: 0x00008F2C
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
 		{
-			string name = "Audio/Armas/shotgun fuego";
-			float num = 0.09f;
-			int slotValue = componentMiner.Inventory.GetSlotValue(componentMiner.Inventory.ActiveSlotIndex);
-			bool flag = Terrain.ExtractContents(slotValue) == BlocksManager.GetBlockIndex(typeof(Izh43Block), true, false);
-			bool flag2 = flag;
-			if (flag2)
+			IInventory inventory = componentMiner.Inventory;
+			if (inventory != null)
 			{
-				double gameTime;
-				bool flag3 = !this.m_aimStartTimes.TryGetValue(componentMiner, out gameTime);
-				bool flag4 = flag3;
-				if (flag4)
+				int activeSlotIndex = inventory.ActiveSlotIndex;
+				if (activeSlotIndex >= 0)
 				{
-					gameTime = this.m_subsystemTime.GameTime;
-					this.m_aimStartTimes[componentMiner] = gameTime;
-				}
-				float num2 = (float)(this.m_subsystemTime.GameTime - gameTime);
-				float num3 = (float)MathUtils.Remainder(this.m_subsystemTime.GameTime, 1000.0);
-				Vector3 v = (float)((componentMiner.ComponentCreature.ComponentBody.IsSneaking ? 0.00999999977648258 : 0.0299999993294477) + 0.200000002980232 * (double)MathUtils.Saturate((num2 - 6.5f) / 40f)) * new Vector3
-				{
-					X = SimplexNoise.OctavedNoise(num3, 2f, 3, 2f, 0.5f, false),
-					Y = SimplexNoise.OctavedNoise(num3 + 100f, 2f, 3, 2f, 0.5f, false),
-					Z = SimplexNoise.OctavedNoise(num3 + 200f, 2f, 3, 2f, 0.5f, false)
-				};
-				bool flag5 = num2 > 1f;
-				bool flag6 = flag5;
-				if (flag6)
-				{
-					bool flag7 = num2 < 6f;
-					bool flag8 = flag7;
-					if (flag8)
-					{
-						aim.Direction.Y = aim.Direction.Y + num * 0.6f * (num2 - 1f);
-					}
-					else
-					{
-						aim.Direction.Y = aim.Direction.Y + num * 2f;
-					}
-				}
-				aim.Direction = Vector3.Normalize(aim.Direction + v * 2f);
-				switch (state)
-				{
-					case AimState.InProgress:
-						{
-							ComponentFirstPersonModel componentFirstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-							bool flag9 = componentFirstPersonModel != null;
-							if (flag9)
-							{
-								ComponentPlayer componentPlayer = componentMiner.ComponentPlayer;
-								bool flag10 = componentPlayer != null;
-								if (flag10)
-								{
-									componentPlayer.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
-								}
-								componentFirstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
-								componentFirstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
-							}
-							componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.4f;
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
-							break;
-						}
-					case AimState.Cancelled:
-						{
-							this.m_aimStartTimes.Remove(componentMiner);
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
-							componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-							ComponentFirstPersonModel componentFirstPersonModel2 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-							bool flag11 = componentFirstPersonModel2 != null;
-							if (flag11)
-							{
-								componentFirstPersonModel2.ItemOffsetOrder = Vector3.Zero;
-								componentFirstPersonModel2.ItemRotationOrder = Vector3.Zero;
-							}
-							ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
-							bool flag12 = componentPlayer2 != null;
-							if (flag12)
-							{
-								componentPlayer2.ComponentGui.DisplaySmallMessage("Recargue Municion", Color.White, false, false);
-							}
-							break;
-						}
-					case AimState.Completed:
-						{
-							this.m_aimStartTimes.Remove(componentMiner);
-							int bulletNum = Izh43Block.GetBulletNum(Terrain.ExtractData(slotValue));
-							this.fire = (bulletNum > 0);
-							bool flag13 = this.fire;
-							bool flag14 = flag13;
-							if (flag14)
-							{
-								int projectileValue = Terrain.MakeBlockValue(
-	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
-	0,
-	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.IZH43));
+					int slotValue = inventory.GetSlotValue(activeSlotIndex);
+					int slotCount = inventory.GetSlotCount(activeSlotIndex);
+					int contents = Terrain.ExtractContents(slotValue);
 
-								Vector3 vector = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition + componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f - componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
-								Vector3 vector2 = Vector3.Normalize(vector + aim.Direction * 10f - vector);
-								for (int i = 0; i < 8; i++)
-								{
-									this.m_subsystemProjectiles.FireProjectile(projectileValue, vector, 290f * (vector2 + new Vector3(0f, this.m_random.Float(-1f * num, num), this.m_random.Float(-1f * num, num))), Vector3.Zero, componentMiner.ComponentCreature);
-								}
-								ComponentPlayer componentPlayer3 = componentMiner.ComponentPlayer;
-								bool flag15 = componentPlayer3 != null;
-								if (flag15)
-								{
-									componentPlayer3.ComponentGui.DisplaySmallMessage((bulletNum - 1).ToString(CultureInfo.InvariantCulture), Color.White, false, false);
-								}
-								componentMiner.Inventory.RemoveSlotItems(componentMiner.Inventory.ActiveSlotIndex, 1);
-								componentMiner.Inventory.AddSlotItems(componentMiner.Inventory.ActiveSlotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(Izh43Block), true, false), 0, Izh43Block.SetBulletNum(Izh43Block.GetBulletNum(Terrain.ExtractData(slotValue)) - 1)), 1);
-								Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
-								componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.3f, 0f, 0f);
-								this.m_subsystemAudio.PlaySound(name, 1.5f, this.m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
-								GunFireParticleSystem particleSystem = new GunFireParticleSystem(this.m_subsystemTerrain, vector + 0.3f * vector2, vector2);
-								this.m_subsystemParticles.AddParticleSystem(particleSystem, false);
-							}
-							else
-							{
-								// Sonido de disparo sin balas
-								this.m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f,
-									this.m_random.Float(-0.1f, 0.1f),
-									componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
-
-								// Mostrar mensaje de que necesita munición
-								ComponentPlayer componentPlayer4 = componentMiner.ComponentPlayer;
-								if (componentPlayer4 != null)
-								{
-									string bulletName = LanguageControl.Get("Blocks", "Izh43Bullet:0", "DisplayName");
-									componentPlayer4.ComponentGui.DisplaySmallMessage(
-										LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName),
-										Color.White, true, false);
-								}
-							}
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
-							componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
-							componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-							ComponentFirstPersonModel componentFirstPersonModel3 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-							bool flag16 = componentFirstPersonModel3 != null;
-							if (flag16)
-							{
-								componentFirstPersonModel3.ItemOffsetOrder = Vector3.Zero;
-								componentFirstPersonModel3.ItemRotationOrder = Vector3.Zero;
-							}
-							break;
+					if (contents == m_Izh43BlockIndex && slotCount > 0)
+					{
+						double aimStartTime;
+						if (!m_aimStartTimes.TryGetValue(componentMiner, out aimStartTime))
+						{
+							aimStartTime = m_subsystemTime.GameTime;
+							m_aimStartTimes[componentMiner] = aimStartTime;
 						}
+						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
+						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
+						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01 : 0.03)
+							+ 0.2 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
+							{
+								X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
+								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
+								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
+							};
+						if (aimTime > 1f)
+						{
+							if (0.2f * aimTime < 1.2f) aim.Direction.Y += 0.1f * (aimTime - 1f);
+							else aim.Direction.Y += 0.3f;
+						}
+						aim.Direction = Vector3.Normalize(aim.Direction + noise * 2f);
+
+						int data = Terrain.ExtractData(slotValue);
+						Izh43State izhState = Izh43Block.GetIzh43State(data);
+						int bulletNum = Izh43Block.GetBulletNum(data);
+
+						switch (state)
+						{
+							case AimState.InProgress:
+								{
+									ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (firstPersonModel != null)
+									{
+										ComponentPlayer player = componentMiner.ComponentPlayer;
+										if (player != null) player.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
+										firstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
+										firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
+									}
+									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.4f;
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
+									// No dispara aquí, es de corredera: dispara al soltar
+									break;
+								}
+							case AimState.Cancelled:
+								{
+									m_aimStartTimes.Remove(componentMiner);
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
+									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
+									ComponentFirstPersonModel fp = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (fp != null) { fp.ItemOffsetOrder = Vector3.Zero; fp.ItemRotationOrder = Vector3.Zero; }
+									ComponentPlayer p = componentMiner.ComponentPlayer;
+									if (p != null) p.ComponentGui.DisplaySmallMessage("Recargue Municion", Color.White, false, false);
+									break;
+								}
+							case AimState.Completed:
+								{
+									m_aimStartTimes.Remove(componentMiner);
+									// FIX SPAS-12: en Completed SIN Periodic, dispara siempre
+									if (izhState == Izh43State.Loaded && bulletNum > 0)
+									{
+										Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
+											+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
+											- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
+										Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 10f - muzzle);
+										Vector3 right = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
+										Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
+
+										int projectileValue = Terrain.MakeBlockValue(
+											BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false), 0,
+											FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.IZH43));
+
+										Vector3 spreadSize = new Vector3(0.09f, 0.09f, 0.02f);
+										for (int i = 0; i < Pellets; i++)
+										{
+											Vector3 spread = m_random.Float(-spreadSize.X, spreadSize.X) * right
+												+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
+												+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
+											m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 290f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
+										}
+
+										m_subsystemAudio.PlaySound("Audio/Armas/shotgun fuego", 1.5f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
+										ComponentPlayer p2 = componentMiner.ComponentPlayer;
+										if (p2 != null)
+										{
+											Vector3 viewDir = Vector3.Normalize(p2.GameWidget.ActiveCamera.ViewDirection);
+											m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 0.3f * dir, dir), false);
+										}
+										m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
+
+										int remaining = bulletNum - 1;
+										int newData = Izh43Block.SetIzh43State(Izh43Block.SetBulletNum(data, remaining), remaining > 0 ? Izh43State.Loaded : Izh43State.Empty);
+										int newValue = Terrain.MakeBlockValue(m_Izh43BlockIndex, 0, newData);
+										// En Completed la escritura es directa, no la de InProgress
+										inventory.RemoveSlotItems(activeSlotIndex, 1);
+										inventory.AddSlotItems(activeSlotIndex, newValue, 1);
+
+										if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(CultureInfo.InvariantCulture), Color.White, false, false);
+										componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.3f, 0f, 0f);
+									}
+									else
+									{
+										m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
+										ComponentPlayer p3 = componentMiner.ComponentPlayer;
+										if (p3 != null)
+										{
+											string bulletName = LanguageControl.Get("Blocks", "Izh43Bullet:0", "DisplayName");
+											p3.ComponentGui.DisplaySmallMessage(LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName), Color.White, true, false);
+										}
+									}
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
+									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
+									ComponentFirstPersonModel fp2 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (fp2 != null) { fp2.ItemOffsetOrder = Vector3.Zero; fp2.ItemRotationOrder = Vector3.Zero; }
+									break;
+								}
+						}
+					}
 				}
 			}
 			return false;
@@ -193,49 +189,36 @@ namespace Game
 		// Token: 0x0600010D RID: 269 RVA: 0x0000B450 File Offset: 0x00009650
 		public override int GetProcessInventoryItemCapacity(IInventory inventory, int slotIndex, int value)
 		{
-			bool flag = value == BlocksManager.GetBlockIndex(typeof(Izh43Bullet), true, false) && Izh43Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < 2;
-			bool flag2 = flag;
-			int result;
-			if (flag2)
+			if (value == m_Izh43BulletBlockIndex && Izh43Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < MaxBullets)
 			{
-				result = 1;
+				return 1;
 			}
-			else
-			{
-				result = 0;
-			}
-			return result;
+			return 0;
 		}
 
-		// Token: 0x0600010E RID: 270 RVA: 0x0000B4A0 File Offset: 0x000096A0
 		public override void ProcessInventoryItem(IInventory inventory, int slotIndex, int value, int count, int processCount, out int processedValue, out int processedCount)
 		{
 			processedValue = value;
 			processedCount = count;
-			int bulletNum = Izh43Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex)));
-			bool flag = bulletNum < 2;
-			bool flag2 = flag;
-			if (flag2)
+			int currentValue = inventory.GetSlotValue(slotIndex);
+			int data = Terrain.ExtractData(currentValue);
+			if (Izh43Block.GetBulletNum(data) < MaxBullets)
 			{
 				processedValue = 0;
 				processedCount = 0;
+				int newData = Izh43Block.SetIzh43State(Izh43Block.SetBulletNum(data, MaxBullets), Izh43State.Loaded);
+				int newValue = Terrain.MakeBlockValue(m_Izh43BlockIndex, 0, newData);
 				inventory.RemoveSlotItems(slotIndex, 1);
-				inventory.AddSlotItems(slotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(Izh43Block), true, false), 0, Izh43Block.SetBulletNum(2)), 1);
-
-				// Reproducir sonido de recarga
-				var subsystemPlayers = base.Project.FindSubsystem<SubsystemPlayers>(true);
-				if (subsystemPlayers != null && this.m_subsystemAudio != null)
+				inventory.AddSlotItems(slotIndex, newValue, 1);
+				var subsystemPlayers = Project.FindSubsystem<SubsystemPlayers>(true);
+				if (subsystemPlayers != null && m_subsystemAudio != null)
 				{
-					// Buscar entre todos los jugadores cuál tiene este inventario
 					for (int i = 0; i < subsystemPlayers.ComponentPlayers.Count; i++)
 					{
-						var componentPlayer = subsystemPlayers.ComponentPlayers[i];
-						if (componentPlayer != null && componentPlayer.ComponentMiner != null &&
-							componentPlayer.ComponentMiner.Inventory == inventory)
+						var cp = subsystemPlayers.ComponentPlayers[i];
+						if (cp != null && cp.ComponentMiner != null && cp.ComponentMiner.Inventory == inventory)
 						{
-							Vector3 position = componentPlayer.ComponentCreatureModel.EyePosition;
-							this.m_subsystemAudio.PlaySound("Audio/Armas/reload", 1f,
-								this.m_random.Float(-0.1f, 0.1f), position, 5f, true);
+							m_subsystemAudio.PlaySound("Audio/Armas/reload", 1f, m_random.Float(-0.1f, 0.1f), cp.ComponentCreatureModel.EyePosition, 5f, true);
 							break;
 						}
 					}
