@@ -25,19 +25,38 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.7f * size, ref matrix, environmentData);
 		}
 
+		public enum RevolverState
+		{
+			Empty,
+			Loaded
+		}
+
+		public static RevolverState GetRevolverState(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return RevolverState.Loaded;
+			}
+			return (RevolverState)(data & 3);
+		}
+
+		public static int SetRevolverState(int data, RevolverState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
-			return (data >> 4) & 7; // 3 bits para 0-7 (0-6 balas)
+			return (data >> 4) & 7;
 		}
 
 		public static int SetBulletNum(int data, int bulletNum)
 		{
 			bulletNum = MathUtils.Clamp(bulletNum, 0, 6);
-			// Limpiar bits 4-6 (máscara 01110000 = 112) y establecer nuevo valor
 			return (data & ~112) | ((bulletNum & 7) << 4);
 		}
 
-		public const int Index = 505; // Siguiente índice después de SCAR
+		public const int Index = 599; // Siguiente índice después de SCAR
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
