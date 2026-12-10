@@ -47,12 +47,12 @@ namespace Game
 
 			public static int GetBulletNum(int data)
 			{
-				return (data >> 4) & 63;
+				return (data >> 4) & 127;
 			}
 
 			public static int SetBulletNum(int data, int bulletNum)
 			{
-				return (data & -1009) | ((bulletNum & 63) << 4);
+				return (data & -2033) | ((bulletNum & 127) << 4);
 			}
 
 			public static readonly FirearmDef AK47 = new FirearmDef
@@ -135,6 +135,104 @@ namespace Game
 				BulletSpeed = 300f,
 				ProjectilesPerShot = 1,
 				Spread = new Vector3(0.008f, 0.008f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Sniper = new FirearmDef
+			{
+				WeaponBlockName = "SniperBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.SNIPER,
+				Type = FirearmType.BoltAction,
+				MaxBullets = 1,
+				FireInterval = 1.5f,
+				BulletSpeed = 450f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.001f, 0.001f, 0.001f),
+				NoiseRadius = 80f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef AUG = new FirearmDef
+			{
+				WeaponBlockName = "AUGBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AUG,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.086f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.008f, 0.008f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef SCAR = new FirearmDef
+			{
+				WeaponBlockName = "SCARBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.SCAR,
+				Type = FirearmType.Automatic,
+				MaxBullets = 20,
+				FireInterval = 0.11f,
+				BulletSpeed = 310f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.01f, 0.01f, 0.03f),
+				NoiseRadius = 45f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Mac10 = new FirearmDef
+			{
+				WeaponBlockName = "Mac10Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MAC10,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.055f,
+				BulletSpeed = 300f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.012f, 0.012f, 0.035f),
+				NoiseRadius = 30f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef P90 = new FirearmDef
+			{
+				WeaponBlockName = "P90Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.P90,
+				Type = FirearmType.Automatic,
+				MaxBullets = 50,
+				FireInterval = 0.067f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.01f, 0.01f, 0.04f),
+				NoiseRadius = 35f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Minigun = new FirearmDef
+			{
+				WeaponBlockName = "MinigunBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MINIGUN,
+				Type = FirearmType.Automatic,
+				MaxBullets = 100,
+				FireInterval = 0.03f,
+				BulletSpeed = 330f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.02f, 0.02f, 0.08f),
+				NoiseRadius = 50f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Revolver = new FirearmDef
+			{
+				WeaponBlockName = "RevolverBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.REVOLVER,
+				Type = FirearmType.Revolver,
+				MaxBullets = 6,
+				FireInterval = 0.6f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.008f, 0.008f, 0.02f),
 				NoiseRadius = 40f,
 				ReloadTimeMultiplier = 1f
 			};
@@ -454,7 +552,11 @@ namespace Game
 				return;
 			}
 			FirearmDef def = m_currentDef;
-			if (def.Type == FirearmType.BoltAction)
+			if (IsCurrentWeaponMinigun())
+			{
+				UpdateMinigunWeapon(currentTime, target);
+			}
+			else if (def.Type == FirearmType.BoltAction)
 			{
 				UpdateSniperWeapon(currentTime, target);
 			}
@@ -465,6 +567,62 @@ namespace Game
 			else
 			{
 				UpdatePistolWeapon(currentTime, target);
+			}
+		}
+
+		private bool IsCurrentWeaponMinigun()
+		{
+			return m_hasWeapon && m_currentDef.WeaponBlockName == "MinigunBlock";
+		}
+
+		private void UpdateMinigunWeapon(double currentTime, ComponentCreature target)
+		{
+			if (target != null && IsTargetFriendly(target))
+			{
+				m_isAiming = false;
+				CancelAim();
+				return;
+			}
+			if (target == null)
+			{
+				ResetAnimations();
+				m_isAiming = false;
+				return;
+			}
+			if (!m_isAiming)
+			{
+				if (!m_isReloading)
+				{
+					StartAiming();
+				}
+				return;
+			}
+
+			// Sostener InProgress, sin Completed y sin Fire().
+			// Si mandas Completed, el subsystem borra m_aimStartTimes y el spool nunca termina.
+			// La pose la pone el miner, no ApplyAimingAnimation.
+			Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition
+				+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
+				- m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
+			Vector3 targetPosition = target.ComponentCreatureModel.EyePosition;
+			Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
+			Ray3 ray = new Ray3(shootPosition, direction);
+
+			try
+			{
+				m_componentMiner.Aim(ray, AimState.InProgress);
+			}
+			catch (Exception ex)
+			{
+				Log.Warning("Error apuntando minigun: " + ex.Message);
+			}
+
+			// Spool y cadencia los maneja el subsystem con aimTime + GetCanFire.
+			// Aqui solo vigilamos que se acaben las balas.
+			// ShouldReload lee el bulletNum real del slot, que el subsystem va bajando.
+			if (ShouldReload(currentTime))
+			{
+				StartReloading();
 			}
 		}
 
@@ -664,6 +822,7 @@ namespace Game
 			if (target != null && IsTargetFriendly(target))
 			{
 				m_isAiming = false;
+				CancelAim();
 				return;
 			}
 			if (target == null)
@@ -680,17 +839,46 @@ namespace Game
 				}
 				return;
 			}
-			ApplySniperAimingAnimation(target);
+
+			// El miner hace la pose. Sin ApplySniperAimingAnimation.
+			Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition
+				+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
+				- m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
+			Vector3 targetPosition = target.ComponentCreatureModel.EyePosition;
+			Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
+			Ray3 ray = new Ray3(shootPosition, direction);
+
+			try
+			{
+				m_componentMiner.Aim(ray, AimState.InProgress);
+			}
+			catch (Exception ex)
+			{
+				Log.Warning("Error apuntando sniper: " + ex.Message);
+			}
+
 			if (currentTime - m_animationStartTime >= 1.0f)
 			{
 				if (currentTime - m_lastShootTime >= GetCurrentFireRate())
 				{
-					if (target != null && !IsTargetFriendly(target))
+					if (target != null && !IsTargetFriendly(target) && target.ComponentHealth.Health > 0f)
 					{
-						Fire(target);
+						try
+						{
+							// Disparo = Completed, como el mosquete.
+							m_componentMiner.Aim(ray, AimState.Completed);
+						}
+						catch (Exception ex)
+						{
+							Log.Error("Error al disparar sniper: " + ex.Message);
+						}
+						if (m_componentCreatureSounds != null)
+						{
+							m_componentCreatureSounds.PlayAttackSound();
+						}
 						m_lastShootTime = currentTime;
 						m_shotsSinceLastReload++;
-						if (m_shotsSinceLastReload >= 1)
+						if (ShouldReload(currentTime))
 						{
 							StartReloading();
 						}
@@ -718,22 +906,6 @@ namespace Game
 				if (target != null)
 				{
 					m_componentModel.LookAtOrder = new Vector3?(target.ComponentCreatureModel.EyePosition);
-				}
-			}
-		}
-
-		private void ApplySniperAimingAnimation(ComponentCreature target)
-		{
-			if (m_componentModel != null)
-			{
-				m_componentModel.AimHandAngleOrder = 1.2f;
-				m_componentModel.InHandItemOffsetOrder = new Vector3(-0.1f, -0.06f, 0.08f);
-				m_componentModel.InHandItemRotationOrder = new Vector3(-1.5f, 0f, 0f);
-				if (target != null)
-				{
-					Vector3 targetPosition = target.ComponentBody.Position;
-					targetPosition.Y += 0.5f;
-					m_componentModel.LookAtOrder = new Vector3?(targetPosition);
 				}
 			}
 		}
@@ -791,42 +963,19 @@ namespace Game
 			if (activeSlotValue != 0)
 			{
 				int blockIndex = Terrain.ExtractContents(activeSlotValue);
-				if (blockIndex == FirearmDef.AK47.WeaponIndex)
-				{
-					m_currentDef = FirearmDef.AK47;
-					m_hasWeapon = true;
-					return;
-				}
-				if (blockIndex == FirearmDef.AK48.WeaponIndex)
-				{
-					m_currentDef = FirearmDef.AK48;
-					m_hasWeapon = true;
-					return;
-				}
-				if (blockIndex == FirearmDef.Izh43.WeaponIndex)
-				{
-					m_currentDef = FirearmDef.Izh43;
-					m_hasWeapon = true;
-					return;
-				}
-				if (blockIndex == FirearmDef.DesertEagle.WeaponIndex)
-				{
-					m_currentDef = FirearmDef.DesertEagle;
-					m_hasWeapon = true;
-					return;
-				}
-				if (blockIndex == FirearmDef.SPAS12.WeaponIndex)
-				{
-					m_currentDef = FirearmDef.SPAS12;
-					m_hasWeapon = true;
-					return;
-				}
-				if (blockIndex == FirearmDef.M4.WeaponIndex)
-				{
-					m_currentDef = FirearmDef.M4;
-					m_hasWeapon = true;
-					return;
-				}
+				if (blockIndex == FirearmDef.AK47.WeaponIndex) { m_currentDef = FirearmDef.AK47; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.AK48.WeaponIndex) { m_currentDef = FirearmDef.AK48; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Izh43.WeaponIndex) { m_currentDef = FirearmDef.Izh43; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.DesertEagle.WeaponIndex) { m_currentDef = FirearmDef.DesertEagle; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.SPAS12.WeaponIndex) { m_currentDef = FirearmDef.SPAS12; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.M4.WeaponIndex) { m_currentDef = FirearmDef.M4; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Sniper.WeaponIndex) { m_currentDef = FirearmDef.Sniper; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.AUG.WeaponIndex) { m_currentDef = FirearmDef.AUG; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.SCAR.WeaponIndex) { m_currentDef = FirearmDef.SCAR; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Mac10.WeaponIndex) { m_currentDef = FirearmDef.Mac10; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.P90.WeaponIndex) { m_currentDef = FirearmDef.P90; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Minigun.WeaponIndex) { m_currentDef = FirearmDef.Minigun; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Revolver.WeaponIndex) { m_currentDef = FirearmDef.Revolver; m_hasWeapon = true; return; }
 			}
 			for (int i = 0; i < inventory.SlotsCount; i++)
 			{
@@ -834,48 +983,19 @@ namespace Game
 				if (slotValue != 0)
 				{
 					int blockIndex = Terrain.ExtractContents(slotValue);
-					if (blockIndex == FirearmDef.AK47.WeaponIndex)
-					{
-						m_currentDef = FirearmDef.AK47;
-						m_hasWeapon = true;
-						inventory.ActiveSlotIndex = i;
-						return;
-					}
-					if (blockIndex == FirearmDef.AK48.WeaponIndex)
-					{
-						m_currentDef = FirearmDef.AK48;
-						m_hasWeapon = true;
-						inventory.ActiveSlotIndex = i;
-						return;
-					}
-					if (blockIndex == FirearmDef.Izh43.WeaponIndex)
-					{
-						m_currentDef = FirearmDef.Izh43;
-						m_hasWeapon = true;
-						inventory.ActiveSlotIndex = i;
-						return;
-					}
-					if (blockIndex == FirearmDef.DesertEagle.WeaponIndex)
-					{
-						m_currentDef = FirearmDef.DesertEagle;
-						m_hasWeapon = true;
-						inventory.ActiveSlotIndex = i;
-						return;
-					}
-					if (blockIndex == FirearmDef.SPAS12.WeaponIndex)
-					{
-						m_currentDef = FirearmDef.SPAS12;
-						m_hasWeapon = true;
-						inventory.ActiveSlotIndex = i;
-						return;
-					}
-					if (blockIndex == FirearmDef.M4.WeaponIndex)
-					{
-						m_currentDef = FirearmDef.M4;
-						m_hasWeapon = true;
-						inventory.ActiveSlotIndex = i;
-						return;
-					}
+					if (blockIndex == FirearmDef.AK47.WeaponIndex) { m_currentDef = FirearmDef.AK47; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.AK48.WeaponIndex) { m_currentDef = FirearmDef.AK48; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Izh43.WeaponIndex) { m_currentDef = FirearmDef.Izh43; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.DesertEagle.WeaponIndex) { m_currentDef = FirearmDef.DesertEagle; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.SPAS12.WeaponIndex) { m_currentDef = FirearmDef.SPAS12; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.M4.WeaponIndex) { m_currentDef = FirearmDef.M4; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Sniper.WeaponIndex) { m_currentDef = FirearmDef.Sniper; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.AUG.WeaponIndex) { m_currentDef = FirearmDef.AUG; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.SCAR.WeaponIndex) { m_currentDef = FirearmDef.SCAR; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Mac10.WeaponIndex) { m_currentDef = FirearmDef.Mac10; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.P90.WeaponIndex) { m_currentDef = FirearmDef.P90; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Minigun.WeaponIndex) { m_currentDef = FirearmDef.Minigun; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Revolver.WeaponIndex) { m_currentDef = FirearmDef.Revolver; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
 				}
 			}
 			m_hasWeapon = false;
@@ -929,8 +1049,9 @@ namespace Game
 				Ray3 ray = new Ray3(shootPosition, direction);
 				// Pulsar: InProgress. Igual que el jugador manteniendo apuntado.
 				m_componentMiner.Aim(ray, AimState.InProgress);
-				// Soltar: Completed. Aqui dispara Izh43 y el mosquete.
-				// SPAS12, M4 y DesertEagle en Completed solo resetean pose, no disparan doble.
+				// Soltar: Completed. Aqui disparan Izh43, Revolver y el mosquete.
+				// SPAS12, M4, P90 y DesertEagle en Completed solo resetean pose, no disparan doble.
+				// Minigun NO pasa por Fire(), sostiene InProgress en UpdateMinigunWeapon.
 				m_componentMiner.Aim(ray, AimState.Completed);
 				if (m_componentCreatureSounds != null)
 				{
