@@ -1879,8 +1879,8 @@ ref int priorityPlace)
 			int ironMacheteIndex = GetBlockIndexByName("IronMacheteBlock");
 			int boiledWaterBucketIndex = GetBlockIndexByName("BoiledWaterBucketBlock");
 			int nuclearCoinIndex = GetBlockIndexByName("NuclearCoinBlock");
-			int swm500Index = GetBlockIndexByName("SWM500Block");
-			int swm500BulletIndex = GetBlockIndexByName("SWM500Bullet");
+			int deserteagleIndex = GetBlockIndexByName("DesertEagleBlock");
+			int deserteagleBulletIndex = GetBlockIndexByName("DesertEagleBullet");
 			int stoneAxeBlockIndex = GetBlockIndexByName("StoneAxeBlock");
 			int firstAidKitIndex = GetBlockIndexByName("FirstAidKitBlock");
 			int CookedMeatBlock = GetBlockIndexByName("CookedMeatBlock");
@@ -1891,9 +1891,9 @@ ref int priorityPlace)
 			GiveItemToPlayer(inventory, nuclearCoinIndex, 100);
 			GiveItemToPlayer(inventory, stoneAxeBlockIndex, 1);
 
-			int swm500Value = Terrain.MakeBlockValue(swm500Index, 0, SWM500Block.SetBulletNum(8));
-			GiveItemToPlayer(inventory, swm500Value, 1);
-			GiveItemToPlayer(inventory, swm500BulletIndex, 12);
+			int deserteagleValue = Terrain.MakeBlockValue(deserteagleIndex, 0, DesertEagleBlock.SetBulletNum(0, 7));
+			GiveItemToPlayer(inventory, deserteagleValue, 1);
+			GiveItemToPlayer(inventory, deserteagleBulletIndex, 12);
 			GiveItemToPlayer(inventory, mediumFirstAidKitValue, 5);
 			GiveItemToPlayer(inventory, CookedMeatBlock, 5);
 
