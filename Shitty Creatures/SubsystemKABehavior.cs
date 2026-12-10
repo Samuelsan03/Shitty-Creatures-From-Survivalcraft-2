@@ -137,7 +137,7 @@ namespace Game
 
 									if (kaState == KAState.Loaded && bulletNum > 0)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
+										if (GetCanFire(componentMiner, FireInterval))
 										{
 											Vector3 muzzle =
 												componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
@@ -183,15 +183,12 @@ namespace Game
 												10f,
 												true);
 
-											Vector3 viewDir = Vector3.Normalize(
-												player.GameWidget.ActiveCamera.ViewDirection);
-
 											m_subsystemParticles.AddParticleSystem(
-												new GunFireParticleSystem(
-													m_subsystemTerrain,
-													muzzle + 1.3f * viewDir,
-													viewDir),
-												false);
+		new GunFireParticleSystem(
+				m_subsystemTerrain,
+				muzzle + 1.3f * dir,
+				dir),
+		false);
 
 											m_subsystemNoise.MakeNoise(muzzle, 1f, 35f);
 
@@ -226,7 +223,7 @@ namespace Game
 									}
 									else if (kaState == KAState.Empty || bulletNum <= 0)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0))
+										if (GetCanFire(componentMiner, 0.5f))
 										{
 											m_subsystemAudio.PlaySound(
 												"Audio/Armas/Empty fire",
@@ -374,6 +371,23 @@ namespace Game
 					}
 				}
 			}
+
+		public Dictionary<ComponentMiner, double> m_lastFireTimes = new Dictionary<ComponentMiner, double>();
+
+		private bool GetCanFire(ComponentMiner componentMiner, float interval)
+		{
+			double lastFireTime;
+			if (!m_lastFireTimes.TryGetValue(componentMiner, out lastFireTime))
+			{
+				lastFireTime = -1.0;
+			}
+			if (m_subsystemTime.GameTime - lastFireTime >= interval)
+			{
+				m_lastFireTimes[componentMiner] = m_subsystemTime.GameTime;
+				return true;
+			}
+			return false;
+		}
 
 		public SubsystemTerrain m_subsystemTerrain;
 		public SubsystemTime m_subsystemTime;
