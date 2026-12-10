@@ -14,7 +14,9 @@ namespace Game
 
 		public ComponentBody m_componentBody;
 		public ComponentInventoryBase m_inventory;
-		public ComponentHealth m_componentHealth;   // <-- nuevo
+		public ComponentHealth m_componentHealth;
+
+		private ComponentHireableNPC m_hireableNPC;   // <-- NUEVO
 		/// <summary>
 		/// Si es true, este componente no recogerá pickables automáticamente.
 		/// Se usa para bloquear la recolección de Infinite antes/durante el duelo.
@@ -40,7 +42,10 @@ namespace Game
 			m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_componentBody = base.Entity.FindComponent<ComponentBody>(true);
 			m_inventory = base.Entity.FindComponent<ComponentInventoryBase>();
-			m_componentHealth = base.Entity.FindComponent<ComponentHealth>(); // <-- nuevo
+			m_componentHealth = base.Entity.FindComponent<ComponentHealth>();
+
+			// NUEVO: si es un NPC contratable, respetar su estado de contratación.
+			m_hireableNPC = base.Entity.FindComponent<ComponentHireableNPC>(false);
 
 			CanCollect = valuesDictionary.GetValue<bool>("CanCollect", false);
 
@@ -72,10 +77,13 @@ namespace Game
 			// ✅ Supresión externa (Infinite antes/durante el duelo)
 			if (CollectionSuppressed) return;
 
+			// ✅ NUEVO: si es un NPC contratable y aún no está contratado, no recoger.
+			if (m_hireableNPC != null && !m_hireableNPC.IsHired) return;
+
 			// ✅ NUEVO: si el dueño ya está muerto, NO recoger sus propios drops
 			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
 			{
-				CollectionSuppressed = true; // refuerzo por si algo externo consulta el flag
+				CollectionSuppressed = true;
 				return;
 			}
 
