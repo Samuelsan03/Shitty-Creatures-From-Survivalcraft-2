@@ -233,8 +233,5 @@ namespace Game
 		public Dictionary<ComponentMiner, double> m_aimStartTimes = new Dictionary<ComponentMiner, double>();
 
 		public bool fire;
-
-		// Variable para controlar qué bala se usa actualmente
-		private int m_bulletIndex;
 	}
 }
