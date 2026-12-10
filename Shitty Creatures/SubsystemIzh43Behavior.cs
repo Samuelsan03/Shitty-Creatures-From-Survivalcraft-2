@@ -145,11 +145,7 @@ namespace Game
 
 										m_subsystemAudio.PlaySound("Audio/Armas/shotgun fuego", 1.5f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
 										ComponentPlayer p2 = componentMiner.ComponentPlayer;
-										if (p2 != null)
-										{
-											Vector3 viewDir = Vector3.Normalize(p2.GameWidget.ActiveCamera.ViewDirection);
-											m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 0.3f * dir, dir), false);
-										}
+										m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 0.3f * dir, dir), false);
 										m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
 
 										int remaining = bulletNum - 1;
