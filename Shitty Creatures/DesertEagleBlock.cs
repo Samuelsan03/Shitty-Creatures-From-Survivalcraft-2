@@ -25,10 +25,30 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 1.8f * size, ref matrix, environmentData);
 		}
 
-		// Método NUEVO: Obtener el valor inicial del bloque con 8 balas
+		public enum DesertEagleState
+		{
+			Empty,
+			Loaded
+		}
+
+		public static DesertEagleState GetDesertEagleState(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return DesertEagleState.Loaded;
+			}
+			return (DesertEagleState)(data & 3);
+		}
+
+		public static int SetDesertEagleState(int data, DesertEagleState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
+		// Antes 353, ahora Index = 619. Antes 8 balas, ahora 7 por .50 AE.
 		public static int GetInitialValue()
 		{
-			return Terrain.MakeBlockValue(353, 0, SetBulletNum(8));
+			return Terrain.MakeBlockValue(Index, 0, SetBulletNum(0, 7));
 		}
 
 		public static int GetBulletNum(int data)
@@ -36,10 +56,10 @@ namespace Game
 			return data >> 4 & 63;
 		}
 
-		public static int SetBulletNum(int bulletCount)
+		public static int SetBulletNum(int data, int bulletCount)
 		{
-			bulletCount = MathUtils.Clamp(bulletCount, 0, 63);
-			return (bulletCount & 63) << 4;
+			bulletCount = MathUtils.Clamp(bulletCount, 0, 7);
+			return (data & ~1008) | ((bulletCount & 63) << 4);
 		}
 
 		public const int Index = 619;
