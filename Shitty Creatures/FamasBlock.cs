@@ -24,19 +24,38 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.7f * size, ref matrix, environmentData);
 		}
 
+		public enum FamasState
+		{
+			Empty,
+			Loaded
+		}
+
+		public static FamasState GetFamasState(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return FamasState.Loaded;
+			}
+			return (FamasState)(data & 3);
+		}
+
+		public static int SetFamasState(int data, FamasState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
-			return (data >> 4) & 31; // 5 bits para 0-31 (0-30 balas)
+			return (data >> 4) & 31;
 		}
 
 		public static int SetBulletNum(int data, int bulletNum)
 		{
 			bulletNum = MathUtils.Clamp(bulletNum, 0, 30);
-			// Limpiar bits 4-8 (máscara 111110000 = 496) y establecer nuevo valor
 			return (data & ~496) | ((bulletNum & 31) << 4);
 		}
 
-		public const int Index = 449;
+		public const int Index = 543;
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
