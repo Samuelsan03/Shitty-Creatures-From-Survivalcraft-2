@@ -41,52 +41,75 @@ namespace Game
 		private int m_SniperBlockIndex;
 		private int m_SniperBulletBlockIndex;
 
+
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
 		{
 			Vector3 position = aim.Position;
 			Vector3 vector = aim.Direction;
 			IInventory inventory = componentMiner.Inventory;
+
 			if (inventory != null)
 			{
 				int activeSlotIndex = inventory.ActiveSlotIndex;
+
 				if (activeSlotIndex >= 0)
 				{
 					int slotValue = inventory.GetSlotValue(activeSlotIndex);
 					int slotCount = inventory.GetSlotCount(activeSlotIndex);
 					int contents = Terrain.ExtractContents(slotValue);
+
 					if (contents == m_SniperBlockIndex && slotCount > 0)
 					{
 						// TooClose intacto
 						if (m_subsystemTerrain.Raycast(position, position + vector * 1f, true, true, null) != null)
 						{
 							ComponentPlayer cp0 = componentMiner?.ComponentPlayer;
+
 							if (cp0 != null)
 							{
-								cp0.ComponentGui.DisplaySmallMessage(LanguageControl.Get("Messages", "TooCloseToAim"), Color.White, true, true);
+								cp0.ComponentGui.DisplaySmallMessage(
+									LanguageControl.Get("Messages", "TooCloseToAim"),
+									Color.White, true, true);
 							}
+
 							return false;
 						}
+
 						// Dirección de la mira, si está en scope
-						IScalableCamera scalableCamera = componentMiner.ComponentPlayer.GameWidget.ActiveCamera as IScalableCamera;
-						if (scalableCamera != null)
+						ComponentPlayer playerScope = componentMiner.ComponentPlayer;
+
+						if (playerScope != null && playerScope.GameWidget != null)
 						{
-							vector = Vector3.Normalize(scalableCamera.GetDirection());
+							IScalableCamera scalableCamera =
+								playerScope.GameWidget.ActiveCamera as IScalableCamera;
+
+							if (scalableCamera != null)
+							{
+								vector = Vector3.Normalize(scalableCamera.GetDirection());
+							}
 						}
+
 						double aimStartTime;
+
 						if (!m_aimStartTimes.TryGetValue(componentMiner, out aimStartTime))
 						{
 							aimStartTime = m_subsystemTime.GameTime;
 							m_aimStartTimes[componentMiner] = aimStartTime;
 						}
+
 						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
 						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.005 : 0.015)
-							+ 0.1 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
+
+						Vector3 noise = (float)(
+							(componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.005 : 0.015)
+							+ 0.1 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f))
+							* new Vector3
 							{
 								X = SimplexNoise.OctavedNoise(noiseTime, 1.5f, 2, 1.5f, 0.3f, false),
 								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 1.5f, 2, 1.5f, 0.3f, false),
 								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 1.5f, 2, 1.5f, 0.3f, false)
 							};
+
 						vector = Vector3.Normalize(vector + noise * 0.5f);
 
 						int data = Terrain.ExtractData(slotValue);
@@ -102,107 +125,222 @@ namespace Game
 										componentMiner.ComponentCreature.ComponentCreatureSounds.PlayMoanSound();
 										return true;
 									}
-									GameWidget gameWidget = componentMiner.ComponentPlayer.GameWidget;
-									if (aimTime > 0.2f && !(gameWidget.ActiveCamera is IScalableCamera))
+
+									// Scope SOLO si hay jugador. En NPC se salta.
+									ComponentPlayer playerScopeInProgress = componentMiner.ComponentPlayer;
+
+									if (playerScopeInProgress != null && playerScopeInProgress.GameWidget != null)
 									{
-										gameWidget.ActiveCamera = new SniperScopeCamera(gameWidget);
+										GameWidget gameWidget = playerScopeInProgress.GameWidget;
+
+										if (aimTime > 0.2f && !(gameWidget.ActiveCamera is IScalableCamera))
+										{
+											gameWidget.ActiveCamera = new SniperScopeCamera(gameWidget);
+										}
 									}
-									ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+
+									ComponentFirstPersonModel firstPersonModel =
+										componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+
 									if (firstPersonModel != null)
 									{
 										ComponentPlayer player = componentMiner.ComponentPlayer;
-										if (player != null) player.ComponentAimingSights.ShowAimingSights(aim.Position, vector);
+
+										if (player != null)
+										{
+											player.ComponentAimingSights.ShowAimingSights(aim.Position, vector);
+										}
+
 										firstPersonModel.ItemOffsetOrder = new Vector3(-0.25f, 0.12f, 0.1f);
 										firstPersonModel.ItemRotationOrder = new Vector3(-0.5f, 0f, 0f);
 									}
+
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.2f;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.1f, -0.06f, 0.08f);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.5f, 0f, 0f);
+
 									break;
 								}
+
 							case AimState.Cancelled:
 								{
-									GameWidget gameWidget2 = componentMiner.ComponentPlayer.GameWidget;
-									if (gameWidget2.ActiveCamera is IScalableCamera)
+									ComponentPlayer playerScopeCancelled = componentMiner.ComponentPlayer;
+
+									if (playerScopeCancelled != null && playerScopeCancelled.GameWidget != null)
 									{
-										gameWidget2.ActiveCamera = gameWidget2.FindCamera<FppCamera>(true);
+										GameWidget gameWidget2 = playerScopeCancelled.GameWidget;
+
+										if (gameWidget2.ActiveCamera is IScalableCamera)
+										{
+											gameWidget2.ActiveCamera = gameWidget2.FindCamera<FppCamera>(true);
+										}
 									}
+
 									m_aimStartTimes.Remove(componentMiner);
+
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-									ComponentFirstPersonModel fp = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-									if (fp != null) { fp.ItemOffsetOrder = Vector3.Zero; fp.ItemRotationOrder = Vector3.Zero; }
+
+									ComponentFirstPersonModel fp =
+										componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+
+									if (fp != null)
+									{
+										fp.ItemOffsetOrder = Vector3.Zero;
+										fp.ItemRotationOrder = Vector3.Zero;
+									}
+
 									ComponentPlayer p = componentMiner.ComponentPlayer;
-									if (p != null) p.ComponentGui.DisplaySmallMessage("Apuntado cancelado", Color.White, false, false);
+
+									if (p != null)
+									{
+										p.ComponentGui.DisplaySmallMessage("Apuntado cancelado", Color.White, false, false);
+									}
+
 									break;
 								}
+
 							case AimState.Completed:
 								{
 									m_aimStartTimes.Remove(componentMiner);
-									// FIX: en Completed SIN Periodic, dispara siempre
+
+									// Dispara siempre si tiene munición
 									if (sniperState == SniperState.Loaded && bulletNum > 0)
 									{
-										// Guardar dirección de la mira ANTES de restaurar la cámara
 										Vector3 fireDir = vector;
-										GameWidget gameWidget3 = componentMiner.ComponentPlayer.GameWidget;
-										if (gameWidget3.ActiveCamera is IScalableCamera)
+
+										ComponentPlayer playerScopeCompleted = componentMiner.ComponentPlayer;
+
+										if (playerScopeCompleted != null && playerScopeCompleted.GameWidget != null)
 										{
-											gameWidget3.ActiveCamera = gameWidget3.FindCamera<FppCamera>(true);
+											GameWidget gameWidget3 = playerScopeCompleted.GameWidget;
+
+											if (gameWidget3.ActiveCamera is IScalableCamera)
+											{
+												gameWidget3.ActiveCamera = gameWidget3.FindCamera<FppCamera>(true);
+											}
 										}
 
 										int projectileValue = Terrain.MakeBlockValue(
-											BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false), 0,
-											FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.SNIPER));
+											BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
+											0,
+											FirearmProjectileBlock.SetProjectileType(
+												0,
+												FirearmProjectileBlock.FirearmProjectileType.SNIPER));
 
-										Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
+										Vector3 muzzle =
+											componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
 											+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.35f
 											- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
+
 										Vector3 dir = Vector3.Normalize(muzzle + fireDir * 10f - muzzle);
+
 										float spreadVal = 0.001f;
-										Vector3 spread = new Vector3(m_random.Float(-spreadVal, spreadVal), m_random.Float(-spreadVal, spreadVal), m_random.Float(-spreadVal, spreadVal));
-										m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 450f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
+
+										Vector3 spread = new Vector3(
+											m_random.Float(-spreadVal, spreadVal),
+											m_random.Float(-spreadVal, spreadVal),
+											m_random.Float(-spreadVal, spreadVal));
+
+										m_subsystemProjectiles.FireProjectile(
+											projectileValue,
+											muzzle,
+											450f * (dir + spread),
+											Vector3.Zero,
+											componentMiner.ComponentCreature);
 
 										ComponentPlayer p2 = componentMiner.ComponentPlayer;
-										if (p2 != null) p2.ComponentGui.DisplaySmallMessage((bulletNum - 1).ToString(CultureInfo.InvariantCulture), Color.White, false, false);
+
+										if (p2 != null)
+										{
+											p2.ComponentGui.DisplaySmallMessage(
+												(bulletNum - 1).ToString(CultureInfo.InvariantCulture),
+												Color.White, false, false);
+										}
 
 										int remaining = bulletNum - 1;
-										int newData = SniperBlock.SetSniperState(SniperBlock.SetBulletNum(data, remaining), remaining > 0 ? SniperState.Loaded : SniperState.Empty);
+
+										int newData = SniperBlock.SetSniperState(
+											SniperBlock.SetBulletNum(data, remaining),
+											remaining > 0 ? SniperState.Loaded : SniperState.Empty);
+
 										int newValue = Terrain.MakeBlockValue(m_SniperBlockIndex, 0, newData);
+
 										inventory.RemoveSlotItems(activeSlotIndex, 1);
 										inventory.AddSlotItems(activeSlotIndex, newValue, 1);
 
-										m_subsystemAudio.PlaySound("Audio/Armas/Sniper fuego", 1.8f, m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
-										m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 0.4f * dir, dir), false);
+										m_subsystemAudio.PlaySound(
+											"Audio/Armas/Sniper fuego",
+											1.8f,
+											m_random.Float(-0.05f, 0.05f),
+											componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition,
+											15f,
+											true);
+
+										m_subsystemParticles.AddParticleSystem(
+											new GunFireParticleSystem(m_subsystemTerrain, muzzle + 0.4f * dir, dir),
+											false);
+
 										m_subsystemNoise.MakeNoise(muzzle, 1.5f, 80f);
-										componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-2f, 0f, 0f);
 									}
 									else
 									{
-										m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
+										m_subsystemAudio.PlaySound(
+											"Audio/Armas/Empty fire",
+											1f,
+											m_random.Float(-0.1f, 0.1f),
+											componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition,
+											3f,
+											true);
+
 										ComponentPlayer p3 = componentMiner.ComponentPlayer;
+
 										if (p3 != null)
 										{
-											string bulletName = LanguageControl.Get("Blocks", "SniperBullet:0", "DisplayName");
-											p3.ComponentGui.DisplaySmallMessage(LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName), Color.White, true, false);
+											string bulletName = LanguageControl.Get(
+												"Blocks",
+												"SniperBullet:0",
+												"DisplayName");
+
+											p3.ComponentGui.DisplaySmallMessage(
+												LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName),
+												Color.White, true, false);
 										}
-										GameWidget gameWidget4 = componentMiner.ComponentPlayer.GameWidget;
-										if (gameWidget4.ActiveCamera is IScalableCamera)
+
+										ComponentPlayer playerScopeEmpty = componentMiner.ComponentPlayer;
+
+										if (playerScopeEmpty != null && playerScopeEmpty.GameWidget != null)
 										{
-											gameWidget4.ActiveCamera = gameWidget4.FindCamera<FppCamera>(true);
+											GameWidget gameWidget4 = playerScopeEmpty.GameWidget;
+
+											if (gameWidget4.ActiveCamera is IScalableCamera)
+											{
+												gameWidget4.ActiveCamera = gameWidget4.FindCamera<FppCamera>(true);
+											}
 										}
 									}
+
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-									ComponentFirstPersonModel fp2 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-									if (fp2 != null) { fp2.ItemOffsetOrder = Vector3.Zero; fp2.ItemRotationOrder = Vector3.Zero; }
+
+									ComponentFirstPersonModel fp2 =
+										componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+
+									if (fp2 != null)
+									{
+										fp2.ItemOffsetOrder = Vector3.Zero;
+										fp2.ItemRotationOrder = Vector3.Zero;
+									}
+
 									break;
 								}
 						}
 					}
 				}
 			}
+
 			return false;
 		}
 
