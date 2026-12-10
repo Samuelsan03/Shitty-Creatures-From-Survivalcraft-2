@@ -110,6 +110,13 @@ namespace Game
 				barColor = new Color(255, 228, 35, 255);
 				nameColor = new Color(255, 245, 180, 255);
 			}
+			else if (templateName != null && templateName.Contains("InfiniteTheJackal"))
+			{
+				panelCenter = new Color(20, 5, 12, 215);
+				panelBevel = new Color(255, 30, 45, 255);
+				barColor = new Color(255, 120, 140, 255);
+				nameColor = new Color(255, 205, 215, 255);
+			}
 
 			BevelledRectangleWidget panel = new BevelledRectangleWidget
 			{
