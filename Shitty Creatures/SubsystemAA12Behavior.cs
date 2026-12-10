@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Engine;
 using TemplatesDatabase;
+using static Game.AA12Block;
 
 namespace Game
 {
@@ -19,197 +20,158 @@ namespace Game
 			}
 		}
 
+		private const int MaxBullets = 20; // tambor
+		private const float FireInterval = 0.2f; // 300 rpm
+		private const int PelletsPerShot = 8;
+
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
 			base.Load(valuesDictionary);
-			this.m_subsystemTerrain = base.Project.FindSubsystem<SubsystemTerrain>(true);
-			this.m_subsystemTime = base.Project.FindSubsystem<SubsystemTime>(true);
-			this.m_subsystemProjectiles = base.Project.FindSubsystem<SubsystemProjectiles>(true);
-			this.m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
-			this.m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
-			this.m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
-			this.m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
-			this.fire = true;
+			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
+			m_subsystemTime = Project.FindSubsystem<SubsystemTime>(true);
+			m_subsystemProjectiles = Project.FindSubsystem<SubsystemProjectiles>(true);
+			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
+			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
+			m_subsystemNoise = Project.FindSubsystem<SubsystemNoise>(true);
+			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
+			m_AA12BlockIndex = BlocksManager.GetBlockIndex<AA12Block>(false, false);
+			m_AA12BulletBlockIndex = BlocksManager.GetBlockIndex<AA12BulletBlock>(false, false);
+			fire = true;
 		}
+
+		private int m_AA12BlockIndex;
+		private int m_AA12BulletBlockIndex;
 
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
 		{
-			Vector3 vector = aim.Direction;
 			IInventory inventory = componentMiner.Inventory;
-			bool flag = inventory != null;
-			if (flag)
+			if (inventory != null)
 			{
 				int activeSlotIndex = inventory.ActiveSlotIndex;
-				bool flag2 = activeSlotIndex >= 0;
-				if (flag2)
+				if (activeSlotIndex >= 0)
 				{
 					int slotValue = inventory.GetSlotValue(activeSlotIndex);
 					int slotCount = inventory.GetSlotCount(activeSlotIndex);
-					int num = Terrain.ExtractContents(slotValue);
-					int num2 = slotValue;
-					bool flag3 = num == BlocksManager.GetBlockIndex(typeof(AA12Block), true, false) && slotCount > 0;
-					if (flag3)
+					int contents = Terrain.ExtractContents(slotValue);
+					int newValue = slotValue;
+
+					if (contents == m_AA12BlockIndex && slotCount > 0)
 					{
-						double gameTime;
-						bool flag4 = !this.m_aimStartTimes.TryGetValue(componentMiner, out gameTime);
-						if (flag4)
+						double aimStartTime;
+						if (!m_aimStartTimes.TryGetValue(componentMiner, out aimStartTime))
 						{
-							gameTime = this.m_subsystemTime.GameTime;
-							this.m_aimStartTimes[componentMiner] = gameTime;
+							aimStartTime = m_subsystemTime.GameTime;
+							m_aimStartTimes[componentMiner] = aimStartTime;
 						}
-						float num3 = (float)(this.m_subsystemTime.GameTime - gameTime);
-						float num4 = (float)MathUtils.Remainder(this.m_subsystemTime.GameTime, 1000.0);
-						Vector3 v = (float)((componentMiner.ComponentCreature.ComponentBody.IsSneaking ? 0.01 : 0.04) + 0.25 * (double)MathUtils.Saturate((num3 - 4f) / 30f)) * new Vector3
-						{
-							X = SimplexNoise.OctavedNoise(num4, 2f, 3, 1.5f, 0.4f, false),
-							Y = SimplexNoise.OctavedNoise(num4 + 100f, 2f, 3, 1.5f, 0.4f, false),
-							Z = SimplexNoise.OctavedNoise(num4 + 200f, 2f, 3, 1.5f, 0.4f, false)
-						};
-						bool flag5 = num3 > 1f;
-						if (flag5)
-						{
-							bool flag6 = num3 < 4f;
-							if (flag6)
+						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
+						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
+						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01 : 0.04)
+							+ 0.25 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
 							{
-								vector.Y += 0.015f * (num3 - 1f);
-							}
-							else
-							{
-								vector.Y += 0.045f;
-							}
+								X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
+								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
+								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
+							};
+						if (aimTime > 1f)
+						{
+							if (aimTime < 4f) aim.Direction.Y += 0.015f * (aimTime - 1f);
+							else aim.Direction.Y += 0.045f;
 						}
-						vector = Vector3.Normalize(vector + v * 1.5f);
+						aim.Direction = Vector3.Normalize(aim.Direction + noise * 1.5f);
+
+						int data = Terrain.ExtractData(slotValue);
+						AA12State aa12State = AA12Block.GetAA12State(data);
+						int bulletNum = AA12Block.GetBulletNum(data);
+
 						switch (state)
 						{
 							case AimState.InProgress:
 								{
-									ComponentFirstPersonModel componentFirstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-									bool flag7 = componentFirstPersonModel != null;
-									if (flag7)
+									ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (firstPersonModel != null)
 									{
-										ComponentPlayer componentPlayer = componentMiner.ComponentPlayer;
-										bool flag8 = componentPlayer != null;
-										if (flag8)
-										{
-											componentPlayer.ComponentAimingSights.ShowAimingSights(aim.Position, vector);
-										}
-										componentFirstPersonModel.ItemOffsetOrder = new Vector3(-0.18f, 0.12f, 0.06f);
-										componentFirstPersonModel.ItemRotationOrder = new Vector3(-0.5f, 0f, 0f);
+										ComponentPlayer player = componentMiner.ComponentPlayer;
+										if (player != null) player.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
+										firstPersonModel.ItemOffsetOrder = new Vector3(-0.18f, 0.12f, 0.06f);
+										firstPersonModel.ItemRotationOrder = new Vector3(-0.5f, 0f, 0f);
 									}
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.2f;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.06f, -0.06f, 0.05f);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.4f, 0f, 0f);
-									int bulletNum = AA12Block.GetBulletNum(Terrain.ExtractData(slotValue));
-									bool flag9 = bulletNum > 0;
-									// AA12 tiene cadencia de 300 RPM (0.2s por disparo)
-									bool flag10 = this.m_subsystemTime.PeriodicGameTimeEvent(0.2, 0.0) && flag9;
-									if (flag10)
-									{
-										Vector3 vector2 = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition + componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.25f - componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
-										Vector3 vector3 = Vector3.Normalize(vector2 + vector * 10f - vector2);
-										Vector3 vector4 = Vector3.Normalize(Vector3.Cross(vector3, Vector3.UnitY));
-										Vector3 v2 = Vector3.Normalize(Vector3.Cross(vector3, vector4));
-										int projectileValue = Terrain.MakeBlockValue(
-	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
-	0,
-	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.AA12));
 
-										int num5 = 8; // 8 perdigones por disparo
-										Vector3 vector5 = new Vector3(0.03f, 0.03f, 0.06f);
-										for (int i = 0; i < num5; i++)
+									if (aa12State == AA12State.Loaded && bulletNum > 0)
+									{
+										if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
 										{
-											Vector3 spread = this.m_random.Float(-vector5.X, vector5.X) * vector4 + this.m_random.Float(-vector5.Y, vector5.Y) * v2 + this.m_random.Float(-vector5.Z, vector5.Z) * vector3;
-											this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 350f * (vector3 + spread), Vector3.Zero, componentMiner.ComponentCreature);
-										}
-										this.m_subsystemAudio.PlaySound("Audio/Armas/AA12 fuego", 1.5f, this.m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
-										Vector3 vector6 = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
-										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 1.2f * vector6, vector6), false);
-										this.m_subsystemNoise.MakeNoise(vector2, 1.2f, 45f);
-										int bulletNum2 = bulletNum - 1;
-										num2 = Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(AA12Block), true, false), 0, AA12Block.SetBulletNum(Terrain.ExtractData(slotValue), bulletNum2));
-										ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
-										bool flag11 = componentPlayer2 != null;
-										if (flag11)
-										{
-											componentPlayer2.ComponentGui.DisplaySmallMessage(bulletNum2.ToString(), Color.White, true, false);
-										}
-										bool flag12 = componentFirstPersonModel != null;
-										if (flag12)
-										{
-											componentFirstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
+											Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
+												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.25f
+												- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
+											Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 10f - muzzle);
+											Vector3 right = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
+											Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
+
+											int projectileValue = Terrain.MakeBlockValue(
+												BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false), 0,
+												FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.AA12));
+
+											Vector3 spreadSize = new Vector3(0.03f, 0.03f, 0.06f);
+											for (int i = 0; i < PelletsPerShot; i++)
+											{
+												Vector3 spread = m_random.Float(-spreadSize.X, spreadSize.X) * right
+													+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
+													+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
+												m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 350f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
+											}
+
+											m_subsystemAudio.PlaySound("Audio/Armas/AA12 fuego", 1.5f, m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
+											ComponentPlayer p2 = componentMiner.ComponentPlayer;
+											if (p2 != null)
+											{
+												Vector3 viewDir = Vector3.Normalize(p2.GameWidget.ActiveCamera.ViewDirection);
+												m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.2f * viewDir, viewDir), false);
+											}
+											m_subsystemNoise.MakeNoise(muzzle, 1.2f, 45f);
+
+											int remaining = bulletNum - 1;
+											int newData = AA12Block.SetAA12State(AA12Block.SetBulletNum(data, remaining), remaining > 0 ? AA12State.Loaded : AA12State.Empty);
+											newValue = Terrain.MakeBlockValue(m_AA12BlockIndex, 0, newData);
+
+											if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(), Color.White, true, false);
+											if (firstPersonModel != null) firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
 										}
 									}
-									else
+									else if (aa12State == AA12State.Empty)
 									{
-										bool flag13 = !flag9 && this.m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0);
-										if (flag13)
+										if (m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0))
 										{
-											// Sonido de disparo sin balas
-											this.m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f,
-												this.m_random.Float(-0.1f, 0.1f),
-												componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
-
-											// Mostrar mensaje de que necesita munición
-											ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
-											if (componentPlayer2 != null)
+											m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
+											ComponentPlayer p3 = componentMiner.ComponentPlayer;
+											if (p3 != null)
 											{
 												string bulletName = LanguageControl.Get("Blocks", "AA12BulletBlock:0", "DisplayName");
-												componentPlayer2.ComponentGui.DisplaySmallMessage(
-													LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName),
-													Color.White, true, false);
+												p3.ComponentGui.DisplaySmallMessage(LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName), Color.White, true, false);
 											}
 										}
 									}
 									break;
 								}
 							case AimState.Cancelled:
-								{
-									this.m_aimStartTimes.Remove(componentMiner);
-									bool flag14 = num2 != slotValue;
-									if (flag14)
-									{
-										inventory.RemoveSlotItems(activeSlotIndex, 1);
-										inventory.AddSlotItems(activeSlotIndex, num2, 1);
-									}
-									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
-									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
-									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-									ComponentFirstPersonModel componentFirstPersonModel2 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-									bool flag15 = componentFirstPersonModel2 != null;
-									if (flag15)
-									{
-										componentFirstPersonModel2.ItemOffsetOrder = Vector3.Zero;
-										componentFirstPersonModel2.ItemRotationOrder = Vector3.Zero;
-									}
-									break;
-								}
 							case AimState.Completed:
 								{
-									this.m_aimStartTimes.Remove(componentMiner);
-									bool flag16 = num2 != slotValue;
-									if (flag16)
-									{
-										inventory.RemoveSlotItems(activeSlotIndex, 1);
-										inventory.AddSlotItems(activeSlotIndex, num2, 1);
-									}
+									m_aimStartTimes.Remove(componentMiner);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-									ComponentFirstPersonModel componentFirstPersonModel3 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-									bool flag17 = componentFirstPersonModel3 != null;
-									if (flag17)
-									{
-										componentFirstPersonModel3.ItemOffsetOrder = Vector3.Zero;
-										componentFirstPersonModel3.ItemRotationOrder = Vector3.Zero;
-									}
+									ComponentFirstPersonModel fp = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (fp != null) { fp.ItemOffsetOrder = Vector3.Zero; fp.ItemRotationOrder = Vector3.Zero; }
 									break;
 								}
 						}
-						bool flag18 = state == AimState.InProgress && num2 != slotValue;
-						if (flag18)
+
+						if (state == AimState.InProgress && newValue != slotValue)
 						{
 							inventory.RemoveSlotItems(activeSlotIndex, 1);
-							inventory.AddSlotItems(activeSlotIndex, num2, 1);
+							inventory.AddSlotItems(activeSlotIndex, newValue, 1);
 						}
 					}
 				}
@@ -219,14 +181,10 @@ namespace Game
 
 		public override int GetProcessInventoryItemCapacity(IInventory inventory, int slotIndex, int value)
 		{
-			int slotData = Terrain.ExtractData(inventory.GetSlotValue(slotIndex));
-			int bulletNum = AA12Block.GetBulletNum(slotData);
-
-			if (value == BlocksManager.GetBlockIndex(typeof(AA12BulletBlock), true, false) && bulletNum < 20)
+			if (value == m_AA12BulletBlockIndex && AA12Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < MaxBullets)
 			{
 				return 1;
 			}
-
 			return 0;
 		}
 
@@ -234,33 +192,25 @@ namespace Game
 		{
 			processedValue = value;
 			processedCount = count;
-
-			int slotData = Terrain.ExtractData(inventory.GetSlotValue(slotIndex));
-			int bulletNum = AA12Block.GetBulletNum(slotData);
-
-			if (bulletNum < 20)
+			int currentValue = inventory.GetSlotValue(slotIndex);
+			int data = Terrain.ExtractData(currentValue);
+			if (AA12Block.GetBulletNum(data) < MaxBullets)
 			{
 				processedValue = 0;
 				processedCount = 0;
-				int newData = AA12Block.SetBulletNum(slotData, 20);
+				int newData = AA12Block.SetAA12State(AA12Block.SetBulletNum(data, MaxBullets), AA12State.Loaded);
+				int newValue = Terrain.MakeBlockValue(m_AA12BlockIndex, 0, newData);
 				inventory.RemoveSlotItems(slotIndex, 1);
-				inventory.AddSlotItems(slotIndex,
-					Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(AA12Block), true, false), 0, newData), 1);
-
-				// Reproducir sonido de recarga
-				var subsystemPlayers = base.Project.FindSubsystem<SubsystemPlayers>(true);
-				if (subsystemPlayers != null && this.m_subsystemAudio != null)
+				inventory.AddSlotItems(slotIndex, newValue, 1);
+				var subsystemPlayers = Project.FindSubsystem<SubsystemPlayers>(true);
+				if (subsystemPlayers != null && m_subsystemAudio != null)
 				{
-					// Buscar entre todos los jugadores cuál tiene este inventario
 					for (int i = 0; i < subsystemPlayers.ComponentPlayers.Count; i++)
 					{
-						var componentPlayer = subsystemPlayers.ComponentPlayers[i];
-						if (componentPlayer != null && componentPlayer.ComponentMiner != null &&
-							componentPlayer.ComponentMiner.Inventory == inventory)
+						var cp = subsystemPlayers.ComponentPlayers[i];
+						if (cp != null && cp.ComponentMiner != null && cp.ComponentMiner.Inventory == inventory)
 						{
-							Vector3 position = componentPlayer.ComponentCreatureModel.EyePosition;
-							this.m_subsystemAudio.PlaySound("Audio/Armas/reload", 1f,
-								this.m_random.Float(-0.1f, 0.1f), position, 5f, true);
+							m_subsystemAudio.PlaySound("Audio/Armas/reload", 1f, m_random.Float(-0.1f, 0.1f), cp.ComponentCreatureModel.EyePosition, 5f, true);
 							break;
 						}
 					}
