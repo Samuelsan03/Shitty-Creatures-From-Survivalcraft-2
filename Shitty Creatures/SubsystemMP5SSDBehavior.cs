@@ -100,33 +100,35 @@ namespace Game
 
 									if (mp5State == MP5SDState.Loaded && bulletNum > 0)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
+										double lastFire;
+										if (!m_lastFireTimes.TryGetValue(componentMiner, out lastFire))
+											lastFire = -1000.0;
+										if (m_subsystemTime.GameTime - lastFire >= FireInterval)
 										{
+											m_lastFireTimes[componentMiner] = m_subsystemTime.GameTime;
+
 											Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
-												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
-												- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
+													+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
+													- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
 											Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 10f - muzzle);
 											Vector3 right = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
 											Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
 
 											int projectileValue = Terrain.MakeBlockValue(
-												BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false), 0,
-												FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.MP5SD));
+													BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false), 0,
+													FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.MP5SD));
 
 											Vector3 spreadSize = new Vector3(0.009f, 0.009f, 0.04f);
 											Vector3 spread = m_random.Float(-spreadSize.X, spreadSize.X) * right
-												+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
-												+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
+													+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
+													+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
 											m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 290f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
 
 											// SD = suprimida: sonido y ruido bajos, se mantienen
 											m_subsystemAudio.PlaySound("Audio/Armas/MP5SSD fuego", 1f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
 											ComponentPlayer p2 = componentMiner.ComponentPlayer;
-											if (p2 != null)
-											{
-												Vector3 viewDir = Vector3.Normalize(p2.GameWidget.ActiveCamera.ViewDirection);
-												m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * viewDir, viewDir), false);
-											}
+											Vector3 viewDir = p2 != null ? Vector3.Normalize(p2.GameWidget.ActiveCamera.ViewDirection) : aim.Direction;
+											m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * viewDir, viewDir), false);
 											m_subsystemNoise.MakeNoise(muzzle, 0.5f, 20f);
 
 											int remaining = bulletNum - 1;
@@ -139,8 +141,12 @@ namespace Game
 									}
 									else if (mp5State == MP5SDState.Empty)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0))
+										double lastEmpty;
+										if (!m_lastEmptyTimes.TryGetValue(componentMiner, out lastEmpty))
+											lastEmpty = -1000.0;
+										if (m_subsystemTime.GameTime - lastEmpty >= 0.5)
 										{
+											m_lastEmptyTimes[componentMiner] = m_subsystemTime.GameTime;
 											m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
 											ComponentPlayer p3 = componentMiner.ComponentPlayer;
 											if (p3 != null)
@@ -214,6 +220,9 @@ namespace Game
 				}
 			}
 		}
+
+		public Dictionary<ComponentMiner, double> m_lastFireTimes = new Dictionary<ComponentMiner, double>();
+		public Dictionary<ComponentMiner, double> m_lastEmptyTimes = new Dictionary<ComponentMiner, double>();
 
 		public SubsystemTerrain m_subsystemTerrain;
 		public SubsystemTime m_subsystemTime;
