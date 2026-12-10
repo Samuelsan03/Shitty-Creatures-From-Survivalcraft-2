@@ -89,16 +89,6 @@ namespace Game
 		private const double StatusDisplayDuration = 2.0;
 
 		public Vector2 MaxShootingDistance = new Vector2(5f, 100f);
-		public float SpreadFactor = 0.05f;
-		public float ReloadChance = 0.05f;
-		public float MinReloadInterval = 5f;
-		public float SoundVolume = 1f;
-		public float SoundRange = 10f;
-		public bool UseRandomReloads = true;
-		public float TargetHeightOffset = 0.5f;
-		public float ReloadTime = 1.0f;
-		public float PistolAimTime = 0.5f;
-		public float SniperAimTime = 1.0f;
 		public float SelfHealProbability = 0f;
 		private double m_nextSelfHealTime;
 
@@ -260,7 +250,7 @@ namespace Game
 			if (m_isReloading)
 			{
 				ApplyReloadingAnimation(dt);
-				double actualReloadTime = ReloadTime * (m_hasWeapon ? m_currentDef.ReloadTimeMultiplier : 1f);
+				double actualReloadTime = m_hasWeapon ? m_currentDef.ReloadTimeMultiplier : 1.0;
 				if (currentTime - m_animationStartTime >= actualReloadTime)
 				{
 					m_isReloading = false;
@@ -308,7 +298,6 @@ namespace Game
 							Log.Warning("Error mostrando particulas de balas listas: " + ex.Message);
 						}
 					}
-					m_subsystemAudio.PlaySound("Audio/Armas/reload", SoundVolume, 0f, m_componentCreature.ComponentCreatureModel.EyePosition, SoundRange, true);
 					m_isAiming = false;
 					m_lastShootTime = currentTime;
 				}
@@ -354,7 +343,7 @@ namespace Game
 						if (m_subsystemAudio != null)
 						{
 							Vector3 feetPos2 = m_componentCreature.ComponentBody.Position;
-							m_subsystemAudio.PlaySound("Audio/Armas/reload", SoundVolume * 0.5f, 0f, feetPos2, SoundRange, true);
+							m_subsystemAudio.PlaySound("Audio/Armas/reload", 0.5f, 0f, feetPos2, 10f, true);
 						}
 						if (m_componentCreatureSounds != null)
 						{
@@ -491,7 +480,7 @@ namespace Game
 				return;
 			}
 			ApplyAimingAnimation(target);
-			float aimTime = PistolAimTime;
+			float aimTime = 0.5f;
 			if (IsCurrentWeaponShotgun())
 			{
 				aimTime *= 0.8f;
@@ -636,7 +625,7 @@ namespace Game
 				return;
 			}
 			ApplySniperAimingAnimation(target);
-			if (currentTime - m_animationStartTime >= SniperAimTime)
+			if (currentTime - m_animationStartTime >= 1.0f)
 			{
 				if (currentTime - m_lastShootTime >= GetCurrentFireRate())
 				{
@@ -828,10 +817,6 @@ namespace Game
 					targetPosition = target.ComponentBody.Position;
 					targetPosition.Y += 0.5f;
 				}
-				else
-				{
-					targetPosition.Y -= TargetHeightOffset;
-				}
 				Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
 				Ray3 ray = new Ray3(shootPosition, direction);
 				m_componentMiner.Aim(ray, AimState.InProgress);
@@ -866,24 +851,11 @@ namespace Game
 			{
 				return m_shotsSinceLastReload >= 1;
 			}
-			if (!UseRandomReloads)
-			{
-				return false;
-			}
-			if (currentTime - m_lastReloadTime < MinReloadInterval)
-			{
-				return false;
-			}
 			if (m_shotsSinceLastReload >= m_currentDef.MaxBullets)
 			{
 				return true;
 			}
-			float adjustedReloadChance = ReloadChance;
-			if (m_currentDef.MaxBullets <= 2)
-			{
-				adjustedReloadChance *= 2.0f;
-			}
-			return m_random.Float(0f, 1f) < adjustedReloadChance;
+			return false;
 		}
 
 		private void StartReloading()
@@ -929,7 +901,6 @@ namespace Game
 					Log.Warning("Error mostrando particulas de recarga: " + ex.Message);
 				}
 			}
-			m_subsystemAudio.PlaySound("Audio/Armas/reload", SoundVolume * 0.8f, 0f, m_componentCreature.ComponentCreatureModel.EyePosition, SoundRange, true);
 		}
 
 		private double GetCurrentFireRate()
