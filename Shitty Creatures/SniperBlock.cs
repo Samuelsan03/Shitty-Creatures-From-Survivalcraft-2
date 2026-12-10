@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -30,17 +30,36 @@ namespace Game
 		}
 
 		// Token: 0x060000E7 RID: 231 RVA: 0x00008B4C File Offset: 0x00006D4C
+		public enum SniperState
+		{
+			Empty,
+			Loaded
+		}
+
+		public static SniperState GetSniperState(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return SniperState.Loaded;
+			}
+			return (SniperState)(data & 3);
+		}
+
+		public static int SetSniperState(int data, SniperState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
 			return data >> 4 & 63;
 		}
 
-		// Token: 0x060000E8 RID: 232 RVA: 0x00008B64 File Offset: 0x00006D64
-		public static int SetBulletNum(int data)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (data & -64) | (data & 63) << 4;
+			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
-		public const int Index = 519;
+		public const int Index = 613;
 
 		// Token: 0x040000A3 RID: 163
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
