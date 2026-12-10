@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Engine;
 using Engine.Graphics;
 
@@ -24,18 +24,38 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.7f * size, ref matrix, environmentData);
 		}
 
+		public enum M249State
+		{
+			Empty,
+			Loaded
+		}
+
+		public static M249State GetM249State(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return M249State.Loaded;
+			}
+			return (M249State)(data & 3);
+		}
+
+		public static int SetM249State(int data, M249State state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
-			return (data >> 4) & 127; // 7 bits para 0-127 (capacidad del cargador real de la M249 es 100-200)
+			return (data >> 4) & 127;
 		}
 
 		public static int SetBulletNum(int data, int bulletNum)
 		{
-			bulletNum = MathUtils.Clamp(bulletNum, 0, 100); // Capacidad real de la M249
-			return (data & ~2032) | ((bulletNum & 127) << 4); // 2032 = 127 << 4
+			bulletNum = MathUtils.Clamp(bulletNum, 0, 100);
+			return (data & ~2032) | ((bulletNum & 127) << 4);
 		}
 
-		public const int Index = 477; // Nuevo índice
+		public const int Index = 570; // Nuevo índice
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
