@@ -131,12 +131,17 @@ namespace Game
 
 						if (fxState == FX05State.Loaded && bulletNum > 0)
 						{
-							if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
+							double lastFire;
+							if (!m_lastFireTimes.TryGetValue(componentMiner, out lastFire))
+								lastFire = -1000.0;
+							if (m_subsystemTime.GameTime - lastFire >= FireInterval)
 							{
+								m_lastFireTimes[componentMiner] = m_subsystemTime.GameTime;
+
 								Vector3 muzzle =
-									componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
-									+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
-									- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
+										componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
+										+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
+										- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
 
 								Vector3 dir = Vector3.Normalize(muzzle + direction * 10f - muzzle);
 
@@ -144,46 +149,42 @@ namespace Game
 								Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
 
 								int projectileValue = Terrain.MakeBlockValue(
-									BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
-									0,
-									FirearmProjectileBlock.SetProjectileType(
+										BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
 										0,
-										FirearmProjectileBlock.FirearmProjectileType.FX05));
+										FirearmProjectileBlock.SetProjectileType(
+												0,
+												FirearmProjectileBlock.FirearmProjectileType.FX05));
 
 								Vector3 spreadSize = new Vector3(0.009f, 0.009f, 0.04f);
 
 								Vector3 spread =
-									m_random.Float(-spreadSize.X, spreadSize.X) * right
-									+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
-									+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
+										m_random.Float(-spreadSize.X, spreadSize.X) * right
+										+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
+										+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
 
 								m_subsystemProjectiles.FireProjectile(
-									projectileValue,
-									muzzle,
-									310f * (dir + spread),
-									Vector3.Zero,
-									componentMiner.ComponentCreature);
+										projectileValue,
+										muzzle,
+										310f * (dir + spread),
+										Vector3.Zero,
+										componentMiner.ComponentCreature);
 
 								m_subsystemAudio.PlaySound(
-									"Audio/Armas/FX05",
-									1f,
-									m_random.Float(-0.1f, 0.1f),
-									componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition,
-									10f,
-									true);
+										"Audio/Armas/FX05",
+										1f,
+										m_random.Float(-0.1f, 0.1f),
+										componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition,
+										10f,
+										true);
 
-								if (player != null)
-								{
-									Vector3 viewDir = Vector3.Normalize(
-										player.GameWidget.ActiveCamera.ViewDirection);
+								Vector3 viewDir = player != null ? Vector3.Normalize(player.GameWidget.ActiveCamera.ViewDirection) : direction;
 
-									m_subsystemParticles.AddParticleSystem(
+								m_subsystemParticles.AddParticleSystem(
 										new GunFireParticleSystem(
-											m_subsystemTerrain,
-											muzzle + 1.3f * viewDir,
-											viewDir),
+												m_subsystemTerrain,
+												muzzle + 1.3f * viewDir,
+												viewDir),
 										false);
-								}
 
 								m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
 
@@ -192,21 +193,21 @@ namespace Game
 								int newData = FX05Block.SetBulletNum(data, remaining);
 
 								newData = FX05Block.SetFX05State(
-									newData,
-									remaining > 0 ? FX05State.Loaded : FX05State.Empty);
+										newData,
+										remaining > 0 ? FX05State.Loaded : FX05State.Empty);
 
 								newValue = Terrain.MakeBlockValue(
-									m_FX05BlockIndex,
-									0,
-									newData);
+										m_FX05BlockIndex,
+										0,
+										newData);
 
 								if (player != null)
 								{
 									player.ComponentGui.DisplaySmallMessage(
-										remaining.ToString(),
-										Color.White,
-										true,
-										false);
+											remaining.ToString(),
+											Color.White,
+											true,
+											false);
 								}
 
 								if (firstPersonModel != null)
@@ -215,28 +216,33 @@ namespace Game
 						}
 						else if (fxState == FX05State.Empty)
 						{
-							if (m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0))
+							double lastEmpty;
+							if (!m_lastEmptyTimes.TryGetValue(componentMiner, out lastEmpty))
+								lastEmpty = -1000.0;
+							if (m_subsystemTime.GameTime - lastEmpty >= 0.5)
 							{
+								m_lastEmptyTimes[componentMiner] = m_subsystemTime.GameTime;
+
 								m_subsystemAudio.PlaySound(
-									"Audio/Armas/Empty fire",
-									1f,
-									m_random.Float(-0.1f, 0.1f),
-									componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition,
-									3f,
-									true);
+										"Audio/Armas/Empty fire",
+										1f,
+										m_random.Float(-0.1f, 0.1f),
+										componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition,
+										3f,
+										true);
 
 								if (player != null)
 								{
 									string bulletName = LanguageControl.Get(
-										"Blocks",
-										"FX05Bullet:0",
-										"DisplayName");
+											"Blocks",
+											"FX05Bullet:0",
+											"DisplayName");
 
 									player.ComponentGui.DisplaySmallMessage(
-										LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName),
-										Color.White,
-										true,
-										false);
+											LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName),
+											Color.White,
+											true,
+											false);
 								}
 							}
 						}
@@ -353,6 +359,9 @@ namespace Game
 				}
 			}
 		}
+
+		public Dictionary<ComponentMiner, double> m_lastFireTimes = new Dictionary<ComponentMiner, double>();
+		public Dictionary<ComponentMiner, double> m_lastEmptyTimes = new Dictionary<ComponentMiner, double>();
 
 		// Token: 0x040000C1 RID: 193
 		public SubsystemTerrain m_subsystemTerrain;
