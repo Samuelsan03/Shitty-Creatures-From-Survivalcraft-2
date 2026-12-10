@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Engine;
 using TemplatesDatabase;
+using static Game.SniperBlock;
 
 namespace Game
 {
@@ -20,100 +21,99 @@ namespace Game
 			}
 		}
 
+		private const int MaxBullets = 1;
+
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
 			base.Load(valuesDictionary);
-			this.m_subsystemTerrain = base.Project.FindSubsystem<SubsystemTerrain>(true);
-			this.m_subsystemTime = base.Project.FindSubsystem<SubsystemTime>(true);
-			this.m_subsystemProjectiles = base.Project.FindSubsystem<SubsystemProjectiles>(true);
-			this.m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
-			this.m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
-			this.m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
-			this.m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
-			this.fire = true;
+			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
+			m_subsystemTime = Project.FindSubsystem<SubsystemTime>(true);
+			m_subsystemProjectiles = Project.FindSubsystem<SubsystemProjectiles>(true);
+			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
+			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
+			m_subsystemNoise = Project.FindSubsystem<SubsystemNoise>(true);
+			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
+			m_SniperBlockIndex = BlocksManager.GetBlockIndex<SniperBlock>(false, false);
+			m_SniperBulletBlockIndex = BlocksManager.GetBlockIndex<SniperBullet>(false, false);
+			fire = true;
 		}
+
+		private int m_SniperBlockIndex;
+		private int m_SniperBulletBlockIndex;
 
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
 		{
 			Vector3 position = aim.Position;
 			Vector3 vector = aim.Direction;
 			IInventory inventory = componentMiner.Inventory;
-			bool flag = inventory != null;
-			if (flag)
+			if (inventory != null)
 			{
 				int activeSlotIndex = inventory.ActiveSlotIndex;
-				bool flag2 = activeSlotIndex >= 0;
-				if (flag2)
+				if (activeSlotIndex >= 0)
 				{
 					int slotValue = inventory.GetSlotValue(activeSlotIndex);
 					int slotCount = inventory.GetSlotCount(activeSlotIndex);
-					int num = Terrain.ExtractContents(slotValue);
-					bool flag3 = num == BlocksManager.GetBlockIndex(typeof(SniperBlock), true, false) && slotCount > 0;
-					if (flag3)
+					int contents = Terrain.ExtractContents(slotValue);
+					if (contents == m_SniperBlockIndex && slotCount > 0)
 					{
-						bool flag4 = this.m_subsystemTerrain.Raycast(position, position + vector * 1f, true, true, null) != null;
-						if (flag4)
+						// TooClose intacto
+						if (m_subsystemTerrain.Raycast(position, position + vector * 1f, true, true, null) != null)
 						{
-							ComponentPlayer componentPlayer = componentMiner?.ComponentPlayer;
-							bool flag5 = componentPlayer != null;
-							if (flag5)
+							ComponentPlayer cp0 = componentMiner?.ComponentPlayer;
+							if (cp0 != null)
 							{
-								// Usar LanguageControl para obtener el mensaje traducido
-								string message = LanguageControl.Get("Messages", "TooCloseToAim");
-								componentPlayer.ComponentGui.DisplaySmallMessage(message, Color.White, true, true);
+								cp0.ComponentGui.DisplaySmallMessage(LanguageControl.Get("Messages", "TooCloseToAim"), Color.White, true, true);
 							}
 							return false;
 						}
+						// Dirección de la mira, si está en scope
 						IScalableCamera scalableCamera = componentMiner.ComponentPlayer.GameWidget.ActiveCamera as IScalableCamera;
-						bool flag6 = scalableCamera != null;
-						if (flag6)
+						if (scalableCamera != null)
 						{
 							vector = Vector3.Normalize(scalableCamera.GetDirection());
 						}
-						double gameTime;
-						bool flag7 = !this.m_aimStartTimes.TryGetValue(componentMiner, out gameTime);
-						if (flag7)
+						double aimStartTime;
+						if (!m_aimStartTimes.TryGetValue(componentMiner, out aimStartTime))
 						{
-							gameTime = this.m_subsystemTime.GameTime;
-							this.m_aimStartTimes[componentMiner] = gameTime;
+							aimStartTime = m_subsystemTime.GameTime;
+							m_aimStartTimes[componentMiner] = aimStartTime;
 						}
-						float num2 = (float)(this.m_subsystemTime.GameTime - gameTime);
-						float num3 = (float)MathUtils.Remainder(this.m_subsystemTime.GameTime, 1000.0);
-						Vector3 v = (float)((componentMiner.ComponentCreature.ComponentBody.IsSneaking ? 0.005 : 0.015) + 0.100000002980232 * (double)MathUtils.Saturate((num2 - 6.5f) / 40f)) * new Vector3
-						{
-							X = SimplexNoise.OctavedNoise(num3, 1.5f, 2, 1.5f, 0.3f, false),
-							Y = SimplexNoise.OctavedNoise(num3 + 100f, 1.5f, 2, 1.5f, 0.3f, false),
-							Z = SimplexNoise.OctavedNoise(num3 + 200f, 1.5f, 2, 1.5f, 0.3f, false)
-						};
-						vector = Vector3.Normalize(vector + v * 0.5f);
+						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
+						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
+						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.005 : 0.015)
+							+ 0.1 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
+							{
+								X = SimplexNoise.OctavedNoise(noiseTime, 1.5f, 2, 1.5f, 0.3f, false),
+								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 1.5f, 2, 1.5f, 0.3f, false),
+								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 1.5f, 2, 1.5f, 0.3f, false)
+							};
+						vector = Vector3.Normalize(vector + noise * 0.5f);
+
+						int data = Terrain.ExtractData(slotValue);
+						SniperState sniperState = SniperBlock.GetSniperState(data);
+						int bulletNum = SniperBlock.GetBulletNum(data);
+
 						switch (state)
 						{
 							case AimState.InProgress:
 								{
-									bool flag8 = num2 >= 60f;
-									if (flag8)
+									if (aimTime >= 60f)
 									{
 										componentMiner.ComponentCreature.ComponentCreatureSounds.PlayMoanSound();
 										return true;
 									}
 									GameWidget gameWidget = componentMiner.ComponentPlayer.GameWidget;
-									bool flag9 = num2 > 0.2f && !(gameWidget.ActiveCamera is IScalableCamera);
-									if (flag9)
+									if (aimTime > 0.2f && !(gameWidget.ActiveCamera is IScalableCamera))
 									{
 										gameWidget.ActiveCamera = new SniperScopeCamera(gameWidget);
 									}
-									ComponentFirstPersonModel componentFirstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-									bool flag10 = componentFirstPersonModel != null;
-									if (flag10)
+									ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (firstPersonModel != null)
 									{
-										ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
-										bool flag11 = componentPlayer2 != null;
-										if (flag11)
-										{
-											componentPlayer2.ComponentAimingSights.ShowAimingSights(aim.Position, vector);
-										}
-										componentFirstPersonModel.ItemOffsetOrder = new Vector3(-0.25f, 0.12f, 0.1f);
-										componentFirstPersonModel.ItemRotationOrder = new Vector3(-0.5f, 0f, 0f);
+										ComponentPlayer player = componentMiner.ComponentPlayer;
+										if (player != null) player.ComponentAimingSights.ShowAimingSights(aim.Position, vector);
+										firstPersonModel.ItemOffsetOrder = new Vector3(-0.25f, 0.12f, 0.1f);
+										firstPersonModel.ItemRotationOrder = new Vector3(-0.5f, 0f, 0f);
 									}
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.2f;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.1f, -0.06f, 0.08f);
@@ -123,111 +123,80 @@ namespace Game
 							case AimState.Cancelled:
 								{
 									GameWidget gameWidget2 = componentMiner.ComponentPlayer.GameWidget;
-									bool flag12 = gameWidget2.ActiveCamera is IScalableCamera;
-									if (flag12)
+									if (gameWidget2.ActiveCamera is IScalableCamera)
 									{
 										gameWidget2.ActiveCamera = gameWidget2.FindCamera<FppCamera>(true);
 									}
-									this.m_aimStartTimes.Remove(componentMiner);
+									m_aimStartTimes.Remove(componentMiner);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-									ComponentFirstPersonModel componentFirstPersonModel2 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-									bool flag13 = componentFirstPersonModel2 != null;
-									if (flag13)
-									{
-										componentFirstPersonModel2.ItemOffsetOrder = Vector3.Zero;
-										componentFirstPersonModel2.ItemRotationOrder = Vector3.Zero;
-									}
-									ComponentPlayer componentPlayer3 = componentMiner.ComponentPlayer;
-									bool flag14 = componentPlayer3 != null;
-									if (flag14)
-									{
-										componentPlayer3.ComponentGui.DisplaySmallMessage("Apuntado cancelado", Color.White, false, false);
-									}
+									ComponentFirstPersonModel fp = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (fp != null) { fp.ItemOffsetOrder = Vector3.Zero; fp.ItemRotationOrder = Vector3.Zero; }
+									ComponentPlayer p = componentMiner.ComponentPlayer;
+									if (p != null) p.ComponentGui.DisplaySmallMessage("Apuntado cancelado", Color.White, false, false);
 									break;
 								}
 							case AimState.Completed:
 								{
-									this.m_aimStartTimes.Remove(componentMiner);
-									int bulletNum = SniperBlock.GetBulletNum(Terrain.ExtractData(slotValue));
-									this.fire = (bulletNum > 0);
-									bool flag15 = this.fire;
-									if (flag15)
+									m_aimStartTimes.Remove(componentMiner);
+									// FIX: en Completed SIN Periodic, dispara siempre
+									if (sniperState == SniperState.Loaded && bulletNum > 0)
 									{
+										// Guardar dirección de la mira ANTES de restaurar la cámara
+										Vector3 fireDir = vector;
 										GameWidget gameWidget3 = componentMiner.ComponentPlayer.GameWidget;
-										bool flag16 = gameWidget3.ActiveCamera is IScalableCamera;
-										if (flag16)
+										if (gameWidget3.ActiveCamera is IScalableCamera)
 										{
 											gameWidget3.ActiveCamera = gameWidget3.FindCamera<FppCamera>(true);
 										}
+
 										int projectileValue = Terrain.MakeBlockValue(
-	BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
-	0,
-	FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.SNIPER));
+											BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false), 0,
+											FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.SNIPER));
 
-										Vector3 vector2 = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition + componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.35f - componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
-										Vector3 v2 = vector;
-										IScalableCamera scalableCamera2 = gameWidget3.ActiveCamera as IScalableCamera;
-										if (scalableCamera2 != null)
-										{
-											v2 = Vector3.Normalize(scalableCamera2.GetDirection());
-										}
-										Vector3 vector3 = Vector3.Normalize(vector2 + v2 * 10f - vector2);
-										float num4 = 0.001f;
-										Vector3 v3 = new Vector3(this.m_random.Float(-num4, num4), this.m_random.Float(-num4, num4), this.m_random.Float(-num4, num4));
-										this.m_subsystemProjectiles.FireProjectile(projectileValue, vector2, 450f * (vector3 + v3), Vector3.Zero, componentMiner.ComponentCreature);
-										ComponentPlayer componentPlayer4 = componentMiner.ComponentPlayer;
-										bool flag18 = componentPlayer4 != null;
-										if (flag18)
-										{
-											componentPlayer4.ComponentGui.DisplaySmallMessage((bulletNum - 1).ToString(CultureInfo.InvariantCulture), Color.White, false, false);
-										}
-										componentMiner.Inventory.RemoveSlotItems(componentMiner.Inventory.ActiveSlotIndex, 1);
-										componentMiner.Inventory.AddSlotItems(componentMiner.Inventory.ActiveSlotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(SniperBlock), true, false), 0, SniperBlock.SetBulletNum(SniperBlock.GetBulletNum(Terrain.ExtractData(slotValue)) - 1)), 1);
-										this.m_subsystemAudio.PlaySound("Audio/Armas/Sniper fuego", 1.8f, this.m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
+										Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
+											+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.35f
+											- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
+										Vector3 dir = Vector3.Normalize(muzzle + fireDir * 10f - muzzle);
+										float spreadVal = 0.001f;
+										Vector3 spread = new Vector3(m_random.Float(-spreadVal, spreadVal), m_random.Float(-spreadVal, spreadVal), m_random.Float(-spreadVal, spreadVal));
+										m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 450f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
 
-										// Añadir partículas de fuego
-										this.m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(this.m_subsystemTerrain, vector2 + 0.4f * vector3, vector3), false);
+										ComponentPlayer p2 = componentMiner.ComponentPlayer;
+										if (p2 != null) p2.ComponentGui.DisplaySmallMessage((bulletNum - 1).ToString(CultureInfo.InvariantCulture), Color.White, false, false);
 
-										this.m_subsystemNoise.MakeNoise(vector2, 1.5f, 80f);
+										int remaining = bulletNum - 1;
+										int newData = SniperBlock.SetSniperState(SniperBlock.SetBulletNum(data, remaining), remaining > 0 ? SniperState.Loaded : SniperState.Empty);
+										int newValue = Terrain.MakeBlockValue(m_SniperBlockIndex, 0, newData);
+										inventory.RemoveSlotItems(activeSlotIndex, 1);
+										inventory.AddSlotItems(activeSlotIndex, newValue, 1);
+
+										m_subsystemAudio.PlaySound("Audio/Armas/Sniper fuego", 1.8f, m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
+										m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 0.4f * dir, dir), false);
+										m_subsystemNoise.MakeNoise(muzzle, 1.5f, 80f);
 										componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-2f, 0f, 0f);
 									}
 									else
 									{
-										// Sonido de disparo sin balas
-										this.m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f,
-											this.m_random.Float(-0.1f, 0.1f),
-											componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
-
-										// Mostrar mensaje de que necesita munición
-										ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
-										if (componentPlayer2 != null)
+										m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
+										ComponentPlayer p3 = componentMiner.ComponentPlayer;
+										if (p3 != null)
 										{
 											string bulletName = LanguageControl.Get("Blocks", "SniperBullet:0", "DisplayName");
-											componentPlayer2.ComponentGui.DisplaySmallMessage(
-												LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName),
-												Color.White, true, false);
+											p3.ComponentGui.DisplaySmallMessage(LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName), Color.White, true, false);
 										}
-
-										// CORRECCIÓN: Restaurar la cámara a FppCamera cuando no hay balas
-										GameWidget gameWidget3 = componentMiner.ComponentPlayer.GameWidget;
-										bool flag16 = gameWidget3.ActiveCamera is IScalableCamera;
-										if (flag16)
+										GameWidget gameWidget4 = componentMiner.ComponentPlayer.GameWidget;
+										if (gameWidget4.ActiveCamera is IScalableCamera)
 										{
-											gameWidget3.ActiveCamera = gameWidget3.FindCamera<FppCamera>(true);
+											gameWidget4.ActiveCamera = gameWidget4.FindCamera<FppCamera>(true);
 										}
 									}
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
-									ComponentFirstPersonModel componentFirstPersonModel3 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-									bool flag19 = componentFirstPersonModel3 != null;
-									if (flag19)
-									{
-										componentFirstPersonModel3.ItemOffsetOrder = Vector3.Zero;
-										componentFirstPersonModel3.ItemRotationOrder = Vector3.Zero;
-									}
+									ComponentFirstPersonModel fp2 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									if (fp2 != null) { fp2.ItemOffsetOrder = Vector3.Zero; fp2.ItemRotationOrder = Vector3.Zero; }
 									break;
 								}
 						}
@@ -239,48 +208,36 @@ namespace Game
 
 		public override int GetProcessInventoryItemCapacity(IInventory inventory, int slotIndex, int value)
 		{
-			bool flag = value == BlocksManager.GetBlockIndex(typeof(SniperBullet), true, false) && SniperBlock.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < 1;
-			bool flag2 = flag;
-			int result;
-			if (flag2)
+			if (value == m_SniperBulletBlockIndex && SniperBlock.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < MaxBullets)
 			{
-				result = 1;
+				return 1;
 			}
-			else
-			{
-				result = 0;
-			}
-			return result;
+			return 0;
 		}
 
 		public override void ProcessInventoryItem(IInventory inventory, int slotIndex, int value, int count, int processCount, out int processedValue, out int processedCount)
 		{
 			processedValue = value;
 			processedCount = count;
-			int bulletNum = SniperBlock.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex)));
-			bool flag = bulletNum < 1;
-			bool flag2 = flag;
-			if (flag2)
+			int currentValue = inventory.GetSlotValue(slotIndex);
+			int data = Terrain.ExtractData(currentValue);
+			if (SniperBlock.GetBulletNum(data) < MaxBullets)
 			{
 				processedValue = 0;
 				processedCount = 0;
+				int newData = SniperBlock.SetSniperState(SniperBlock.SetBulletNum(data, MaxBullets), SniperState.Loaded);
+				int newValue = Terrain.MakeBlockValue(m_SniperBlockIndex, 0, newData);
 				inventory.RemoveSlotItems(slotIndex, 1);
-				inventory.AddSlotItems(slotIndex, Terrain.MakeBlockValue(BlocksManager.GetBlockIndex(typeof(SniperBlock), true, false), 0, SniperBlock.SetBulletNum(1)), 1);
-
-				// Reproducir sonido de recarga
-				var subsystemPlayers = base.Project.FindSubsystem<SubsystemPlayers>(true);
-				if (subsystemPlayers != null && this.m_subsystemAudio != null)
+				inventory.AddSlotItems(slotIndex, newValue, 1);
+				var subsystemPlayers = Project.FindSubsystem<SubsystemPlayers>(true);
+				if (subsystemPlayers != null && m_subsystemAudio != null)
 				{
-					// Buscar entre todos los jugadores cuál tiene este inventario
 					for (int i = 0; i < subsystemPlayers.ComponentPlayers.Count; i++)
 					{
-						var componentPlayer = subsystemPlayers.ComponentPlayers[i];
-						if (componentPlayer != null && componentPlayer.ComponentMiner != null &&
-							componentPlayer.ComponentMiner.Inventory == inventory)
+						var cp = subsystemPlayers.ComponentPlayers[i];
+						if (cp != null && cp.ComponentMiner != null && cp.ComponentMiner.Inventory == inventory)
 						{
-							Vector3 position = componentPlayer.ComponentCreatureModel.EyePosition;
-							this.m_subsystemAudio.PlaySound("Audio/Armas/reload", 1f,
-								this.m_random.Float(-0.1f, 0.1f), position, 5f, true);
+							m_subsystemAudio.PlaySound("Audio/Armas/reload", 1f, m_random.Float(-0.1f, 0.1f), cp.ComponentCreatureModel.EyePosition, 5f, true);
 							break;
 						}
 					}
