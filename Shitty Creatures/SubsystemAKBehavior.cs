@@ -43,6 +43,21 @@ namespace Game
 		private const float FireInterval = 0.1f; // 600 rpm reales: 10 disparos/s
 
 		// Token: 0x060000FA RID: 250 RVA: 0x00008FCC File Offset: 0x000071CC
+		private bool GetCanFire(ComponentMiner componentMiner, float interval)
+		{
+			double lastFireTime;
+			if (!m_lastFireTimes.TryGetValue(componentMiner, out lastFireTime))
+			{
+				lastFireTime = -1.0;
+			}
+			if (m_subsystemTime.GameTime - lastFireTime >= interval)
+			{
+				m_lastFireTimes[componentMiner] = m_subsystemTime.GameTime;
+				return true;
+			}
+			return false;
+		}
+
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
 		{
 			IInventory inventory = componentMiner.Inventory;
@@ -106,7 +121,8 @@ namespace Game
 						if (aimTime >= 10f)
 						{
 							componentMiner.ComponentCreature.ComponentCreatureSounds.PlayMoanSound();
-							return true;
+							m_aimStartTimes[componentMiner] = m_subsystemTime.GameTime;
+							m_lastFireTimes.Remove(componentMiner);
 						}
 
 						ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
@@ -129,7 +145,7 @@ namespace Game
 
 						if (akState == AKBlock.AKState.Loaded && bulletNum > 0)
 						{
-							if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
+							if (GetCanFire(componentMiner, FireInterval))
 							{
 								Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
 									+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
@@ -150,7 +166,7 @@ namespace Game
 								m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 280f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
 
 								m_subsystemAudio.PlaySound("Audio/Armas/ak 47 fuego", 1f, m_random.Float(-0.0001f, 0.00001f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
-								Vector3 cameraDir = Vector3.Normalize(componentMiner.ComponentPlayer.GameWidget.ActiveCamera.ViewDirection);
+								Vector3 cameraDir = Vector3.Normalize(aim.Direction);
 								m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * cameraDir, cameraDir), false);
 								m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
 
@@ -171,7 +187,7 @@ namespace Game
 						}
 						else if (akState == AKBlock.AKState.Empty)
 						{
-							if (m_subsystemTime.PeriodicGameTimeEvent(0.5, 0.0))
+							if (GetCanFire(componentMiner, 0.5f))
 							{
 								m_subsystemAudio.PlaySound("Audio/Armas/Empty fire", 1f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 3f, true);
 								ComponentPlayer player3 = componentMiner.ComponentPlayer;
@@ -188,6 +204,7 @@ namespace Game
 				case AimState.Completed:
 					{
 						m_aimStartTimes.Remove(componentMiner);
+						m_lastFireTimes.Remove(componentMiner);
 						componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
 						componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
 						componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
@@ -281,6 +298,7 @@ namespace Game
 
 		// Token: 0x040000B5 RID: 181
 		public Dictionary<ComponentMiner, double> m_aimStartTimes = new Dictionary<ComponentMiner, double>();
+		public Dictionary<ComponentMiner, double> m_lastFireTimes = new Dictionary<ComponentMiner, double>();
 
 		// Token: 0x040000B6 RID: 182
 		public bool fire;
