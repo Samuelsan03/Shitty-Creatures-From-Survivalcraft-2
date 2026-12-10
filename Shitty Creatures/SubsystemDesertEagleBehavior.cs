@@ -103,7 +103,7 @@ namespace Game
 
 									if (desertState == DesertEagleState.Loaded && bulletNum > 0)
 									{
-										if (m_subsystemTime.PeriodicGameTimeEvent(FireInterval, 0.0))
+										if (GetCanFire(componentMiner, FireInterval))
 										{
 											Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
 												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
@@ -217,6 +217,21 @@ namespace Game
 			}
 		}
 
+		private bool GetCanFire(ComponentMiner componentMiner, float interval)
+		{
+			double lastFireTime;
+			if (!m_lastFireTimes.TryGetValue(componentMiner, out lastFireTime))
+			{
+				lastFireTime = -1.0;
+			}
+			if (m_subsystemTime.GameTime - lastFireTime >= interval)
+			{
+				m_lastFireTimes[componentMiner] = m_subsystemTime.GameTime;
+				return true;
+			}
+			return false;
+		}
+
 		public SubsystemTerrain m_subsystemTerrain;
 		public SubsystemTime m_subsystemTime;
 		public SubsystemProjectiles m_subsystemProjectiles;
@@ -226,6 +241,7 @@ namespace Game
 		public SubsystemNoise m_subsystemNoise;
 		public Game.Random m_random = new Game.Random();
 		public Dictionary<ComponentMiner, double> m_aimStartTimes = new Dictionary<ComponentMiner, double>();
+		public Dictionary<ComponentMiner, double> m_lastFireTimes = new Dictionary<ComponentMiner, double>();
 		public bool fire;
 	}
 }
