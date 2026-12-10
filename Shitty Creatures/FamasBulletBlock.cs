@@ -6,9 +6,9 @@ namespace Game
 {
 	public class FamasBulletBlock : ShittyTexturesFlat
 	{
-		public FamasBulletBlock() : base("Textures/Armas De Mierda/.38ACP")
+		public FamasBulletBlock() : base("Textures/Armas De Mierda/FAMAS Amunition")
 		{
-			this.BlockIndex = 450;
+			this.BlockIndex = 544;
 		}
 	}
 }
