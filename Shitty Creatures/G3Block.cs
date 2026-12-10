@@ -25,14 +25,35 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.4f * size, ref matrix, environmentData);
 		}
 
-		public static int GetBulletNum(int data)
+		public enum G3State
 		{
-			return data >> 4 & 63;
+			Empty,
+			Loaded
 		}
 
-		public static int SetBulletNum(int data)
+		public static G3State GetG3State(int data)
 		{
-			return (data & -64) | (data & 63) << 4;
+			if (GetBulletNum(data) > 0)
+			{
+				return G3State.Loaded;
+			}
+			return (G3State)(data & 3);
+		}
+
+		public static int SetG3State(int data, G3State state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
+		public static int GetBulletNum(int data)
+		{
+			return (data >> 4) & 63;
+		}
+
+		public static int SetBulletNum(int data, int bulletNum)
+		{
+			bulletNum = MathUtils.Clamp(bulletNum, 0, 20);
+			return (data & ~1008) | ((bulletNum & 63) << 4);
 		}
 
 		public const int Index = 582;
