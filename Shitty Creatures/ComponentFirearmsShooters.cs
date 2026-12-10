@@ -236,6 +236,132 @@ namespace Game
 				NoiseRadius = 40f,
 				ReloadTimeMultiplier = 1f
 			};
+
+			public static readonly FirearmDef Famas = new FirearmDef
+			{
+				WeaponBlockName = "FamasBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.FAMAS,
+				Type = FirearmType.Automatic,
+				MaxBullets = 25,
+				FireInterval = 0.052f,
+				BulletSpeed = 315f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.012f, 0.012f, 0.04f),
+				NoiseRadius = 35f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef AA12 = new FirearmDef
+			{
+				WeaponBlockName = "AA12Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AA12,
+				Type = FirearmType.Automatic,
+				MaxBullets = 20,
+				FireInterval = 0.2f,
+				BulletSpeed = 350f,
+				ProjectilesPerShot = 8,
+				Spread = new Vector3(0.03f, 0.03f, 0.06f),
+				NoiseRadius = 45f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef M249 = new FirearmDef
+			{
+				WeaponBlockName = "M249Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.M249,
+				Type = FirearmType.Automatic,
+				MaxBullets = 100,
+				FireInterval = 0.071f,
+				BulletSpeed = 310f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.015f, 0.015f, 0.04f),
+				NoiseRadius = 50f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef G3 = new FirearmDef
+			{
+				WeaponBlockName = "G3Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.G3,
+				Type = FirearmType.Automatic,
+				MaxBullets = 20,
+				FireInterval = 0.109f,
+				BulletSpeed = 290f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.009f, 0.009f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Mendoza = new FirearmDef
+			{
+				WeaponBlockName = "MendozaBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MENDOZA,
+				Type = FirearmType.Automatic,
+				MaxBullets = 32,
+				FireInterval = 0.10f,
+				BulletSpeed = 200f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.012f, 0.012f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Groza = new FirearmDef
+			{
+				WeaponBlockName = "GrozaBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.GROZA,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.08f,
+				BulletSpeed = 290f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.009f, 0.009f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef KA = new FirearmDef
+			{
+				WeaponBlockName = "KABlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.KA,
+				Type = FirearmType.Automatic,
+				MaxBullets = 40,
+				FireInterval = 0.067f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.007f, 0.007f, 0.03f),
+				NoiseRadius = 35f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Master308 = new FirearmDef
+			{
+				WeaponBlockName = "Master308Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MASTER308,
+				Type = FirearmType.SemiAutomatic,
+				MaxBullets = 10,
+				FireInterval = 0.48f,
+				BulletSpeed = 340f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.004f, 0.004f, 0.04f),
+				NoiseRadius = 50f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef BK43 = new FirearmDef
+			{
+				WeaponBlockName = "BK43Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.BK43,
+				Type = FirearmType.PumpAction,
+				MaxBullets = 2,
+				FireInterval = 1.5f,
+				BulletSpeed = 300f,
+				ProjectilesPerShot = 8,
+				Spread = new Vector3(0.035f, 0.035f, 0.04f),
+				NoiseRadius = 50f,
+				ReloadTimeMultiplier = 1f
+			};
 		}
 
 		private ShooterStatus? m_currentStatus;
@@ -976,6 +1102,15 @@ namespace Game
 				if (blockIndex == FirearmDef.P90.WeaponIndex) { m_currentDef = FirearmDef.P90; m_hasWeapon = true; return; }
 				if (blockIndex == FirearmDef.Minigun.WeaponIndex) { m_currentDef = FirearmDef.Minigun; m_hasWeapon = true; return; }
 				if (blockIndex == FirearmDef.Revolver.WeaponIndex) { m_currentDef = FirearmDef.Revolver; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Famas.WeaponIndex) { m_currentDef = FirearmDef.Famas; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.AA12.WeaponIndex) { m_currentDef = FirearmDef.AA12; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.M249.WeaponIndex) { m_currentDef = FirearmDef.M249; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.G3.WeaponIndex) { m_currentDef = FirearmDef.G3; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Mendoza.WeaponIndex) { m_currentDef = FirearmDef.Mendoza; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Groza.WeaponIndex) { m_currentDef = FirearmDef.Groza; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.KA.WeaponIndex) { m_currentDef = FirearmDef.KA; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Master308.WeaponIndex) { m_currentDef = FirearmDef.Master308; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.BK43.WeaponIndex) { m_currentDef = FirearmDef.BK43; m_hasWeapon = true; return; }
 			}
 			for (int i = 0; i < inventory.SlotsCount; i++)
 			{
@@ -996,6 +1131,15 @@ namespace Game
 					if (blockIndex == FirearmDef.P90.WeaponIndex) { m_currentDef = FirearmDef.P90; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
 					if (blockIndex == FirearmDef.Minigun.WeaponIndex) { m_currentDef = FirearmDef.Minigun; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
 					if (blockIndex == FirearmDef.Revolver.WeaponIndex) { m_currentDef = FirearmDef.Revolver; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Famas.WeaponIndex) { m_currentDef = FirearmDef.Famas; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.AA12.WeaponIndex) { m_currentDef = FirearmDef.AA12; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.M249.WeaponIndex) { m_currentDef = FirearmDef.M249; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.G3.WeaponIndex) { m_currentDef = FirearmDef.G3; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Mendoza.WeaponIndex) { m_currentDef = FirearmDef.Mendoza; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Groza.WeaponIndex) { m_currentDef = FirearmDef.Groza; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.KA.WeaponIndex) { m_currentDef = FirearmDef.KA; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Master308.WeaponIndex) { m_currentDef = FirearmDef.Master308; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.BK43.WeaponIndex) { m_currentDef = FirearmDef.BK43; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
 				}
 			}
 			m_hasWeapon = false;
@@ -1050,7 +1194,7 @@ namespace Game
 				// Pulsar: InProgress. Igual que el jugador manteniendo apuntado.
 				m_componentMiner.Aim(ray, AimState.InProgress);
 				// Soltar: Completed. Aqui disparan Izh43, Revolver y el mosquete.
-				// SPAS12, M4, P90 y DesertEagle en Completed solo resetean pose, no disparan doble.
+				// SPAS12, M4, P90, Famas, AA12, M249, G3, Mendoza, Groza, KA, Master308, BK43 y DesertEagle en Completed solo resetean pose, no disparan doble.
 				// Minigun NO pasa por Fire(), sostiene InProgress en UpdateMinigunWeapon.
 				m_componentMiner.Aim(ray, AimState.Completed);
 				if (m_componentCreatureSounds != null)
