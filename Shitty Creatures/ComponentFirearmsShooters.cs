@@ -82,6 +82,62 @@ namespace Game
 				NoiseRadius = 40f,
 				ReloadTimeMultiplier = 1f
 			};
+
+			public static readonly FirearmDef Izh43 = new FirearmDef
+			{
+				WeaponBlockName = "Izh43Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.IZH43,
+				Type = FirearmType.PumpAction,
+				MaxBullets = 2,
+				FireInterval = 1.0f,
+				BulletSpeed = 290f,
+				ProjectilesPerShot = 8,
+				Spread = new Vector3(0.09f, 0.09f, 0.02f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef DesertEagle = new FirearmDef
+			{
+				WeaponBlockName = "DesertEagleBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.DESERTEAGLE,
+				Type = FirearmType.SemiAutomatic,
+				MaxBullets = 7,
+				FireInterval = 0.4f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0f, 0.08f, 0.08f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef SPAS12 = new FirearmDef
+			{
+				WeaponBlockName = "SPAS12Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.SPAS12,
+				Type = FirearmType.PumpAction,
+				MaxBullets = 8,
+				FireInterval = 0.25f,
+				BulletSpeed = 280f,
+				ProjectilesPerShot = 8,
+				Spread = new Vector3(0.09f, 0.09f, 0.02f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef M4 = new FirearmDef
+			{
+				WeaponBlockName = "M4Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.M4,
+				Type = FirearmType.Automatic,
+				MaxBullets = 22,
+				FireInterval = 0.075f,
+				BulletSpeed = 300f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.008f, 0.008f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
 		}
 
 		private ShooterStatus? m_currentStatus;
@@ -747,6 +803,30 @@ namespace Game
 					m_hasWeapon = true;
 					return;
 				}
+				if (blockIndex == FirearmDef.Izh43.WeaponIndex)
+				{
+					m_currentDef = FirearmDef.Izh43;
+					m_hasWeapon = true;
+					return;
+				}
+				if (blockIndex == FirearmDef.DesertEagle.WeaponIndex)
+				{
+					m_currentDef = FirearmDef.DesertEagle;
+					m_hasWeapon = true;
+					return;
+				}
+				if (blockIndex == FirearmDef.SPAS12.WeaponIndex)
+				{
+					m_currentDef = FirearmDef.SPAS12;
+					m_hasWeapon = true;
+					return;
+				}
+				if (blockIndex == FirearmDef.M4.WeaponIndex)
+				{
+					m_currentDef = FirearmDef.M4;
+					m_hasWeapon = true;
+					return;
+				}
 			}
 			for (int i = 0; i < inventory.SlotsCount; i++)
 			{
@@ -764,6 +844,34 @@ namespace Game
 					if (blockIndex == FirearmDef.AK48.WeaponIndex)
 					{
 						m_currentDef = FirearmDef.AK48;
+						m_hasWeapon = true;
+						inventory.ActiveSlotIndex = i;
+						return;
+					}
+					if (blockIndex == FirearmDef.Izh43.WeaponIndex)
+					{
+						m_currentDef = FirearmDef.Izh43;
+						m_hasWeapon = true;
+						inventory.ActiveSlotIndex = i;
+						return;
+					}
+					if (blockIndex == FirearmDef.DesertEagle.WeaponIndex)
+					{
+						m_currentDef = FirearmDef.DesertEagle;
+						m_hasWeapon = true;
+						inventory.ActiveSlotIndex = i;
+						return;
+					}
+					if (blockIndex == FirearmDef.SPAS12.WeaponIndex)
+					{
+						m_currentDef = FirearmDef.SPAS12;
+						m_hasWeapon = true;
+						inventory.ActiveSlotIndex = i;
+						return;
+					}
+					if (blockIndex == FirearmDef.M4.WeaponIndex)
+					{
+						m_currentDef = FirearmDef.M4;
 						m_hasWeapon = true;
 						inventory.ActiveSlotIndex = i;
 						return;
@@ -819,7 +927,11 @@ namespace Game
 				}
 				Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
 				Ray3 ray = new Ray3(shootPosition, direction);
+				// Pulsar: InProgress. Igual que el jugador manteniendo apuntado.
 				m_componentMiner.Aim(ray, AimState.InProgress);
+				// Soltar: Completed. Aqui dispara Izh43 y el mosquete.
+				// SPAS12, M4 y DesertEagle en Completed solo resetean pose, no disparan doble.
+				m_componentMiner.Aim(ray, AimState.Completed);
 				if (m_componentCreatureSounds != null)
 				{
 					m_componentCreatureSounds.PlayAttackSound();
