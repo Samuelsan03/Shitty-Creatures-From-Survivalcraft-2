@@ -362,6 +362,48 @@ namespace Game
 				NoiseRadius = 50f,
 				ReloadTimeMultiplier = 1f
 			};
+
+			public static readonly FirearmDef Uzi = new FirearmDef
+			{
+				WeaponBlockName = "UziBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.UZI,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.1f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.01f, 0.01f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef MP5SSD = new FirearmDef
+			{
+				WeaponBlockName = "MP5SSDBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MP5SD,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.086f,
+				BulletSpeed = 290f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.009f, 0.009f, 0.04f),
+				NoiseRadius = 20f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef FX05 = new FirearmDef
+			{
+				WeaponBlockName = "FX05Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.FX05,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.08f,
+				BulletSpeed = 310f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.009f, 0.009f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
 		}
 
 		private ShooterStatus? m_currentStatus;
@@ -1111,6 +1153,10 @@ namespace Game
 				if (blockIndex == FirearmDef.KA.WeaponIndex) { m_currentDef = FirearmDef.KA; m_hasWeapon = true; return; }
 				if (blockIndex == FirearmDef.Master308.WeaponIndex) { m_currentDef = FirearmDef.Master308; m_hasWeapon = true; return; }
 				if (blockIndex == FirearmDef.BK43.WeaponIndex) { m_currentDef = FirearmDef.BK43; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.BK43.WeaponIndex) { m_currentDef = FirearmDef.BK43; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.Uzi.WeaponIndex) { m_currentDef = FirearmDef.Uzi; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.MP5SSD.WeaponIndex) { m_currentDef = FirearmDef.MP5SSD; m_hasWeapon = true; return; }
+				if (blockIndex == FirearmDef.FX05.WeaponIndex) { m_currentDef = FirearmDef.FX05; m_hasWeapon = true; return; }
 			}
 			for (int i = 0; i < inventory.SlotsCount; i++)
 			{
@@ -1140,6 +1186,10 @@ namespace Game
 					if (blockIndex == FirearmDef.KA.WeaponIndex) { m_currentDef = FirearmDef.KA; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
 					if (blockIndex == FirearmDef.Master308.WeaponIndex) { m_currentDef = FirearmDef.Master308; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
 					if (blockIndex == FirearmDef.BK43.WeaponIndex) { m_currentDef = FirearmDef.BK43; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.BK43.WeaponIndex) { m_currentDef = FirearmDef.BK43; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.Uzi.WeaponIndex) { m_currentDef = FirearmDef.Uzi; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.MP5SSD.WeaponIndex) { m_currentDef = FirearmDef.MP5SSD; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
+					if (blockIndex == FirearmDef.FX05.WeaponIndex) { m_currentDef = FirearmDef.FX05; m_hasWeapon = true; inventory.ActiveSlotIndex = i; return; }
 				}
 			}
 			m_hasWeapon = false;
