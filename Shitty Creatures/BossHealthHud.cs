@@ -116,9 +116,18 @@ namespace Game
 					continue;
 				}
 				string templateName = creature.Entity != null && creature.Entity.ValuesDictionary != null && creature.Entity.ValuesDictionary.DatabaseObject != null
-					? creature.Entity.ValuesDictionary.DatabaseObject.Name
+	? creature.Entity.ValuesDictionary.DatabaseObject.Name
+	: null;
+
+				// Infinite SOLO en duelo. Fuera del duelo es normal o aliado y no debe tener barra.
+				ComponentInfiniteChallenge infiniteChallenge = creature.Entity != null
+					? creature.Entity.FindComponent<ComponentInfiniteChallenge>()
 					: null;
-				if (string.IsNullOrEmpty(templateName) || !BossNames.Contains(templateName))
+
+				bool isNormalBoss = !string.IsNullOrEmpty(templateName) && BossNames.Contains(templateName);
+				bool isInfiniteDuel = infiniteChallenge != null && infiniteChallenge.IsDuelActive;
+
+				if (!isNormalBoss && !isInfiniteDuel)
 				{
 					continue;
 				}
