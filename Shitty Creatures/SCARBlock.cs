@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using Engine;
 using Engine.Graphics;
@@ -25,17 +25,37 @@ namespace Game
 			BlocksManager.DrawMeshBlock(primitivesRenderer, this.m_standaloneBlockMesh, this.texture, color, 2.7f * size, ref matrix, environmentData);
 		}
 
+		public enum SCARState
+		{
+			Empty,
+			Loaded
+		}
+
+		public static SCARState GetSCARState(int data)
+		{
+			if (GetBulletNum(data) > 0)
+			{
+				return SCARState.Loaded;
+			}
+			return (SCARState)(data & 3);
+		}
+
+		public static int SetSCARState(int data, SCARState state)
+		{
+			return (data & -4) | ((int)state & 3);
+		}
+
 		public static int GetBulletNum(int data)
 		{
-			return data >> 4 & 63; // 6 bits para 0-63 balas
+			return data >> 4 & 63;
 		}
 
-		public static int SetBulletNum(int data)
+		public static int SetBulletNum(int data, int bulletNum)
 		{
-			return (data & -64) | (data & 63) << 4;
+			return (data & -1009) | ((bulletNum & 63) << 4);
 		}
 
-		public const int Index = 515;
+		public const int Index = 609;
 
 		private BlockMesh m_standaloneBlockMesh = new BlockMesh();
 
