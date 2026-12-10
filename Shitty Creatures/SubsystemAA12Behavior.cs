@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Engine;
 using TemplatesDatabase;
-using static Game.FamasBlock;
+using static Game.AA12Block;
 
 namespace Game
 {
-	public class SubsystemFamasBehavior : SubsystemBlockBehavior
+	public class SubsystemAA12Behavior : SubsystemBlockBehavior
 	{
 		public override int[] HandledBlocks
 		{
@@ -15,13 +15,14 @@ namespace Game
 			{
 				return new int[]
 				{
-					BlocksManager.GetBlockIndex(typeof(FamasBlock), true, false)
+					BlocksManager.GetBlockIndex(typeof(AA12Block), true, false)
 				};
 			}
 		}
 
-		private const int MaxBullets = 25; // F1 Original
-		private const float FireInterval = 0.052f; // 1053 rpm F1
+		private const int MaxBullets = 20; // tambor
+		private const float FireInterval = 0.2f; // 300 rpm
+		private const int PelletsPerShot = 8;
 
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
@@ -33,13 +34,13 @@ namespace Game
 			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
 			m_subsystemNoise = Project.FindSubsystem<SubsystemNoise>(true);
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
-			m_FamasBlockIndex = BlocksManager.GetBlockIndex<FamasBlock>(false, false);
-			m_FamasBulletBlockIndex = BlocksManager.GetBlockIndex<FamasBulletBlock>(false, false);
+			m_AA12BlockIndex = BlocksManager.GetBlockIndex<AA12Block>(false, false);
+			m_AA12BulletBlockIndex = BlocksManager.GetBlockIndex<AA12BulletBlock>(false, false);
 			fire = true;
 		}
 
-		private int m_FamasBlockIndex;
-		private int m_FamasBulletBlockIndex;
+		private int m_AA12BlockIndex;
+		private int m_AA12BulletBlockIndex;
 
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
 		{
@@ -54,7 +55,7 @@ namespace Game
 					int contents = Terrain.ExtractContents(slotValue);
 					int newValue = slotValue;
 
-					if (contents == m_FamasBlockIndex && slotCount > 0)
+					if (contents == m_AA12BlockIndex && slotCount > 0)
 					{
 						double aimStartTime;
 						if (!m_aimStartTimes.TryGetValue(componentMiner, out aimStartTime))
@@ -64,8 +65,8 @@ namespace Game
 						}
 						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
 						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.005 : 0.02)
-							+ 0.15 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
+						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01 : 0.04)
+							+ 0.25 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
 							{
 								X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
 								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
@@ -73,14 +74,14 @@ namespace Game
 							};
 						if (aimTime > 1f)
 						{
-							if (aimTime < 4f) aim.Direction.Y += 0.012f * (aimTime - 1f);
-							else aim.Direction.Y += 0.036f;
+							if (aimTime < 4f) aim.Direction.Y += 0.015f * (aimTime - 1f);
+							else aim.Direction.Y += 0.045f;
 						}
 						aim.Direction = Vector3.Normalize(aim.Direction + noise * 1.5f);
 
 						int data = Terrain.ExtractData(slotValue);
-						FamasState famasState = FamasBlock.GetFamasState(data);
-						int bulletNum = FamasBlock.GetBulletNum(data);
+						AA12State aa12State = AA12Block.GetAA12State(data);
+						int bulletNum = AA12Block.GetBulletNum(data);
 
 						switch (state)
 						{
@@ -98,7 +99,7 @@ namespace Game
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.06f, -0.06f, 0.05f);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.4f, 0f, 0f);
 
-									if (famasState == FamasState.Loaded && bulletNum > 0)
+									if (aa12State == AA12State.Loaded && bulletNum > 0)
 									{
 										if (GetCanFire(componentMiner, FireInterval))
 										{
@@ -111,28 +112,31 @@ namespace Game
 
 											int projectileValue = Terrain.MakeBlockValue(
 												BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false), 0,
-												FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.FAMAS));
+												FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.AA12));
 
-											Vector3 spreadSize = new Vector3(0.012f, 0.012f, 0.04f);
-											Vector3 spread = m_random.Float(-spreadSize.X, spreadSize.X) * right
-												+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
-												+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
-											m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 315f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
+											Vector3 spreadSize = new Vector3(0.03f, 0.03f, 0.06f);
+											for (int i = 0; i < PelletsPerShot; i++)
+											{
+												Vector3 spread = m_random.Float(-spreadSize.X, spreadSize.X) * right
+													+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
+													+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
+												m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 350f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
+											}
 
-											m_subsystemAudio.PlaySound("Audio/Armas/FAMAS fuego", 1.2f, m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 12f, true);
+											m_subsystemAudio.PlaySound("Audio/Armas/AA12 fuego", 1.5f, m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
 											ComponentPlayer p2 = componentMiner.ComponentPlayer;
 											m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.2f * dir, dir), false);
-											m_subsystemNoise.MakeNoise(muzzle, 0.8f, 35f);
+											m_subsystemNoise.MakeNoise(muzzle, 1.2f, 45f);
 
 											int remaining = bulletNum - 1;
-											int newData = FamasBlock.SetFamasState(FamasBlock.SetBulletNum(data, remaining), remaining > 0 ? FamasState.Loaded : FamasState.Empty);
-											newValue = Terrain.MakeBlockValue(m_FamasBlockIndex, 0, newData);
+											int newData = AA12Block.SetAA12State(AA12Block.SetBulletNum(data, remaining), remaining > 0 ? AA12State.Loaded : AA12State.Empty);
+											newValue = Terrain.MakeBlockValue(m_AA12BlockIndex, 0, newData);
 
 											if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(), Color.White, true, false);
 											if (firstPersonModel != null) firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
 										}
 									}
-									else if (famasState == FamasState.Empty)
+									else if (aa12State == AA12State.Empty)
 									{
 										if (GetCanFire(componentMiner, 0.5f))
 										{
@@ -140,7 +144,7 @@ namespace Game
 											ComponentPlayer p3 = componentMiner.ComponentPlayer;
 											if (p3 != null)
 											{
-												string bulletName = LanguageControl.Get("Blocks", "FamasBulletBlock:0", "DisplayName");
+												string bulletName = LanguageControl.Get("Blocks", "AA12BulletBlock:0", "DisplayName");
 												p3.ComponentGui.DisplaySmallMessage(LanguageControl.Get("Messages", "NeedAmmo").Replace("{0}", bulletName), Color.White, true, false);
 											}
 										}
@@ -173,7 +177,7 @@ namespace Game
 
 		public override int GetProcessInventoryItemCapacity(IInventory inventory, int slotIndex, int value)
 		{
-			if (value == m_FamasBulletBlockIndex && FamasBlock.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < MaxBullets)
+			if (value == m_AA12BulletBlockIndex && AA12Block.GetBulletNum(Terrain.ExtractData(inventory.GetSlotValue(slotIndex))) < MaxBullets)
 			{
 				return 1;
 			}
@@ -186,12 +190,12 @@ namespace Game
 			processedCount = count;
 			int currentValue = inventory.GetSlotValue(slotIndex);
 			int data = Terrain.ExtractData(currentValue);
-			if (FamasBlock.GetBulletNum(data) < MaxBullets)
+			if (AA12Block.GetBulletNum(data) < MaxBullets)
 			{
 				processedValue = 0;
 				processedCount = 0;
-				int newData = FamasBlock.SetFamasState(FamasBlock.SetBulletNum(data, MaxBullets), FamasState.Loaded);
-				int newValue = Terrain.MakeBlockValue(m_FamasBlockIndex, 0, newData);
+				int newData = AA12Block.SetAA12State(AA12Block.SetBulletNum(data, MaxBullets), AA12State.Loaded);
+				int newValue = Terrain.MakeBlockValue(m_AA12BlockIndex, 0, newData);
 				inventory.RemoveSlotItems(slotIndex, 1);
 				inventory.AddSlotItems(slotIndex, newValue, 1);
 				var subsystemPlayers = Project.FindSubsystem<SubsystemPlayers>(true);
@@ -226,7 +230,6 @@ namespace Game
 			}
 			return false;
 		}
-
 		public SubsystemTerrain m_subsystemTerrain;
 		public SubsystemTime m_subsystemTime;
 		public SubsystemProjectiles m_subsystemProjectiles;
