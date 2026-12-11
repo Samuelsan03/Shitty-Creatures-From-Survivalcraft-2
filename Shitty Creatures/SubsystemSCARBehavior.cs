@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Engine;
 using TemplatesDatabase;
@@ -64,19 +65,16 @@ namespace Game
 						}
 						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
 						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.007 : 0.022)
-							+ 0.12 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
+
+						// Como mosquete: 0.01 / 0.03 + 0.2 * Saturate, sin * 1.2f, sin drift Y
+						Vector3 v = ((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01f : 0.03f)
+							+ 0.2f * MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
 							{
 								X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
 								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
 								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
 							};
-						if (aimTime > 1f)
-						{
-							if (0.1f * aimTime < 0.8f) aim.Direction.Y += 0.05f * (aimTime - 1f);
-							else aim.Direction.Y += 0.2f;
-						}
-						aim.Direction = Vector3.Normalize(aim.Direction + noise * 1.2f);
+						aim.Direction = Vector3.Normalize(aim.Direction + v);
 
 						int data = Terrain.ExtractData(slotValue);
 						SCARState scarState = SCARBlock.GetSCARState(data);
@@ -86,26 +84,28 @@ namespace Game
 						{
 							case AimState.InProgress:
 								{
+									// Pose como mosquete
 									ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
 									if (firstPersonModel != null)
 									{
 										ComponentPlayer player = componentMiner.ComponentPlayer;
 										if (player != null) player.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
-										firstPersonModel.ItemOffsetOrder = new Vector3(-0.2f, 0.14f, 0.07f);
-										firstPersonModel.ItemRotationOrder = new Vector3(-0.65f, 0f, 0f);
+										firstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
+										firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
 									}
-									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.35f;
-									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.075f, -0.07f, 0.06f);
-									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.6f, 0f, 0f);
+									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.4f;
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
+									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
 
 									if (scarState == SCARState.Loaded && bulletNum > 0)
 									{
 										if (GetCanFire(componentMiner, FireInterval))
 										{
+											// Muzzle como mosquete: 0.3f / 0.2f, dir con * 10f
 											Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
-												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.28f
-												- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.18f;
-											Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 12f - muzzle);
+												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
+												- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
+											Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 10f - muzzle);
 											Vector3 right = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
 											Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
 
@@ -121,12 +121,9 @@ namespace Game
 
 											m_subsystemAudio.PlaySound("Audio/Armas/FN Scar fuego", 0.95f, m_random.Float(-0.0001f, 0.00001f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 14f, true);
 
-											ComponentPlayer p2 = componentMiner.ComponentPlayer;
-											if (p2 != null)
-											{
-												m_subsystemParticles.AddParticleSystem(
-													new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * dir, dir), false);
-											}
+											// COMO MOSQUETE: sin if (p2 != null), sin camara.
+											// dir sale de aim, por eso funciona jugador y NPC.
+											m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 0.3f * dir, dir), false);
 
 											m_subsystemNoise.MakeNoise(muzzle, 0.85f, 45f);
 
@@ -134,7 +131,8 @@ namespace Game
 											int newData = SCARBlock.SetSCARState(SCARBlock.SetBulletNum(data, remaining), remaining > 0 ? SCARState.Loaded : SCARState.Empty);
 											newValue = Terrain.MakeBlockValue(m_SCARBlockIndex, 0, newData);
 
-											if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(), Color.White, true, false);
+											ComponentPlayer p2 = componentMiner.ComponentPlayer;
+											if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(CultureInfo.InvariantCulture), Color.White, true, false);
 											if (firstPersonModel != null) firstPersonModel.ItemRotationOrder = new Vector3(-0.85f, 0f, 0f);
 										}
 									}
@@ -166,7 +164,8 @@ namespace Game
 								}
 						}
 
-						if (state == AimState.InProgress && newValue != slotValue)
+						// Como mosquete: escritura una sola vez al final, sin chequear state
+						if (newValue != slotValue)
 						{
 							inventory.RemoveSlotItems(activeSlotIndex, 1);
 							inventory.AddSlotItems(activeSlotIndex, newValue, 1);
