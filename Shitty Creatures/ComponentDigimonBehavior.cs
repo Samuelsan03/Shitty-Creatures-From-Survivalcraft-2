@@ -252,7 +252,7 @@ namespace Game
 				{
 					if (m_boomHitsLeft > 0 && m_moveTime >= m_nextHitTime)
 					{
-						ApplyVeemonHit(2f, 2.2f, VeemonHitParticleSystem.VeemonMove.BoomBoom, 1f, 0.5f);
+						ApplyVeemonHit(0.05f, 2.2f, VeemonHitParticleSystem.VeemonMove.BoomBoom, 1f, 0.5f);
 						m_boomHitsLeft--;
 						m_nextHitTime += 0.15f;
 					}
@@ -265,7 +265,7 @@ namespace Game
 				{
 					if (!m_moveHitDone && m_moveTime >= 0.12f)
 					{
-						ApplyVeemonHit(8f, 2.8f, VeemonHitParticleSystem.VeemonMove.Headbutt, 8f, 3f);
+						ApplyVeemonHit(0.20f, 2.8f, VeemonHitParticleSystem.VeemonMove.Headbutt, 2.5f, 1.5f);
 						m_moveHitDone = true;
 					}
 					if (m_moveTime >= 0.35f)
@@ -277,7 +277,7 @@ namespace Game
 				{
 					if (!m_moveHitDone && m_moveTime >= 0.22f)
 					{
-						ApplyVeemonHit(6f, 3f, VeemonHitParticleSystem.VeemonMove.HoppingKick, 5f, 4f);
+						ApplyVeemonHit(0.13f, 3f, VeemonHitParticleSystem.VeemonMove.HoppingKick, 2f, 2.5f);
 						m_moveHitDone = true;
 					}
 					if (m_moveTime >= 0.5f)
@@ -473,16 +473,16 @@ namespace Game
 			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
 			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
 
-			// Daño directo a puño limpio.
-			float finalDamage = damage * m_random.Float(0.9f, 1.1f);
+			// Igual que Agumon: base en escala 0-1 dividido por AttackResilience.
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
 
 			if (target.ComponentHealth != null)
 			{
-				target.ComponentHealth.Injure(finalDamage, m_componentCreature, true, GetDeathCause(move));
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
 			}
 
 			target.ComponentBody.ApplyImpulse(
-				hitDirection * knockForward + new Vector3(0f, knockUp, 0f)
+					hitDirection * knockForward + new Vector3(0f, knockUp, 0f)
 			);
 
 			if (m_componentCreature.ComponentCreatureSounds != null)
