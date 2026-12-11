@@ -274,6 +274,7 @@ namespace Game
 				ApplyVeemonPose();
 				ApplyAgumonPose();
 				ApplyShoutmonPose();
+				ApplyGuilmonPose();
 
 				// Aplicar factor de agacharse de forma más gradual
 				float crouchFactor = this.m_componentCreature.ComponentBody.CrouchFactor;
@@ -652,6 +653,45 @@ namespace Game
 				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
 				m_targetLegAngles1 = new Vector2(0f, 0.1f);
 				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+			}
+		}
+
+		private void ApplyGuilmonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Guilmon) return;
+			if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.None) return;
+
+			float p = m_digimonBehavior.GuilmonMoveProgress;
+
+			if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.PyroSphere)
+			{
+				// Boca adelante, manos atras. Igual idea que BabyFlame.
+				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.RockBreaker)
+			{
+				// Windup atras, smash adelante con las 2 garras.
+				float hit = p < 0.37f ? MathUtils.Lerp(-0.8f, 1.6f, p / 0.37f) : 1.6f;
+				m_targetHandAngles1 = new Vector2(hit, 0.2f);
+				m_targetHandAngles2 = new Vector2(hit, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.4f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.WildScratch)
+			{
+				// Cae rascando frenetico: molino rapido + pierna adelante.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
 				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
 		}
