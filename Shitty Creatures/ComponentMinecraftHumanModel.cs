@@ -277,6 +277,7 @@ namespace Game
 				ApplyGuilmonPose();
 				ApplyGumdramonPose();
 				ApplyBetelGammamonPose();
+				ApplyGaomonPose();
 
 				// Aplicar factor de agacharse de forma más gradual
 				float crouchFactor = this.m_componentCreature.ComponentBody.CrouchFactor;
@@ -767,6 +768,46 @@ namespace Game
 				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
 				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
 				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+			}
+		}
+
+		private void ApplyGaomonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Gaomon) return;
+			if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.None) return;
+
+			float p = m_digimonBehavior.GaomonMoveProgress;
+
+			if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.GaoRush)
+			{
+				// Lluvia de puños: manos en fase opuesta, rapida.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
+			{
+				// Tornado: los 2 brazos giran juntos, piernas plantadas.
+				float spin = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(spin * 1.4f, 0.6f);
+				m_targetHandAngles2 = new Vector2(spin * 1.4f, -0.6f);
+				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.RollingUpper)
+			{
+				// Rueda y sube: agachado, despues mano 1 arriba. Golpe a p = 0.44 (0.20s / 0.45s).
+				float up = p < 0.44f ? MathUtils.Lerp(-0.8f, 1.6f, p / 0.44f) : 1.6f;
+				m_targetHandAngles1 = new Vector2(up, 0.2f);
+				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
 			}
 		}
 	}
