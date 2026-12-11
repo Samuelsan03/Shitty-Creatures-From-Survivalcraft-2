@@ -67,19 +67,16 @@ namespace Game
 						}
 						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
 						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01 : 0.03)
-							+ 0.2 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
+
+						// Como mosquete: sin * 2f, sin drift Y
+						Vector3 v = ((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01f : 0.03f)
+							+ 0.2f * MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
 							{
 								X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
 								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
 								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
 							};
-						if (aimTime > 1f)
-						{
-							if (aimTime < 6f) aim.Direction.Y += 0.1f * (aimTime - 1f);
-							else aim.Direction.Y += 0.3f;
-						}
-						aim.Direction = Vector3.Normalize(aim.Direction + noise * 2f);
+						aim.Direction = Vector3.Normalize(aim.Direction + v);
 
 						int data = Terrain.ExtractData(slotValue);
 						DesertEagleState desertState = DesertEagleBlock.GetDesertEagleState(data);
@@ -123,18 +120,18 @@ namespace Game
 											m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, ProjectileSpeed * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
 
 											m_subsystemAudio.PlaySound("Audio/Armas/desert eagle fuego", 1.5f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
-											ComponentPlayer p2 = componentMiner.ComponentPlayer;
-											if (p2 != null)
-											{
-												Vector3 viewDir = Vector3.Normalize(p2.GameWidget.ActiveCamera.ViewDirection);
-												m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * viewDir, viewDir), false);
-											}
+
+											// COMO MOSQUETE: sin if (p2 != null), sin ViewDirection de camara.
+											// dir sale de aim, por eso funciona jugador y NPC.
+											m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 0.3f * dir, dir), false);
+
 											m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
 
 											int remaining = bulletNum - 1;
 											int newData = DesertEagleBlock.SetDesertEagleState(DesertEagleBlock.SetBulletNum(data, remaining), remaining > 0 ? DesertEagleState.Loaded : DesertEagleState.Empty);
 											newValue = Terrain.MakeBlockValue(m_DesertEagleBlockIndex, 0, newData);
 
+											ComponentPlayer p2 = componentMiner.ComponentPlayer;
 											if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(CultureInfo.InvariantCulture), Color.White, true, false);
 											if (firstPersonModel != null) firstPersonModel.ItemRotationOrder = new Vector3(-1.5f, 0f, 0f);
 										}
@@ -167,7 +164,8 @@ namespace Game
 								}
 						}
 
-						if (state == AimState.InProgress && newValue != slotValue)
+						// Como mosquete: escritura una sola vez al final, sin chequear state
+						if (newValue != slotValue)
 						{
 							inventory.RemoveSlotItems(activeSlotIndex, 1);
 							inventory.AddSlotItems(activeSlotIndex, newValue, 1);
