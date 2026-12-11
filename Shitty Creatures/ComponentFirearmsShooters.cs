@@ -415,10 +415,9 @@ namespace Game
 		private double m_nextSelfHealTime;
 
 		private bool m_isAiming = false;
-		private bool m_isFiring = false;
 		private bool m_isReloading = false;
-		private double m_animationStartTime;
-		private double m_fireTime;
+		private double m_aimStartTime;
+		private double m_reloadStartTime;
 
 		private SubsystemTime m_subsystemTime;
 		private SubsystemProjectiles m_subsystemProjectiles;
@@ -548,7 +547,7 @@ namespace Game
 			UpdateStatusStateMachine(currentTime);
 			if (m_componentCreature.ComponentHealth.Health <= 0f)
 			{
-				ResetAnimations();
+				StopShooting();
 				ClearStatus();
 				return;
 			}
@@ -560,7 +559,7 @@ namespace Game
 					ComponentBanditHerdBehavior targetBanditHerd = GetTarget().Entity.FindComponent<ComponentBanditHerdBehavior>();
 					if (targetBanditHerd != null && string.Equals(ourBanditHerd.HerdName, targetBanditHerd.HerdName, StringComparison.OrdinalIgnoreCase))
 					{
-						ResetAnimations();
+						StopShooting();
 						if (m_componentBanditChaseBehavior != null && m_componentBanditChaseBehavior.Target == GetTarget())
 						{
 							m_componentBanditChaseBehavior.StopAttack();
@@ -571,9 +570,9 @@ namespace Game
 			}
 			if (m_isReloading)
 			{
-				ApplyReloadingAnimation(dt);
+				// Sin ApplyReloadingAnimation. Solo tiempo de recarga, sin pose.
 				double actualReloadTime = m_hasWeapon ? m_currentDef.ReloadTimeMultiplier : 1.0;
-				if (currentTime - m_animationStartTime >= actualReloadTime)
+				if (currentTime - m_reloadStartTime >= actualReloadTime)
 				{
 					m_isReloading = false;
 					m_shotsSinceLastReload = 0;
@@ -625,24 +624,11 @@ namespace Game
 				}
 				return;
 			}
-			if (m_isFiring)
-			{
-				ApplyFiringAnimation(dt);
-				float fireAnimationTime = IsCurrentWeaponAutomatic() ? 0.1f : 0.2f;
-				if (IsCurrentWeaponSniper())
-				{
-					fireAnimationTime = 0.5f;
-				}
-				if (currentTime - m_fireTime >= fireAnimationTime)
-				{
-					m_isFiring = false;
-				}
-				return;
-			}
+			// BORRADO: bloque m_isFiring + ApplyFiringAnimation. El fuego lo maneja el subsystem.
 			ComponentCreature target = GetTarget();
 			if (target == null)
 			{
-				ResetAnimations();
+				StopShooting();
 				m_hasWeapon = false;
 				return;
 			}
@@ -709,14 +695,14 @@ namespace Game
 			}
 			if (distance > maxDistance)
 			{
-				ResetAnimations();
+				StopShooting();
 				m_hasWeapon = false;
 				return;
 			}
 			FindWeaponInInventory();
 			if (!m_hasWeapon)
 			{
-				ResetAnimations();
+				StopShooting();
 				return;
 			}
 			FirearmDef def = m_currentDef;
@@ -753,7 +739,7 @@ namespace Game
 			}
 			if (target == null)
 			{
-				ResetAnimations();
+				StopShooting();
 				m_isAiming = false;
 				return;
 			}
@@ -761,14 +747,13 @@ namespace Game
 			{
 				if (!m_isReloading)
 				{
-					StartAiming();
+					m_isAiming = true;
+					m_aimStartTime = currentTime;
 				}
 				return;
 			}
 
-			// Sostener InProgress, sin Completed y sin Fire().
-			// Si mandas Completed, el subsystem borra m_aimStartTimes y el spool nunca termina.
-			// La pose la pone el miner, no ApplyAimingAnimation.
+			// Sostener InProgress, sin Completed y sin Fire(). La pose la pone el subsystem con el miner.
 			Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition
 				+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
 				- m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
@@ -785,9 +770,6 @@ namespace Game
 				Log.Warning("Error apuntando minigun: " + ex.Message);
 			}
 
-			// Spool y cadencia los maneja el subsystem con aimTime + GetCanFire.
-			// Aqui solo vigilamos que se acaben las balas.
-			// ShouldReload lee el bulletNum real del slot, que el subsystem va bajando.
 			if (ShouldReload(currentTime))
 			{
 				StartReloading();
@@ -803,7 +785,7 @@ namespace Game
 			}
 			if (target == null)
 			{
-				ResetAnimations();
+				StopShooting();
 				m_isAiming = false;
 				return;
 			}
@@ -812,31 +794,41 @@ namespace Game
 				if (!m_isReloading)
 				{
 					m_isAiming = true;
-					m_animationStartTime = currentTime;
+					m_aimStartTime = currentTime;
 				}
 				return;
 			}
-			ApplyAimingAnimation(target);
-			float aimTimeRequired = 0.3f;
-			if (currentTime - m_animationStartTime >= aimTimeRequired)
+			// Sin ApplyAimingAnimation. La pose la pone el subsystem cuando le llega InProgress.
+			if (currentTime - m_aimStartTime < 0.3f)
 			{
-				if (currentTime - m_lastShootTime >= GetCurrentFireRate())
-				{
-					if (target != null && !IsTargetFriendly(target) && target.ComponentHealth.Health > 0f)
-					{
-						Fire(target);
-						m_lastShootTime = currentTime;
-						m_shotsSinceLastReload++;
-						if (ShouldReload(currentTime))
-						{
-							StartReloading();
-						}
-					}
-					else
-					{
-						m_isAiming = false;
-					}
-				}
+				return;
+			}
+			if (target == null || IsTargetFriendly(target) || target.ComponentHealth.Health <= 0f)
+			{
+				m_isAiming = false;
+				return;
+			}
+
+			// Sostener InProgress. El subsystem dispara con Periodic + FireInterval.
+			Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition
+				+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
+				- m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
+			Vector3 targetPosition = target.ComponentCreatureModel.EyePosition;
+			Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
+			Ray3 ray = new Ray3(shootPosition, direction);
+
+			try
+			{
+				m_componentMiner.Aim(ray, AimState.InProgress);
+			}
+			catch (Exception ex)
+			{
+				Log.Warning("Error apuntando automatica: " + ex.Message);
+			}
+
+			if (ShouldReload(currentTime))
+			{
+				StartReloading();
 			}
 		}
 
@@ -849,7 +841,7 @@ namespace Game
 			}
 			if (target == null)
 			{
-				ResetAnimations();
+				StopShooting();
 				m_isAiming = false;
 				return;
 			}
@@ -857,32 +849,48 @@ namespace Game
 			{
 				if (!m_isReloading)
 				{
-					StartAiming();
+					m_isAiming = true;
+					m_aimStartTime = currentTime;
 				}
 				return;
 			}
-			ApplyAimingAnimation(target);
+			// Sin ApplyAimingAnimation. La pose la pone el subsystem.
 			float aimTime = 0.5f;
 			if (IsCurrentWeaponShotgun())
 			{
 				aimTime *= 0.8f;
 			}
-			if (currentTime - m_animationStartTime >= aimTime)
+			if (currentTime - m_aimStartTime < aimTime)
 			{
-				if (currentTime - m_lastShootTime >= GetCurrentFireRate())
-				{
-					if (target != null && !IsTargetFriendly(target) && target.ComponentHealth.Health > 0f)
-					{
-						Fire(target);
-						m_lastShootTime = currentTime;
-						m_shotsSinceLastReload++;
-						if (ShouldReload(currentTime))
-						{
-							StartReloading();
-						}
-					}
-					m_isAiming = false;
-				}
+				return;
+			}
+			if (target == null || IsTargetFriendly(target) || target.ComponentHealth.Health <= 0f)
+			{
+				m_isAiming = false;
+				return;
+			}
+
+			// Sostener InProgress. Desert / SPAS / M4 / P90 / Famas / AA12 / M249 / G3 / Mendoza / Groza / KA / Master308 / BK43 disparan en InProgress en el subsystem.
+			// En Completed solo resetean pose, no disparan doble.
+			Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition
+				+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
+				- m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
+			Vector3 targetPosition = target.ComponentCreatureModel.EyePosition;
+			Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
+			Ray3 ray = new Ray3(shootPosition, direction);
+
+			try
+			{
+				m_componentMiner.Aim(ray, AimState.InProgress);
+			}
+			catch (Exception ex)
+			{
+				Log.Warning("Error apuntando pistola: " + ex.Message);
+			}
+
+			if (ShouldReload(currentTime))
+			{
+				StartReloading();
 			}
 		}
 
@@ -986,138 +994,76 @@ namespace Game
 		}
 
 		private void UpdateSniperWeapon(double currentTime, ComponentCreature target)
-		{
-			if (target != null && IsTargetFriendly(target))
-			{
-				m_isAiming = false;
-				CancelAim();
-				return;
-			}
-			if (target == null)
-			{
-				ResetAnimations();
-				m_isAiming = false;
-				return;
-			}
-			if (!m_isAiming)
-			{
-				if (!m_isReloading)
-				{
-					StartAiming();
-				}
-				return;
-			}
-
-			// El miner hace la pose. Sin ApplySniperAimingAnimation.
-			Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition
-				+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
-				- m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
-			Vector3 targetPosition = target.ComponentCreatureModel.EyePosition;
-			Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
-			Ray3 ray = new Ray3(shootPosition, direction);
-
-			try
-			{
-				m_componentMiner.Aim(ray, AimState.InProgress);
-			}
-			catch (Exception ex)
-			{
-				Log.Warning("Error apuntando sniper: " + ex.Message);
-			}
-
-			if (currentTime - m_animationStartTime >= 1.0f)
-			{
-				if (currentTime - m_lastShootTime >= GetCurrentFireRate())
-				{
-					if (target != null && !IsTargetFriendly(target) && target.ComponentHealth.Health > 0f)
-					{
-						try
-						{
-							// Disparo = Completed, como el mosquete.
-							m_componentMiner.Aim(ray, AimState.Completed);
-						}
-						catch (Exception ex)
-						{
-							Log.Error("Error al disparar sniper: " + ex.Message);
-						}
-						if (m_componentCreatureSounds != null)
-						{
-							m_componentCreatureSounds.PlayAttackSound();
-						}
-						m_lastShootTime = currentTime;
-						m_shotsSinceLastReload++;
-						if (ShouldReload(currentTime))
-						{
-							StartReloading();
-						}
-					}
-					m_isAiming = false;
-				}
-			}
-		}
-
-		private void StartAiming()
+{
+	if (target != null && IsTargetFriendly(target))
+	{
+		m_isAiming = false;
+		CancelAim();
+		return;
+	}
+	if (target == null)
+	{
+		StopShooting();
+		m_isAiming = false;
+		return;
+	}
+	if (!m_isAiming)
+	{
+		if (!m_isReloading)
 		{
 			m_isAiming = true;
-			m_isFiring = false;
-			m_isReloading = false;
-			m_animationStartTime = m_subsystemTime.GameTime;
+			m_aimStartTime = currentTime;
 		}
+		return;
+	}
 
-		private void ApplyAimingAnimation(ComponentCreature target)
+	// El miner hace la pose. Sin ApplySniperAimingAnimation.
+	Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition
+		+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
+		- m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
+	Vector3 targetPosition = target.ComponentCreatureModel.EyePosition;
+	Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
+	Ray3 ray = new Ray3(shootPosition, direction);
+
+	try
+	{
+		m_componentMiner.Aim(ray, AimState.InProgress);
+	}
+	catch (Exception ex)
+	{
+		Log.Warning("Error apuntando sniper: " + ex.Message);
+	}
+
+	if (currentTime - m_aimStartTime >= 1.0f)
+	{
+		if (currentTime - m_lastShootTime >= GetCurrentFireRate())
 		{
-			if (m_componentModel != null)
+			if (target != null && !IsTargetFriendly(target) && target.ComponentHealth.Health > 0f)
 			{
-				m_componentModel.AimHandAngleOrder = 1.4f;
-				m_componentModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
-				m_componentModel.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
-				if (target != null)
+				try
 				{
-					m_componentModel.LookAtOrder = new Vector3?(target.ComponentCreatureModel.EyePosition);
+					// Disparo = Completed, como el mosquete.
+					m_componentMiner.Aim(ray, AimState.Completed);
+				}
+				catch (Exception ex)
+				{
+					Log.Error("Error al disparar sniper: " + ex.Message);
+				}
+				if (m_componentCreatureSounds != null)
+				{
+					m_componentCreatureSounds.PlayAttackSound();
+				}
+				m_lastShootTime = currentTime;
+				m_shotsSinceLastReload++;
+				if (ShouldReload(currentTime))
+				{
+					StartReloading();
 				}
 			}
-		}
-
-		private void ApplyFiringAnimation(float dt)
-		{
-			if (m_componentModel != null)
-			{
-				float timeSinceFire = (float)(m_subsystemTime.GameTime - m_fireTime);
-				float recoilFactor = (float)(1.5f - timeSinceFire * 8f);
-				recoilFactor = MathUtils.Max(recoilFactor, 1.0f);
-				m_componentModel.AimHandAngleOrder = 1.4f * recoilFactor;
-				m_componentModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f - (0.05f * (1.5f - recoilFactor)));
-				m_componentModel.InHandItemRotationOrder = new Vector3(-1.7f + (0.3f * (1.5f - recoilFactor)), 0f, 0f);
-			}
-		}
-
-		private void ApplyReloadingAnimation(float dt)
-		{
-			if (m_componentModel != null)
-			{
-				m_componentModel.AimHandAngleOrder = 0.0f;
-				m_componentModel.InHandItemOffsetOrder = Vector3.Zero;
-				m_componentModel.InHandItemRotationOrder = Vector3.Zero;
-				m_componentModel.LookAtOrder = null;
-			}
-		}
-
-		private void ResetAnimations()
-		{
-			CancelAim();
 			m_isAiming = false;
-			m_isFiring = false;
-			m_isReloading = false;
-			m_isMelee = false;
-			if (m_componentModel != null)
-			{
-				m_componentModel.AimHandAngleOrder = 0f;
-				m_componentModel.InHandItemOffsetOrder = Vector3.Zero;
-				m_componentModel.InHandItemRotationOrder = Vector3.Zero;
-				m_componentModel.LookAtOrder = null;
-				m_componentModel.AttackOrder = false;
-			}
 		}
+	}
+}
 
 		private void FindWeaponInInventory()
 		{
@@ -1212,50 +1158,12 @@ namespace Game
 			}
 		}
 
-		private void Fire(ComponentCreature target)
+		private void StopShooting()
 		{
-			if (target == null || IsTargetFriendly(target))
-			{
-				m_isFiring = true;
-				m_fireTime = m_subsystemTime.GameTime;
-				return;
-			}
-			m_isFiring = true;
-			m_fireTime = m_subsystemTime.GameTime;
-			if (!m_hasWeapon)
-			{
-				return;
-			}
-			if (target == null || target.ComponentHealth.Health <= 0f)
-			{
-				return;
-			}
-			try
-			{
-				Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition + m_componentCreature.ComponentBody.Matrix.Right * 0.3f - m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
-				Vector3 targetPosition = target.ComponentCreatureModel.EyePosition;
-				if (m_currentDef.Type == FirearmType.BoltAction)
-				{
-					targetPosition = target.ComponentBody.Position;
-					targetPosition.Y += 0.5f;
-				}
-				Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
-				Ray3 ray = new Ray3(shootPosition, direction);
-				// Pulsar: InProgress. Igual que el jugador manteniendo apuntado.
-				m_componentMiner.Aim(ray, AimState.InProgress);
-				// Soltar: Completed. Aqui disparan Izh43, Revolver y el mosquete.
-				// SPAS12, M4, P90, Famas, AA12, M249, G3, Mendoza, Groza, KA, Master308, BK43 y DesertEagle en Completed solo resetean pose, no disparan doble.
-				// Minigun NO pasa por Fire(), sostiene InProgress en UpdateMinigunWeapon.
-				m_componentMiner.Aim(ray, AimState.Completed);
-				if (m_componentCreatureSounds != null)
-				{
-					m_componentCreatureSounds.PlayAttackSound();
-				}
-			}
-			catch (Exception ex)
-			{
-				Log.Error("Error al disparar: " + ex.Message);
-			}
+			CancelAim();
+			m_isAiming = false;
+			m_isReloading = false;
+			m_isMelee = false;
 		}
 
 		private bool ShouldReload(double currentTime)
@@ -1289,17 +1197,10 @@ namespace Game
 		{
 			CancelAim();
 			m_isAiming = false;
-			m_isFiring = false;
 			m_isReloading = true;
-			m_animationStartTime = m_subsystemTime.GameTime;
+			m_reloadStartTime = m_subsystemTime.GameTime;
 			m_lastReloadTime = m_subsystemTime.GameTime;
-			if (m_componentModel != null)
-			{
-				m_componentModel.AimHandAngleOrder = 0f;
-				m_componentModel.InHandItemOffsetOrder = Vector3.Zero;
-				m_componentModel.InHandItemRotationOrder = Vector3.Zero;
-				m_componentModel.LookAtOrder = null;
-			}
+			// Sin tocar m_componentModel. La pose la resetea el subsystem en Cancelled.
 			if (m_subsystemParticles != null && m_subsystemTerrain != null)
 			{
 				try
@@ -1356,18 +1257,13 @@ namespace Game
 
 		private void SwitchToMeleeMode()
 		{
+			CancelAim();
 			m_isMelee = true;
 			m_isAiming = false;
-			m_isFiring = false;
 			m_isReloading = false;
 			m_lastMeleeAttackTime = m_subsystemTime.GameTime;
-			if (m_componentModel != null)
-			{
-				m_componentModel.AimHandAngleOrder = 0f;
-				m_componentModel.InHandItemOffsetOrder = Vector3.Zero;
-				m_componentModel.InHandItemRotationOrder = Vector3.Zero;
-				m_componentModel.LookAtOrder = null;
-			}
+			// Sin tocar m_componentModel. La pose de arma la resetea el subsystem en Cancelled.
+			// m_componentModel solo se usa en UpdateMeleeMode / AttackMelee.
 		}
 
 		private void SwitchToRangedMode()
