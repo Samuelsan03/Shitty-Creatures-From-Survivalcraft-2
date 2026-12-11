@@ -3,7 +3,6 @@ using Engine;
 using Engine.Graphics;
 using GameEntitySystem;
 using TemplatesDatabase;
-using static Game.VeemonHitParticleSystem;
 
 namespace Game
 {
@@ -161,6 +160,33 @@ namespace Game
 			}
 		}
 
+		// BetelGammamon: excepcion, Type directo, no es digievolucion de Gammamon.
+		private float m_solBlowCooldown;
+		private float m_solShotCooldown;
+		private ComponentCreature m_solShotPendingTarget;
+		private float m_solShotPendingTime;
+		private Vector3 m_solShotPendingPoint;
+		private Vector3 m_solShotPendingDir;
+		private bool m_solShotPending;
+
+		private BetelGammamonHitParticleSystem.BetelMove m_betelCurrentMove;
+		private float m_betelMoveTime;
+		private float m_betelNextHitTime;
+		private int m_solBlowHitsLeft;
+		private bool m_betelMoveHitDone;
+
+		public BetelGammamonHitParticleSystem.BetelMove CurrentBetelMove => m_betelCurrentMove;
+		public float BetelMoveTime => m_betelMoveTime;
+		public float BetelMoveProgress
+		{
+			get
+			{
+				if (m_betelCurrentMove == BetelGammamonHitParticleSystem.BetelMove.SolBlow) return MathUtils.Saturate(m_betelMoveTime / 0.5f);
+				if (m_betelCurrentMove == BetelGammamonHitParticleSystem.BetelMove.SolShot) return MathUtils.Saturate(m_betelMoveTime / 0.45f);
+				return 0f;
+			}
+		}
+
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -200,6 +226,24 @@ namespace Game
 					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
 					{
 						ApplyPyroSphereImpact(pendingTarget, pendingPoint, pendingDir);
+					}
+				}
+			}
+
+			// Sol Shot: el daño llega cuando la bola llega, no cuando sale.
+			if (m_solShotPending)
+			{
+				m_solShotPendingTime -= dt;
+				if (m_solShotPendingTime <= 0f)
+				{
+					m_solShotPending = false;
+					ComponentCreature pendingTarget = m_solShotPendingTarget;
+					Vector3 pendingPoint = m_solShotPendingPoint;
+					Vector3 pendingDir = m_solShotPendingDir;
+					m_solShotPendingTarget = null;
+					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
+					{
+						ApplySolShotImpact(pendingTarget, pendingPoint, pendingDir);
 					}
 				}
 			}
@@ -406,6 +450,36 @@ namespace Game
 				else if (m_ranGumCooldown <= 0f && distance <= 3.5f)
 				{
 					StartMove(GumdramonHitParticleSystem.GumdramonMove.RanGumBreak);
+				}
+			}
+
+			else if (Type == DigimonType.BetelGammamon)
+			{
+				if (m_solBlowCooldown > 0f) m_solBlowCooldown -= dt;
+				if (m_solShotCooldown > 0f) m_solShotCooldown -= dt;
+
+				if (m_betelCurrentMove != BetelGammamonHitParticleSystem.BetelMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
+
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				// Rango primero, como PyroSphere: Sol Shot de lejos, Sol Blow de cerca.
+				if (m_solShotCooldown <= 0f && distance >= 3f && distance <= 7f)
+				{
+					StartMove(BetelGammamonHitParticleSystem.BetelMove.SolShot);
+				}
+				else if (m_solBlowCooldown <= 0f && distance <= 2.6f)
+				{
+					StartMove(BetelGammamonHitParticleSystem.BetelMove.SolBlow);
 				}
 			}
 		}
@@ -722,6 +796,194 @@ namespace Game
 						EndMove();
 					}
 				}
+			}
+
+			else if (Type == DigimonType.BetelGammamon)
+			{
+				m_betelMoveTime += dt;
+
+				if (m_componentCreatureModel != null)
+				{
+					m_componentCreatureModel.AttackOrder = true;
+				}
+
+				if (m_betelCurrentMove == BetelGammamonHitParticleSystem.BetelMove.SolShot)
+				{
+					if (!m_betelMoveHitDone && m_betelMoveTime >= 0.18f)
+					{
+						FireSolShot();
+						m_betelMoveHitDone = true;
+					}
+					if (m_betelMoveTime >= 0.45f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_betelCurrentMove == BetelGammamonHitParticleSystem.BetelMove.SolBlow)
+				{
+					// 2 punos: izquierda + derecha, con llamas en las manos.
+					if (m_solBlowHitsLeft > 0 && m_betelMoveTime >= m_betelNextHitTime)
+					{
+						ApplyBetelHit(0.15f, 2.6f, BetelGammamonHitParticleSystem.BetelMove.SolBlow, 1.5f, 0.5f);
+						m_solBlowHitsLeft--;
+						m_betelNextHitTime += 0.15f;
+					}
+					if (m_betelMoveTime >= 0.5f)
+					{
+						EndMove();
+					}
+				}
+			}
+		}
+
+		private void FireSolShot()
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			// Mano, no boca: las llamas estan en sus manos.
+			Vector3 hand = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.1f, 0f);
+			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 dir = Vector3.Normalize(targetPoint - hand);
+			float distance = Vector3.Distance(hand, targetPoint);
+
+			BetelGammamonHitParticleSystem traveling = new BetelGammamonHitParticleSystem(hand, targetPoint, dir);
+			m_subsystemParticles.AddParticleSystem(traveling, false);
+
+			m_solShotPendingTarget = target;
+			m_solShotPendingPoint = targetPoint;
+			m_solShotPendingDir = dir;
+			m_solShotPendingTime = distance / 10f;
+			m_solShotPending = true;
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+
+		private void ApplySolShotImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		{
+			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			{
+				return;
+			}
+
+			// Menos fuerte que Sol Blow, por canon.
+			float finalDamage = CalcDamage(0.22f, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(BetelGammamonHitParticleSystem.BetelMove.SolShot));
+
+			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+			if (onFire != null)
+			{
+				onFire.SetOnFire(m_componentCreature, 1.2f);
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
+
+			SpawnParticles(hitPoint, BetelGammamonHitParticleSystem.BetelMove.SolShot, hitDirection);
+		}
+
+		private void ApplyBetelHit(float damage, float range, BetelGammamonHitParticleSystem.BetelMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
+			}
+
+			// Los 2 son fuego: Sol Blow tambien quema.
+			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+			if (onFire != null)
+			{
+				onFire.SetOnFire(m_componentCreature, 1.5f);
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+
+			SpawnParticles(hitPoint, move, hitDirection);
+		}
+
+		private void StartMove(BetelGammamonHitParticleSystem.BetelMove move)
+		{
+			m_betelCurrentMove = move;
+			m_betelMoveTime = 0f;
+			m_betelMoveHitDone = false;
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			if (m_componentCreatureModel != null)
+			{
+				m_componentCreatureModel.AttackOrder = true;
+			}
+
+			if (move == BetelGammamonHitParticleSystem.BetelMove.SolShot)
+			{
+				m_solShotCooldown = 4f;
+				// Se queda a lanzar, no embiste.
+			}
+			else if (move == BetelGammamonHitParticleSystem.BetelMove.SolBlow)
+			{
+				m_solBlowCooldown = 5f;
+				m_solBlowHitsLeft = 2;
+				m_betelNextHitTime = 0.05f;
+				m_componentBody.ApplyImpulse(forward * 1.5f);
+			}
+		}
+
+		private void SpawnParticles(Vector3 point, BetelGammamonHitParticleSystem.BetelMove move, Vector3 hitDirection)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			BetelGammamonHitParticleSystem system = new BetelGammamonHitParticleSystem(point, move, hitDirection);
+			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private string GetDeathCause(BetelGammamonHitParticleSystem.BetelMove move)
+		{
+			switch (move)
+			{
+				case BetelGammamonHitParticleSystem.BetelMove.SolBlow:
+					return LanguageControl.Get("ComponentDigimonBehavior", 16);
+				case BetelGammamonHitParticleSystem.BetelMove.SolShot:
+					return LanguageControl.Get("ComponentDigimonBehavior", 17);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 16);
 			}
 		}
 
@@ -1308,6 +1570,10 @@ namespace Game
 			else if (Type == DigimonType.Gumdramon)
 			{
 				m_gumdramonCurrentMove = GumdramonHitParticleSystem.GumdramonMove.None;
+			}
+			else if (Type == DigimonType.BetelGammamon)
+			{
+				m_betelCurrentMove = BetelGammamonHitParticleSystem.BetelMove.None;
 			}
 		}
 
