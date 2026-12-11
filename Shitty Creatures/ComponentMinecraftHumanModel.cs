@@ -272,6 +272,8 @@ namespace Game
 				// INFINITE: si hay pose activa, reemplaza manos/piernas/cabeza por la pose de la habilidad.
 				ApplyInfinitePose();
 				ApplyVeemonPose();
+				ApplyAgumonPose();
+				ApplyShoutmonPose();
 
 				// Aplicar factor de agacharse de forma más gradual
 				float crouchFactor = this.m_componentCreature.ComponentBody.CrouchFactor;
@@ -575,6 +577,82 @@ namespace Game
 				m_targetLegAngles1 = new Vector2(kick, 0.1f);
 				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
 				m_targetHeadAngles = new Vector2(0.15f, 0f);
+			}
+		}
+
+		private void ApplyAgumonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Agumon) return;
+			if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.None) return;
+
+			float p = m_digimonBehavior.AgumonMoveProgress;
+
+			if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.BabyFlame)
+			{
+				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.SharpClaw)
+			{
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.ClawUppercut)
+			{
+				float up = p < 0.37f ? MathUtils.Lerp(-0.8f, 1.6f, p / 0.37f) : 1.6f;
+				m_targetHandAngles1 = new Vector2(up, 0.2f);
+				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.4f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
+			}
+		}
+
+		private void ApplyShoutmonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Shoutmon) return;
+			if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.None) return;
+
+			float p = m_digimonBehavior.ShoutmonMoveProgress;
+
+			if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii)
+			{
+				// Mano adelante tirando bola, cabeza un poco atras. Sin mic.
+				float throwArm = p < 0.4f ? MathUtils.Lerp(-0.8f, 1.5f, p / 0.4f) : 1.5f;
+				m_targetHandAngles1 = new Vector2(throwArm, 0.2f);
+				m_targetHandAngles2 = new Vector2(-0.4f, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher)
+			{
+				// Grito: pecho abierto, manos al pecho luego adelante, cabeza atras. Sin mic.
+				float shout = p < 0.37f ? MathUtils.Lerp(0.2f, 1.4f, p / 0.37f) : 1.4f;
+				m_targetHandAngles1 = new Vector2(shout, 0.6f);
+				m_targetHandAngles2 = new Vector2(shout, -0.6f);
+				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.4f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker)
+			{
+				// Molino con los 2 puños, sin baston. Igual idea que BoomBoom.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
 		}
 	}
