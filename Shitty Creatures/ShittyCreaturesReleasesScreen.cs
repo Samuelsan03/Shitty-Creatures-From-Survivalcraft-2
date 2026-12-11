@@ -10,7 +10,7 @@ namespace Game
 	public class ShittyCreaturesReleasesScreen : Screen
 	{
 		private LabelWidget m_versionsCountLabel;
-		private CanvasWidget m_latestBadge;
+		private LabelWidget m_latestBadge;
 		private LabelWidget m_changesCountLabel;
 		private ListPanelWidget m_releasesListPanel;
 		private ScrollPanelWidget m_scrollPanel;
@@ -38,7 +38,7 @@ namespace Game
 			m_rainbowBackButton = Children.Find<BevelledRectangleWidget>("BevelledButton.Rectangle", true);
 			m_rainbowSideBar = Children.Find<BevelledRectangleWidget>("RainbowSideBar", true);
 			m_versionsCountLabel = Children.Find<LabelWidget>("VersionsCount", true);
-			m_latestBadge = Children.Find<CanvasWidget>("LatestBadge", true);
+			m_latestBadge = Children.Find<LabelWidget>("LatestBadge", true);
 			m_changesCountLabel = Children.Find<LabelWidget>("ReleaseChangesCount", true);
 
 			m_releasesListPanel.ItemWidgetFactory = (item) =>
