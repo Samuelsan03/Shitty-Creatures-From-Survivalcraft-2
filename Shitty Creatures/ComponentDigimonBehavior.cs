@@ -3,6 +3,7 @@ using Engine;
 using Engine.Graphics;
 using GameEntitySystem;
 using TemplatesDatabase;
+using static Game.VeemonHitParticleSystem;
 
 namespace Game
 {
@@ -249,14 +250,10 @@ namespace Game
 			// Daño directo a puño limpio.
 			float finalDamage = damage * m_random.Float(0.9f, 1.1f);
 
-			ComponentMiner.AttackBody(
-				target.ComponentBody,
-				m_componentCreature,
-				hitPoint,
-				hitDirection,
-				finalDamage,
-				true
-			);
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, true, GetDeathCause(move));
+			}
 
 			target.ComponentBody.ApplyImpulse(
 				hitDirection * knockForward + new Vector3(0f, knockUp, 0f)
@@ -279,6 +276,21 @@ namespace Game
 			}
 			VeemonHitParticleSystem system = new VeemonHitParticleSystem(point, move, hitDirection);
 			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private string GetDeathCause(VeemonMove move)
+		{
+			switch (move)
+			{
+				case VeemonMove.BoomBoom:
+					return LanguageControl.Get("ComponentDigimonBehavior", 1);
+				case VeemonMove.Headbutt:
+					return LanguageControl.Get("ComponentDigimonBehavior", 2);
+				case VeemonMove.HoppingKick:
+					return LanguageControl.Get("ComponentDigimonBehavior", 3);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 1);
+			}
 		}
 	}
 }
