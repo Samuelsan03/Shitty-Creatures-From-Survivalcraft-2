@@ -101,6 +101,34 @@ namespace Game
 			}
 		}
 
+		private float m_pyroSphereCooldown;
+		private float m_rockBreakerCooldown;
+		private float m_wildScratchCooldown;
+		private ComponentCreature m_pyroSpherePendingTarget;
+		private float m_pyroSpherePendingTime;
+		private Vector3 m_pyroSpherePendingPoint;
+		private Vector3 m_pyroSpherePendingDir;
+		private bool m_pyroSpherePending;
+
+		private GuilmonHitParticleSystem.GuilmonMove m_guilmonCurrentMove;
+		private float m_guilmonMoveTime;
+		private float m_guilmonNextHitTime;
+		private int m_wildScratchHitsLeft;
+		private bool m_guilmonMoveHitDone;
+
+		public GuilmonHitParticleSystem.GuilmonMove CurrentGuilmonMove => m_guilmonCurrentMove;
+		public float GuilmonMoveTime => m_guilmonMoveTime;
+		public float GuilmonMoveProgress
+		{
+			get
+			{
+				if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.PyroSphere) return MathUtils.Saturate(m_guilmonMoveTime / 0.45f);
+				if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.WildScratch) return MathUtils.Saturate(m_guilmonMoveTime / 0.5f);
+				if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.RockBreaker) return MathUtils.Saturate(m_guilmonMoveTime / 0.4f);
+				return 0f;
+			}
+		}
+
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -124,6 +152,24 @@ namespace Game
 			if (m_componentCreature == null || m_componentCreature.ComponentHealth == null || m_componentCreature.ComponentHealth.Health <= 0f)
 			{
 				return;
+			}
+
+			// Pyro Sphere: el daño llega cuando el particle llega, no cuando sale.
+			if (m_pyroSpherePending)
+			{
+				m_pyroSpherePendingTime -= dt;
+				if (m_pyroSpherePendingTime <= 0f)
+				{
+					m_pyroSpherePending = false;
+					ComponentCreature pendingTarget = m_pyroSpherePendingTarget;
+					Vector3 pendingPoint = m_pyroSpherePendingPoint;
+					Vector3 pendingDir = m_pyroSpherePendingDir;
+					m_pyroSpherePendingTarget = null;
+					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
+					{
+						ApplyPyroSphereImpact(pendingTarget, pendingPoint, pendingDir);
+					}
+				}
 			}
 
 			// Rock Damashii: el daño llega cuando el particle llega, no cuando sale.
@@ -262,6 +308,40 @@ namespace Game
 					StartMove(ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker);
 				}
 			}
+
+			else if (Type == DigimonType.Guilmon)
+			{
+				if (m_pyroSphereCooldown > 0f) m_pyroSphereCooldown -= dt;
+				if (m_rockBreakerCooldown > 0f) m_rockBreakerCooldown -= dt;
+				if (m_wildScratchCooldown > 0f) m_wildScratchCooldown -= dt;
+
+				if (m_guilmonCurrentMove != GuilmonHitParticleSystem.GuilmonMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
+
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				if (m_pyroSphereCooldown <= 0f && distance >= 3f && distance <= 7f)
+				{
+					StartMove(GuilmonHitParticleSystem.GuilmonMove.PyroSphere);
+				}
+				else if (m_rockBreakerCooldown <= 0f && distance <= 2.6f)
+				{
+					StartMove(GuilmonHitParticleSystem.GuilmonMove.RockBreaker);
+				}
+				else if (m_wildScratchCooldown <= 0f && distance <= 2.2f)
+				{
+					StartMove(GuilmonHitParticleSystem.GuilmonMove.WildScratch);
+				}
+			}
 		}
 
 		private ComponentCreature GetTarget()
@@ -318,7 +398,6 @@ namespace Game
 			{
 				m_moveTime += dt;
 
-				// Mantener cada frame, si no HumanModel lo borra y no se ve el golpe.
 				if (m_componentCreatureModel != null)
 				{
 					m_componentCreatureModel.AttackOrder = true;
@@ -451,7 +530,6 @@ namespace Game
 				{
 					if (!m_shoutmonMoveHitDone && m_shoutmonMoveTime >= 0.15f)
 					{
-						// Grito a quemarropa, sin mic: version grito de Soul Crusher.
 						ApplyShoutmonHit(0.22f, 2.6f, ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher, 3f, 1f);
 						m_shoutmonMoveHitDone = true;
 					}
@@ -460,6 +538,210 @@ namespace Game
 						EndMove();
 					}
 				}
+			}
+			else if (Type == DigimonType.Guilmon)
+			{
+				m_guilmonMoveTime += dt;
+
+				if (m_componentCreatureModel != null)
+				{
+					m_componentCreatureModel.AttackOrder = true;
+				}
+
+				if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.PyroSphere)
+				{
+					if (!m_guilmonMoveHitDone && m_guilmonMoveTime >= 0.18f)
+					{
+						FirePyroSphere();
+						m_guilmonMoveHitDone = true;
+					}
+					if (m_guilmonMoveTime >= 0.45f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.WildScratch)
+				{
+					if (m_guilmonMoveTime < 0.12f && m_componentLocomotion != null)
+					{
+						m_componentLocomotion.JumpOrder = 1f;
+					}
+					if (m_wildScratchHitsLeft > 0 && m_guilmonMoveTime >= m_guilmonNextHitTime)
+					{
+						ApplyGuilmonHit(0.06f, 2.2f, GuilmonHitParticleSystem.GuilmonMove.WildScratch, 1f, 0.5f);
+						m_wildScratchHitsLeft--;
+						m_guilmonNextHitTime += 0.15f;
+					}
+					if (m_guilmonMoveTime >= 0.5f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.RockBreaker)
+				{
+					if (!m_guilmonMoveHitDone && m_guilmonMoveTime >= 0.15f)
+					{
+						ApplyGuilmonHit(0.23f, 2.6f, GuilmonHitParticleSystem.GuilmonMove.RockBreaker, 3f, 1f);
+						m_guilmonMoveHitDone = true;
+					}
+					if (m_guilmonMoveTime >= 0.4f)
+					{
+						EndMove();
+					}
+				}
+			}
+		}
+
+		private void FirePyroSphere()
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			// Boca de Guilmon, igual que BabyFlame. Pyro Sphere sale de la boca.
+			Vector3 mouth = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.2f, 0f);
+			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 dir = Vector3.Normalize(targetPoint - mouth);
+			float distance = Vector3.Distance(mouth, targetPoint);
+
+			GuilmonHitParticleSystem traveling = new GuilmonHitParticleSystem(mouth, targetPoint, dir);
+			m_subsystemParticles.AddParticleSystem(traveling, false);
+
+			m_pyroSpherePendingTarget = target;
+			m_pyroSpherePendingPoint = targetPoint;
+			m_pyroSpherePendingDir = dir;
+			m_pyroSpherePendingTime = distance / 10f;
+			m_pyroSpherePending = true;
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+
+		private void ApplyPyroSphereImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		{
+			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			{
+				return;
+			}
+
+			float finalDamage = CalcDamage(0.32f, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(GuilmonHitParticleSystem.GuilmonMove.PyroSphere));
+
+			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+			if (onFire != null)
+			{
+				onFire.SetOnFire(m_componentCreature, 1.5f);
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
+
+			SpawnParticles(hitPoint, GuilmonHitParticleSystem.GuilmonMove.PyroSphere, hitDirection);
+		}
+
+		private void ApplyGuilmonHit(float damage, float range, GuilmonHitParticleSystem.GuilmonMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+
+			SpawnParticles(hitPoint, move, hitDirection);
+		}
+
+		private void StartMove(GuilmonHitParticleSystem.GuilmonMove move)
+		{
+			m_guilmonCurrentMove = move;
+			m_guilmonMoveTime = 0f;
+			m_guilmonMoveHitDone = false;
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			if (m_componentCreatureModel != null)
+			{
+				m_componentCreatureModel.AttackOrder = true;
+			}
+
+			if (move == GuilmonHitParticleSystem.GuilmonMove.PyroSphere)
+			{
+				m_pyroSphereCooldown = 5f;
+			}
+			else if (move == GuilmonHitParticleSystem.GuilmonMove.WildScratch)
+			{
+				m_wildScratchCooldown = 3.5f;
+				m_wildScratchHitsLeft = 3;
+				m_guilmonNextHitTime = 0.05f;
+				if (m_componentLocomotion != null)
+				{
+					m_componentLocomotion.JumpOrder = 1f;
+				}
+				m_componentBody.ApplyImpulse(forward * 1.5f + new Vector3(0f, 1f, 0f));
+			}
+			else if (move == GuilmonHitParticleSystem.GuilmonMove.RockBreaker)
+			{
+				m_rockBreakerCooldown = 6f;
+				m_componentBody.ApplyImpulse(forward * 2f);
+			}
+		}
+
+		private void SpawnParticles(Vector3 point, GuilmonHitParticleSystem.GuilmonMove move, Vector3 hitDirection)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			GuilmonHitParticleSystem system = new GuilmonHitParticleSystem(point, move, hitDirection);
+			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private string GetDeathCause(GuilmonHitParticleSystem.GuilmonMove move)
+		{
+			switch (move)
+			{
+				case GuilmonHitParticleSystem.GuilmonMove.PyroSphere:
+					return LanguageControl.Get("ComponentDigimonBehavior", 10);
+				case GuilmonHitParticleSystem.GuilmonMove.RockBreaker:
+					return LanguageControl.Get("ComponentDigimonBehavior", 11);
+				case GuilmonHitParticleSystem.GuilmonMove.WildScratch:
+					return LanguageControl.Get("ComponentDigimonBehavior", 12);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 10);
 			}
 		}
 
@@ -700,6 +982,10 @@ namespace Game
 			else if (Type == DigimonType.Shoutmon)
 			{
 				m_shoutmonCurrentMove = ShoutmonHitParticleSystem.ShoutmonMove.None;
+			}
+			else if (Type == DigimonType.Guilmon)
+			{
+				m_guilmonCurrentMove = GuilmonHitParticleSystem.GuilmonMove.None;
 			}
 		}
 
