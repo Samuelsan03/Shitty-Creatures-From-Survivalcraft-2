@@ -275,6 +275,7 @@ namespace Game
 				ApplyAgumonPose();
 				ApplyShoutmonPose();
 				ApplyGuilmonPose();
+				ApplyGumdramonPose();
 
 				// Aplicar factor de agacharse de forma más gradual
 				float crouchFactor = this.m_componentCreature.ComponentBody.CrouchFactor;
@@ -693,6 +694,46 @@ namespace Game
 				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
 				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
 				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+			}
+		}
+
+		private void ApplyGumdramonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Gumdramon) return;
+			if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.None) return;
+
+			float p = m_digimonBehavior.GumdramonMoveProgress;
+
+			if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.RanGumBreak)
+			{
+				// Martillo agitando en todas direcciones: molino rapido.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.JackedHammer)
+			{
+				// Voltereta + martillo super-agrandado bajando: windup atras, smash adelante con las 2 manos.
+				float hit = p < 0.44f ? MathUtils.Lerp(-0.8f, 1.8f, p / 0.44f) : 1.8f;
+				m_targetHandAngles1 = new Vector2(hit, 0.2f);
+				m_targetHandAngles2 = new Vector2(hit, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
+			{
+				// Volteretas continuas: manos y piernas girando en fase opuesta, cabeza atras por el giro.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.4f, 0.4f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.4f, -0.4f);
+				m_targetLegAngles1 = new Vector2(-cycle * 1.0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(cycle * 1.0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
 			}
 		}
 	}
