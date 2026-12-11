@@ -4,19 +4,37 @@
     <CanvasWidget Style="{Widgets/ShittyCreaturesRainbowTopBar}">
       <LabelWidget Name="TopBar.Label" Text="[ShittyCreaturesReleasesScreen:0]" />
     </CanvasWidget>
-    <CanvasWidget Size="280, Infinity" Margin="10, 10">
+    <CanvasWidget Size="260, Infinity" Margin="8, 8">
       <BevelledRectangleWidget Style="{Styles/Area}" />
-      <ListPanelWidget Name="ReleasesList" Direction="Vertical" Margin="5, 3" ItemSize="56" SelectionColor="10, 70, 0, 90" />
+      <StackPanelWidget Direction="Vertical" Margin="6, 6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <CanvasWidget Size="Infinity, 40">
+          <LabelWidget Name="VersionsHeader" Text="[ShittyCreaturesReleasesScreen:1]" FontScale="1.1" Color="255,255,255" HorizontalAlignment="Near" VerticalAlignment="Center" />
+          <LabelWidget Name="VersionsCount" HorizontalAlignment="Far" VerticalAlignment="Center" FontScale="0.9" Color="180,180,180" />
+        </CanvasWidget>
+        <RectangleWidget Size="Infinity, 2" FillColor="90,90,90,120" />
+        <ListPanelWidget Name="ReleasesList" Direction="Vertical" Margin="0, 6, 0, 0" ItemSize="68" SelectionColor="10, 70, 0, 90" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+      </StackPanelWidget>
     </CanvasWidget>
-    <CanvasWidget Size="Infinity, Infinity" Margin="10, 10">
+    <CanvasWidget Size="Infinity, Infinity" Margin="8, 8">
       <BevelledRectangleWidget Style="{Styles/Area}" />
-      <ScrollPanelWidget Name="ScrollPanel" Direction="Vertical" Margin="3, 3" ClampToBounds="true">
+      <ScrollPanelWidget Name="ScrollPanel" Direction="Vertical" Margin="4, 4" ClampToBounds="true">
         <CanvasWidget HorizontalAlignment="Center" VerticalAlignment="Near">
-          <StackPanelWidget Name="ReleaseInfoPanel" Direction="Vertical" HorizontalAlignment="Center" Margin="10, 10">
-            <LabelWidget Name="ReleaseTitle" HorizontalAlignment="Center" TextAnchor="Center" WordWrap="true" FontScale="1.8" Color="255,255,255" />
-            <CanvasWidget Size="0, 10" />
+          <StackPanelWidget Name="ReleaseInfoPanel" Direction="Vertical" HorizontalAlignment="Center" Margin="14, 14">
+            <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
+              <LabelWidget Name="ReleaseTitle" HorizontalAlignment="Center" TextAnchor="Center" WordWrap="true" FontScale="2.0" Color="255,255,255" />
+              <CanvasWidget Size="10, 0" />
+              <CanvasWidget Name="LatestBadge" Size="88, 32" VerticalAlignment="Center">
+                <BevelledRectangleWidget CenterColor="20, 160, 40" BevelColor="20, 160, 40" />
+                <LabelWidget Name="LatestBadgeLabel" Text="[ShittyCreaturesReleasesScreen:2]" HorizontalAlignment="Center" VerticalAlignment="Center" FontScale="0.8" Color="255,255,255" />
+              </CanvasWidget>
+            </StackPanelWidget>
+            <CanvasWidget Size="0, 8" />
             <LabelWidget Name="ReleaseInfo" Color="180,180,180" HorizontalAlignment="Center" TextAnchor="Left" WordWrap="true" FontScale="0.9" />
-            <CanvasWidget Size="0, 20" />
+            <CanvasWidget Size="0, 10" />
+            <RectangleWidget Size="Infinity, 2" FillColor="90,90,90,120" />
+            <CanvasWidget Size="0, 10" />
+            <LabelWidget Name="ReleaseChangesCount" Color="160,160,160" HorizontalAlignment="Near" TextAnchor="Left" WordWrap="true" FontScale="0.85" />
+            <CanvasWidget Size="0, 8" />
             <LabelWidget Name="ReleaseText" Color="220,220,220" HorizontalAlignment="Near" TextAnchor="Left" WordWrap="true" FontScale="0.95" />
           </StackPanelWidget>
         </CanvasWidget>
