@@ -276,6 +276,7 @@ namespace Game
 				ApplyShoutmonPose();
 				ApplyGuilmonPose();
 				ApplyGumdramonPose();
+				ApplyBetelGammamonPose();
 
 				// Aplicar factor de agacharse de forma más gradual
 				float crouchFactor = this.m_componentCreature.ComponentBody.CrouchFactor;
@@ -733,6 +734,38 @@ namespace Game
 				m_targetHandAngles2 = new Vector2(-cycle * 1.4f, -0.4f);
 				m_targetLegAngles1 = new Vector2(-cycle * 1.0f, 0.1f);
 				m_targetLegAngles2 = new Vector2(cycle * 1.0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+			}
+		}
+
+		private void ApplyBetelGammamonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.BetelGammamon) return;
+			if (m_digimonBehavior.CurrentBetelMove == BetelGammamonHitParticleSystem.BetelMove.None) return;
+
+			float p = m_digimonBehavior.BetelMoveProgress;
+
+			if (m_digimonBehavior.CurrentBetelMove == BetelGammamonHitParticleSystem.BetelMove.SolBlow)
+			{
+				// 2 punos alternados: primer puno a p = 0.1, segundo a p = 0.4.
+				bool firstPunch = p < 0.4f;
+				float punch = firstPunch ? 1.4f : 1.4f;
+				// Mano que pega adelante, la otra atras.
+				m_targetHandAngles1 = new Vector2(firstPunch ? punch : -0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(firstPunch ? -0.4f : punch, -0.3f);
+				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.15f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentBetelMove == BetelGammamonHitParticleSystem.BetelMove.SolShot)
+			{
+				// Carga atras, lanza adelante a p = 0.4 (0.18s / 0.45s).
+				float throwArm = p < 0.4f ? MathUtils.Lerp(-0.6f, 1.5f, p / 0.4f) : 1.5f;
+				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(throwArm, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
 				m_targetHeadAngles = new Vector2(-0.3f, 0f);
 			}
 		}
