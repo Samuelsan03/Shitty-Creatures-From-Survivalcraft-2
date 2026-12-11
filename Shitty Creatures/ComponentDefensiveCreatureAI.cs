@@ -143,75 +143,509 @@ namespace Game
 	{ SlingshotBlock.Index, new Vector3(0f, -0.2f, 0f) }
 };
 
-		// ========== CONFIGURACIÓN INTERNA DE ARMAS DE FUEGO ==========
-		private class FirearmDefConfig
+		// ========== ARMAS DE FUEGO - COPIA DE ComponentFirearmsShooters (sin dialogos, sin curacion) ==========
+		public enum FirearmType
 		{
-			public Type BulletBlockType;
-			public string ShootSound;
-			public float FireRate;
+			SingleShot,
+			BoltAction,
+			LeverAction,
+			PumpAction,
+			Revolver,
+			SemiAutomatic,
+			Burst,
+			Automatic
+		}
+
+		public struct FirearmDef
+		{
+			public string WeaponBlockName;
+			public FirearmProjectileBlock.FirearmProjectileType ProjectileType;
+			public FirearmType Type;
+			public int MaxBullets;
+			public float FireInterval;
 			public float BulletSpeed;
 			public int ProjectilesPerShot;
-			public Vector3 SpreadVector;
-			public bool IsSniper;
-			public bool IsAutomatic;
-			public int MaxShotsBeforeReload;
-		}
+			public Vector3 Spread;
+			public float NoiseRadius;
+			public float ReloadTimeMultiplier;
 
-		private static readonly Dictionary<int, FirearmDefConfig> FirearmDefensiveConfigs = new Dictionary<int, FirearmDefConfig>();
-
-		static ComponentDefensiveCreatureAI()
-		{
-			void Add(Type weaponType, Type bulletType, string sound, double fireRate, float bulletSpeed, int projPerShot, Vector3 spread, int maxShots = 30, bool sniper = false, bool automatic = false)
+			public int WeaponIndex
 			{
-				int idx = BlocksManager.GetBlockIndex(weaponType, true, false);
-				FirearmDefensiveConfigs[idx] = new FirearmDefConfig
-				{
-					BulletBlockType = bulletType,
-					ShootSound = sound,
-					FireRate = (float)fireRate,
-					BulletSpeed = bulletSpeed,
-					ProjectilesPerShot = projPerShot,
-					SpreadVector = spread,
-					IsSniper = sniper,
-					IsAutomatic = automatic,
-					MaxShotsBeforeReload = maxShots
-				};
+				get { return BlocksManager.GetBlockIndex(WeaponBlockName, true); }
 			}
 
-			// Automáticas (rápidas)
-			Add(typeof(AK48Block), typeof(NuevaBala6), "Audio/Armas/AK48 fire", 0.17, 280f, 2, new Vector3(0.01f, 0.01f, 0.05f), 60, automatic: true);
-			Add(typeof(AKBlock), typeof(NuevaBala2), "Audio/Armas/ak 47 fuego", 0.17, 280f, 2, new Vector3(0.01f, 0.01f, 0.05f), 30, automatic: true);
-			Add(typeof(M4Block), typeof(NuevaBala2), "Audio/Armas/M4 fuego", 0.15, 300f, 3, new Vector3(0.008f, 0.008f, 0.04f), 22, automatic: true);
-			Add(typeof(KABlock), typeof(NuevaBala5), "Audio/Armas/KA fuego", 0.1, 320f, 3, new Vector3(0.007f, 0.007f, 0.03f), 40, automatic: true);
-			Add(typeof(Mac10Block), typeof(NuevaBala3), "Audio/Armas/mac 10 fuego", 0.08, 300f, 1, new Vector3(0.012f, 0.012f, 0.035f), 30, automatic: true);
-			Add(typeof(UziBlock), typeof(NuevaBala2), "Audio/Armas/Uzi fuego", 0.08, 320f, 2, new Vector3(0.015f, 0.015f, 0.06f), 30, automatic: true);
-			Add(typeof(MinigunBlock), typeof(NuevaBala6), "Audio/Armas/Chaingun fuego", 0.08, 260f, 1, new Vector3(0.02f, 0.02f, 0.08f), 100, automatic: true);
-			Add(typeof(M249Block), typeof(NuevaBala5), "Audio/Armas/M249 fuego", 0.08, 400f, 1, new Vector3(0.01f, 0.01f, 0.01f), 100, automatic: true);
-			Add(typeof(FamasBlock), typeof(NuevaBala4), "Audio/Armas/FAMAS fuego", 0.09, 450f, 1, new Vector3(0.012f, 0.012f, 0.04f), 30, automatic: true);
-			Add(typeof(AA12Block), typeof(NuevaBala6), "Audio/Armas/AA12 fuego", 0.2, 350f, 8, new Vector3(0.03f, 0.03f, 0.06f), 20, automatic: true);
-			Add(typeof(P90Block), typeof(NuevaBala4), "Audio/Armas/FN P90 fuego", 0.067, 320f, 1, new Vector3(0.012f, 0.012f, 0.04f), 50, automatic: true);
-			Add(typeof(SCARBlock), typeof(NuevaBala3), "Audio/Armas/FN Scar fuego", 0.1, 310f, 1, new Vector3(0.01f, 0.01f, 0.03f), 30, automatic: true);
-			Add(typeof(AUGBlock), typeof(NuevaBala), "Audio/Armas/AUG fuego", 0.17, 280f, 2, new Vector3(0.01f, 0.01f, 0.05f), 30, automatic: true);
-			Add(typeof(FX05Block), typeof(NuevaBala), "Audio/Armas/FX05", 0.12, 290f, 2, new Vector3(0.009f, 0.009f, 0.04f), 30, automatic: true);
-			Add(typeof(G3Block), typeof(NuevaBala3), "Audio/Armas/G3 fuego", 0.12, 290f, 2, new Vector3(0.009f, 0.009f, 0.04f), 30, automatic: true);
-			Add(typeof(MP5SSDBlock), typeof(NuevaBala3), "Audio/Armas/MP5SSD fuego", 0.12, 290f, 2, new Vector3(0.009f, 0.009f, 0.04f), 30, automatic: true);
-			Add(typeof(MendozaBlock), typeof(NuevaBala3), "Audio/Armas/Mendoza fuego", 0.12, 290f, 2, new Vector3(0.009f, 0.009f, 0.04f), 30, automatic: true);
-			Add(typeof(GrozaBlock), typeof(NuevaBala3), "Audio/Armas/Groza fuego", 0.12, 290f, 2, new Vector3(0.009f, 0.009f, 0.04f), 30, automatic: true);
+			public static int GetBulletNum(int data)
+			{
+				return (data >> 4) & 127;
+			}
 
-			// Semiautomáticas y lentas
-			Add(typeof(DesertEagleBlock), typeof(NuevaBala4), "Audio/Armas/desert eagle fuego", 0.8, 320f, 1, new Vector3(0.02f, 0.02f, 0.05f), 8);
-			Add(typeof(RevolverBlock), typeof(NuevaBala4), "Audio/Armas/Revolver fuego", 0.8, 320f, 1, new Vector3(0.02f, 0.02f, 0.05f), 6);
-			Add(typeof(Master308Block), typeof(NuevaBala4), "Audio/Armas/308 Master fire", 0.7, 300f, 1, new Vector3(0.001f, 0.001f, 0.001f), 8);
-			Add(typeof(SniperBlock), typeof(NuevaBala6), "Audio/Armas/Sniper fuego", 2.5, 450f, 1, new Vector3(0.001f, 0.001f, 0.001f), 1, sniper: true);
+			public static int SetBulletNum(int data, int bulletNum)
+			{
+				return (data & -2033) | ((bulletNum & 127) << 4);
+			}
 
-			// Escopetas
-			Add(typeof(Izh43Block), typeof(NuevaBala), "Audio/Armas/shotgun fuego", 1.2, 280f, 8, new Vector3(0.09f, 0.09f, 0.09f), 2);
-			Add(typeof(SPAS12Block), typeof(NuevaBala), "Audio/Armas/SPAS 12 fuego", 1.0, 280f, 8, new Vector3(0.09f, 0.09f, 0.09f), 8);
-			Add(typeof(BK43Block), typeof(NuevaBala3), "Audio/Armas/bk 43", 1.5, 280f, 8, new Vector3(0.1f, 0.1f, 0.03f), 2);
+			public static readonly FirearmDef AK47 = new FirearmDef
+			{
+				WeaponBlockName = "AKBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AK47,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.1f,
+				BulletSpeed = 280f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.01f, 0.01f, 0.05f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef AK48 = new FirearmDef
+			{
+				WeaponBlockName = "AK48Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AK48,
+				Type = FirearmType.Automatic,
+				MaxBullets = 60,
+				FireInterval = 0.08f,
+				BulletSpeed = 280f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.01f, 0.01f, 0.05f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Izh43 = new FirearmDef
+			{
+				WeaponBlockName = "Izh43Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.IZH43,
+				Type = FirearmType.PumpAction,
+				MaxBullets = 2,
+				FireInterval = 1.0f,
+				BulletSpeed = 290f,
+				ProjectilesPerShot = 8,
+				Spread = new Vector3(0.09f, 0.09f, 0.02f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef DesertEagle = new FirearmDef
+			{
+				WeaponBlockName = "DesertEagleBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.DESERTEAGLE,
+				Type = FirearmType.SemiAutomatic,
+				MaxBullets = 7,
+				FireInterval = 0.4f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0f, 0.08f, 0.08f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef SPAS12 = new FirearmDef
+			{
+				WeaponBlockName = "SPAS12Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.SPAS12,
+				Type = FirearmType.PumpAction,
+				MaxBullets = 8,
+				FireInterval = 0.25f,
+				BulletSpeed = 280f,
+				ProjectilesPerShot = 8,
+				Spread = new Vector3(0.09f, 0.09f, 0.02f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef M4 = new FirearmDef
+			{
+				WeaponBlockName = "M4Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.M4,
+				Type = FirearmType.Automatic,
+				MaxBullets = 22,
+				FireInterval = 0.075f,
+				BulletSpeed = 300f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.008f, 0.008f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Sniper = new FirearmDef
+			{
+				WeaponBlockName = "SniperBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.SNIPER,
+				Type = FirearmType.BoltAction,
+				MaxBullets = 1,
+				FireInterval = 1.5f,
+				BulletSpeed = 450f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.001f, 0.001f, 0.001f),
+				NoiseRadius = 80f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef AUG = new FirearmDef
+			{
+				WeaponBlockName = "AUGBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AUG,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.086f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.008f, 0.008f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef SCAR = new FirearmDef
+			{
+				WeaponBlockName = "SCARBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.SCAR,
+				Type = FirearmType.Automatic,
+				MaxBullets = 20,
+				FireInterval = 0.11f,
+				BulletSpeed = 310f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.01f, 0.01f, 0.03f),
+				NoiseRadius = 45f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Mac10 = new FirearmDef
+			{
+				WeaponBlockName = "Mac10Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MAC10,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.055f,
+				BulletSpeed = 300f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.012f, 0.012f, 0.035f),
+				NoiseRadius = 30f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef P90 = new FirearmDef
+			{
+				WeaponBlockName = "P90Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.P90,
+				Type = FirearmType.Automatic,
+				MaxBullets = 50,
+				FireInterval = 0.067f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.01f, 0.01f, 0.04f),
+				NoiseRadius = 35f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Minigun = new FirearmDef
+			{
+				WeaponBlockName = "MinigunBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MINIGUN,
+				Type = FirearmType.Automatic,
+				MaxBullets = 100,
+				FireInterval = 0.03f,
+				BulletSpeed = 330f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.02f, 0.02f, 0.08f),
+				NoiseRadius = 50f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Revolver = new FirearmDef
+			{
+				WeaponBlockName = "RevolverBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.REVOLVER,
+				Type = FirearmType.Revolver,
+				MaxBullets = 6,
+				FireInterval = 0.6f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.008f, 0.008f, 0.02f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Famas = new FirearmDef
+			{
+				WeaponBlockName = "FamasBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.FAMAS,
+				Type = FirearmType.Automatic,
+				MaxBullets = 25,
+				FireInterval = 0.052f,
+				BulletSpeed = 315f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.012f, 0.012f, 0.04f),
+				NoiseRadius = 35f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef AA12 = new FirearmDef
+			{
+				WeaponBlockName = "AA12Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AA12,
+				Type = FirearmType.Automatic,
+				MaxBullets = 20,
+				FireInterval = 0.2f,
+				BulletSpeed = 350f,
+				ProjectilesPerShot = 8,
+				Spread = new Vector3(0.03f, 0.03f, 0.06f),
+				NoiseRadius = 45f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef M249 = new FirearmDef
+			{
+				WeaponBlockName = "M249Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.M249,
+				Type = FirearmType.Automatic,
+				MaxBullets = 100,
+				FireInterval = 0.071f,
+				BulletSpeed = 310f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.015f, 0.015f, 0.04f),
+				NoiseRadius = 50f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef G3 = new FirearmDef
+			{
+				WeaponBlockName = "G3Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.G3,
+				Type = FirearmType.Automatic,
+				MaxBullets = 20,
+				FireInterval = 0.109f,
+				BulletSpeed = 290f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.009f, 0.009f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Mendoza = new FirearmDef
+			{
+				WeaponBlockName = "MendozaBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MENDOZA,
+				Type = FirearmType.Automatic,
+				MaxBullets = 32,
+				FireInterval = 0.10f,
+				BulletSpeed = 200f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.012f, 0.012f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Groza = new FirearmDef
+			{
+				WeaponBlockName = "GrozaBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.GROZA,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.08f,
+				BulletSpeed = 290f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.009f, 0.009f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef KA = new FirearmDef
+			{
+				WeaponBlockName = "KABlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.KA,
+				Type = FirearmType.Automatic,
+				MaxBullets = 40,
+				FireInterval = 0.067f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.007f, 0.007f, 0.03f),
+				NoiseRadius = 35f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Master308 = new FirearmDef
+			{
+				WeaponBlockName = "Master308Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MASTER308,
+				Type = FirearmType.SemiAutomatic,
+				MaxBullets = 10,
+				FireInterval = 0.48f,
+				BulletSpeed = 340f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.004f, 0.004f, 0.04f),
+				NoiseRadius = 50f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef BK43 = new FirearmDef
+			{
+				WeaponBlockName = "BK43Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.BK43,
+				Type = FirearmType.PumpAction,
+				MaxBullets = 2,
+				FireInterval = 1.5f,
+				BulletSpeed = 300f,
+				ProjectilesPerShot = 8,
+				Spread = new Vector3(0.035f, 0.035f, 0.04f),
+				NoiseRadius = 50f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef Uzi = new FirearmDef
+			{
+				WeaponBlockName = "UziBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.UZI,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.1f,
+				BulletSpeed = 320f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.01f, 0.01f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef MP5SSD = new FirearmDef
+			{
+				WeaponBlockName = "MP5SSDBlock",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MP5SD,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.086f,
+				BulletSpeed = 290f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.009f, 0.009f, 0.04f),
+				NoiseRadius = 20f,
+				ReloadTimeMultiplier = 1f
+			};
+
+			public static readonly FirearmDef FX05 = new FirearmDef
+			{
+				WeaponBlockName = "FX05Block",
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.FX05,
+				Type = FirearmType.Automatic,
+				MaxBullets = 30,
+				FireInterval = 0.08f,
+				BulletSpeed = 310f,
+				ProjectilesPerShot = 1,
+				Spread = new Vector3(0.009f, 0.009f, 0.04f),
+				NoiseRadius = 40f,
+				ReloadTimeMultiplier = 1f
+			};
 		}
-		// ========== FIN CONFIGURACIÓN ARMAS DE FUEGO ==========
 
-		// Estado para armas automáticas
+		// Lista de todos los FirearmDef para buscar por indice de bloque.
+		private static readonly FirearmDef[] FirearmAllDefs = new FirearmDef[]
+		{
+			FirearmDef.AK47, FirearmDef.AK48, FirearmDef.Izh43, FirearmDef.DesertEagle, FirearmDef.SPAS12,
+			FirearmDef.M4, FirearmDef.Sniper, FirearmDef.AUG, FirearmDef.SCAR, FirearmDef.Mac10,
+			FirearmDef.P90, FirearmDef.Minigun, FirearmDef.Revolver, FirearmDef.Famas, FirearmDef.AA12,
+			FirearmDef.M249, FirearmDef.G3, FirearmDef.Mendoza, FirearmDef.Groza, FirearmDef.KA,
+			FirearmDef.Master308, FirearmDef.BK43, FirearmDef.Uzi, FirearmDef.MP5SSD, FirearmDef.FX05
+		};
+
+		private static bool FirearmTryGetDef(int contents, out FirearmDef def)
+		{
+			foreach (FirearmDef d in FirearmAllDefs)
+			{
+				if (d.WeaponIndex == contents)
+				{
+					def = d;
+					return true;
+				}
+			}
+			def = default(FirearmDef);
+			return false;
+		}
+
+		private static bool FirearmIsFirearm(int contents)
+		{
+			FirearmDef tmp;
+			return FirearmTryGetDef(contents, out tmp);
+		}
+
+		// Sniper / Izh / Revolver disparan en Completed, como el mosquete. El resto en InProgress.
+		private static bool FirearmIsCompletedFiringWeapon(FirearmDef def)
+		{
+			return def.WeaponBlockName == "SniperBlock" || def.WeaponBlockName == "Izh43Block" || def.WeaponBlockName == "RevolverBlock";
+		}
+
+		// Tiempo de apuntado por arma, igual que el shooter.
+		private static float FirearmGetAimTimeForDef(FirearmDef def)
+		{
+			if (def.WeaponBlockName == "SniperBlock") return 1.0f;
+			if (def.WeaponBlockName == "Izh43Block") return 0.4f;
+			if (def.WeaponBlockName == "RevolverBlock") return 0.5f;
+			if (def.Type == FirearmType.PumpAction) return 0.4f;
+			if (def.Type == FirearmType.Automatic) return 0.3f;
+			return 0.5f;
+		}
+
+		// COPIA de ComponentFirearmsShooters.ShouldReload, sin dialogos ni curacion.
+		private bool FirearmShouldReload(FirearmDef def)
+		{
+			if (m_componentMiner == null || m_componentMiner.Inventory == null) return false;
+			int slotValue = m_componentMiner.Inventory.GetSlotValue(m_componentMiner.Inventory.ActiveSlotIndex);
+			int bulletNum = FirearmDef.GetBulletNum(Terrain.ExtractData(slotValue));
+			if (bulletNum <= 0) return true;
+			if (def.Type == FirearmType.BoltAction) return m_firearmShotsSinceReload >= 1;
+			if (m_firearmShotsSinceReload >= def.MaxBullets) return true;
+			return false;
+		}
+
+		private void FirearmCancelAim()
+		{
+			try
+			{
+				if (m_componentMiner != null && m_componentCreature != null)
+				{
+					Vector3 eye = m_componentCreature.ComponentCreatureModel.EyePosition;
+					Ray3 ray = new Ray3(eye, Vector3.UnitZ);
+					m_componentMiner.Aim(ray, AimState.Cancelled);
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.Warning("Error cancelando aim arma de fuego: " + ex.Message);
+			}
+		}
+
+		// Animacion manual de la rama m_isAiming para armas de fuego, TAL CUAL estaba.
+		// Especiales (zombis manos alzadas): NO levantan el brazo, solo rotan el arma.
+		// Normales: levantan el brazo (1.2f sniper, 1.4f resto).
+		private void FirearmApplyNormalAimAnimation(int contents)
+		{
+			ComponentCreatureModel model = m_componentCreature.ComponentCreatureModel;
+			if (model == null) return;
+			if (IsSpecialNoRaiseCreature())
+			{
+				model.AimHandAngleOrder = 0f;
+				model.InHandItemOffsetOrder = new Vector3(-0.1f, -0.15f, 0.25f);
+				model.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
+			}
+			else
+			{
+				int sniperIndex = BlocksManager.GetBlockIndex(typeof(SniperBlock), true, false);
+				if (contents == sniperIndex)
+				{
+					model.AimHandAngleOrder = 1.2f;
+					model.InHandItemOffsetOrder = new Vector3(-0.1f, -0.06f, 0.08f);
+					model.InHandItemRotationOrder = new Vector3(-1.5f, 0f, 0f);
+				}
+				else
+				{
+					model.AimHandAngleOrder = 1.4f;
+					model.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
+					model.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
+				}
+			}
+			if (m_componentChase != null && m_componentChase.Target != null)
+				model.LookAtOrder = m_componentChase.Target.ComponentCreatureModel.EyePosition;
+		}
+		// ========== FIN ARMAS DE FUEGO ==========
+
+		// Estado armas de fuego. m_hasCompletedInitialAim / m_lastFirearmShotTime los usan las 2 ramas de apuntado.
 		private bool m_hasCompletedInitialAim = false;
 		private double m_lastFirearmShotTime;
 
@@ -219,7 +653,8 @@ namespace Game
 		private bool m_isFirearmReloading = false;
 		private float m_firearmReloadTimer = 0f;
 		private int m_firearmShotsSinceReload = 0;
-		private const float FirearmReloadTime = 1.0f;
+		private FirearmDef m_firearmCurrentDef;
+		private bool m_firearmHasDef = false;
 
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
@@ -810,6 +1245,23 @@ namespace Game
 				{
 					m_isFirearmReloading = false;
 					m_firearmShotsSinceReload = 0;
+					// Rellenar balas en el data, como el shooter. Sin esto el subsystem ve 0 balas y no dispara.
+					if (m_firearmHasDef && m_componentMiner != null && m_componentMiner.Inventory != null)
+					{
+						int slot = m_componentMiner.Inventory.ActiveSlotIndex;
+						int slotValue = m_componentMiner.Inventory.GetSlotValue(slot);
+						if (slotValue != 0 && Terrain.ExtractContents(slotValue) == m_firearmCurrentDef.WeaponIndex)
+						{
+							int data = Terrain.ExtractData(slotValue);
+							int newData = FirearmDef.SetBulletNum(data, m_firearmCurrentDef.MaxBullets);
+							int newValue = Terrain.MakeBlockValue(m_firearmCurrentDef.WeaponIndex, 0, newData);
+							if (newValue != slotValue)
+							{
+								m_componentMiner.Inventory.RemoveSlotItems(slot, 1);
+								m_componentMiner.Inventory.AddSlotItems(slot, newValue, 1);
+							}
+						}
+					}
 					// Partículas de fin de recarga
 					if (m_subsystemParticles != null && m_subsystemTerrain != null)
 					{
@@ -918,7 +1370,7 @@ namespace Game
 						}
 					}
 				}
-				else if (FirearmDefensiveConfigs.ContainsKey(m_customWeaponContents))
+				else if (FirearmIsFirearm(m_customWeaponContents))
 				{
 					// Otras armas de fuego para criaturas especiales: SIN levantar el brazo
 					ComponentCreatureModel model = m_componentCreature.ComponentCreatureModel;
@@ -941,20 +1393,28 @@ namespace Game
 				}
 
 				// Fase de apuntado personalizado para armas de fuego
-				if (FirearmDefensiveConfigs.TryGetValue(m_customWeaponContents, out FirearmDefConfig firearmCfg))
+				if (FirearmTryGetDef(m_customWeaponContents, out FirearmDef firearmDef))
 				{
-					// Animación manual SIN Miner.Aim
+					// Animacion especial SE CONSERVA: UpdateWeaponRotation pone AimHandAngleOrder = 0 para
+					// las especiales (zombis manos alzadas) y 1.2f/1.4f para las normales.
+					// Igual que las primitivas en custom: miner.Aim + UpdateWeaponRotation conviven,
+					// UpdateWeaponRotation va DESPUES de miner.Aim para que la pose manual gane en el mismo frame.
 					UpdateWeaponRotation(aimRayWeapon);
-
-					if (!m_hasCompletedInitialAim)
+					m_firearmCurrentDef = firearmDef;
+					m_firearmHasDef = true;
+					if (FirearmIsCompletedFiringWeapon(firearmDef))
 					{
-						if (m_customAimTimer < aimTimeWeapon)
-							return;
-
-						FireFirearm(aimRayWeapon, firearmCfg);
+						// Sniper / Izh / Revolver: sostener InProgress + Completed, como el mosquete. El subsystem dispara.
+						m_componentMiner.Aim(aimRayWeapon, AimState.InProgress);
+						UpdateWeaponRotation(aimRayWeapon);
+						float aimTimeCompleted = FirearmGetAimTimeForDef(firearmDef);
+						if (m_customAimTimer < aimTimeCompleted) return;
+						if (m_hasCompletedInitialAim && (m_subsystemTime.GameTime - m_lastFirearmShotTime) < firearmDef.FireInterval) return;
+						m_componentMiner.Aim(aimRayWeapon, AimState.Completed);
+						UpdateWeaponRotation(aimRayWeapon);
 						m_lastFirearmShotTime = m_subsystemTime.GameTime;
-
-						if (m_firearmShotsSinceReload >= firearmCfg.MaxShotsBeforeReload)
+						m_firearmShotsSinceReload++;
+						if (FirearmShouldReload(firearmDef))
 						{
 							m_isCustomAiming = false;
 							m_hasCompletedInitialAim = false;
@@ -968,17 +1428,18 @@ namespace Game
 					}
 					else
 					{
-						if ((m_subsystemTime.GameTime - m_lastFirearmShotTime) >= firearmCfg.FireRate)
+						// Automaticas y resto: sostener InProgress, el subsystem dispara con FireInterval. Sin Fire() manual.
+						float aimTimeAuto = FirearmGetAimTimeForDef(firearmDef);
+						if (m_customAimTimer < aimTimeAuto) return;
+						m_componentMiner.Aim(aimRayWeapon, AimState.InProgress);
+						UpdateWeaponRotation(aimRayWeapon);
+						m_hasCompletedInitialAim = true;
+						if (FirearmShouldReload(firearmDef))
 						{
-							FireFirearm(aimRayWeapon, firearmCfg);
-							m_lastFirearmShotTime = m_subsystemTime.GameTime;
-							if (m_firearmShotsSinceReload >= firearmCfg.MaxShotsBeforeReload)
-							{
-								m_isCustomAiming = false;
-								m_hasCompletedInitialAim = false;
-								StartFirearmReloading();
-								ResetModelRotation();
-							}
+							m_isCustomAiming = false;
+							m_hasCompletedInitialAim = false;
+							StartFirearmReloading();
+							ResetModelRotation();
 						}
 					}
 				}
@@ -1074,7 +1535,7 @@ namespace Game
 			currentContents == RepeatCrossbowBlock.Index ||
 			currentContents == FlameThrowerBlock.Index ||
 			currentContents == DoubleMusketBlock.Index ||
-			FirearmDefensiveConfigs.ContainsKey(currentContents) ||
+			FirearmIsFirearm(currentContents) ||
 			IsThrowable(currentContents));
 
 				if (!isValidRangedWeapon)
@@ -1132,76 +1593,61 @@ namespace Game
 				}
 
 				// Manejo especial para armas de fuego
-				if (FirearmDefensiveConfigs.TryGetValue(activeContents, out FirearmDefConfig firearmConfig))
+				if (FirearmTryGetDef(activeContents, out FirearmDef firearmDef))
 				{
-					float aimTime = GetAimTime(activeContents);
-					int sniperIndex2 = BlocksManager.GetBlockIndex(typeof(SniperBlock), true, false);
-
-					// Animación manual (sin Miner.Aim)
-					ComponentCreatureModel model = m_componentCreature.ComponentCreatureModel;
-					if (model != null)
+					// Animacion manual SE CONSERVA TAL CUAL: especiales no levantan el brazo, normales si.
+					// Se aplica antes Y despues de miner.Aim, igual que las primitivas en custom.
+					FirearmApplyNormalAimAnimation(activeContents);
+					m_firearmCurrentDef = firearmDef;
+					m_firearmHasDef = true;
+					if (FirearmIsCompletedFiringWeapon(firearmDef))
 					{
-						if (IsSpecialNoRaiseCreature())
+						// Sniper / Izh / Revolver: sostener InProgress + Completed, como el mosquete.
+						m_componentMiner.Aim(aimRay, AimState.InProgress);
+						FirearmApplyNormalAimAnimation(activeContents);
+						float aimTimeCompleted = FirearmGetAimTimeForDef(firearmDef);
+						if (m_aimTimer < aimTimeCompleted)
 						{
-							// Criaturas especiales: NO levantan el brazo, solo rotan el arma
-							model.AimHandAngleOrder = 0f;
-							model.InHandItemOffsetOrder = new Vector3(-0.1f, -0.15f, 0.25f);
-							model.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
+							m_aimTimer += dt;
+							return;
+						}
+						if (m_hasCompletedInitialAim && (m_subsystemTime.GameTime - m_lastFirearmShotTime) < firearmDef.FireInterval) return;
+						m_componentMiner.Aim(aimRay, AimState.Completed);
+						FirearmApplyNormalAimAnimation(activeContents);
+						m_lastFirearmShotTime = m_subsystemTime.GameTime;
+						m_firearmShotsSinceReload++;
+						if (FirearmShouldReload(firearmDef))
+						{
+							m_isAiming = false;
+							m_hasCompletedInitialAim = false;
+							StartFirearmReloading();
+							ResetModelRotation();
 						}
 						else
 						{
-							// Criaturas normales: levantan el brazo
-							if (activeContents == sniperIndex2)
-							{
-								model.AimHandAngleOrder = 1.2f;
-								model.InHandItemOffsetOrder = new Vector3(-0.1f, -0.06f, 0.08f);
-								model.InHandItemRotationOrder = new Vector3(-1.5f, 0f, 0f);
-							}
-							else
-							{
-								model.AimHandAngleOrder = 1.4f;
-								model.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
-								model.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
-							}
-						}
-						if (m_componentChase != null && m_componentChase.Target != null)
-							model.LookAtOrder = m_componentChase.Target.ComponentCreatureModel.EyePosition;
-					}
-
-					if (!m_hasCompletedInitialAim)
-					{
-						m_aimTimer += dt;
-						if (m_aimTimer >= aimTime)
-						{
-							FireFirearm(aimRay, firearmConfig);
-							m_lastFirearmShotTime = m_subsystemTime.GameTime;
-							if (m_firearmShotsSinceReload >= firearmConfig.MaxShotsBeforeReload)
-							{
-								m_isAiming = false;
-								m_hasCompletedInitialAim = false;
-								StartFirearmReloading();
-								ResetModelRotation();
-							}
-							else
-							{
-								m_hasCompletedInitialAim = true;
-								m_aimTimer = aimTime;
-							}
+							m_hasCompletedInitialAim = true;
+							m_aimTimer = aimTimeCompleted;
 						}
 					}
 					else
 					{
-						if ((m_subsystemTime.GameTime - m_lastFirearmShotTime) >= firearmConfig.FireRate)
+						// Automaticas y resto: sostener InProgress, el subsystem dispara. Sin Fire() manual.
+						float aimTimeAuto = FirearmGetAimTimeForDef(firearmDef);
+						if (m_aimTimer < aimTimeAuto)
 						{
-							FireFirearm(aimRay, firearmConfig);
-							m_lastFirearmShotTime = m_subsystemTime.GameTime;
-							if (m_firearmShotsSinceReload >= firearmConfig.MaxShotsBeforeReload)
-							{
-								m_isAiming = false;
-								m_hasCompletedInitialAim = false;
-								StartFirearmReloading();
-								ResetModelRotation();
-							}
+							m_aimTimer += dt;
+							return;
+						}
+						m_componentMiner.Aim(aimRay, AimState.InProgress);
+						FirearmApplyNormalAimAnimation(activeContents);
+						m_hasCompletedInitialAim = true;
+						m_aimTimer = aimTimeAuto;
+						if (FirearmShouldReload(firearmDef))
+						{
+							m_isAiming = false;
+							m_hasCompletedInitialAim = false;
+							StartFirearmReloading();
+							ResetModelRotation();
 						}
 					}
 					return;
@@ -1468,12 +1914,26 @@ namespace Game
 
 		private void StartFirearmReloading()
 		{
+			// Cancelar miner.Aim como el shooter, para que el subsystem resetee la pose.
+			// La pose especial de las zombis se re-aplica sola al volver a apuntar con UpdateWeaponRotation / FirearmApplyNormalAimAnimation.
+			FirearmCancelAim();
 			m_isFirearmReloading = true;
-			m_firearmReloadTimer = FirearmReloadTime;
+			// Tiempo de recarga del def (todos 1f), si no hay def, 1.0f.
+			FirearmDef reloadDef;
+			if (!m_firearmHasDef && m_componentMiner != null && m_componentMiner.Inventory != null)
+			{
+				int c = Terrain.ExtractContents(m_componentMiner.Inventory.GetSlotValue(m_componentMiner.Inventory.ActiveSlotIndex));
+				if (FirearmTryGetDef(c, out reloadDef))
+				{
+					m_firearmCurrentDef = reloadDef;
+					m_firearmHasDef = true;
+				}
+			}
+			m_firearmReloadTimer = m_firearmHasDef ? m_firearmCurrentDef.ReloadTimeMultiplier : 1.0f;
 			m_isAiming = false;
 			m_isCustomAiming = false;
 			m_hasCompletedInitialAim = false;
-			// Partículas de inicio de recarga
+			// Particulas de inicio de recarga
 			if (m_subsystemParticles != null && m_subsystemTerrain != null)
 			{
 				try
@@ -1517,14 +1977,15 @@ namespace Game
 		{
 			if (m_isCustomAiming)
 			{
-				int sniperIndex = BlocksManager.GetBlockIndex(typeof(SniperBlock), true, false);
-				// Solo cancelar Miner.Aim si NO es arma de fuego
-				if (!FirearmDefensiveConfigs.ContainsKey(m_customWeaponContents))
+				// Armas de fuego AHORA usan miner.Aim (InProgress / Completed), asi que hay que cancelarlo.
+				// Antes no se cancelaba porque disparaban a mano. Sin este Cancel, el subsystem queda apuntando.
+				if (FirearmIsFirearm(m_customWeaponContents))
 				{
-					if (TryCalculateAimRay(out Ray3 aimRay))
-					{
-						m_componentMiner.Aim(aimRay, AimState.Cancelled);
-					}
+					FirearmCancelAim();
+				}
+				else if (TryCalculateAimRay(out Ray3 aimRay))
+				{
+					m_componentMiner.Aim(aimRay, AimState.Cancelled);
 				}
 				ResetModelRotation();
 				m_isCustomAiming = false;
@@ -1587,9 +2048,9 @@ namespace Game
 						model.InHandItemOffsetOrder = new Vector3(-0.08f, -0.1f, 0.07f);
 					}
 				}
-				else if (FirearmDefensiveConfigs.ContainsKey(m_customWeaponContents))
+				else if (FirearmTryGetDef(m_customWeaponContents, out FirearmDef firearmDef))
 				{
-					// Armas de fuego: animación manual SIN Miner.Aim
+					// Armas de fuego: animacion manual. SE CONSERVA: especiales no levantan el brazo.
 					if (IsSpecialNoRaiseCreature())
 					{
 						model.AimHandAngleOrder = 0f;
@@ -1599,9 +2060,7 @@ namespace Game
 					else
 					{
 						// Criaturas normales: levantan el brazo
-						var config = FirearmDefensiveConfigs[m_customWeaponContents];
-
-						if (config.IsSniper)
+						if (firearmDef.WeaponBlockName == "SniperBlock")
 						{
 							model.AimHandAngleOrder = 1.2f;
 							model.InHandItemOffsetOrder = new Vector3(-0.1f, -0.06f, 0.08f);
@@ -1627,8 +2086,8 @@ namespace Game
 
 		private float GetAimTime(int contents)
 		{
-			if (FirearmDefensiveConfigs.ContainsKey(contents))
-				return FirearmDefensiveConfigs[contents].IsSniper ? 1.0f : 0.5f;
+			if (FirearmTryGetDef(contents, out FirearmDef firearmDef))
+				return FirearmGetAimTimeForDef(firearmDef);
 			if (contents == CrossbowBlock.Index) return CrossbowAimTime;
 			if (contents == BowBlock.Index) return BowAimTime;
 			if (contents == SlingshotBlock.Index) return SlingshotAimTime;
@@ -1642,8 +2101,8 @@ namespace Game
 
 		private float GetCooldown(int contents)
 		{
-			if (FirearmDefensiveConfigs.ContainsKey(contents))
-				return FirearmDefensiveConfigs[contents].FireRate;
+			if (FirearmTryGetDef(contents, out FirearmDef firearmDef))
+				return firearmDef.FireInterval;
 			if (contents == CrossbowBlock.Index) return CrossbowCooldown;
 			if (contents == BowBlock.Index) return BowCooldown;
 			if (contents == SlingshotBlock.Index) return SlingshotCooldown;
@@ -1726,7 +2185,7 @@ namespace Game
 	contents != DoubleMusketBlock.Index &&
 	contents != SlingshotBlock.Index &&
 	!IsThrowable(contents) &&
-	!FirearmDefensiveConfigs.ContainsKey(contents))
+	!FirearmIsFirearm(contents))
 				{
 					inventory.ActiveSlotIndex = i;
 					return true;
@@ -1779,7 +2238,7 @@ namespace Game
 			for (int i = 0; i < inventory.SlotsCount; i++)
 			{
 				int value = inventory.GetSlotValue(i);
-				if (value != 0 && FirearmDefensiveConfigs.ContainsKey(Terrain.ExtractContents(value)))
+				if (value != 0 && FirearmIsFirearm(Terrain.ExtractContents(value)))
 					return true;
 			}
 			return false;
@@ -1791,13 +2250,13 @@ namespace Game
 			if (inventory == null) return false;
 			int activeSlot = inventory.ActiveSlotIndex;
 			int activeValue = inventory.GetSlotValue(activeSlot);
-			if (activeValue != 0 && FirearmDefensiveConfigs.ContainsKey(Terrain.ExtractContents(activeValue)))
+			if (activeValue != 0 && FirearmIsFirearm(Terrain.ExtractContents(activeValue)))
 				return true;
 
 			for (int i = 0; i < inventory.SlotsCount; i++)
 			{
 				int value = inventory.GetSlotValue(i);
-				if (value != 0 && FirearmDefensiveConfigs.ContainsKey(Terrain.ExtractContents(value)))
+				if (value != 0 && FirearmIsFirearm(Terrain.ExtractContents(value)))
 				{
 					inventory.ActiveSlotIndex = i;
 					return true;
@@ -1806,50 +2265,8 @@ namespace Game
 			return false;
 		}
 
-		private void FireFirearm(Ray3 aimRay, FirearmDefConfig config)
-		{
-			Vector3 eyePos = aimRay.Position;
-			Vector3 direction = aimRay.Direction;
-			SubsystemProjectiles subsystemProjectiles = Project.FindSubsystem<SubsystemProjectiles>(true);
-
-			Vector3 right = Vector3.Normalize(Vector3.Cross(direction, Vector3.UnitY));
-			Vector3 up = Vector3.Normalize(Vector3.Cross(direction, right));
-
-			for (int i = 0; i < config.ProjectilesPerShot; i++)
-			{
-				Vector3 spread = m_random.Float(-config.SpreadVector.X, config.SpreadVector.X) * right
-							   + m_random.Float(-config.SpreadVector.Y, config.SpreadVector.Y) * up
-							   + m_random.Float(-config.SpreadVector.Z, config.SpreadVector.Z) * direction;
-
-				int bulletBlockIndex = BlocksManager.GetBlockIndex(config.BulletBlockType, true, false);
-				int bulletValue;
-				if (config.IsSniper)
-				{
-					bulletValue = Terrain.MakeBlockValue(bulletBlockIndex, 0, 180);
-				}
-				else
-				{
-					bulletValue = Terrain.MakeBlockValue(bulletBlockIndex, 0, 0);
-				}
-				subsystemProjectiles.FireProjectile(bulletValue, eyePos, config.BulletSpeed * (direction + spread), Vector3.Zero, m_componentCreature);
-			}
-
-			m_subsystemAudio.PlaySound(config.ShootSound, 1f, m_random.Float(-0.1f, 0.1f), eyePos, 15f, false);
-
-			if (m_subsystemParticles != null && m_subsystemTerrain != null)
-			{
-				m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, eyePos + direction * 1.3f, direction), false);
-			}
-
-			if (m_subsystemNoise != null)
-			{
-				m_subsystemNoise.MakeNoise(eyePos, 0.8f, 40f);
-			}
-
-			m_componentCreature.ComponentBody.ApplyImpulse(-1f * direction);
-
-			m_firearmShotsSinceReload++;
-		}
+		// Disparo manual ELIMINADO: el subsystem dispara con miner.Aim InProgress / Completed, como el mosquete.
+		// Quedaban particulas / ruido / retroceso manuales que duplicaban lo del subsystem.
 
 		// ========== MOSQUETE ==========
 		private bool EnsureMusketEquipped()
@@ -2178,17 +2595,12 @@ namespace Game
 		{
 			if (m_isAiming)
 			{
-				int activeContents = Terrain.ExtractContents(m_componentMiner.Inventory.GetSlotValue(m_componentMiner.Inventory.ActiveSlotIndex));
-				int sniperIndex = BlocksManager.GetBlockIndex(typeof(SniperBlock), true, false);
-				if (activeContents != sniperIndex && !FirearmDefensiveConfigs.ContainsKey(activeContents))
-				{
-					if (TryCalculateAimRay(out Ray3 aimRay))
-						m_componentMiner.Aim(aimRay, AimState.Cancelled);
-				}
+				// Armas de fuego AHORA usan miner.Aim, asi que siempre hay que cancelarlo (antes sniper/firearm no lo hacian).
+				if (TryCalculateAimRay(out Ray3 aimRay))
+					m_componentMiner.Aim(aimRay, AimState.Cancelled);
 				else
-				{
-					ResetModelRotation();
-				}
+					FirearmCancelAim();
+				ResetModelRotation();
 				m_isAiming = false;
 				m_aimTimer = 0f;
 				m_cooldownTimer = 0f;
