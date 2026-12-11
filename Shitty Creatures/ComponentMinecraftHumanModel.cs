@@ -8,6 +8,8 @@ namespace Game
 {
 	public class ComponentMinecraftHumanModel : ComponentHumanModel, IUpdateable
 	{
+		private ComponentDigimonBehavior m_digimonBehavior;
+
 		// Factores de suavizado - valores ajustados para más fluidez
 		private float m_smoothFactor = 0.2f; // Aumentado para más suavidad
 		private float m_animationResponsiveness = 6f; // Reducido para transiciones más graduales
@@ -269,6 +271,7 @@ namespace Game
 
 				// INFINITE: si hay pose activa, reemplaza manos/piernas/cabeza por la pose de la habilidad.
 				ApplyInfinitePose();
+				ApplyVeemonPose();
 
 				// Aplicar factor de agacharse de forma más gradual
 				float crouchFactor = this.m_componentCreature.ComponentBody.CrouchFactor;
@@ -354,6 +357,7 @@ namespace Game
 			// Primero cargar la configuración base
 			base.Load(valuesDictionary, idToEntityMap);
 			try { m_infiniteCombat = Entity.FindComponent<ComponentInfiniteBossCombat>(); } catch { m_infiniteCombat = null; }
+			try { m_digimonBehavior = Entity.FindComponent<ComponentDigimonBehavior>(); } catch { m_digimonBehavior = null; }
 
 			// Cargar parámetros de suavizado desde XML
 			if (valuesDictionary.ContainsKey("SmoothFactor"))
@@ -531,6 +535,47 @@ namespace Game
 		{
 			m_aimSmoothFactor = MathUtils.Clamp(smoothness, 0.15f, 0.4f); // Rango ajustado
 			m_aimTransitionSpeed = MathUtils.Clamp(8f - (smoothness * 15f), 4f, 7f); // Ajustado
+		}
+
+		private void ApplyVeemonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Veemon) return;
+			if (m_digimonBehavior.CurrentMove == ComponentDigimonBehavior.VeemonMove.None) return;
+
+			float p = m_digimonBehavior.MoveProgress;
+
+			if (m_digimonBehavior.CurrentMove == ComponentDigimonBehavior.VeemonMove.BoomBoom)
+			{
+				// Molino con los 2 puños, en fase opuesta.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentMove == ComponentDigimonBehavior.VeemonMove.Headbutt)
+			{
+				// Windup atras, golpe adelante. El golpe es a p = 0.34, igual que el daño.
+				float hit = p < 0.34f ? MathUtils.Lerp(-0.6f, 1.4f, p / 0.34f) : 1.4f;
+				float head = p < 0.34f ? MathUtils.Lerp(0.2f, -0.35f, p / 0.34f) : -0.35f;
+				m_targetHandAngles1 = new Vector2(hit, 0.2f);
+				m_targetHandAngles2 = new Vector2(hit, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(head, 0f);
+			}
+			else if (m_digimonBehavior.CurrentMove == ComponentDigimonBehavior.VeemonMove.HoppingKick)
+			{
+				// Pierna 1 adelante alto en el golpe, pierna 2 atras, manos atras para equilibrio.
+				float kick = p < 0.44f ? MathUtils.Lerp(-0.2f, 1.5f, p / 0.44f) : MathUtils.Lerp(1.5f, 0f, (p - 0.44f) / 0.56f);
+				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
+				m_targetLegAngles1 = new Vector2(kick, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
+				m_targetHeadAngles = new Vector2(0.15f, 0f);
+			}
 		}
 	}
 }
