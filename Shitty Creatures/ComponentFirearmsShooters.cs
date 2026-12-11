@@ -590,6 +590,14 @@ namespace Game
 							inventory.AddSlotItems(slot, newValue, 1);
 						}
 					}
+
+					// SONIDO AL TERMINAR DE CARGAR - lo que faltaba
+					if (m_subsystemAudio != null && m_componentCreature != null)
+					{
+						Vector3 soundPos = m_componentCreature.ComponentCreatureModel.EyePosition;
+						m_subsystemAudio.PlaySound("Audio/Armas/reload", 1f, m_random.Float(-0.1f, 0.1f), soundPos, 10f, true);
+					}
+
 					if (m_subsystemParticles != null && m_subsystemTerrain != null)
 					{
 						try
@@ -1206,6 +1214,14 @@ namespace Game
 			m_reloadStartTime = m_subsystemTime.GameTime;
 			m_lastReloadTime = m_subsystemTime.GameTime;
 			// Sin tocar m_componentModel. La pose la resetea el subsystem en Cancelled.
+
+			// SONIDO AL RECARGAR - lo que faltaba
+			if (m_subsystemAudio != null && m_componentCreature != null)
+			{
+				Vector3 soundPos = m_componentCreature.ComponentCreatureModel.EyePosition;
+				m_subsystemAudio.PlaySound("Audio/Armas/reload", 1f, m_random.Float(-0.1f, 0.1f), soundPos, 10f, true);
+			}
+
 			if (m_subsystemParticles != null && m_subsystemTerrain != null)
 			{
 				try
