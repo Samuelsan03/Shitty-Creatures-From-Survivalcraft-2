@@ -20,14 +20,9 @@
       <ScrollPanelWidget Name="ScrollPanel" Direction="Vertical" Margin="4, 4" ClampToBounds="true">
         <CanvasWidget HorizontalAlignment="Center" VerticalAlignment="Near">
           <StackPanelWidget Name="ReleaseInfoPanel" Direction="Vertical" HorizontalAlignment="Center" Margin="14, 14">
-            <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
-              <LabelWidget Name="ReleaseTitle" HorizontalAlignment="Center" TextAnchor="Center" WordWrap="true" FontScale="2.0" Color="255,255,255" />
-              <CanvasWidget Size="10, 0" />
-              <CanvasWidget Name="LatestBadge" Size="88, 32" VerticalAlignment="Center">
-                <BevelledRectangleWidget CenterColor="20, 160, 40" BevelColor="20, 160, 40" />
-                <LabelWidget Name="LatestBadgeLabel" Text="[ShittyCreaturesReleasesScreen:2]" HorizontalAlignment="Center" VerticalAlignment="Center" FontScale="0.8" Color="255,255,255" />
-              </CanvasWidget>
-            </StackPanelWidget>
+            <LabelWidget Name="ReleaseTitle" HorizontalAlignment="Center" TextAnchor="Center" WordWrap="true" FontScale="2.0" Color="255,255,255" />
+              <CanvasWidget Size="0, 4" />
+              <LabelWidget Name="LatestBadge" Text="[ShittyCreaturesReleasesScreen:2]" HorizontalAlignment="Center" TextAnchor="Center" WordWrap="true" FontScale="0.9" Color="120, 255, 140" IsHitTestVisible="false" />
             <CanvasWidget Size="0, 8" />
             <LabelWidget Name="ReleaseInfo" Color="180,180,180" HorizontalAlignment="Center" TextAnchor="Left" WordWrap="true" FontScale="0.9" />
             <CanvasWidget Size="0, 10" />
