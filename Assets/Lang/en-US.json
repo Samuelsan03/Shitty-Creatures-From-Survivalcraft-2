@@ -1,4 +1,7 @@
 {
+  "SubsystemMinigunBehavior": {
+  "1": "Rotating barrels..."
+},
   "ComponentSpecialInfectedAbilityBehavior": {
   "1": "Crushed by {0}",
   "2": "Slammed to death by {0}",
@@ -9,7 +12,8 @@
   "7": "Aquatic whirlpool",
   "8": "Aquatic spit",
   "9": "Snared by {0}",
-  "10": "Ambushed by {0}"
+  "10": "Ambushed by {0}",
+  "11": "Dragged underwater by {0}"
 },
   "BossHealthBarWidget": {
   "0": "HP"
@@ -146,10 +150,10 @@
   "3": "{0} cured of flu!",
   "4": "{0} cured of poison!"
 },
-  "ComponentFirearmsShooters": {
-    "0": "HEALED!",
-    "1": "RELOADING!",
-    "2": "LOADED!"
+"ComponentFirearmsShooters": {
+  "0": "HEALED!",
+  "1": "RELOADING!",
+  "2": "LOADED!"
 },
   "SubsystemBanditInvasion": {
     "0": "The Cartel Leader has arrived!\nPrepare for the final battle!"
@@ -1559,7 +1563,7 @@
     "Description": "Combat shotgun firing 8 pellets per shot. 8-round capacity. Can fire in pump or semi-auto modes.",
     "CRDescription:0": "Italian combat shotgun with pump-action and semi-auto modes"
   },
-  "SWM500Block:0": {
+  "DesertEagleBlock:0": {
     "DisplayName": "Desert Eagle",
     "Description": "Desert Eagle .50 caliber pistol with tremendous stopping power. Single-shot, uses NuevaBala4 projectiles. 5-round magazine.",
     "CRDescription:0": ".50 AE Desert Eagle hand cannon with massive stopping power"
@@ -1614,7 +1618,7 @@
     "Description": "2-round set of 12 gauge double shells specifically for the IZH-43 shotgun.",
     "CRDescription:0": "Craft a set of 2, 12-gauge double shells specifically for the IZH-43."
   },
-  "SWM500Bullet:0": {
+  "DesertEagleBullet:0": {
     "DisplayName": ".50 AE Desert Eagle Magazine",
     "Description": "7-round magazine for Desert Eagle pistol. Contains .50 Action Express rounds.",
     "CRDescription:0": ".50 Action Express ammunition for the Desert Eagle pistol"
@@ -1827,14 +1831,20 @@
     "Think you've hit rock bottom? Think again. There are no second chances here. This mode only unlocks after surviving absolute insanity. The infected are practically gods: not even Creative Mode can save you from a single hit. Their explosions erase the landscape, and to make matters worse, your allies become completely useless. They won't attack the infected, won't help you when you're under attack, ignore your orders, and pretend nothing's happening when the Green Night falls. Nearly all of the infected wear the best armor available, making every blow you land feel like punching solid rock. The devastating roar of the Boomers is a death sentence that summons every creature on the map straight to your position — and they arrive before you can even blink, tearing across the terrain at impossible speed. You're completely alone. This isn't a game. It's a death sentence. And no, there's no going back."
   ]
 },
-        "VehicleInventoryWidget": {
-          "1": "Vehicle",
-          "2": "Inventory"
-        },
-        "ShittyCreaturesReleasesScreen": {
-    "0": "Shitty Creatures - Version History"
+  "VehicleInventoryWidget": {
+    "1": "Vehicle",
+    "2": "Inventory"
   },
-        "DoubleMusketWidget": {
+  "ShittyCreaturesReleasesScreen": {
+    "0": "Shitty Creatures - Version History",
+    "1": "Versions",
+    "2": "LATEST",
+    "3": "Released",
+    "4": "Coming soon",
+    "5": "Changes",
+    "6": "No description available."
+  },
+"DoubleMusketWidget": {
   "0": "Load bullets",
   "1": "Double-Barrel Musket",
   "2": "Inventory",
