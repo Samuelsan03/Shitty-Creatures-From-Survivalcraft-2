@@ -58,6 +58,8 @@ namespace Game
 					int slotValue = inventory.GetSlotValue(activeSlotIndex);
 					int slotCount = inventory.GetSlotCount(activeSlotIndex);
 					int contents = Terrain.ExtractContents(slotValue);
+					int data = Terrain.ExtractData(slotValue);
+					int newValue = slotValue;
 
 					if (contents == m_Izh43BlockIndex && slotCount > 0)
 					{
@@ -69,21 +71,17 @@ namespace Game
 						}
 						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
 						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01 : 0.03)
-							+ 0.2 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
+
+						// Como mosquete: sin * 2f, sin drift Y
+						Vector3 v = ((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01f : 0.03f)
+							+ 0.2f * MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
 							{
 								X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
 								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
 								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
 							};
-						if (aimTime > 1f)
-						{
-							if (0.2f * aimTime < 1.2f) aim.Direction.Y += 0.1f * (aimTime - 1f);
-							else aim.Direction.Y += 0.3f;
-						}
-						aim.Direction = Vector3.Normalize(aim.Direction + noise * 2f);
+						aim.Direction = Vector3.Normalize(aim.Direction + v);
 
-						int data = Terrain.ExtractData(slotValue);
 						Izh43State izhState = Izh43Block.GetIzh43State(data);
 						int bulletNum = Izh43Block.GetBulletNum(data);
 
@@ -91,6 +89,7 @@ namespace Game
 						{
 							case AimState.InProgress:
 								{
+									// Como mosquete: solo pose, no dispara aqui
 									ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
 									if (firstPersonModel != null)
 									{
@@ -102,7 +101,6 @@ namespace Game
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.4f;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
-									// No dispara aquí, es de corredera: dispara al soltar
 									break;
 								}
 							case AimState.Cancelled:
@@ -113,14 +111,12 @@ namespace Game
 									componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
 									ComponentFirstPersonModel fp = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
 									if (fp != null) { fp.ItemOffsetOrder = Vector3.Zero; fp.ItemRotationOrder = Vector3.Zero; }
-									ComponentPlayer p = componentMiner.ComponentPlayer;
-									if (p != null) p.ComponentGui.DisplaySmallMessage("Recargue Municion", Color.White, false, false);
+									// Sin mensaje de recarga aqui, como mosquete
 									break;
 								}
 							case AimState.Completed:
 								{
 									m_aimStartTimes.Remove(componentMiner);
-									// FIX SPAS-12: en Completed SIN Periodic, dispara siempre
 									if (izhState == Izh43State.Loaded && bulletNum > 0)
 									{
 										Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
@@ -144,19 +140,15 @@ namespace Game
 										}
 
 										m_subsystemAudio.PlaySound("Audio/Armas/shotgun fuego", 1.5f, m_random.Float(-0.1f, 0.1f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
-										ComponentPlayer p2 = componentMiner.ComponentPlayer;
 										m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 0.3f * dir, dir), false);
 										m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
 
 										int remaining = bulletNum - 1;
 										int newData = Izh43Block.SetIzh43State(Izh43Block.SetBulletNum(data, remaining), remaining > 0 ? Izh43State.Loaded : Izh43State.Empty);
-										int newValue = Terrain.MakeBlockValue(m_Izh43BlockIndex, 0, newData);
-										// En Completed la escritura es directa, no la de InProgress
-										inventory.RemoveSlotItems(activeSlotIndex, 1);
-										inventory.AddSlotItems(activeSlotIndex, newValue, 1);
+										newValue = Terrain.MakeBlockValue(m_Izh43BlockIndex, 0, newData);
 
+										ComponentPlayer p2 = componentMiner.ComponentPlayer;
 										if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(CultureInfo.InvariantCulture), Color.White, false, false);
-										componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.3f, 0f, 0f);
 									}
 									else
 									{
@@ -175,6 +167,13 @@ namespace Game
 									if (fp2 != null) { fp2.ItemOffsetOrder = Vector3.Zero; fp2.ItemRotationOrder = Vector3.Zero; }
 									break;
 								}
+						}
+
+						// Como mosquete: escritura una sola vez al final
+						if (newValue != slotValue)
+						{
+							inventory.RemoveSlotItems(activeSlotIndex, 1);
+							inventory.AddSlotItems(activeSlotIndex, newValue, 1);
 						}
 					}
 				}
