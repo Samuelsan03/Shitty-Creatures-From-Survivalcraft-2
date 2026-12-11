@@ -187,6 +187,30 @@ namespace Game
 			}
 		}
 
+		// Gaomon: sin digievolucion, Type directo. Sin proyectil, los 3 son melee.
+		private float m_gaoRushCooldown;
+		private float m_doubleBackhandCooldown;
+		private float m_rollingUpperCooldown;
+
+		private GaomonHitParticleSystem.GaomonMove m_gaomonCurrentMove;
+		private float m_gaomonMoveTime;
+		private float m_gaomonNextHitTime;
+		private int m_gaoRushHitsLeft;
+		private bool m_gaomonMoveHitDone;
+
+		public GaomonHitParticleSystem.GaomonMove CurrentGaomonMove => m_gaomonCurrentMove;
+		public float GaomonMoveTime => m_gaomonMoveTime;
+		public float GaomonMoveProgress
+		{
+			get
+			{
+				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.GaoRush) return MathUtils.Saturate(m_gaomonMoveTime / 0.55f);
+				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand) return MathUtils.Saturate(m_gaomonMoveTime / 0.45f);
+				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.RollingUpper) return MathUtils.Saturate(m_gaomonMoveTime / 0.45f);
+				return 0f;
+			}
+		}
+
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -472,7 +496,6 @@ namespace Game
 
 				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
 
-				// Rango primero, como PyroSphere: Sol Shot de lejos, Sol Blow de cerca.
 				if (m_solShotCooldown <= 0f && distance >= 3f && distance <= 7f)
 				{
 					StartMove(BetelGammamonHitParticleSystem.BetelMove.SolShot);
@@ -480,6 +503,41 @@ namespace Game
 				else if (m_solBlowCooldown <= 0f && distance <= 2.6f)
 				{
 					StartMove(BetelGammamonHitParticleSystem.BetelMove.SolBlow);
+				}
+			}
+
+			else if (Type == DigimonType.Gaomon)
+			{
+				if (m_gaoRushCooldown > 0f) m_gaoRushCooldown -= dt;
+				if (m_doubleBackhandCooldown > 0f) m_doubleBackhandCooldown -= dt;
+				if (m_rollingUpperCooldown > 0f) m_rollingUpperCooldown -= dt;
+
+				if (m_gaomonCurrentMove != GaomonHitParticleSystem.GaomonMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
+
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				// Finisher primero: Rolling Upper necesita carrera, Double es spin cerca, Gao Rush es combo cerca.
+				if (m_rollingUpperCooldown <= 0f && distance >= 1.8f && distance <= 3.5f)
+				{
+					StartMove(GaomonHitParticleSystem.GaomonMove.RollingUpper);
+				}
+				else if (m_doubleBackhandCooldown <= 0f && distance <= 2.8f)
+				{
+					StartMove(GaomonHitParticleSystem.GaomonMove.DoubleBackhand);
+				}
+				else if (m_gaoRushCooldown <= 0f && distance <= 2.2f)
+				{
+					StartMove(GaomonHitParticleSystem.GaomonMove.GaoRush);
 				}
 			}
 		}
@@ -821,7 +879,6 @@ namespace Game
 				}
 				else if (m_betelCurrentMove == BetelGammamonHitParticleSystem.BetelMove.SolBlow)
 				{
-					// 2 punos: izquierda + derecha, con llamas en las manos.
 					if (m_solBlowHitsLeft > 0 && m_betelMoveTime >= m_betelNextHitTime)
 					{
 						ApplyBetelHit(0.15f, 2.6f, BetelGammamonHitParticleSystem.BetelMove.SolBlow, 1.5f, 0.5f);
@@ -833,6 +890,156 @@ namespace Game
 						EndMove();
 					}
 				}
+			}
+			else if (Type == DigimonType.Gaomon)
+			{
+				m_gaomonMoveTime += dt;
+
+				if (m_componentCreatureModel != null)
+				{
+					m_componentCreatureModel.AttackOrder = true;
+				}
+
+				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.GaoRush)
+				{
+					// Lluvia de puños: 4 golpes rapidos.
+					if (m_gaoRushHitsLeft > 0 && m_gaomonMoveTime >= m_gaomonNextHitTime)
+					{
+						ApplyGaomonHit(0.05f, 2.2f, GaomonHitParticleSystem.GaomonMove.GaoRush, 1f, 0.3f);
+						m_gaoRushHitsLeft--;
+						m_gaomonNextHitTime += 0.12f;
+					}
+					if (m_gaomonMoveTime >= 0.55f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
+				{
+					if (!m_gaomonMoveHitDone && m_gaomonMoveTime >= 0.20f)
+					{
+						ApplyGaomonHit(0.20f, 2.8f, GaomonHitParticleSystem.GaomonMove.DoubleBackhand, 2.5f, 1f);
+						m_gaomonMoveHitDone = true;
+					}
+					if (m_gaomonMoveTime >= 0.45f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.RollingUpper)
+				{
+					if (m_gaomonMoveTime < 0.12f && m_componentLocomotion != null)
+					{
+						m_componentLocomotion.JumpOrder = 1f;
+					}
+					if (!m_gaomonMoveHitDone && m_gaomonMoveTime >= 0.20f)
+					{
+						ApplyGaomonHit(0.22f, 2.6f, GaomonHitParticleSystem.GaomonMove.RollingUpper, 2f, 6f);
+						m_gaomonMoveHitDone = true;
+					}
+					if (m_gaomonMoveTime >= 0.45f)
+					{
+						EndMove();
+					}
+				}
+			}
+		}
+
+		private void ApplyGaomonHit(float damage, float range, GaomonHitParticleSystem.GaomonMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
+			}
+
+			// Gaomon no quema, no lleva OnFire.
+			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+
+			SpawnParticles(hitPoint, move, hitDirection);
+		}
+
+		private void StartMove(GaomonHitParticleSystem.GaomonMove move)
+		{
+			m_gaomonCurrentMove = move;
+			m_gaomonMoveTime = 0f;
+			m_gaomonMoveHitDone = false;
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			if (m_componentCreatureModel != null)
+			{
+				m_componentCreatureModel.AttackOrder = true;
+			}
+
+			if (move == GaomonHitParticleSystem.GaomonMove.GaoRush)
+			{
+				m_gaoRushCooldown = 3.5f;
+				m_gaoRushHitsLeft = 4;
+				m_gaomonNextHitTime = 0.05f;
+				m_componentBody.ApplyImpulse(forward * 1.5f);
+			}
+			else if (move == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
+			{
+				m_doubleBackhandCooldown = 6f;
+				m_componentBody.ApplyImpulse(forward * 2f);
+			}
+			else if (move == GaomonHitParticleSystem.GaomonMove.RollingUpper)
+			{
+				m_rollingUpperCooldown = 5f;
+				if (m_componentLocomotion != null)
+				{
+					m_componentLocomotion.JumpOrder = 1f;
+				}
+				m_componentBody.ApplyImpulse(forward * 1f + new Vector3(0f, 2f, 0f));
+			}
+		}
+
+		private void SpawnParticles(Vector3 point, GaomonHitParticleSystem.GaomonMove move, Vector3 hitDirection)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			GaomonHitParticleSystem system = new GaomonHitParticleSystem(point, move, hitDirection);
+			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private string GetDeathCause(GaomonHitParticleSystem.GaomonMove move)
+		{
+			switch (move)
+			{
+				case GaomonHitParticleSystem.GaomonMove.GaoRush:
+					return LanguageControl.Get("ComponentDigimonBehavior", 18);
+				case GaomonHitParticleSystem.GaomonMove.DoubleBackhand:
+					return LanguageControl.Get("ComponentDigimonBehavior", 19);
+				case GaomonHitParticleSystem.GaomonMove.RollingUpper:
+					return LanguageControl.Get("ComponentDigimonBehavior", 20);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 18);
 			}
 		}
 
@@ -1574,6 +1781,10 @@ namespace Game
 			else if (Type == DigimonType.BetelGammamon)
 			{
 				m_betelCurrentMove = BetelGammamonHitParticleSystem.BetelMove.None;
+			}
+			else if (Type == DigimonType.Gaomon)
+			{
+				m_gaomonCurrentMove = GaomonHitParticleSystem.GaomonMove.None;
 			}
 		}
 
