@@ -541,11 +541,11 @@ namespace Game
 		{
 			if (m_digimonBehavior == null) return;
 			if (m_digimonBehavior.Type != DigimonType.Veemon) return;
-			if (m_digimonBehavior.CurrentMove == ComponentDigimonBehavior.VeemonMove.None) return;
+			if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.None) return;
 
 			float p = m_digimonBehavior.MoveProgress;
 
-			if (m_digimonBehavior.CurrentMove == ComponentDigimonBehavior.VeemonMove.BoomBoom)
+			if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.BoomBoom)
 			{
 				// Molino con los 2 puños, en fase opuesta.
 				float cycle = MathF.Sin(p * 12.566f);
@@ -555,7 +555,7 @@ namespace Game
 				m_targetLegAngles2 = new Vector2(0f, -0.1f);
 				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
-			else if (m_digimonBehavior.CurrentMove == ComponentDigimonBehavior.VeemonMove.Headbutt)
+			else if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.Headbutt)
 			{
 				// Windup atras, golpe adelante. El golpe es a p = 0.34, igual que el daño.
 				float hit = p < 0.34f ? MathUtils.Lerp(-0.6f, 1.4f, p / 0.34f) : 1.4f;
@@ -566,7 +566,7 @@ namespace Game
 				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
 				m_targetHeadAngles = new Vector2(head, 0f);
 			}
-			else if (m_digimonBehavior.CurrentMove == ComponentDigimonBehavior.VeemonMove.HoppingKick)
+			else if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick)
 			{
 				// Pierna 1 adelante alto en el golpe, pierna 2 atras, manos atras para equilibrio.
 				float kick = p < 0.44f ? MathUtils.Lerp(-0.2f, 1.5f, p / 0.44f) : MathUtils.Lerp(1.5f, 0f, (p - 0.44f) / 0.56f);
