@@ -1,4 +1,7 @@
 {
+  "SubsystemMinigunBehavior": {
+  "1": "Girando cañones..."
+},
   "ComponentSpecialInfectedAbilityBehavior": {
   "1": "Aplastado por {0}",
   "2": "Golpeado hasta morir por {0}",
@@ -9,7 +12,8 @@
   "7": "Remolino acuático",
   "8": "Escupitajo acuático",
   "9": "Atrapado por {0}",
-  "10": "Emboscado por {0}"
+  "10": "Emboscado por {0}",
+  "11": "Arrastrado bajo el agua por {0}"
 },
   "BossHealthBarWidget": {
   "0": "PS"
@@ -1549,7 +1553,7 @@
     "Description": "Escopeta de combate que dispara 8 perdigones por disparo. Capacidad de 8 cartuchos. Puede disparar en modo bombeo o semiautomático.",
     "CRDescription:0": "Escopeta de combate italiana con modos de acción de bombeo y semiautomático."
   },
-  "SWM500Block:0": {
+  "DesertEagleBlock:0": {
     "DisplayName": "Desert Eagle",
     "Description": "Pistola Desert Eagle calibre .50 con tremendo poder de parada. Disparo único, usa proyectiles NuevaBala4. Cargador de 5 balas.",
     "CRDescription:0": "Cañón de mano Desert Eagle .50 AE con enorme poder de detención."
@@ -1619,7 +1623,7 @@
     "Description": "Conjunto de 2 cartuchos dobles de calibre 12 específicos para la escopeta IZH-43.",
     "CRDescription:0": "Crea un conjunto de 2 cartuchos dobles de calibre 12 específicamente para la IZH-43."
   },
-  "SWM500Bullet:0": {
+  "DesertEagleBullet:0": {
     "DisplayName": "Cargador Desert Eagle .50 AE",
     "Description": "Cargador de 7 balas para pistola Desert Eagle. Contiene munición .50 Action Express.",
     "CRDescription:0": "Munición .50 AE para el Desert Eagle."
@@ -1827,13 +1831,19 @@
     "¿Crees que has tocado fondo? Piénsalo otra vez. Aquí no hay segundas oportunidades. Este modo solo se desbloquea después de sobrevivir a una locura absoluta. Los infectados son prácticamente dioses: ni siquiera el Modo Creativo puede salvarte de un solo golpe. Sus explosiones borran el paisaje y, para empeorar las cosas, tus aliados se vuelven completamente inútiles. No atacarán a los infectados, no te ayudarán cuando estés bajo ataque, ignorarán tus órdenes y fingirán que no pasa nada cuando caiga la Noche Verde. Casi todos los infectados llevan la mejor armadura disponible, haciendo que cada golpe que les des se sienta como golpear roca maciza. El rugido devastador de los Boomers es una sentencia de muerte que atrae a todas las criaturas del mapa directamente hacia tu posición — y llegan antes de que puedas siquiera parpadear, atravesando el terreno a una velocidad imposible. Estás completamente solo. Esto no es un juego. Es una sentencia de muerte. Y no, no hay vuelta atrás."
   ]
 },
-    "VehicleInventoryWidget": {
+"VehicleInventoryWidget": {
   "1": "Vehículo",
   "2": "Inventario"
 },
-    "ShittyCreaturesReleasesScreen": {
-    "0": "Shitty Creatures - Historial de versiones"
-  },
+"ShittyCreaturesReleasesScreen": {
+  "0": "Shitty Creatures - Historial de versiones",
+  "1": "Versiones",
+  "2": "ÚLTIMA VERSIÓN",
+  "3": "Publicado",
+  "4": "Próximamente",
+  "5": "Cambios",
+  "6": "No hay ninguna descripción disponible."
+},
     "DoubleMusketWidget": {
   "0": "Cargar balas",
   "1": "Mosquete de doble cañón",
