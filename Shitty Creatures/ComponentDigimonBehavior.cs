@@ -311,7 +311,7 @@ namespace Game
 				{
 					if (m_sharpClawHitsLeft > 0 && m_agumonMoveTime >= m_agumonNextHitTime)
 					{
-						ApplyAgumonHit(2f, 2.2f, AgumonHitParticleSystem.AgumonMove.SharpClaw, 1f, 0.5f);
+						ApplyAgumonHit(0.07f, 2.2f, AgumonHitParticleSystem.AgumonMove.SharpClaw, 1f, 0.5f); // 3 golpes = ~21% a NPC normal
 						m_sharpClawHitsLeft--;
 						m_agumonNextHitTime += 0.15f;
 					}
@@ -324,7 +324,7 @@ namespace Game
 				{
 					if (!m_agumonMoveHitDone && m_agumonMoveTime >= 0.15f)
 					{
-						ApplyAgumonHit(8f, 2.8f, AgumonHitParticleSystem.AgumonMove.ClawUppercut, 3f, 6f);
+						ApplyAgumonHit(0.18f, 2.8f, AgumonHitParticleSystem.AgumonMove.ClawUppercut, 3f, 6f); // ~18% a NPC normal
 						m_agumonMoveHitDone = true;
 					}
 					if (m_agumonMoveTime >= 0.4f)
@@ -380,19 +380,29 @@ namespace Game
 				return;
 			}
 
-			float finalDamage = 7f * m_random.Float(0.9f, 1.1f);
-			target.ComponentHealth.Injure(finalDamage, m_componentCreature, true, GetDeathCause(AgumonHitParticleSystem.AgumonMove.BabyFlame));
+			// 0.35 = Baby Flame fuerte, pero no one-shot. Ya dividido por AttackResilience.
+			float finalDamage = CalcDamage(0.35f, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(AgumonHitParticleSystem.AgumonMove.BabyFlame));
 
 			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
 			if (onFire != null)
 			{
-				onFire.SetOnFire(m_componentCreature, 2.5f);
+				onFire.SetOnFire(m_componentCreature, 1.5f);
 			}
 
 			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
 
 			// Estallido de impacto en el punto donde llegó.
 			SpawnParticles(hitPoint, AgumonHitParticleSystem.AgumonMove.BabyFlame, hitDirection);
+		}
+		private float CalcDamage(float baseDamage, ComponentCreature target)
+		{
+			if (target == null || target.ComponentHealth == null)
+			{
+				return baseDamage;
+			}
+			float resilience = Math.Max(1f, target.ComponentHealth.AttackResilience);
+			return baseDamage / resilience;
 		}
 
 		private void EndMove()
@@ -421,11 +431,11 @@ namespace Game
 
 			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
 			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-			float finalDamage = damage * m_random.Float(0.9f, 1.1f);
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
 
 			if (target.ComponentHealth != null)
 			{
-				target.ComponentHealth.Injure(finalDamage, m_componentCreature, true, GetDeathCause(move));
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
 			}
 
 			if (move == AgumonHitParticleSystem.AgumonMove.BabyFlame)
@@ -433,7 +443,7 @@ namespace Game
 				ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
 				if (onFire != null)
 				{
-					onFire.SetOnFire(m_componentCreature, 2.5f);
+					onFire.SetOnFire(m_componentCreature, 1.5f);
 				}
 			}
 
