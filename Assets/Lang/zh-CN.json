@@ -1,4 +1,7 @@
 {
+  "SubsystemMinigunBehavior": {
+  "1": "炮管旋转中..."
+},
   "ComponentSpecialInfectedAbilityBehavior": {
   "1": "被{0}压碎",
   "2": "被{0}猛击致死",
@@ -9,7 +12,8 @@
   "7": "水下漩涡",
   "8": "水下喷吐",
   "9": "被{0}困住",
-  "10": "遭到{0}的伏击"
+  "10": "遭到{0}的伏击",
+  "11": "被{0}拖入水下"
 },
   "BossHealthBarWidget": {
   "0": "生命值"
@@ -1551,7 +1555,7 @@
     "Description": "战斗霰弹枪，每发射出8颗弹丸。8发容量。可在泵动或半自动模式下射击。",
     "CRDescription:0": "具有泵动和半自动模式的意大利战斗霰弹枪。"
   },
-  "SWM500Block:0": {
+  "DesertEagleBlock:0": {
     "DisplayName": "沙漠之鹰手枪",
     "Description": "沙漠之鹰.50口径手枪，停止作用惊人。单发射击，使用NuevaBala4弹头。5发弹匣。",
     "CRDescription:0": ".50 AE 沙漠之鹰手炮，具有巨大的制止力。"
@@ -1601,7 +1605,7 @@
     "Description": "一套 2 发，专门用于 IZH-43 霰弹枪的 12 号口径双弹。",
     "CRDescription:0": "制作一套 2 发，专门用于 IZH-43 的 12 号口径双弹。"
   },
-  "SWM500Bullet:0": {
+  "DesertEagleBullet:0": {
     "DisplayName": ".50 AE沙漠之鹰弹匣",
     "Description": "沙漠之鹰手枪的7发弹匣。内含.50 Action Express弹药。",
     "CRDescription:0": "沙漠之鹰的 .50 AE 弹药。"
@@ -1833,9 +1837,15 @@
   "1": "车辆",
   "2": "库存"
 },
-  "ShittyCreaturesReleasesScreen": {
-    "0": "Shitty Creatures - 版本历史"
-  },
+"ShittyCreaturesReleasesScreen": {
+  "0": "Shitty Creatures - 版本历史",
+  "1": "版本",
+  "2": "最新版本",
+  "3": "已发布",
+  "4": "即将推出",
+  "5": "更新内容",
+  "6": "暂无描述。"
+},
 "DoubleMusketWidget": {
   "0": "装填子弹",
   "1": "双管火枪",
