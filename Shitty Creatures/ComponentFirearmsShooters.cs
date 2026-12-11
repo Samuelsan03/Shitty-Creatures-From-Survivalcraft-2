@@ -651,7 +651,7 @@ namespace Game
 						if (m_subsystemAudio != null)
 						{
 							Vector3 feetPos2 = m_componentCreature.ComponentBody.Position;
-							m_subsystemAudio.PlaySound("Audio/Armas/reload", 0.5f, 0f, feetPos2, 10f, true);
+							m_subsystemAudio.PlaySound("Audio/Armas/reload", 1.0f, 0f, feetPos2, 10f, true);
 						}
 						if (m_componentCreatureSounds != null)
 						{
@@ -706,13 +706,13 @@ namespace Game
 				return;
 			}
 			FirearmDef def = m_currentDef;
-			if (IsCurrentWeaponMinigun())
+			if (IsCompletedFiringWeapon())
+			{
+				UpdateCompletedWeapon(currentTime, target);
+			}
+			else if (IsCurrentWeaponMinigun())
 			{
 				UpdateMinigunWeapon(currentTime, target);
-			}
-			else if (def.Type == FirearmType.BoltAction)
-			{
-				UpdateSniperWeapon(currentTime, target);
 			}
 			else if (def.Type == FirearmType.Automatic || def.Type == FirearmType.Burst)
 			{
@@ -720,7 +720,84 @@ namespace Game
 			}
 			else
 			{
+				// Solo los que disparan en InProgress: Desert, SPAS, M4, P90, Famas, AA12, M249, G3, Mendoza, Groza, KA, Master308, BK43, Uzi, MP5, FX05...
 				UpdatePistolWeapon(currentTime, target);
+			}
+		}
+
+		private void UpdateCompletedWeapon(double currentTime, ComponentCreature target)
+		{
+			if (target != null && IsTargetFriendly(target))
+			{
+				m_isAiming = false;
+				CancelAim();
+				return;
+			}
+			if (target == null)
+			{
+				StopShooting();
+				m_isAiming = false;
+				return;
+			}
+			if (!m_isAiming)
+			{
+				if (!m_isReloading)
+				{
+					m_isAiming = true;
+					m_aimStartTime = currentTime;
+				}
+				return;
+			}
+
+			// Como mosquete: sostener InProgress. La pose la pone el subsystem con el miner.
+			Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition
+				+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
+				- m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
+			Vector3 targetPosition = target.ComponentCreatureModel.EyePosition;
+			Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
+			Ray3 ray = new Ray3(shootPosition, direction);
+
+			try
+			{
+				m_componentMiner.Aim(ray, AimState.InProgress);
+			}
+			catch (Exception ex)
+			{
+				Log.Warning("Error apuntando Completed: " + ex.Message);
+			}
+
+			float aimTimeRequired = 1.0f; // Sniper
+			if (m_currentDef.WeaponBlockName == "Izh43Block") aimTimeRequired = 0.4f;
+			else if (m_currentDef.WeaponBlockName == "RevolverBlock") aimTimeRequired = 0.5f;
+
+			if (currentTime - m_aimStartTime >= aimTimeRequired)
+			{
+				if (currentTime - m_lastShootTime >= GetCurrentFireRate())
+				{
+					if (target != null && !IsTargetFriendly(target) && target.ComponentHealth.Health > 0f)
+					{
+						try
+						{
+							// Disparo = Completed, como el mosquete.
+							m_componentMiner.Aim(ray, AimState.Completed);
+						}
+						catch (Exception ex)
+						{
+							Log.Error("Error al disparar Completed: " + ex.Message);
+						}
+						if (m_componentCreatureSounds != null)
+						{
+							m_componentCreatureSounds.PlayAttackSound();
+						}
+						m_lastShootTime = currentTime;
+						m_shotsSinceLastReload++;
+						if (ShouldReload(currentTime))
+						{
+							StartReloading();
+						}
+					}
+					m_isAiming = false;
+				}
 			}
 		}
 
@@ -992,78 +1069,6 @@ namespace Game
 			}
 			return false;
 		}
-
-		private void UpdateSniperWeapon(double currentTime, ComponentCreature target)
-{
-	if (target != null && IsTargetFriendly(target))
-	{
-		m_isAiming = false;
-		CancelAim();
-		return;
-	}
-	if (target == null)
-	{
-		StopShooting();
-		m_isAiming = false;
-		return;
-	}
-	if (!m_isAiming)
-	{
-		if (!m_isReloading)
-		{
-			m_isAiming = true;
-			m_aimStartTime = currentTime;
-		}
-		return;
-	}
-
-	// El miner hace la pose. Sin ApplySniperAimingAnimation.
-	Vector3 shootPosition = m_componentCreature.ComponentCreatureModel.EyePosition
-		+ m_componentCreature.ComponentBody.Matrix.Right * 0.3f
-		- m_componentCreature.ComponentBody.Matrix.Up * 0.2f;
-	Vector3 targetPosition = target.ComponentCreatureModel.EyePosition;
-	Vector3 direction = Vector3.Normalize(targetPosition - shootPosition);
-	Ray3 ray = new Ray3(shootPosition, direction);
-
-	try
-	{
-		m_componentMiner.Aim(ray, AimState.InProgress);
-	}
-	catch (Exception ex)
-	{
-		Log.Warning("Error apuntando sniper: " + ex.Message);
-	}
-
-	if (currentTime - m_aimStartTime >= 1.0f)
-	{
-		if (currentTime - m_lastShootTime >= GetCurrentFireRate())
-		{
-			if (target != null && !IsTargetFriendly(target) && target.ComponentHealth.Health > 0f)
-			{
-				try
-				{
-					// Disparo = Completed, como el mosquete.
-					m_componentMiner.Aim(ray, AimState.Completed);
-				}
-				catch (Exception ex)
-				{
-					Log.Error("Error al disparar sniper: " + ex.Message);
-				}
-				if (m_componentCreatureSounds != null)
-				{
-					m_componentCreatureSounds.PlayAttackSound();
-				}
-				m_lastShootTime = currentTime;
-				m_shotsSinceLastReload++;
-				if (ShouldReload(currentTime))
-				{
-					StartReloading();
-				}
-			}
-			m_isAiming = false;
-		}
-	}
-}
 
 		private void FindWeaponInInventory()
 		{
@@ -1402,6 +1407,14 @@ namespace Game
 				}
 			}
 			return false;
+		}
+
+		private bool IsCompletedFiringWeapon()
+		{
+			if (!m_hasWeapon) return false;
+			if (m_currentDef.Type == FirearmType.BoltAction) return true; // Sniper
+			return m_currentDef.WeaponBlockName == "Izh43Block"
+				|| m_currentDef.WeaponBlockName == "RevolverBlock";
 		}
 
 		public int UpdateOrder => 1000;
