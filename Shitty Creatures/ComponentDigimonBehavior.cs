@@ -129,6 +129,38 @@ namespace Game
 			}
 		}
 
+		private float m_ranGumCooldown;
+		private float m_jackedHammerCooldown;
+		private float m_fireVortexCooldown;
+
+		private GumdramonHitParticleSystem.GumdramonMove m_gumdramonCurrentMove;
+		private float m_gumdramonMoveTime;
+		private float m_gumdramonNextHitTime;
+		private int m_ranGumHitsLeft;
+		private bool m_gumdramonMoveHitDone;
+		// Lengua: el dano espera a que la lengua llegue (0.07s), como BabyFlame.
+		private ComponentCreature m_gumdramonPendingTarget;
+		private Vector3 m_gumdramonPendingPoint;
+		private Vector3 m_gumdramonPendingDir;
+		private float m_gumdramonPendingTime;
+		private bool m_gumdramonPending;
+		private float m_gumdramonPendingDamage;
+		private GumdramonHitParticleSystem.GumdramonMove m_gumdramonPendingMove;
+		private float m_gumdramonPendingKnockForward;
+		private float m_gumdramonPendingKnockUp;
+		public GumdramonHitParticleSystem.GumdramonMove CurrentGumdramonMove => m_gumdramonCurrentMove;
+		public float GumdramonMoveTime => m_gumdramonMoveTime;
+		public float GumdramonMoveProgress
+		{
+			get
+			{
+				if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.RanGumBreak) return MathUtils.Saturate(m_gumdramonMoveTime / 0.5f);
+				if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.JackedHammer) return MathUtils.Saturate(m_gumdramonMoveTime / 0.45f);
+				if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.FireVortex) return MathUtils.Saturate(m_gumdramonMoveTime / 0.5f);
+				return 0f;
+			}
+		}
+
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -340,6 +372,40 @@ namespace Game
 				else if (m_wildScratchCooldown <= 0f && distance <= 2.2f)
 				{
 					StartMove(GuilmonHitParticleSystem.GuilmonMove.WildScratch);
+				}
+			}
+
+			else if (Type == DigimonType.Gumdramon)
+			{
+				if (m_ranGumCooldown > 0f) m_ranGumCooldown -= dt;
+				if (m_jackedHammerCooldown > 0f) m_jackedHammerCooldown -= dt;
+				if (m_fireVortexCooldown > 0f) m_fireVortexCooldown -= dt;
+
+				if (m_gumdramonCurrentMove != GumdramonHitParticleSystem.GumdramonMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
+
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				if (m_jackedHammerCooldown <= 0f && distance >= 1.8f && distance <= 4f)
+				{
+					StartMove(GumdramonHitParticleSystem.GumdramonMove.JackedHammer);
+				}
+				else if (m_fireVortexCooldown <= 0f && distance <= 3.5f)
+				{
+					StartMove(GumdramonHitParticleSystem.GumdramonMove.FireVortex);
+				}
+				else if (m_ranGumCooldown <= 0f && distance <= 3.5f)
+				{
+					StartMove(GumdramonHitParticleSystem.GumdramonMove.RanGumBreak);
 				}
 			}
 		}
@@ -589,6 +655,258 @@ namespace Game
 						EndMove();
 					}
 				}
+			}
+			else if (Type == DigimonType.Gumdramon)
+			{
+				m_gumdramonMoveTime += dt;
+
+				// Si la lengua ya salio, esperamos a que llegue para pegar.
+				if (m_gumdramonPending)
+				{
+					m_gumdramonPendingTime -= dt;
+					if (m_gumdramonPendingTime <= 0f)
+					{
+						m_gumdramonPending = false;
+						ApplyGumdramonPendingHit();
+					}
+				}
+
+				if (m_componentCreatureModel != null)
+				{
+					m_componentCreatureModel.AttackOrder = true;
+				}
+
+				if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.RanGumBreak)
+				{
+					if (m_ranGumHitsLeft > 0 && m_gumdramonMoveTime >= m_gumdramonNextHitTime)
+					{
+						// Ya no pega directo: dispara la lengua, el dano llega a los 0.07s.
+						FireTongue(0.06f, 3.5f, GumdramonHitParticleSystem.GumdramonMove.RanGumBreak, 1f, 0.5f);
+						m_ranGumHitsLeft--;
+						m_gumdramonNextHitTime += 0.15f;
+					}
+					if (m_gumdramonMoveTime >= 0.5f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.JackedHammer)
+				{
+					if (m_gumdramonMoveTime < 0.12f && m_componentLocomotion != null)
+					{
+						m_componentLocomotion.JumpOrder = 1f;
+					}
+					if (!m_gumdramonMoveHitDone && m_gumdramonMoveTime >= 0.20f)
+					{
+						FireTongue(0.24f, 4f, GumdramonHitParticleSystem.GumdramonMove.JackedHammer, 3f, 2f);
+						m_gumdramonMoveHitDone = true;
+					}
+					if (m_gumdramonMoveTime >= 0.45f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
+				{
+					if (m_gumdramonMoveTime < 0.15f && m_componentLocomotion != null)
+					{
+						m_componentLocomotion.JumpOrder = 1f;
+					}
+					if (!m_gumdramonMoveHitDone && m_gumdramonMoveTime >= 0.20f)
+					{
+						FireTongue(0.22f, 3.5f, GumdramonHitParticleSystem.GumdramonMove.FireVortex, 2.5f, 1f);
+						m_gumdramonMoveHitDone = true;
+					}
+					if (m_gumdramonMoveTime >= 0.5f)
+					{
+						EndMove();
+					}
+				}
+			}
+		}
+
+		private void FireTongue(float damage, float range, GumdramonHitParticleSystem.GumdramonMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+			Vector3 tailBase = m_componentBody.Position - forward * 0.6f + new Vector3(0f, 1f, 0f);
+
+			// 1. Primero sale la lengua.
+			GumdramonHitParticleSystem system = new GumdramonHitParticleSystem(tailBase, hitPoint, hitDirection, move);
+			m_subsystemParticles.AddParticleSystem(system, false);
+
+			// 2. El dano espera a que la lengua llegue (0.07s = SALIDA).
+			m_gumdramonPendingTarget = target;
+			m_gumdramonPendingPoint = hitPoint;
+			m_gumdramonPendingDir = hitDirection;
+			m_gumdramonPendingDamage = damage;
+			m_gumdramonPendingMove = move;
+			m_gumdramonPendingKnockForward = knockForward;
+			m_gumdramonPendingKnockUp = knockUp;
+			m_gumdramonPendingTime = 0.07f;
+			m_gumdramonPending = true;
+		}
+
+		private void ApplyGumdramonPendingHit()
+		{
+			ComponentCreature target = m_gumdramonPendingTarget;
+			if (target == null || target.ComponentBody == null || target.ComponentHealth == null)
+			{
+				return;
+			}
+
+			float finalDamage = CalcDamage(m_gumdramonPendingDamage, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(m_gumdramonPendingMove));
+
+			if (m_gumdramonPendingMove == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
+			{
+				ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+				if (onFire != null)
+				{
+					onFire.SetOnFire(m_componentCreature, 1.5f);
+				}
+			}
+
+			target.ComponentBody.ApplyImpulse(m_gumdramonPendingDir * m_gumdramonPendingKnockForward + new Vector3(0f, m_gumdramonPendingKnockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+		private void ApplyGumdramonHit(float damage, float range, GumdramonHitParticleSystem.GumdramonMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
+			}
+
+			if (move == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
+			{
+				ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+				if (onFire != null)
+				{
+					onFire.SetOnFire(m_componentCreature, 1.5f);
+				}
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+
+			// Cola que se extiende: base de la cola (atras, 1 bloque arriba) -> golpe.
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+			Vector3 tailBase = m_componentBody.Position - forward * 0.6f + new Vector3(0f, 1f, 0f);
+			SpawnTailParticles(tailBase, hitPoint, move, hitDirection);
+		}
+
+		private void SpawnTailParticles(Vector3 tailBase, Vector3 hitPoint, GumdramonHitParticleSystem.GumdramonMove move, Vector3 hitDirection)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			// Constructor que se extiende, no el viejo de punto.
+			GumdramonHitParticleSystem system = new GumdramonHitParticleSystem(tailBase, hitPoint, hitDirection, move);
+			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private void StartMove(GumdramonHitParticleSystem.GumdramonMove move)
+		{
+			m_gumdramonCurrentMove = move;
+			m_gumdramonMoveTime = 0f;
+			m_gumdramonMoveHitDone = false;
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			if (m_componentCreatureModel != null)
+			{
+				m_componentCreatureModel.AttackOrder = true;
+			}
+
+			if (move == GumdramonHitParticleSystem.GumdramonMove.RanGumBreak)
+			{
+				m_ranGumCooldown = 3.5f;
+				m_ranGumHitsLeft = 3;
+				m_gumdramonNextHitTime = 0.05f;
+				m_componentBody.ApplyImpulse(forward * 0.5f); // antes 1.5f, ahora casi no se mueve
+			}
+			else if (move == GumdramonHitParticleSystem.GumdramonMove.JackedHammer)
+			{
+				m_jackedHammerCooldown = 6f;
+				if (m_componentLocomotion != null)
+				{
+					m_componentLocomotion.JumpOrder = 1f;
+				}
+				m_componentBody.ApplyImpulse(forward * 1f + new Vector3(0f, 2f, 0f)); // antes 2f
+			}
+			else if (move == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
+			{
+				m_fireVortexCooldown = 5f;
+				if (m_componentLocomotion != null)
+				{
+					m_componentLocomotion.JumpOrder = 1f;
+				}
+				m_componentBody.ApplyImpulse(forward * 1.5f + new Vector3(0f, 1f, 0f)); // antes 2.5f
+			}
+		}
+
+		private string GetDeathCause(GumdramonHitParticleSystem.GumdramonMove move)
+		{
+			switch (move)
+			{
+				case GumdramonHitParticleSystem.GumdramonMove.RanGumBreak:
+					return LanguageControl.Get("ComponentDigimonBehavior", 13);
+				case GumdramonHitParticleSystem.GumdramonMove.JackedHammer:
+					return LanguageControl.Get("ComponentDigimonBehavior", 14);
+				case GumdramonHitParticleSystem.GumdramonMove.FireVortex:
+					return LanguageControl.Get("ComponentDigimonBehavior", 15);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 13);
 			}
 		}
 
@@ -986,6 +1304,10 @@ namespace Game
 			else if (Type == DigimonType.Guilmon)
 			{
 				m_guilmonCurrentMove = GuilmonHitParticleSystem.GuilmonMove.None;
+			}
+			else if (Type == DigimonType.Gumdramon)
+			{
+				m_gumdramonCurrentMove = GumdramonHitParticleSystem.GumdramonMove.None;
 			}
 		}
 
