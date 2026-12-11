@@ -62,7 +62,7 @@ namespace Game
 					VerticalAlignment = WidgetAlignment.Center
 				};
 				string dateText = string.IsNullOrEmpty(versionInfo.ReleaseDate)
-					? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", "4")
+					? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 4)
 					: versionInfo.ReleaseDate;
 				var dateLabel = new LabelWidget
 				{
@@ -147,7 +147,7 @@ namespace Game
 
 			// Fallback si no se encontró nada
 			var info = m_versions.Find(v => v.Version == version);
-			return info?.Description ?? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", "6");
+			return info?.Description ?? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 6);
 		}
 
 		private void DisplayVersionInfo(ModVersionInfo versionInfo)
@@ -157,14 +157,14 @@ namespace Game
 			m_titleLabel.Text = "v" + versionInfo.DisplayName;
 			string dateText = string.IsNullOrEmpty(versionInfo.ReleaseDate)
 				? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 4)
-				: LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", "3") + " " + versionInfo.ReleaseDate;
+				: LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 3) + " " + versionInfo.ReleaseDate;
 			m_infoLabel.Text = dateText;
 
 			string changes = versionInfo.DetailedChanges ?? versionInfo.Description;
 			m_textLabel.Text = changes;
 
 			int count = CountChanges(changes);
-			m_changesCountLabel.Text = LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", "5") + " (" + count.ToString() + ")";
+			m_changesCountLabel.Text = LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 5) + " (" + count.ToString() + ")";
 
 			if (m_latestBadge != null)
 			{
