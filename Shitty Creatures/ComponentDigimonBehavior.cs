@@ -73,6 +73,34 @@ namespace Game
 			}
 		}
 
+		private float m_rockDamashiiCooldown;
+		private float m_soulCrusherCooldown;
+		private float m_rowdyCooldown;
+		private ComponentCreature m_rockDamashiiPendingTarget;
+		private float m_rockDamashiiPendingTime;
+		private Vector3 m_rockDamashiiPendingPoint;
+		private Vector3 m_rockDamashiiPendingDir;
+		private bool m_rockDamashiiPending;
+
+		private ShoutmonHitParticleSystem.ShoutmonMove m_shoutmonCurrentMove;
+		private float m_shoutmonMoveTime;
+		private float m_shoutmonNextHitTime;
+		private int m_rowdyHitsLeft;
+		private bool m_shoutmonMoveHitDone;
+
+		public ShoutmonHitParticleSystem.ShoutmonMove CurrentShoutmonMove => m_shoutmonCurrentMove;
+		public float ShoutmonMoveTime => m_shoutmonMoveTime;
+		public float ShoutmonMoveProgress
+		{
+			get
+			{
+				if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii) return MathUtils.Saturate(m_shoutmonMoveTime / 0.45f);
+				if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker) return MathUtils.Saturate(m_shoutmonMoveTime / 0.5f);
+				if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher) return MathUtils.Saturate(m_shoutmonMoveTime / 0.4f);
+				return 0f;
+			}
+		}
+
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -96,6 +124,24 @@ namespace Game
 			if (m_componentCreature == null || m_componentCreature.ComponentHealth == null || m_componentCreature.ComponentHealth.Health <= 0f)
 			{
 				return;
+			}
+
+			// Rock Damashii: el daño llega cuando el particle llega, no cuando sale.
+			if (m_rockDamashiiPending)
+			{
+				m_rockDamashiiPendingTime -= dt;
+				if (m_rockDamashiiPendingTime <= 0f)
+				{
+					m_rockDamashiiPending = false;
+					ComponentCreature pendingTarget = m_rockDamashiiPendingTarget;
+					Vector3 pendingPoint = m_rockDamashiiPendingPoint;
+					Vector3 pendingDir = m_rockDamashiiPendingDir;
+					m_rockDamashiiPendingTarget = null;
+					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
+					{
+						ApplyRockDamashiiImpact(pendingTarget, pendingPoint, pendingDir);
+					}
+				}
 			}
 
 			// Baby Flame: el daño llega cuando el particle llega, no cuando sale.
@@ -180,6 +226,40 @@ namespace Game
 				else if (m_uppercutCooldown <= 0f && distance <= 2.6f)
 				{
 					StartMove(AgumonHitParticleSystem.AgumonMove.ClawUppercut);
+				}
+			}
+
+			else if (Type == DigimonType.Shoutmon)
+			{
+				if (m_rockDamashiiCooldown > 0f) m_rockDamashiiCooldown -= dt;
+				if (m_soulCrusherCooldown > 0f) m_soulCrusherCooldown -= dt;
+				if (m_rowdyCooldown > 0f) m_rowdyCooldown -= dt;
+
+				if (m_shoutmonCurrentMove != ShoutmonHitParticleSystem.ShoutmonMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
+
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				if (m_rockDamashiiCooldown <= 0f && distance >= 3f && distance <= 7f)
+				{
+					StartMove(ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii);
+				}
+				else if (m_soulCrusherCooldown <= 0f && distance <= 2.6f)
+				{
+					StartMove(ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher);
+				}
+				else if (m_rowdyCooldown <= 0f && distance <= 2.2f)
+				{
+					StartMove(ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker);
 				}
 			}
 		}
@@ -311,7 +391,7 @@ namespace Game
 				{
 					if (m_sharpClawHitsLeft > 0 && m_agumonMoveTime >= m_agumonNextHitTime)
 					{
-						ApplyAgumonHit(0.07f, 2.2f, AgumonHitParticleSystem.AgumonMove.SharpClaw, 1f, 0.5f); // 3 golpes = ~21% a NPC normal
+						ApplyAgumonHit(0.07f, 2.2f, AgumonHitParticleSystem.AgumonMove.SharpClaw, 1f, 0.5f);
 						m_sharpClawHitsLeft--;
 						m_agumonNextHitTime += 0.15f;
 					}
@@ -324,7 +404,7 @@ namespace Game
 				{
 					if (!m_agumonMoveHitDone && m_agumonMoveTime >= 0.15f)
 					{
-						ApplyAgumonHit(0.18f, 2.8f, AgumonHitParticleSystem.AgumonMove.ClawUppercut, 3f, 6f); // ~18% a NPC normal
+						ApplyAgumonHit(0.18f, 2.8f, AgumonHitParticleSystem.AgumonMove.ClawUppercut, 3f, 6f);
 						m_agumonMoveHitDone = true;
 					}
 					if (m_agumonMoveTime >= 0.4f)
@@ -332,6 +412,208 @@ namespace Game
 						EndMove();
 					}
 				}
+			}
+			else if (Type == DigimonType.Shoutmon)
+			{
+				m_shoutmonMoveTime += dt;
+
+				if (m_componentCreatureModel != null)
+				{
+					m_componentCreatureModel.AttackOrder = true;
+				}
+
+				if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii)
+				{
+					if (!m_shoutmonMoveHitDone && m_shoutmonMoveTime >= 0.18f)
+					{
+						FireRockDamashii();
+						m_shoutmonMoveHitDone = true;
+					}
+					if (m_shoutmonMoveTime >= 0.45f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker)
+				{
+					if (m_rowdyHitsLeft > 0 && m_shoutmonMoveTime >= m_shoutmonNextHitTime)
+					{
+						ApplyShoutmonHit(0.06f, 2.2f, ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker, 1f, 0.5f);
+						m_rowdyHitsLeft--;
+						m_shoutmonNextHitTime += 0.15f;
+					}
+					if (m_shoutmonMoveTime >= 0.5f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher)
+				{
+					if (!m_shoutmonMoveHitDone && m_shoutmonMoveTime >= 0.15f)
+					{
+						// Grito a quemarropa, sin mic: version grito de Soul Crusher.
+						ApplyShoutmonHit(0.22f, 2.6f, ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher, 3f, 1f);
+						m_shoutmonMoveHitDone = true;
+					}
+					if (m_shoutmonMoveTime >= 0.4f)
+					{
+						EndMove();
+					}
+				}
+			}
+		}
+
+		private void FireRockDamashii()
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			// Mano de Shoutmon, no boca. Sin mic, la bola sale de la mano.
+			Vector3 hand = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.1f, 0f);
+			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 dir = Vector3.Normalize(targetPoint - hand);
+			float distance = Vector3.Distance(hand, targetPoint);
+
+			// 1. Particle que viaja, se ve la bola de fuego.
+			ShoutmonHitParticleSystem traveling = new ShoutmonHitParticleSystem(hand, targetPoint, dir);
+			m_subsystemParticles.AddParticleSystem(traveling, false);
+
+			// 2. Daño programado para cuando llega: distancia / velocidad (10).
+			m_rockDamashiiPendingTarget = target;
+			m_rockDamashiiPendingPoint = targetPoint;
+			m_rockDamashiiPendingDir = dir;
+			m_rockDamashiiPendingTime = distance / 10f;
+			m_rockDamashiiPending = true;
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+
+		private void ApplyRockDamashiiImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		{
+			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			{
+				return;
+			}
+
+			// 0.30 = fuerte, pero no one-shot. Ya dividido por AttackResilience.
+			float finalDamage = CalcDamage(0.30f, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii));
+
+			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+			if (onFire != null)
+			{
+				onFire.SetOnFire(m_componentCreature, 1.2f);
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
+
+			SpawnParticles(hitPoint, ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii, hitDirection);
+		}
+
+		private void ApplyShoutmonHit(float damage, float range, ShoutmonHitParticleSystem.ShoutmonMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+
+			SpawnParticles(hitPoint, move, hitDirection);
+		}
+
+		private void StartMove(ShoutmonHitParticleSystem.ShoutmonMove move)
+		{
+			m_shoutmonCurrentMove = move;
+			m_shoutmonMoveTime = 0f;
+			m_shoutmonMoveHitDone = false;
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			if (m_componentCreatureModel != null)
+			{
+				m_componentCreatureModel.AttackOrder = true;
+			}
+
+			if (move == ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii)
+			{
+				m_rockDamashiiCooldown = 5f;
+			}
+			else if (move == ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker)
+			{
+				// Sin mic: combo de puños, no baston con objeto.
+				m_rowdyCooldown = 3.5f;
+				m_rowdyHitsLeft = 3;
+				m_shoutmonNextHitTime = 0.05f;
+				m_componentBody.ApplyImpulse(forward * 1.5f);
+			}
+			else if (move == ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher)
+			{
+				// Sin mic: grito, no golpe con objeto.
+				m_soulCrusherCooldown = 6f;
+				m_componentBody.ApplyImpulse(forward * 2f);
+			}
+		}
+
+		private void SpawnParticles(Vector3 point, ShoutmonHitParticleSystem.ShoutmonMove move, Vector3 hitDirection)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			ShoutmonHitParticleSystem system = new ShoutmonHitParticleSystem(point, move, hitDirection);
+			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private string GetDeathCause(ShoutmonHitParticleSystem.ShoutmonMove move)
+		{
+			switch (move)
+			{
+				case ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii:
+					return LanguageControl.Get("ComponentDigimonBehavior", 7);
+				case ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher:
+					return LanguageControl.Get("ComponentDigimonBehavior", 8);
+				case ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker:
+					return LanguageControl.Get("ComponentDigimonBehavior", 9);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 7);
 			}
 		}
 
@@ -414,6 +696,10 @@ namespace Game
 			else if (Type == DigimonType.Agumon)
 			{
 				m_agumonCurrentMove = AgumonHitParticleSystem.AgumonMove.None;
+			}
+			else if (Type == DigimonType.Shoutmon)
+			{
+				m_shoutmonCurrentMove = ShoutmonHitParticleSystem.ShoutmonMove.None;
 			}
 		}
 
