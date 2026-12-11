@@ -50,6 +50,7 @@ namespace Game
 			int slotValue = inventory.GetSlotValue(activeSlotIndex);
 			int slotCount = inventory.GetSlotCount(activeSlotIndex);
 			int contents = Terrain.ExtractContents(slotValue);
+			int data = Terrain.ExtractData(slotValue);
 			int newValue = slotValue;
 			if (contents != m_RevolverBlockIndex || slotCount <= 0) return false;
 
@@ -61,21 +62,17 @@ namespace Game
 			}
 			float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
 			float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-			Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01 : 0.03)
-				+ 0.2 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
+
+			// Como mosquete: sin * 2f, sin drift Y
+			Vector3 v = ((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01f : 0.03f)
+				+ 0.2f * MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
 				{
 					X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
 					Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
 					Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
 				};
-			if (aimTime > 1f)
-			{
-				if (aimTime < 6f) aim.Direction.Y += 0.048f * (aimTime - 1f);
-				else aim.Direction.Y += 0.16f;
-			}
-			aim.Direction = Vector3.Normalize(aim.Direction + noise * 2f);
+			aim.Direction = Vector3.Normalize(aim.Direction + v);
 
-			int data = Terrain.ExtractData(slotValue);
 			RevolverState revolverState = RevolverBlock.GetRevolverState(data);
 			int bulletNum = RevolverBlock.GetBulletNum(data);
 
@@ -83,6 +80,7 @@ namespace Game
 			{
 				case AimState.InProgress:
 					{
+						// Como mosquete: solo pose, no dispara aqui
 						ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
 						if (firstPersonModel != null)
 						{
@@ -137,7 +135,7 @@ namespace Game
 							newValue = Terrain.MakeBlockValue(m_RevolverBlockIndex, 0, newData);
 
 							ComponentPlayer p2 = componentMiner.ComponentPlayer;
-							if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(), Color.White, true, false);
+							if (p2 != null) p2.ComponentGui.DisplaySmallMessage(remaining.ToString(CultureInfo.InvariantCulture), Color.White, true, false);
 						}
 						else
 						{
@@ -158,7 +156,8 @@ namespace Game
 					}
 			}
 
-			if (state == AimState.Completed && newValue != slotValue)
+			// Como mosquete: escritura una sola vez al final, sin chequear state == Completed
+			if (newValue != slotValue)
 			{
 				inventory.RemoveSlotItems(activeSlotIndex, 1);
 				inventory.AddSlotItems(activeSlotIndex, newValue, 1);
