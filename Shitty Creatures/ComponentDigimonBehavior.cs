@@ -26,30 +26,22 @@ namespace Game
 		private float m_headbuttCooldown;
 		private float m_kickCooldown;
 
-		private VeemonMove m_currentMove;
+		private VeemonHitParticleSystem.VeemonMove m_currentMove;
 		private float m_moveTime;
 		private float m_nextHitTime;
 		private int m_boomHitsLeft;
 		private bool m_moveHitDone;
-		public VeemonMove CurrentMove => m_currentMove;
+		public VeemonHitParticleSystem.VeemonMove CurrentMove => m_currentMove;
 		public float MoveTime => m_moveTime;
 		public float MoveProgress
 		{
 			get
 			{
-				if (m_currentMove == VeemonMove.BoomBoom) return MathUtils.Saturate(m_moveTime / 0.5f);
-				if (m_currentMove == VeemonMove.Headbutt) return MathUtils.Saturate(m_moveTime / 0.35f);
-				if (m_currentMove == VeemonMove.HoppingKick) return MathUtils.Saturate(m_moveTime / 0.5f);
+				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.BoomBoom) return MathUtils.Saturate(m_moveTime / 0.5f);
+				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.Headbutt) return MathUtils.Saturate(m_moveTime / 0.35f);
+				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick) return MathUtils.Saturate(m_moveTime / 0.5f);
 				return 0f;
 			}
-		}
-
-		public enum VeemonMove
-		{
-			None,
-			BoomBoom,
-			Headbutt,
-			HoppingKick
 		}
 
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
@@ -85,7 +77,7 @@ namespace Game
 			if (m_headbuttCooldown > 0f) m_headbuttCooldown -= dt;
 			if (m_kickCooldown > 0f) m_kickCooldown -= dt;
 
-			if (m_currentMove != VeemonMove.None)
+			if (m_currentMove != VeemonHitParticleSystem.VeemonMove.None)
 			{
 				UpdateCurrentMove(dt);
 				return;
@@ -102,15 +94,15 @@ namespace Game
 			// Solo se activa cuando Chase ya tiene target y ya lo acercó. No busca, no sigue.
 			if (m_kickCooldown <= 0f && distance >= 1.8f && distance <= 3.8f)
 			{
-				StartMove(VeemonMove.HoppingKick);
+				StartMove(VeemonHitParticleSystem.VeemonMove.HoppingKick);
 			}
 			else if (m_headbuttCooldown <= 0f && distance <= 2.6f)
 			{
-				StartMove(VeemonMove.Headbutt);
+				StartMove(VeemonHitParticleSystem.VeemonMove.Headbutt);
 			}
 			else if (m_boomCooldown <= 0f && distance <= 2.0f)
 			{
-				StartMove(VeemonMove.BoomBoom);
+				StartMove(VeemonHitParticleSystem.VeemonMove.BoomBoom);
 			}
 		}
 
@@ -119,7 +111,7 @@ namespace Game
 			return m_chase != null ? m_chase.Target : null;
 		}
 
-		private void StartMove(VeemonMove move)
+		private void StartMove(VeemonHitParticleSystem.VeemonMove move)
 		{
 			m_currentMove = move;
 			m_moveTime = 0f;
@@ -137,20 +129,20 @@ namespace Game
 				m_componentCreatureModel.AttackOrder = true;
 			}
 
-			if (move == VeemonMove.BoomBoom)
+			if (move == VeemonHitParticleSystem.VeemonMove.BoomBoom)
 			{
 				// Bunbun Punch: 3 golpes rapidos con ambos puños.
 				m_boomCooldown = 3.5f;
 				m_boomHitsLeft = 3;
 				m_nextHitTime = 0.05f;
 			}
-			else if (move == VeemonMove.Headbutt)
+			else if (move == VeemonHitParticleSystem.VeemonMove.Headbutt)
 			{
 				// V-mon Head: embestida + cabezazo.
 				m_headbuttCooldown = 6f;
 				m_componentBody.ApplyImpulse(forward * 2.5f);
 			}
-			else if (move == VeemonMove.HoppingKick)
+			else if (move == VeemonHitParticleSystem.VeemonMove.HoppingKick)
 			{
 				// Hopping Kick: salto + patada con ambos pies.
 				m_kickCooldown = 5f;
@@ -171,16 +163,22 @@ namespace Game
 			{
 				m_componentCreatureModel.AttackOrder = true;
 			}
-			if (m_currentMove == VeemonMove.HoppingKick && m_moveTime < 0.12f && m_componentLocomotion != null)
+			if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick && m_moveTime < 0.12f && m_componentLocomotion != null)
 			{
 				m_componentLocomotion.JumpOrder = 1f;
 			}
 
-			if (m_currentMove == VeemonMove.BoomBoom)
+			if (m_currentMove == VeemonHitParticleSystem.VeemonMove.BoomBoom)
 			{
 				if (m_boomHitsLeft > 0 && m_moveTime >= m_nextHitTime)
 				{
-					ApplyVeemonHit(2f, 2.2f, new Color(64, 140, 255, 255), 1f, 0.5f);
+					ApplyVeemonHit(
+	2f,
+	2.2f,
+	VeemonHitParticleSystem.VeemonMove.BoomBoom,
+	1f,
+	0.5f
+);
 					m_boomHitsLeft--;
 					m_nextHitTime += 0.15f;
 				}
@@ -189,11 +187,17 @@ namespace Game
 					EndMove();
 				}
 			}
-			else if (m_currentMove == VeemonMove.Headbutt)
+			else if (m_currentMove == VeemonHitParticleSystem.VeemonMove.Headbutt)
 			{
 				if (!m_moveHitDone && m_moveTime >= 0.12f)
 				{
-					ApplyVeemonHit(8f, 2.8f, Color.Yellow, 8f, 3f);
+					ApplyVeemonHit(
+	8f,
+	2.8f,
+	VeemonHitParticleSystem.VeemonMove.Headbutt,
+	8f,
+	3f
+);
 					m_moveHitDone = true;
 				}
 				if (m_moveTime >= 0.35f)
@@ -201,11 +205,17 @@ namespace Game
 					EndMove();
 				}
 			}
-			else if (m_currentMove == VeemonMove.HoppingKick)
+			else if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick)
 			{
 				if (!m_moveHitDone && m_moveTime >= 0.22f)
 				{
-					ApplyVeemonHit(6f, 3f, Color.White, 5f, 4f);
+					ApplyVeemonHit(
+	6f,
+	3f,
+	VeemonHitParticleSystem.VeemonMove.HoppingKick,
+	5f,
+	4f
+);
 					m_moveHitDone = true;
 				}
 				if (m_moveTime >= 0.5f)
@@ -217,16 +227,17 @@ namespace Game
 
 		private void EndMove()
 		{
-			m_currentMove = VeemonMove.None;
+			m_currentMove = VeemonHitParticleSystem.VeemonMove.None;
 		}
 
-		private void ApplyVeemonHit(float damage, float range, Color color, float knockForward, float knockUp)
+		private void ApplyVeemonHit(float damage, float range, VeemonHitParticleSystem.VeemonMove move, float knockForward, float knockUp)
 		{
 			ComponentCreature target = GetTarget();
 			if (target == null || target.ComponentBody == null)
 			{
 				return;
 			}
+
 			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
 			{
 				return;
@@ -235,26 +246,38 @@ namespace Game
 			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
 			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
 
-			// Daño directo a puño limpio, sin depender del item en mano.
+			// Daño directo a puño limpio.
 			float finalDamage = damage * m_random.Float(0.9f, 1.1f);
-			ComponentMiner.AttackBody(target.ComponentBody, m_componentCreature, hitPoint, hitDirection, finalDamage, true);
 
-			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+			ComponentMiner.AttackBody(
+				target.ComponentBody,
+				m_componentCreature,
+				hitPoint,
+				hitDirection,
+				finalDamage,
+				true
+			);
+
+			target.ComponentBody.ApplyImpulse(
+				hitDirection * knockForward + new Vector3(0f, knockUp, 0f)
+			);
 
 			if (m_componentCreature.ComponentCreatureSounds != null)
 			{
 				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
 			}
-			SpawnParticles(hitPoint, color);
+
+			// Generar partículas usando el movimiento correspondiente.
+			SpawnParticles(hitPoint, move, hitDirection);
 		}
 
-		private void SpawnParticles(Vector3 point, Color color)
+		private void SpawnParticles(Vector3 point, VeemonHitParticleSystem.VeemonMove move, Vector3 hitDirection)
 		{
 			if (m_subsystemParticles == null)
 			{
 				return;
 			}
-			VeemonHitParticleSystem system = new VeemonHitParticleSystem(point, color, 10);
+			VeemonHitParticleSystem system = new VeemonHitParticleSystem(point, move, hitDirection);
 			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 	}
