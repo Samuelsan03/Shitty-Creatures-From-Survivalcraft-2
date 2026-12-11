@@ -45,6 +45,34 @@ namespace Game
 			}
 		}
 
+		private float m_babyFlameCooldown;
+		private float m_sharpClawCooldown;
+		private float m_uppercutCooldown;
+		private ComponentCreature m_babyFlamePendingTarget;
+		private float m_babyFlamePendingTime;
+		private Vector3 m_babyFlamePendingPoint;
+		private Vector3 m_babyFlamePendingDir;
+		private bool m_babyFlamePending;
+
+		private AgumonHitParticleSystem.AgumonMove m_agumonCurrentMove;
+		private float m_agumonMoveTime;
+		private float m_agumonNextHitTime;
+		private int m_sharpClawHitsLeft;
+		private bool m_agumonMoveHitDone;
+
+		public AgumonHitParticleSystem.AgumonMove CurrentAgumonMove => m_agumonCurrentMove;
+		public float AgumonMoveTime => m_agumonMoveTime;
+		public float AgumonMoveProgress
+		{
+			get
+			{
+				if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.BabyFlame) return MathUtils.Saturate(m_agumonMoveTime / 0.45f);
+				if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.SharpClaw) return MathUtils.Saturate(m_agumonMoveTime / 0.5f);
+				if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.ClawUppercut) return MathUtils.Saturate(m_agumonMoveTime / 0.4f);
+				return 0f;
+			}
+		}
+
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -65,45 +93,94 @@ namespace Game
 
 		public void Update(float dt)
 		{
-			if (Type != DigimonType.Veemon)
-			{
-				return;
-			}
 			if (m_componentCreature == null || m_componentCreature.ComponentHealth == null || m_componentCreature.ComponentHealth.Health <= 0f)
 			{
 				return;
 			}
 
-			if (m_boomCooldown > 0f) m_boomCooldown -= dt;
-			if (m_headbuttCooldown > 0f) m_headbuttCooldown -= dt;
-			if (m_kickCooldown > 0f) m_kickCooldown -= dt;
-
-			if (m_currentMove != VeemonHitParticleSystem.VeemonMove.None)
+			// Baby Flame: el daño llega cuando el particle llega, no cuando sale.
+			if (m_babyFlamePending)
 			{
-				UpdateCurrentMove(dt);
-				return;
+				m_babyFlamePendingTime -= dt;
+				if (m_babyFlamePendingTime <= 0f)
+				{
+					m_babyFlamePending = false;
+					ComponentCreature pendingTarget = m_babyFlamePendingTarget;
+					Vector3 pendingPoint = m_babyFlamePendingPoint;
+					Vector3 pendingDir = m_babyFlamePendingDir;
+					m_babyFlamePendingTarget = null;
+					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
+					{
+						ApplyBabyFlameImpact(pendingTarget, pendingPoint, pendingDir);
+					}
+				}
 			}
 
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+			if (Type == DigimonType.Veemon)
 			{
-				return;
-			}
+				if (m_boomCooldown > 0f) m_boomCooldown -= dt;
+				if (m_headbuttCooldown > 0f) m_headbuttCooldown -= dt;
+				if (m_kickCooldown > 0f) m_kickCooldown -= dt;
 
-			float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+				if (m_currentMove != VeemonHitParticleSystem.VeemonMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
 
-			// Solo se activa cuando Chase ya tiene target y ya lo acercó. No busca, no sigue.
-			if (m_kickCooldown <= 0f && distance >= 1.8f && distance <= 3.8f)
-			{
-				StartMove(VeemonHitParticleSystem.VeemonMove.HoppingKick);
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				if (m_kickCooldown <= 0f && distance >= 1.8f && distance <= 3.8f)
+				{
+					StartMove(VeemonHitParticleSystem.VeemonMove.HoppingKick);
+				}
+				else if (m_headbuttCooldown <= 0f && distance <= 2.6f)
+				{
+					StartMove(VeemonHitParticleSystem.VeemonMove.Headbutt);
+				}
+				else if (m_boomCooldown <= 0f && distance <= 2.0f)
+				{
+					StartMove(VeemonHitParticleSystem.VeemonMove.BoomBoom);
+				}
 			}
-			else if (m_headbuttCooldown <= 0f && distance <= 2.6f)
+			else if (Type == DigimonType.Agumon)
 			{
-				StartMove(VeemonHitParticleSystem.VeemonMove.Headbutt);
-			}
-			else if (m_boomCooldown <= 0f && distance <= 2.0f)
-			{
-				StartMove(VeemonHitParticleSystem.VeemonMove.BoomBoom);
+				if (m_babyFlameCooldown > 0f) m_babyFlameCooldown -= dt;
+				if (m_sharpClawCooldown > 0f) m_sharpClawCooldown -= dt;
+				if (m_uppercutCooldown > 0f) m_uppercutCooldown -= dt;
+
+				if (m_agumonCurrentMove != AgumonHitParticleSystem.AgumonMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
+
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				if (m_babyFlameCooldown <= 0f && distance >= 3f && distance <= 7f)
+				{
+					StartMove(AgumonHitParticleSystem.AgumonMove.BabyFlame);
+				}
+				else if (m_sharpClawCooldown <= 0f && distance <= 2.2f)
+				{
+					StartMove(AgumonHitParticleSystem.AgumonMove.SharpClaw);
+				}
+				else if (m_uppercutCooldown <= 0f && distance <= 2.6f)
+				{
+					StartMove(AgumonHitParticleSystem.AgumonMove.ClawUppercut);
+				}
 			}
 		}
 
@@ -157,78 +234,217 @@ namespace Game
 
 		private void UpdateCurrentMove(float dt)
 		{
-			m_moveTime += dt;
+			if (Type == DigimonType.Veemon)
+			{
+				m_moveTime += dt;
 
-			// Mantener cada frame, si no HumanModel lo borra y no se ve el golpe.
-			if (m_componentCreatureModel != null)
-			{
-				m_componentCreatureModel.AttackOrder = true;
-			}
-			if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick && m_moveTime < 0.12f && m_componentLocomotion != null)
-			{
-				m_componentLocomotion.JumpOrder = 1f;
-			}
+				// Mantener cada frame, si no HumanModel lo borra y no se ve el golpe.
+				if (m_componentCreatureModel != null)
+				{
+					m_componentCreatureModel.AttackOrder = true;
+				}
+				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick && m_moveTime < 0.12f && m_componentLocomotion != null)
+				{
+					m_componentLocomotion.JumpOrder = 1f;
+				}
 
-			if (m_currentMove == VeemonHitParticleSystem.VeemonMove.BoomBoom)
-			{
-				if (m_boomHitsLeft > 0 && m_moveTime >= m_nextHitTime)
+				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.BoomBoom)
 				{
-					ApplyVeemonHit(
-	2f,
-	2.2f,
-	VeemonHitParticleSystem.VeemonMove.BoomBoom,
-	1f,
-	0.5f
-);
-					m_boomHitsLeft--;
-					m_nextHitTime += 0.15f;
+					if (m_boomHitsLeft > 0 && m_moveTime >= m_nextHitTime)
+					{
+						ApplyVeemonHit(2f, 2.2f, VeemonHitParticleSystem.VeemonMove.BoomBoom, 1f, 0.5f);
+						m_boomHitsLeft--;
+						m_nextHitTime += 0.15f;
+					}
+					if (m_moveTime >= 0.5f)
+					{
+						EndMove();
+					}
 				}
-				if (m_moveTime >= 0.5f)
+				else if (m_currentMove == VeemonHitParticleSystem.VeemonMove.Headbutt)
 				{
-					EndMove();
+					if (!m_moveHitDone && m_moveTime >= 0.12f)
+					{
+						ApplyVeemonHit(8f, 2.8f, VeemonHitParticleSystem.VeemonMove.Headbutt, 8f, 3f);
+						m_moveHitDone = true;
+					}
+					if (m_moveTime >= 0.35f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick)
+				{
+					if (!m_moveHitDone && m_moveTime >= 0.22f)
+					{
+						ApplyVeemonHit(6f, 3f, VeemonHitParticleSystem.VeemonMove.HoppingKick, 5f, 4f);
+						m_moveHitDone = true;
+					}
+					if (m_moveTime >= 0.5f)
+					{
+						EndMove();
+					}
 				}
 			}
-			else if (m_currentMove == VeemonHitParticleSystem.VeemonMove.Headbutt)
+			else if (Type == DigimonType.Agumon)
 			{
-				if (!m_moveHitDone && m_moveTime >= 0.12f)
+				m_agumonMoveTime += dt;
+
+				if (m_componentCreatureModel != null)
 				{
-					ApplyVeemonHit(
-	8f,
-	2.8f,
-	VeemonHitParticleSystem.VeemonMove.Headbutt,
-	8f,
-	3f
-);
-					m_moveHitDone = true;
+					m_componentCreatureModel.AttackOrder = true;
 				}
-				if (m_moveTime >= 0.35f)
+
+				if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.BabyFlame)
 				{
-					EndMove();
+					if (!m_agumonMoveHitDone && m_agumonMoveTime >= 0.18f)
+					{
+						FireBabyFlame();
+						m_agumonMoveHitDone = true;
+					}
+					if (m_agumonMoveTime >= 0.45f)
+					{
+						EndMove();
+					}
 				}
-			}
-			else if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick)
-			{
-				if (!m_moveHitDone && m_moveTime >= 0.22f)
+				else if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.SharpClaw)
 				{
-					ApplyVeemonHit(
-	6f,
-	3f,
-	VeemonHitParticleSystem.VeemonMove.HoppingKick,
-	5f,
-	4f
-);
-					m_moveHitDone = true;
+					if (m_sharpClawHitsLeft > 0 && m_agumonMoveTime >= m_agumonNextHitTime)
+					{
+						ApplyAgumonHit(2f, 2.2f, AgumonHitParticleSystem.AgumonMove.SharpClaw, 1f, 0.5f);
+						m_sharpClawHitsLeft--;
+						m_agumonNextHitTime += 0.15f;
+					}
+					if (m_agumonMoveTime >= 0.5f)
+					{
+						EndMove();
+					}
 				}
-				if (m_moveTime >= 0.5f)
+				else if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.ClawUppercut)
 				{
-					EndMove();
+					if (!m_agumonMoveHitDone && m_agumonMoveTime >= 0.15f)
+					{
+						ApplyAgumonHit(8f, 2.8f, AgumonHitParticleSystem.AgumonMove.ClawUppercut, 3f, 6f);
+						m_agumonMoveHitDone = true;
+					}
+					if (m_agumonMoveTime >= 0.4f)
+					{
+						EndMove();
+					}
 				}
 			}
 		}
 
+		private void FireBabyFlame()
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			// Boca de Agumon.
+			Vector3 mouth = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.2f, 0f);
+			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 dir = Vector3.Normalize(targetPoint - mouth);
+			float distance = Vector3.Distance(mouth, targetPoint);
+
+			// 1. Particle que viaja, se ve la lanza de fuego.
+			AgumonHitParticleSystem traveling = new AgumonHitParticleSystem(mouth, targetPoint, dir);
+			m_subsystemParticles.AddParticleSystem(traveling, false);
+
+			// 2. Daño programado para cuando llega: distancia / velocidad (10).
+			m_babyFlamePendingTarget = target;
+			m_babyFlamePendingPoint = targetPoint;
+			m_babyFlamePendingDir = dir;
+			m_babyFlamePendingTime = distance / 10f;
+			m_babyFlamePending = true;
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+
+		private void ApplyBabyFlameImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		{
+			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			{
+				return;
+			}
+
+			float finalDamage = 7f * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, true, GetDeathCause(AgumonHitParticleSystem.AgumonMove.BabyFlame));
+
+			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+			if (onFire != null)
+			{
+				onFire.SetOnFire(m_componentCreature, 2.5f);
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
+
+			// Estallido de impacto en el punto donde llegó.
+			SpawnParticles(hitPoint, AgumonHitParticleSystem.AgumonMove.BabyFlame, hitDirection);
+		}
+
 		private void EndMove()
 		{
-			m_currentMove = VeemonHitParticleSystem.VeemonMove.None;
+			if (Type == DigimonType.Veemon)
+			{
+				m_currentMove = VeemonHitParticleSystem.VeemonMove.None;
+			}
+			else if (Type == DigimonType.Agumon)
+			{
+				m_agumonCurrentMove = AgumonHitParticleSystem.AgumonMove.None;
+			}
+		}
+
+		private void ApplyAgumonHit(float damage, float range, AgumonHitParticleSystem.AgumonMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+			float finalDamage = damage * m_random.Float(0.9f, 1.1f);
+
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, true, GetDeathCause(move));
+			}
+
+			if (move == AgumonHitParticleSystem.AgumonMove.BabyFlame)
+			{
+				ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+				if (onFire != null)
+				{
+					onFire.SetOnFire(m_componentCreature, 2.5f);
+				}
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+
+			SpawnParticles(hitPoint, move, hitDirection);
 		}
 
 		private void ApplyVeemonHit(float damage, float range, VeemonHitParticleSystem.VeemonMove move, float knockForward, float knockUp)
@@ -278,18 +494,79 @@ namespace Game
 			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
-		private string GetDeathCause(VeemonMove move)
+		private void SpawnParticles(Vector3 point, AgumonHitParticleSystem.AgumonMove move, Vector3 hitDirection)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			AgumonHitParticleSystem system = new AgumonHitParticleSystem(point, move, hitDirection);
+			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private void StartMove(AgumonHitParticleSystem.AgumonMove move)
+		{
+			m_agumonCurrentMove = move;
+			m_agumonMoveTime = 0f;
+			m_agumonMoveHitDone = false;
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			if (m_componentCreatureModel != null)
+			{
+				m_componentCreatureModel.AttackOrder = true;
+			}
+
+			if (move == AgumonHitParticleSystem.AgumonMove.BabyFlame)
+			{
+				m_babyFlameCooldown = 5f;
+			}
+			else if (move == AgumonHitParticleSystem.AgumonMove.SharpClaw)
+			{
+				m_sharpClawCooldown = 3.5f;
+				m_sharpClawHitsLeft = 3;
+				m_agumonNextHitTime = 0.05f;
+				m_componentBody.ApplyImpulse(forward * 1.5f);
+			}
+			else if (move == AgumonHitParticleSystem.AgumonMove.ClawUppercut)
+			{
+				m_uppercutCooldown = 6f;
+				m_componentBody.ApplyImpulse(forward * 2f);
+			}
+		}
+
+		private string GetDeathCause(VeemonHitParticleSystem.VeemonMove move)
 		{
 			switch (move)
 			{
-				case VeemonMove.BoomBoom:
+				case VeemonHitParticleSystem.VeemonMove.BoomBoom:
 					return LanguageControl.Get("ComponentDigimonBehavior", 1);
-				case VeemonMove.Headbutt:
+				case VeemonHitParticleSystem.VeemonMove.Headbutt:
 					return LanguageControl.Get("ComponentDigimonBehavior", 2);
-				case VeemonMove.HoppingKick:
+				case VeemonHitParticleSystem.VeemonMove.HoppingKick:
 					return LanguageControl.Get("ComponentDigimonBehavior", 3);
 				default:
 					return LanguageControl.Get("ComponentDigimonBehavior", 1);
+			}
+		}
+
+		private string GetDeathCause(AgumonHitParticleSystem.AgumonMove move)
+		{
+			switch (move)
+			{
+				case AgumonHitParticleSystem.AgumonMove.BabyFlame:
+					return LanguageControl.Get("ComponentDigimonBehavior", 4);
+				case AgumonHitParticleSystem.AgumonMove.SharpClaw:
+					return LanguageControl.Get("ComponentDigimonBehavior", 5);
+				case AgumonHitParticleSystem.AgumonMove.ClawUppercut:
+					return LanguageControl.Get("ComponentDigimonBehavior", 6);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 4);
 			}
 		}
 	}
