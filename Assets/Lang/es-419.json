@@ -1207,7 +1207,9 @@
       "11": "Sí",
       "12": "No",
       "13": "Peligrosidad",
-      "14": "Archivo"
+      "14": "Archivo",
+      "15": "Jefe",
+      "16": "Criatura jefe. Tiene mucha más salud y daño que las criaturas normales, y muestra una barra de salud de jefe durante el combate. Su dificultad aumenta mucho más con cada nivel de dificultad. No lo enfrentes sin estar preparado."
     },
     "BestiaryInfectedScreen": {
       "1": "Bestiario de infectados y bandidos",
@@ -1223,6 +1225,11 @@
       "11": "La peligrosidad es una estimación de lo peligrosa que es una criatura en combate. No representa su salud ni su daño exactos.",
       "12": "Entendido",
       "18": "La peligrosidad se calcula en función de la resistencia, el ataque, la velocidad y el salto, y cambia según la dificultad que hayas seleccionado en el bestiario. Los jefes, las criaturas voladoras y los bandidos tienen escalados diferentes. Su comportamiento especial, la cantidad de enemigos y el terreno también pueden hacer que un combate sea más difícil de lo que indica su nivel de peligrosidad.",
+      "19": "Jefes",
+      "20": "Los jefes son criaturas especiales mucho más fuertes que los infectados o bandidos normales. Puedes reconocerlos porque su ficha muestra la etiqueta JEFE. Un jefe tiene mucha más salud y daño que una criatura normal con el mismo nivel de amenaza. Cuando luchas contra uno, aparece una barra de salud de jefe en la parte superior de la pantalla para que puedas ver cuánta salud le queda.",
+      "21": "Un jefe no lucha como una criatura normal. Sus ataques son más fuertes, resiste mucho más daño y puede tener ataques especiales, armadura, ataques a distancia o esbirros que lo ayudan. Algunos jefes pueden volar, disparar, invocar otras criaturas o destruir bloques. Incluso si dos criaturas muestran el mismo nivel de amenaza, el jefe siempre será un combate más difícil y prolongado. No juzgues a un jefe únicamente por su nivel de amenaza.",
+      "22": "Los jefes aumentan su dificultad mucho más que las criaturas normales. En Muy Fácil o Fácil son más débiles, pero en Medio, Difícil, Extremo e Imposible, su salud y daño aumentan mucho más que los de una criatura normal. Si cambias la dificultad en la enciclopedia de criaturas, vuelve a comprobar siempre el nivel de amenaza y las estadísticas del jefe antes de luchar contra él, porque un jefe que era difícil en Normal puede volverse casi imposible en Extremo o Imposible.",
+      "23": "Cómo luchar contra un jefe: lleva tu mejor arma y armadura, muchas curaciones, trampas y un lugar seguro al que puedas retirarte. Primero despeja la zona para evitar que otros infectados se unan al combate. Mantén la distancia cuando el jefe cargue contra ti o dispare, utiliza bloques y el terreno como cobertura y no permanezcas en un mismo lugar. Si mueres, no regreses apresuradamente con equipo básico. Prepárate de nuevo, repara tu equipo, lleva más curaciones y vuelve con un plan. Si no estás preparado, es mejor evitar al jefe y regresar más adelante, cuando seas más fuerte.",
       "ThreatDescriptions": [
         "Fáciles de derrotar. Se mueven lentamente, infligen muy poco daño y tienen poca salud. Es seguro luchar contra ellos con armas básicas, siempre que no te rodeen.",
         "Pueden hacerte daño si eres descuidado. Tienen una velocidad y un daño medios. Lleva un arma decente, mantén la distancia y evita que se agrupen.",
