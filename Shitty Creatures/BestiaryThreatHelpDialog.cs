@@ -30,6 +30,15 @@ namespace Game
 			m_footerWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 18);
 			m_okButton.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 12);
 
+			// Botón Entendido / Aceptar se adapta al idioma
+			BevelledButtonWidget okButton = (BevelledButtonWidget)m_okButton;
+			if (okButton.Font != null)
+			{
+				float textWidth = okButton.Font.MeasureText(okButton.Text, new Vector2(okButton.FontScale), Vector2.Zero).X;
+				float buttonWidth = MathUtils.Max(160f, MathUtils.Min(520f, textWidth + 48f));
+				okButton.Size = new Vector2(buttonWidth, 60f);
+			}
+
 			m_threatListWidget.Children.Clear();
 			for (int i = 0; i < 5; i++)
 			{
