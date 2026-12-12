@@ -121,6 +121,7 @@ namespace Game
 		public Color CurrentSwordColor => m_effect.SwordColor;
 		public string CurrentSwordBlockName => m_effect.SwordBlockType != null ? m_effect.SwordBlockType.Name : null;
 		public bool HasSword => m_hasSword;
+		private bool m_wasHasSword = true;
 		public bool IsGoldArmor => m_isGold;
 		public RocketMove CurrentMove => m_currentMove;
 		public string CurrentState => m_stateMachine.CurrentState;
@@ -675,26 +676,54 @@ namespace Game
 			m_hasSword = HasSwordInInventory();
 			if (!m_hasSword)
 			{
-				// Sin espada: devolver su AttackPower Y su HitInterval originales para que pueda pegar normal
-				// con otra arma o a mano. Antes solo se restauraba AttackPower y el HitInterval gigante
-				// de 1000000 dejaba a Miner.Hit() bloqueado para siempre.
+				// Restaurar el Miner para que Chase/Idle puedan atacar con otra arma.
 				if (m_componentMiner != null)
 				{
 					m_componentMiner.AttackPower = m_baseAttackPower;
 					m_componentMiner.m_basicHitInterval = m_baseHitInterval;
 				}
+
+				if (m_wasHasSword)
+				{
+					// FIX: limpieza ÚNICA al perder la espada.
+					// Evita dejar pathfinding, WalkOrder, velocidad del dash
+					// o FlyOrder antiguos bloqueando otros behaviors.
+					if (m_componentPathfinding != null)
+						m_componentPathfinding.Stop();
+
+					if (m_componentCreature != null &&
+						m_componentCreature.ComponentLocomotion != null)
+					{
+						m_componentCreature.ComponentLocomotion.WalkOrder = null;
+					}
+
+					if (m_componentBody != null)
+					{
+						Vector3 v = m_componentBody.Velocity;
+						m_componentBody.Velocity = new Vector3(0f, v.Y, 0f);
+					}
+
+					ReleaseJetpack();
+					m_wasHasSword = false;
+				}
+
 				m_importanceLevel = 0f;
 				IsActive = false;
 				m_isGold = false;
 				m_burnTarget = null;
 				m_burnTimer = 0f;
+
 				if (m_stateMachine.CurrentState != "Idle")
 				{
 					m_stateMachine.TransitionTo("Idle");
 				}
-				ReleaseJetpack();
+
+				// No llamar ReleaseJetpack() cada frame:
+				// podría borrar el FlyOrder de otro behavior.
 				return;
 			}
+
+			m_wasHasSword = true;
 
 			// Con espada: re-forzar cada frame. Si algo (otro behavior, un buff) restaura AttackPower,
 			// el Hit vanilla volveria a one-shotear. Con 0, el ChaseBehavior pega 0 y solo queda nuestro dano con tope.
