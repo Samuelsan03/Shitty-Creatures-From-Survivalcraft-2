@@ -10,4 +10,13 @@ namespace Game
 		Infected,
 		Bandit
 	}
+
+	public enum BestiaryThreatLevel
+	{
+		Low,
+		Moderate,
+		High,
+		Severe,
+		Extreme
+	}
 }
