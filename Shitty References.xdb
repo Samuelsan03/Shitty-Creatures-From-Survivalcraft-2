@@ -18,6 +18,11 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+    <ComponentTemplate Name="DigimonBehavior" Description="Comportamiento de Digimon, solo maneja las mecanicas de ataque del Digimon. No sigue ni ataca por su cuenta, es aditivo y no reemplaza Chase / Summon" Guid="ab4741c0-c801-4071-8f5b-b976c77f454f" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+  <Parameter Name="Class" Description="Clase del componente que maneja las mecanicas de ataque del Digimon" Guid="893b49f6-afbc-4dbc-a773-b62dfff573bf" Value="Game.ComponentDigimonBehavior" Type="string" />
+  <Parameter Name="Type" Description="Tipo de Digimon que usa este comportamiento. Define que set de movimientos usa: Veemon (BoomBoom, Headbutt, HoppingKick), Agumon (BabyFlame, SharpClaw, ClawUppercut), Shoutmon (RockDamashii, RowdyRocker, SoulCrusher), Guilmon (PyroSphere, RockBreaker, WildScratch), Gumdramon (FireVortex, JackedHammer, RanGumBreak), BetelGammamon (SolShot, SolBlow), Gaomon (GaoRush, DoubleBackhand, RollingUpper), Impmon (NightOfFire, Summon), Hawkmon (BeakPecker, FeatherSlash), Gabumon (PetitFire, HornAttack)" Guid="f87a3583-4b07-46af-acbb-c1a2ed12169e" Value="Veemon" Type="Game.DigimonType" />
+</ComponentTemplate>
+
     <ComponentTemplate Name="AquaticConversion" Description="Convierte a la criatura en AquaticInfected cuando se esta ahogando bajo el agua" Guid="aa39ebc9-1988-48b7-885c-94296e5d5cd2" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
   <Parameter Name="Class" Description="Clase C# que hace la conversion" Guid="fa7e1a61-4ce0-4c63-8cee-8931c8fe1f24" Value="Game.ComponentAquaticConversion" Type="string" />
   <Parameter Name="AquaticEntityTemplateName" Description="Nombre de la criatura en la que se transforma, por defecto AquaticInfected" Guid="e69ca526-28d6-4d01-9da4-ff42eb06eaa1" Value="AquaticInfected" Type="string" />
@@ -449,15 +454,6 @@
 
 <ComponentTemplate Name="FirearmsShooters" Guid="927c0a46-b1e5-42a9-a6bb-0979acbc2518" InheritanceParent="31894441-d90a-4549-9264-db9dbe20e234" Description="Componente que permite a NPCs usar armas de fuego automáticamente">
     <Parameter Name="Class" Value="Game.ComponentFirearmsShooters" Type="string" Guid="05ae6aa2-3bb6-4bee-875d-89f2c1851e45" Description="Nombre de la clase C# que implementa el comportamiento de disparo con armas de fuego"/>
-    <Parameter Name="MaxShootingDistance" Value="5,25" Type="Vector2" Guid="bc9ac8cb-9633-46b9-a119-d169a2e2edef" Description="Vector2 donde X = distancia mínima para cambiar a cuerpo a cuerpo (si tiene arma melee), Y = distancia máxima de disparo"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float" Guid="0a3cbe52-a53a-48ef-bb11-1e51b2a6260a" Description="Factor de dispersión de los disparos (imprecisión). Mayor valor = menos preciso"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float" Guid="9a937410-1aa3-42c0-abfe-6acc39fd7320" Description="Probabilidad (0-1) de recargar después de cada disparo. 0.05 = 5% de chance"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float" Guid="9120d3e1-2f7c-47f0-9fee-ff0119236f26" Description="Segundos mínimos entre recargas"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool" Guid="786e20f7-df47-4c67-889b-8155bb125182" Description="Si es true, activa recargas aleatorias basadas en ReloadChance"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float" Guid="1324e873-eb18-4495-909f-03011ea74cc0" Description="Ajuste vertical del apuntado (0 = cabeza, 0.5 = torso, 1.0 = pies)"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float" Guid="f94332f8-dacb-4d13-b40f-afbd6b171d65" Description="Tiempo de recarga de armas de fuego (en segundos)"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float" Guid="c2358547-8d40-4f5d-8089-1e0c267b9656" Description="Tiempo de apuntado para armas no automáticas (en segundos)"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float" Guid="8b2b6f61-4ca1-43c3-ac39-b18a2c9dbfff" Description="Tiempo de apuntado para rifles de francotirador (en segundos)"/>
     <Parameter Name="SelfHealProbability" Value="0.0" Type="float" Guid="711226b5-ac84-432a-9629-9a888e69bec0" Description="Probabilidad de autocuración (0-1) cada 3 segundos"/>
 </ComponentTemplate>
 
