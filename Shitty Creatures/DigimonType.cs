@@ -4,6 +4,13 @@ namespace Game
 	{
 		Veemon,
 		Agumon,
-		Shoutmon
+		Shoutmon,
+		Guilmon,
+		Gumdramon,
+		BetelGammamon,
+		Gaomon,
+		Impmon,
+		Hawkmon,
+		Gabumon
 	}
 }
