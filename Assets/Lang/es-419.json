@@ -177,22 +177,6 @@
     "4": "Podrida",
     "5": "Inmadura"
   },
-  "BestiaryInfectedDescriptionScreen": {
-    "1": "Descripción del infectado",
-    "2": "Botín:",
-    "3": "Descripción del bandido",
-    "4": "Resistencia",
-    "5": "Ataque",
-    "6": "Velocidad",
-    "7": "Salto",
-    "8": "Manada",
-    "9": "Montable",
-    "10": "Huevo generador",
-    "11": "Sí",
-    "12": "No",
-    "13": "Amenaza",
-    "14": "Archivo"
-  },
   "BestiaryThreatLevel": [
     "Bajo",
     "Moderado",
@@ -1202,14 +1186,14 @@
       "6": "Velocidad",
       "7": "Salto",
       "8": "Manada",
-      "9": "Montable",
+      "9": "Se puede montar",
       "10": "Huevo generador",
       "11": "Sí",
       "12": "No",
-      "13": "Peligrosidad",
+      "13": "Amenaza",
       "14": "Archivo",
       "15": "Jefe",
-      "16": "Criatura jefe. Tiene mucha más salud y daño que las criaturas normales, y muestra una barra de salud de jefe durante el combate. Su dificultad aumenta mucho más con cada nivel de dificultad. No lo enfrentes sin estar preparado."
+      "16": "Criatura jefe. Tiene mucha más salud y daño que las criaturas normales, y cuenta con una barra de vida de jefe durante el combate. Su poder aumenta considerablemente más con la dificultad. No te enfrentes a ella sin estar preparado."
     },
     "BestiaryInfectedScreen": {
       "1": "Bestiario de infectados y bandidos",
@@ -1224,18 +1208,35 @@
       "10": "Niveles de peligrosidad",
       "11": "La peligrosidad es una estimación de lo peligrosa que es una criatura en combate. No representa su salud ni su daño exactos.",
       "12": "Entendido",
-      "18": "La peligrosidad se calcula en función de la resistencia, el ataque, la velocidad y el salto, y cambia según la dificultad que hayas seleccionado en el bestiario. Los jefes, las criaturas voladoras y los bandidos tienen escalados diferentes. Su comportamiento especial, la cantidad de enemigos y el terreno también pueden hacer que un combate sea más difícil de lo que indica su nivel de peligrosidad.",
+      "18": "La peligrosidad se calcula en función de la resistencia, el ataque, la velocidad y el salto, y cambia según la dificultad que hayas seleccionado en el bestiario. Los jefes, las criaturas voladoras y los bandidos tienen una escala diferente. El comportamiento especial, la cantidad de enemigos y el terreno también pueden hacer que un combate sea más difícil de lo que indica su nivel de peligrosidad.",
       "19": "Jefes",
-      "20": "Los jefes son criaturas especiales mucho más fuertes que los infectados o bandidos normales. Puedes reconocerlos porque su ficha muestra la etiqueta JEFE. Un jefe tiene mucha más salud y daño que una criatura normal con el mismo nivel de amenaza. Cuando luchas contra uno, aparece una barra de salud de jefe en la parte superior de la pantalla para que puedas ver cuánta salud le queda.",
-      "21": "Un jefe no lucha como una criatura normal. Sus ataques son más fuertes, resiste mucho más daño y puede tener ataques especiales, armadura, ataques a distancia o esbirros que lo ayudan. Algunos jefes pueden volar, disparar, invocar otras criaturas o destruir bloques. Incluso si dos criaturas muestran el mismo nivel de amenaza, el jefe siempre será un combate más difícil y prolongado. No juzgues a un jefe únicamente por su nivel de amenaza.",
-      "22": "Los jefes aumentan su dificultad mucho más que las criaturas normales. En Muy Fácil o Fácil son más débiles, pero en Medio, Difícil, Extremo e Imposible, su salud y daño aumentan mucho más que los de una criatura normal. Si cambias la dificultad en la enciclopedia de criaturas, vuelve a comprobar siempre el nivel de amenaza y las estadísticas del jefe antes de luchar contra él, porque un jefe que era difícil en Normal puede volverse casi imposible en Extremo o Imposible.",
-      "23": "Cómo luchar contra un jefe: lleva tu mejor arma y armadura, muchas curaciones, trampas y un lugar seguro al que puedas retirarte. Primero despeja la zona para evitar que otros infectados se unan al combate. Mantén la distancia cuando el jefe cargue contra ti o dispare, utiliza bloques y el terreno como cobertura y no permanezcas en un mismo lugar. Si mueres, no regreses apresuradamente con equipo básico. Prepárate de nuevo, repara tu equipo, lleva más curaciones y vuelve con un plan. Si no estás preparado, es mejor evitar al jefe y regresar más adelante, cuando seas más fuerte.",
+      "20": "Los jefes son criaturas especiales mucho más fuertes que los infectados o bandidos normales. Puedes reconocerlos porque su expediente muestra la etiqueta JEFE. Un jefe tiene mucha más salud y daño que una criatura normal con el mismo nivel de peligrosidad. Cuando luchas contra uno, aparece una barra de salud del jefe en la parte superior de la pantalla para que puedas ver cuánta salud le queda.",
+      "21": "Un jefe no combate como una criatura normal. Sus golpes son más fuertes, resiste mucho más daño y puede tener ataques especiales, armadura, ataques a distancia o esbirros que lo ayudan. Algunos jefes pueden volar, disparar, invocar otras criaturas o destruir bloques. Aunque dos criaturas tengan el mismo nivel de peligrosidad, el jefe siempre será un combate más difícil y prolongado. No juzgues a un jefe únicamente por su nivel de peligrosidad.",
+      "22": "Los jefes aumentan su dificultad mucho más que las criaturas normales al cambiar el nivel de dificultad. En Muy fácil o Fácil son más débiles, pero en Medio, Difícil, Extremo e Imposible su salud y daño aumentan mucho más que los de una criatura normal. Si cambias la dificultad en el bestiario, vuelve a comprobar siempre la peligrosidad y las estadísticas del jefe antes de enfrentarte a él, porque un jefe que era difícil en Normal puede volverse casi imposible en Extremo o Imposible.",
+      "23": "Cómo enfrentarse a un jefe: lleva tu mejor arma y armadura, muchas curaciones, trampas y un lugar seguro al que puedas retirarte. Limpia primero la zona para evitar que otros infectados se unan al combate. Mantén la distancia cuando el jefe cargue contra ti o dispare, utiliza bloques y el terreno como cobertura y no permanezcas en un mismo lugar. Si mueres, no regreses apresuradamente con equipo básico. Prepárate de nuevo, repara tu equipo, lleva más curaciones y vuelve con un plan. Si todavía no estás preparado, es mejor evitar al jefe y regresar más adelante cuando seas más fuerte.",
+      "24": "Dudas de los jugadores",
+      "25": "¿Una mayor peligrosidad siempre significa más salud?",
+      "26": "No. La peligrosidad es una estimación, no un valor exacto. Una criatura con mayor peligrosidad suele ser más difícil en general, pero una puede tener más salud y otra golpear más fuerte o moverse más rápido. Comprueba siempre la Resistencia, el Ataque, la Velocidad y el Salto en su expediente, no solamente su nivel de peligrosidad.",
+      "27": "¿Por qué cambia la peligrosidad cuando modifico la dificultad?",
+      "28": "Porque el bestiario recalcula las estadísticas según la dificultad seleccionada. En dificultades más altas, las criaturas tienen más salud, infligen más daño y se mueven más rápido. Una criatura que tiene una peligrosidad Moderada en Muy fácil puede alcanzar un nivel Alto o Severo en Extremo o Imposible. La dificultad que aparece en el bestiario es la dificultad con la que te enfrentarás a esa criatura.",
+      "29": "¿Por qué dos criaturas con la misma peligrosidad parecen tan diferentes?",
+      "30": "Porque la peligrosidad no refleja los comportamientos especiales. Una criatura puede volar, disparar, destruir bloques, invocar esbirros o atacar en grupo, mientras que otra solamente ataca cuerpo a cuerpo. La cantidad de enemigos, el terreno, la armadura y los ataques especiales pueden hacer que un combate sea mucho más difícil de lo que indica su peligrosidad. Lee la descripción de cada criatura antes de enfrentarte a ella.",
+      "31": "¿Qué significan Manada, Montable y Huevo generador?",
+      "32": "Manada significa que la criatura suele aparecer en grupo, por lo que rara vez lucharás contra una sola. Montable significa que puedes montarla si la domesticas. Huevo generador significa que tiene un huevo que puedes utilizar para invocarla. Ninguna de estas características modifica su peligrosidad, pero sí cambia la forma en que debes prepararte para el combate.",
+      "33": "¿Un jefe siempre deja un botín mejor?",
+      "34": "No. Un jefe es más difícil y requiere más tiempo para derrotarlo, pero su botín es el que aparece en su expediente. No luches contra un jefe únicamente por conseguir botín. Enfréntate a él solo cuando estés preparado, con buen equipo, curaciones y un plan de retirada.",
+      "35": "He muerto contra un jefe. ¿Qué debo hacer?",
+      "36": "No regreses apresuradamente con equipo básico. Repara tu equipo, lleva más curaciones, trampas y tu mejor arma. Limpia primero la zona para evitar que otros infectados se unan al combate y regresa con un plan. Si todavía no estás preparado, es mejor evitar a ese jefe y volver más adelante cuando seas más fuerte.",
+      "QuestionAnswerLabels": [
+        "Pregunta",
+        "Respuesta"
+      ],
       "ThreatDescriptions": [
-        "Fáciles de derrotar. Se mueven lentamente, infligen muy poco daño y tienen poca salud. Es seguro luchar contra ellos con armas básicas, siempre que no te rodeen.",
-        "Pueden hacerte daño si eres descuidado. Tienen una velocidad y un daño medios. Lleva un arma decente, mantén la distancia y evita que se agrupen.",
-        "Fuertes y difíciles de matar. Golpean con fuerza, tienen mucha salud y algunos pueden realizar ataques a distancia o llevar armadura. No luches contra ellos sin estar preparado. Usa buen equipo, bloquea sus ataques con frecuencia y lleva siempre objetos curativos.",
-        "Muy peligrosos. Son rápidos, tienen mucha salud e infligen un daño enorme. Muchos llevan armadura o utilizan armas. Enfréntate a ellos solo con el mejor equipo y un plan sólido. Aprovecha el terreno a tu favor.",
-        "Peligro de nivel jefe. Enfrentarlos en solitario significa una muerte casi segura. Tienen una salud increíble, infligen daños devastadores y son extremadamente rápidos. Evítalos por completo o lucha contra ellos únicamente con equipo al máximo, trampas y un plan infalible. Prepárate para lo inesperado."
+        "Fáciles de derrotar. Se mueven lentamente, infligen muy poco daño y tienen poca salud. Es seguro enfrentarse a ellos con armas básicas, siempre que no dejes que te rodeen.",
+        "Pueden hacerte daño si te descuidas. Tienen una velocidad y un daño promedio. Lleva un arma decente, mantén la distancia y no permitas que se agrupen a tu alrededor.",
+        "Fuertes y difíciles de matar. Golpean con fuerza, tienen bastante salud y algunos pueden utilizar ataques a distancia o llevar armadura. No luches contra ellos sin estar preparado. Utiliza buen equipo, protégete con frecuencia y lleva siempre curaciones.",
+        "Muy peligrosos. Son rápidos, tienen mucha salud e infligen un daño enorme. Muchos llevan armadura o utilizan armas. Enfréntate a ellos únicamente con el mejor equipo y un plan sólido. Aprovecha el terreno a tu favor.",
+        "Peligro de nivel jefe. Enfrentarse a ellos en solitario significa una muerte casi segura. Tienen una salud increíble, un daño devastador y una velocidad extrema. Evítalos por completo o lucha contra ellos únicamente con el equipo al máximo, trampas y un plan infalible. Prepárate para lo inesperado."
       ]
     },
     "CreatureInventoryWidget": {
@@ -1855,7 +1856,8 @@
       "• Se corrigió la serialización de la dificultad, reemplazando el almacenamiento mediante valores int por el uso directo del enumerador DifficultyMode, tanto al guardar como al cargar la configuración. También se actualizó su definición en el XML para utilizar el tipo Game.DifficultyMode, mejorando la compatibilidad y conservación de los ajustes del mundo.",
       "• Se unificaron los bloques de semillas de sandía y arándano en una sola clase ShittySeedsBlock, utilizando el enumerador ShittySeedType para diferenciar ambos tipos de semillas. Se centralizó la lógica de obtención de variantes creativas, colocación, texturas, apariencia visual y nombres localizados, manteniendo sus respectivos comportamientos de plantación y compatibilidad con los bloques de suelo.",
       "• Se mejoró y amplió el comportamiento de los granjeros, incorporando un sistema de tareas prioritarias para cosechar cultivos maduros, eliminar plantas muertas, silvestres o improductivas, recuperar terrenos pisoteados, arar y sembrar automáticamente. Se añadió la aplicación opcional de fertilizante (salitre) antes de plantar, rotación entre distintos tipos de semillas, recolección automática de objetos y experiencia de cosecha, y conversión automática de productos recolectados en semillas mediante recetas equivalentes a las de la mesa de crafteo. También se mejoró la persistencia del comportamiento para evitar interrupciones entre tareas, la gestión de herramientas y ranuras del inventario, la recuperación ante bloqueos de navegación, la exclusión temporal de celdas problemáticas y el patrullaje dentro del área de cultivo asignada. Además, ahora los granjeros pueden recolectar plantas silvestres, como pasto alto y flores, incluso cuando no disponen de herramientas de agricultura.",
-      "• Se migró el sistema de configuración de Shitty Creatures al administrador nativo ModSettingsManager de Survivalcraft 2. Los ajustes del mod dejaron de depender del menú de configuración de la pantalla principal y de un archivo JSON independiente, pasando a integrarse directamente en la sección Ajustes → Ajustes de mods → Shitty Creatures, mediante las definiciones de Settings en modinfo.json. Se incorporó un sistema de sincronización entre los valores nativos y las propiedades internas del mod, permitiendo cargar la configuración al iniciar, detectar y aplicar cambios en tiempo real mediante OnModSettingChanged y mantener la compatibilidad con el código existente. También se centralizó la persistencia de los valores en el sistema de almacenamiento del juego, eliminando la necesidad de gestionar archivos de configuración propios."
+      "• Se migró el sistema de configuración de Shitty Creatures al administrador nativo ModSettingsManager de Survivalcraft 2. Los ajustes del mod dejaron de depender del menú de configuración de la pantalla principal y de un archivo JSON independiente, pasando a integrarse directamente en la sección Ajustes → Ajustes de mods → Shitty Creatures, mediante las definiciones de Settings en modinfo.json. Se incorporó un sistema de sincronización entre los valores nativos y las propiedades internas del mod, permitiendo cargar la configuración al iniciar, detectar y aplicar cambios en tiempo real mediante OnModSettingChanged y mantener la compatibilidad con el código existente. También se centralizó la persistencia de los valores en el sistema de almacenamiento del juego, eliminando la necesidad de gestionar archivos de configuración propios.",
+      "• Se rediseñó por completo la interfaz del bestiario de infectados y bandidos, dejando atrás la presentación genérica basada en el bestiario original de Survivalcraft 2. Se incorporó una interfaz personalizada con categorías diferenciadas, filtros para mostrar todas las criaturas, infectados o bandidos, clasificación visual por colores y un sistema de evaluación de peligrosidad con cinco niveles. También se añadió la visualización de estadísticas dinámicas según el nivel de dificultad seleccionado, incluyendo resistencia, ataque, velocidad y altura de salto, además de indicadores de características especiales, identificación de jefes y una sección detallada de botín con cantidades y probabilidades de obtención. Se incorporó una ventana de ayuda que explica los niveles de amenaza y las características de los jefes, junto con navegación individual entre criaturas, modelos 3D con rotación automática y una presentación diferenciada para cada categoría. Todo el contenido textual se integró con el sistema de localización del juego."
     ]
   },
   "ShittyCreaturesSettings": {
