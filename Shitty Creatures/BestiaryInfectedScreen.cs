@@ -125,6 +125,11 @@ namespace Game
 
 				BestiaryThreatLevel threat = GetThreatLevel(info, s_selectedDifficulty);
 				LabelWidget threatWidget = container.Children.Find<LabelWidget>("Item.Threat", true);
+				RectangleWidget bossAlertWidget = container.Children.Find<RectangleWidget>("Item.BossAlert", false);
+				if (bossAlertWidget != null)
+				{
+					bossAlertWidget.IsVisible = IsBoss(info);
+				}
 				threatWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 9) + " " + GetThreatName(threat);
 				threatWidget.Color = GetThreatColor(threat);
 
@@ -345,7 +350,7 @@ namespace Game
 
 		public static void GetDifficultyFactors(string templateName, DifficultyMode mode, out float resilienceFactor, out float damageMult, out float speedMult)
 		{
-			bool isBoss = s_bossTemplates.Contains(templateName);
+			bool isBoss = IsBoss(templateName);
 			bool isFlying = s_flyingTemplates.Contains(templateName);
 			bool isBandit = s_banditTemplates.Contains(templateName);
 
@@ -472,6 +477,16 @@ namespace Game
 		{
 			if (DialogsManager.HasDialogs(null)) return;
 			DialogsManager.ShowDialog(null, new BestiaryThreatHelpDialog());
+		}
+
+		public static bool IsBoss(string templateName)
+		{
+			return !string.IsNullOrEmpty(templateName) && s_bossTemplates.Contains(templateName);
+		}
+
+		public static bool IsBoss(BestiaryCreatureInfo info)
+		{
+			return IsBoss(info?.EntityValuesDictionary?.DatabaseObject?.Name);
 		}
 	}
 }
