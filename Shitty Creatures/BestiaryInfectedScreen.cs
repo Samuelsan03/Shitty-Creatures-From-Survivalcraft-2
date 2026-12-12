@@ -11,44 +11,45 @@ namespace Game
 	public class BestiaryInfectedScreen : Screen
 	{
 		private static readonly HashSet<string> s_bossTemplates = new HashSet<string>
-				{
-						"Tank1", "Tank2", "Tank3",
-						"TankGhost1", "TankGhost2", "TankGhost3",
-						"MachineGunInfected", "FlyingInfectedBoss",
-						"FrozenTank", "FrozenTankGhost"
-				};
+		{
+			"Tank1", "Tank2", "Tank3",
+			"TankGhost1", "TankGhost2", "TankGhost3",
+			"MachineGunInfected", "FlyingInfectedBoss",
+			"FrozenTank", "FrozenTankGhost"
+		};
 
 		private static readonly HashSet<string> s_flyingTemplates = new HashSet<string>
-				{
-						"InfectedFly1", "InfectedFly2", "InfectedFly3",
-						"InfectedBird", "FlyingInfectedBoss"
-				};
+		{
+			"InfectedFly1", "InfectedFly2", "InfectedFly3",
+			"InfectedBird", "FlyingInfectedBoss"
+		};
 
 		private static readonly HashSet<string> s_banditTemplates = new HashSet<string>
-				{
-						"Bandit1", "Bandit2", "Bandit3", "Bandit4", "Bandit5",
-						"Bandit6", "Bandit8", "Bandit9", "Bandit10",
-						"Bandit13", "Bandit14", "Bandit15", "Bandit16", "LaBandida"
-				};
+		{
+			"Bandit1", "Bandit2", "Bandit3", "Bandit4", "Bandit5",
+			"Bandit6", "Bandit8", "Bandit9", "Bandit10",
+			"Bandit13", "Bandit14", "Bandit15", "Bandit16", "LaBandida"
+		};
+
 		private ListPanelWidget m_creaturesList;
 		private LabelWidget m_countWidget;
+		private LabelWidget m_titleWidget; // AÑADIDO: Variable para el título superior
 		private ButtonWidget m_backButton;
 		private ButtonWidget m_filterAllButton;
 		private ButtonWidget m_filterInfectedButton;
 		private ButtonWidget m_filterBanditButton;
+		private LabelWidget m_hintWidget;
 		private List<BestiaryCreatureInfo> m_allItems = new List<BestiaryCreatureInfo>();
 		private BestiaryCreatureCategory? m_filter;
 		private ButtonWidget m_difficultyPrevButton;
 		private ButtonWidget m_difficultyNextButton;
 		private LabelWidget m_difficultyLabel;
 		private ButtonWidget m_threatHelpButton;
-		// Filtro compartido con la descripcion. No es categoria, es la dificultad que filtra los stats y la amenaza.
 		public static DifficultyMode s_selectedDifficulty = DifficultyMode.Normal;
 		private bool m_difficultyInitialized;
 
 		public static string GetDifficultyName(DifficultyMode mode)
 		{
-			// El enum DifficultyMode ya coincide con el indice del array (VeryEasy=0 ... Impossible=6)
 			return LanguageControl.Get(
 					"ContentWidgets", "GreenNightDifficulty",
 					"Difficulties", ((int)mode).ToString());
@@ -81,16 +82,24 @@ namespace Game
 
 			m_creaturesList = Children.Find<ListPanelWidget>("CreaturesList", true);
 			m_countWidget = Children.Find<LabelWidget>("Count", true);
+			m_titleWidget = Children.Find<LabelWidget>("TopBar.Label", true); // AÑADIDO: Buscar el título
 			m_backButton = Children.Find<ButtonWidget>("TopBar.Back", true);
 			m_filterAllButton = Children.Find<ButtonWidget>("FilterAll", true);
 			m_filterInfectedButton = Children.Find<ButtonWidget>("FilterInfected", true);
 			m_filterBanditButton = Children.Find<ButtonWidget>("FilterBandit", true);
+			m_hintWidget = Children.Find<LabelWidget>("Hint", true);
 			m_difficultyPrevButton = Children.Find<ButtonWidget>("DifficultyPrev", true);
 			m_difficultyNextButton = Children.Find<ButtonWidget>("DifficultyNext", true);
 			m_difficultyLabel = Children.Find<LabelWidget>("DifficultyLabel", true);
 			m_threatHelpButton = Children.Find<ButtonWidget>("ThreatHelp", false);
 
-			// Desactivar autocheck para controlar manualmente los filtros.
+			// Asignar textos desde ContentWidgets
+			m_titleWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 1); // AÑADIDO: Texto del título
+			m_filterAllButton.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 2);
+			m_filterInfectedButton.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 3);
+			m_filterBanditButton.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 4);
+			m_hintWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 8);
+
 			m_filterAllButton.IsAutoCheckingEnabled = false;
 			m_filterInfectedButton.IsAutoCheckingEnabled = false;
 			m_filterBanditButton.IsAutoCheckingEnabled = false;
@@ -111,12 +120,12 @@ namespace Game
 					category = cat;
 				}
 				LabelWidget categoryWidget = container.Children.Find<LabelWidget>("Item.Category", true);
-				categoryWidget.Text = LanguageControl.Get("BestiaryInfectedScreen", category == BestiaryCreatureCategory.Bandit ? 7 : 6);
+				categoryWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", category == BestiaryCreatureCategory.Bandit ? 7 : 6);
 				categoryWidget.Color = GetCategoryColor(category);
 
 				BestiaryThreatLevel threat = GetThreatLevel(info, s_selectedDifficulty);
 				LabelWidget threatWidget = container.Children.Find<LabelWidget>("Item.Threat", true);
-				threatWidget.Text = LanguageControl.Get("BestiaryInfectedScreen", 9) + " " + GetThreatName(threat);
+				threatWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 9) + " " + GetThreatName(threat);
 				threatWidget.Color = GetThreatColor(threat);
 
 				container.Children.Find<LabelWidget>("Item.Description", true).Text = info.Description;
@@ -127,9 +136,9 @@ namespace Game
 			{
 				ScreensManager.SwitchScreen("BestiaryInfectedDescription", new object[]
 				{
-										item,
-										GetFilteredList(),
-										s_selectedDifficulty
+					item,
+					GetFilteredList(),
+					s_selectedDifficulty
 				});
 			};
 
@@ -155,19 +164,11 @@ namespace Game
 			foreach (ValuesDictionary dict in DatabaseManager.EntitiesValuesDictionaries)
 			{
 				ValuesDictionary creatureDict = DatabaseManager.FindValuesDictionaryForComponent(dict, typeof(ComponentCreature));
-				if (creatureDict == null)
-				{
-					continue;
-				}
+				if (creatureDict == null) continue;
 				string templateName = dict.DatabaseObject.Name;
-				if (!allTemplates.Contains(templateName))
-				{
-					continue;
-				}
-				if (dict.GetValue<ValuesDictionary>("Player", null) != null)
-				{
-					continue;
-				}
+				if (!allTemplates.Contains(templateName)) continue;
+				if (dict.GetValue<ValuesDictionary>("Player", null) != null) continue;
+
 				ValuesDictionary modelDict = DatabaseManager.FindValuesDictionaryForComponent(dict, typeof(ComponentCreatureModel));
 				ValuesDictionary bodyDict = DatabaseManager.FindValuesDictionaryForComponent(dict, typeof(ComponentBody));
 				ValuesDictionary healthDict = DatabaseManager.FindValuesDictionaryForComponent(dict, typeof(ComponentHealth));
@@ -227,10 +228,7 @@ namespace Game
 
 		private List<BestiaryCreatureInfo> GetFilteredList()
 		{
-			if (m_filter == null)
-			{
-				return m_allItems.ToList();
-			}
+			if (m_filter == null) return m_allItems.ToList();
 			return m_allItems.Where(info =>
 			{
 				string n = info.EntityValuesDictionary.DatabaseObject.Name;
@@ -246,7 +244,7 @@ namespace Game
 			{
 				m_creaturesList.AddItem(item);
 			}
-			m_countWidget.Text = LanguageControl.Get("BestiaryInfectedScreen", 5) + " " + filtered.Count;
+			m_countWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 5) + " " + filtered.Count;
 			m_filterAllButton.IsChecked = (m_filter == null);
 			m_filterInfectedButton.IsChecked = (m_filter == BestiaryCreatureCategory.Infected);
 			m_filterBanditButton.IsChecked = (m_filter == BestiaryCreatureCategory.Bandit);
@@ -257,7 +255,6 @@ namespace Game
 		{
 			if (!m_difficultyInitialized)
 			{
-				// Primera vez: arranca en la dificultad real del mundo, no siempre en Normal.
 				s_selectedDifficulty = SubsystemGreenNightSky.Instance?.DifficultyMode ?? DifficultyMode.Normal;
 				m_difficultyInitialized = true;
 			}
@@ -286,7 +283,6 @@ namespace Game
 				RebuildList();
 			}
 
-			// Filtro de dificultad.
 			if (m_difficultyPrevButton != null && m_difficultyPrevButton.IsClicked)
 			{
 				s_selectedDifficulty = (DifficultyMode)(((int)s_selectedDifficulty + 6) % 7);
@@ -299,7 +295,6 @@ namespace Game
 				RebuildList();
 			}
 
-			// Ayuda sobre los niveles de amenaza.
 			if (m_threatHelpButton != null && m_threatHelpButton.IsClicked)
 			{
 				ShowThreatHelp();
@@ -415,12 +410,10 @@ namespace Game
 		public static string GetThreatName(BestiaryThreatLevel level)
 		{
 			string text;
-
 			if (LanguageControl.TryGet(out text, "BestiaryThreatLevel", ((int)level).ToString()))
 			{
 				return text;
 			}
-
 			return level.ToString();
 		}
 
@@ -477,23 +470,8 @@ namespace Game
 
 		public static void ShowThreatHelp()
 		{
-			if (DialogsManager.HasDialogs(null))
-			{
-				return;
-			}
-
-			string title = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 10);
-			string body = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 11);
-			string ok = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 12);
-
-			DialogsManager.ShowDialog(null, new MessageDialog(
-					title,
-					body,
-					ok,
-					null,
-					delegate (MessageDialogButton button)
-					{
-					}));
+			if (DialogsManager.HasDialogs(null)) return;
+			DialogsManager.ShowDialog(null, new BestiaryThreatHelpDialog());
 		}
 	}
 }
