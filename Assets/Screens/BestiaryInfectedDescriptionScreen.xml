@@ -57,10 +57,14 @@
 
         <CanvasWidget Size="0, 12" />
         <LabelWidget Name="Description" WordWrap="true" Margin="10, 0" TextAnchor="HorizontalCenter" HorizontalAlignment="Center" />
-
         <CanvasWidget Size="0, 12" />
-        <StackPanelWidget Name="Traits" Direction="Horizontal" HorizontalAlignment="Center" />
+        <StackPanelWidget Name="Boss" Direction="Vertical" HorizontalAlignment="Stretch" Margin="10, 12">
+  <LabelWidget Name="BossTitle" Color="255, 60, 60" HorizontalAlignment="Center" />
+  <LabelWidget Name="BossText" Color="255, 200, 200" WordWrap="true" TextAnchor="HorizontalCenter" HorizontalAlignment="Stretch" Margin="0, 2" />
+</StackPanelWidget>
 
+<CanvasWidget Size="0, 12" />
+<StackPanelWidget Name="Traits" Direction="Horizontal" HorizontalAlignment="Center" />
         <CanvasWidget Size="0, 12" />
         <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
           <LabelWidget Name="LootLabel" Text="" VerticalAlignment="Center" Color="160, 190, 160" />
