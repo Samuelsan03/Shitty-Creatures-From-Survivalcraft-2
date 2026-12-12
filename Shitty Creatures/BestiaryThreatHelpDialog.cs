@@ -68,6 +68,100 @@ namespace Game
 
 				m_threatListWidget.Children.Add(row);
 			}
+
+			// Sección de jefes, siempre visible en la ayuda, con alerta
+			StackPanelWidget bossTitleRow = new StackPanelWidget
+			{
+				Direction = LayoutDirection.Horizontal,
+				HorizontalAlignment = WidgetAlignment.Center,
+				VerticalAlignment = WidgetAlignment.Center,
+				Margin = new Vector2(0f, 12f),
+				Children =
+	{
+		new RectangleWidget
+		{
+			Size = new Vector2(28f),
+			Subtexture = ContentManager.Get<Subtexture>("Textures/Gui/NeedToUpdate"),
+			FillColor = new Color(255, 255, 255, 255),
+			OutlineColor = new Color(0, 0, 0, 0),
+			TextureLinearFilter = true,
+			TextureAnisotropicFilter = true,
+			BlendState = Engine.Graphics.BlendState.NonPremultiplied,
+			VerticalAlignment = WidgetAlignment.Center
+		},
+		new CanvasWidget { Size = new Vector2(8f, 0f) },
+		new LabelWidget
+		{
+			Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 19),
+			Color = new Color(255, 60, 60, 255),
+			HorizontalAlignment = WidgetAlignment.Center,
+			VerticalAlignment = WidgetAlignment.Center
+		},
+		new CanvasWidget { Size = new Vector2(8f, 0f) },
+		new RectangleWidget
+		{
+			Size = new Vector2(28f),
+			Subtexture = ContentManager.Get<Subtexture>("Textures/Gui/NeedToUpdate"),
+			FillColor = new Color(255, 255, 255, 255),
+			OutlineColor = new Color(0, 0, 0, 0),
+			TextureLinearFilter = true,
+			TextureAnisotropicFilter = true,
+			BlendState = Engine.Graphics.BlendState.NonPremultiplied,
+			VerticalAlignment = WidgetAlignment.Center
+		}
+	}
+			};
+			m_threatListWidget.Children.Add(bossTitleRow);
+
+			for (int i = 20; i <= 23; i++)
+			{
+				LabelWidget bossDescriptionWidget = new LabelWidget
+				{
+					Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", i),
+					Color = new Color(210, 230, 210, 255),
+					Margin = new Vector2(12f, 4f),
+					HorizontalAlignment = WidgetAlignment.Stretch,
+					VerticalAlignment = WidgetAlignment.Center,
+					WordWrap = true
+				};
+				m_threatListWidget.Children.Add(bossDescriptionWidget);
+			}
+
+			// Sección de dudas del jugador
+			LabelWidget doubtsTitleWidget = new LabelWidget
+			{
+				Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 24),
+				Color = new Color(255, 180, 40, 255),
+				Margin = new Vector2(0f, 12f),
+				HorizontalAlignment = WidgetAlignment.Near,
+				VerticalAlignment = WidgetAlignment.Center
+			};
+			m_threatListWidget.Children.Add(doubtsTitleWidget);
+
+			for (int i = 25; i <= 35; i += 2)
+			{
+				LabelWidget questionWidget = new LabelWidget
+				{
+					Text = LanguageControl.Get("ContentWidgets", "BestiaryInfectedScreen", "QuestionAnswerLabels", "0") + ": " + LanguageControl.GetContentWidgets("BestiaryInfectedScreen", i),
+					Color = new Color(220, 255, 210, 255),
+					Margin = new Vector2(12f, 6f),
+					HorizontalAlignment = WidgetAlignment.Stretch,
+					VerticalAlignment = WidgetAlignment.Center,
+					WordWrap = true
+				};
+				m_threatListWidget.Children.Add(questionWidget);
+
+				LabelWidget answerWidget = new LabelWidget
+				{
+					Text = LanguageControl.Get("ContentWidgets", "BestiaryInfectedScreen", "QuestionAnswerLabels", "1") + ": " + LanguageControl.GetContentWidgets("BestiaryInfectedScreen", i + 1),
+					Color = new Color(210, 230, 210, 255),
+					Margin = new Vector2(12f, 4f),
+					HorizontalAlignment = WidgetAlignment.Stretch,
+					VerticalAlignment = WidgetAlignment.Center,
+					WordWrap = true
+				};
+				m_threatListWidget.Children.Add(answerWidget);
+			}
 		}
 
 		public override void Update()
