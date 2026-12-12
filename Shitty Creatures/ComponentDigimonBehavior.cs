@@ -246,6 +246,33 @@ namespace Game
 			}
 		}
 
+		// Hawkmon: sin digievolucion, Type directo. 1 melee + 1 proyectil canon, nada de Aquilamon.
+		private float m_beakPeckerCooldown;
+		private float m_featherSlashCooldown;
+		private ComponentCreature m_featherSlashPendingTarget;
+		private float m_featherSlashPendingTime;
+		private Vector3 m_featherSlashPendingPoint;
+		private Vector3 m_featherSlashPendingDir;
+		private bool m_featherSlashPending;
+
+		private HawkmonHitParticleSystem.HawkmonMove m_hawkmonCurrentMove;
+		private float m_hawkmonMoveTime;
+		private float m_hawkmonNextHitTime;
+		private int m_beakPeckerHitsLeft;
+		private bool m_hawkmonMoveHitDone;
+
+		public HawkmonHitParticleSystem.HawkmonMove CurrentHawkmonMove => m_hawkmonCurrentMove;
+		public float HawkmonMoveTime => m_hawkmonMoveTime;
+		public float HawkmonMoveProgress
+		{
+			get
+			{
+				if (m_hawkmonCurrentMove == HawkmonHitParticleSystem.HawkmonMove.BeakPecker) return MathUtils.Saturate(m_hawkmonMoveTime / 0.5f);
+				if (m_hawkmonCurrentMove == HawkmonHitParticleSystem.HawkmonMove.FeatherSlash) return MathUtils.Saturate(m_hawkmonMoveTime / 0.55f);
+				return 0f;
+			}
+		}
+
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -270,6 +297,24 @@ namespace Game
 			if (m_componentCreature == null || m_componentCreature.ComponentHealth == null || m_componentCreature.ComponentHealth.Health <= 0f)
 			{
 				return;
+			}
+
+			// Feather Slash: el daño llega cuando la pluma boomerang llega, no cuando sale.
+			if (m_featherSlashPending)
+			{
+				m_featherSlashPendingTime -= dt;
+				if (m_featherSlashPendingTime <= 0f)
+				{
+					m_featherSlashPending = false;
+					ComponentCreature pendingTarget = m_featherSlashPendingTarget;
+					Vector3 pendingPoint = m_featherSlashPendingPoint;
+					Vector3 pendingDir = m_featherSlashPendingDir;
+					m_featherSlashPendingTarget = null;
+					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
+					{
+						ApplyFeatherSlashImpact(pendingTarget, pendingPoint, pendingDir);
+					}
+				}
 			}
 
 			// Night of Fire: el daño llega cuando la bolita negra llega, no cuando sale.
@@ -640,6 +685,36 @@ namespace Game
 				else if (m_nightOfFireCooldown <= 0f && distance <= 6f)
 				{
 					StartMove(ImpmonHitParticleSystem.ImpmonMove.NightOfFire);
+				}
+			}
+
+			else if (Type == DigimonType.Hawkmon)
+			{
+				if (m_beakPeckerCooldown > 0f) m_beakPeckerCooldown -= dt;
+				if (m_featherSlashCooldown > 0f) m_featherSlashCooldown -= dt;
+
+				if (m_hawkmonCurrentMove != HawkmonHitParticleSystem.HawkmonMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
+
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				// Feather Slash primero: es la Special, mas fuerte, necesita distancia para tirar el boomerang.
+				if (m_featherSlashCooldown <= 0f && distance >= 3f && distance <= 7f)
+				{
+					StartMove(HawkmonHitParticleSystem.HawkmonMove.FeatherSlash);
+				}
+				else if (m_beakPeckerCooldown <= 0f && distance <= 2.2f)
+				{
+					StartMove(HawkmonHitParticleSystem.HawkmonMove.BeakPecker);
 				}
 			}
 		}
@@ -1089,6 +1164,43 @@ namespace Game
 						m_impmonMoveHitDone = true;
 					}
 					if (m_impmonMoveTime >= 0.6f)
+					{
+						EndMove();
+					}
+				}
+			}
+
+			else if (Type == DigimonType.Hawkmon)
+			{
+				m_hawkmonMoveTime += dt;
+
+				if (m_componentCreatureModel != null)
+				{
+					m_componentCreatureModel.AttackOrder = true;
+				}
+
+				if (m_hawkmonCurrentMove == HawkmonHitParticleSystem.HawkmonMove.BeakPecker)
+				{
+					// Carpintero: 4 picotazos rapidos, no 1 golpe.
+					if (m_beakPeckerHitsLeft > 0 && m_hawkmonMoveTime >= m_hawkmonNextHitTime)
+					{
+						ApplyHawkmonHit(0.06f, 2.2f, HawkmonHitParticleSystem.HawkmonMove.BeakPecker, 0.5f, 0.2f);
+						m_beakPeckerHitsLeft--;
+						m_hawkmonNextHitTime += 0.12f;
+					}
+					if (m_hawkmonMoveTime >= 0.5f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_hawkmonCurrentMove == HawkmonHitParticleSystem.HawkmonMove.FeatherSlash)
+				{
+					if (!m_hawkmonMoveHitDone && m_hawkmonMoveTime >= 0.18f)
+					{
+						FireFeatherSlash();
+						m_hawkmonMoveHitDone = true;
+					}
+					if (m_hawkmonMoveTime >= 0.55f)
 					{
 						EndMove();
 					}
@@ -2007,6 +2119,140 @@ namespace Game
 			{
 				m_impmonCurrentMove = ImpmonHitParticleSystem.ImpmonMove.None;
 			}
+			else if (Type == DigimonType.Hawkmon)
+			{
+				m_hawkmonCurrentMove = HawkmonHitParticleSystem.HawkmonMove.None;
+			}
+		}
+
+		private void StartMove(HawkmonHitParticleSystem.HawkmonMove move)
+		{
+			m_hawkmonCurrentMove = move;
+			m_hawkmonMoveTime = 0f;
+			m_hawkmonMoveHitDone = false;
+
+			if (m_componentCreatureModel != null)
+			{
+				m_componentCreatureModel.AttackOrder = true;
+			}
+
+			if (move == HawkmonHitParticleSystem.HawkmonMove.BeakPecker)
+			{
+				m_beakPeckerCooldown = 3.5f;
+				m_beakPeckerHitsLeft = 4;
+				m_hawkmonNextHitTime = 0.05f;
+			}
+			else if (move == HawkmonHitParticleSystem.HawkmonMove.FeatherSlash)
+			{
+				m_featherSlashCooldown = 5.5f;
+			}
+		}
+
+		private void FireFeatherSlash()
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			// Cabeza, no mano ni boca: la pluma sale de la cabeza.
+			Vector3 head = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.5f, 0f);
+			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 dir = Vector3.Normalize(targetPoint - head);
+			float distance = Vector3.Distance(head, targetPoint);
+
+			HawkmonHitParticleSystem traveling = new HawkmonHitParticleSystem(head, targetPoint, dir, HawkmonHitParticleSystem.HawkmonMove.FeatherSlash);
+			m_subsystemParticles.AddParticleSystem(traveling, false);
+
+			m_featherSlashPendingTarget = target;
+			m_featherSlashPendingPoint = targetPoint;
+			m_featherSlashPendingDir = dir;
+			m_featherSlashPendingTime = distance / 10f;
+			m_featherSlashPending = true;
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+
+		private void ApplyFeatherSlashImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		{
+			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			{
+				return;
+			}
+
+			// Boomerang de pluma: fuerte, corta. Sin OnFire, Hawkmon es Viento, no Fuego.
+			float finalDamage = CalcDamage(0.30f, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(HawkmonHitParticleSystem.HawkmonMove.FeatherSlash));
+
+			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
+
+			SpawnParticles(hitPoint, HawkmonHitParticleSystem.HawkmonMove.FeatherSlash, hitDirection);
+		}
+
+		private void ApplyHawkmonHit(float damage, float range, HawkmonHitParticleSystem.HawkmonMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
+			}
+
+			// Hawkmon no quema, no lleva OnFire. Es Viento.
+			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+
+			SpawnParticles(hitPoint, move, hitDirection);
+		}
+
+		private string GetDeathCause(HawkmonHitParticleSystem.HawkmonMove move)
+		{
+			switch (move)
+			{
+				case HawkmonHitParticleSystem.HawkmonMove.BeakPecker:
+					return LanguageControl.Get("ComponentDigimonBehavior", 23);
+				case HawkmonHitParticleSystem.HawkmonMove.FeatherSlash:
+					return LanguageControl.Get("ComponentDigimonBehavior", 24);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 23);
+			}
+		}
+
+		private void SpawnParticles(Vector3 point, HawkmonHitParticleSystem.HawkmonMove move, Vector3 hitDirection)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			HawkmonHitParticleSystem system = new HawkmonHitParticleSystem(point, move, hitDirection);
+			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
 		private void StartMove(ImpmonHitParticleSystem.ImpmonMove move)
