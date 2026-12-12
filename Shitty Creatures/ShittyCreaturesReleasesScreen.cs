@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Xml.Linq;
 using Engine;
 using Engine.Graphics;
@@ -16,10 +15,9 @@ namespace Game
 		private ScrollPanelWidget m_scrollPanel;
 		private LabelWidget m_titleLabel;
 		private LabelWidget m_infoLabel;
-		private LabelWidget m_textLabel;
+		private StackPanelWidget m_changesListPanel;
 
-		private BevelledRectangleWidget m_rainbowBackButton;
-		private BevelledRectangleWidget m_rainbowSideBar;
+		private BevelledRectangleWidget m_rainbowAccent;
 		private float m_rainbowTime;
 
 		private List<ModVersionInfo> m_versions;
@@ -30,13 +28,12 @@ namespace Game
 			LoadContents(this, node);
 
 			m_titleLabel = Children.Find<LabelWidget>("ReleaseTitle", true);
-			m_textLabel = Children.Find<LabelWidget>("ReleaseText", true);
+			m_infoLabel = Children.Find<LabelWidget>("ReleaseInfo", true);
 			m_scrollPanel = Children.Find<ScrollPanelWidget>("ScrollPanel", true);
 			m_releasesListPanel = Children.Find<ListPanelWidget>("ReleasesList", true);
-			m_infoLabel = Children.Find<LabelWidget>("ReleaseInfo", true);
+			m_changesListPanel = Children.Find<StackPanelWidget>("ChangesListPanel", true);
 
-			m_rainbowBackButton = Children.Find<BevelledRectangleWidget>("BevelledButton.Rectangle", true);
-			m_rainbowSideBar = Children.Find<BevelledRectangleWidget>("RainbowSideBar", true);
+			m_rainbowAccent = Children.Find<BevelledRectangleWidget>("RainbowAccent", true);
 			m_versionsCountLabel = Children.Find<LabelWidget>("VersionsCount", true);
 			m_latestBadge = Children.Find<LabelWidget>("LatestBadge", true);
 			m_changesCountLabel = Children.Find<LabelWidget>("ReleaseChangesCount", true);
@@ -51,25 +48,27 @@ namespace Game
 				var panel = new StackPanelWidget
 				{
 					Direction = LayoutDirection.Vertical,
-					Margin = new Vector2(10f, 4f)
+					Margin = new Vector2(4f, 2f),
+					HorizontalAlignment = WidgetAlignment.Center,
+					VerticalAlignment = WidgetAlignment.Center
 				};
 				var versionLabel = new LabelWidget
 				{
 					Text = "v" + versionInfo.DisplayName,
-					FontScale = 1.15f,
+					FontScale = 1.0f,
 					Color = versionInfo.IsLatest ? new Color(120, 255, 140) : new Color(255, 255, 255),
-					HorizontalAlignment = WidgetAlignment.Near,
+					HorizontalAlignment = WidgetAlignment.Center,
 					VerticalAlignment = WidgetAlignment.Center
 				};
 				string dateText = string.IsNullOrEmpty(versionInfo.ReleaseDate)
-					? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 4)
-					: versionInfo.ReleaseDate;
+						? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 4)
+						: versionInfo.ReleaseDate;
 				var dateLabel = new LabelWidget
 				{
 					Text = dateText,
-					FontScale = 0.8f,
+					FontScale = 0.7f,
 					Color = new Color(180, 180, 180),
-					HorizontalAlignment = WidgetAlignment.Near,
+					HorizontalAlignment = WidgetAlignment.Center,
 					VerticalAlignment = WidgetAlignment.Center
 				};
 				panel.Children.Add(versionLabel);
@@ -85,16 +84,16 @@ namespace Game
 		private void LoadVersionData()
 		{
 			m_versions = new List<ModVersionInfo>
-			{
-				new ModVersionInfo { Version = "1.0.7", DisplayName = "1.0.7", ReleaseDate = "" },
-				new ModVersionInfo { Version = "1.0.6", DisplayName = "1.0.6", ReleaseDate = "2026-10-31" },
-				new ModVersionInfo { Version = "1.0.5", DisplayName = "1.0.5", ReleaseDate = "2026-01-08" },
-				new ModVersionInfo { Version = "1.0.4", DisplayName = "1.0.4", ReleaseDate = "2025-11-15" },
-				new ModVersionInfo { Version = "1.0.3", DisplayName = "1.0.3", ReleaseDate = "2025-11-07" },
-				new ModVersionInfo { Version = "1.0.2", DisplayName = "1.0.2", ReleaseDate = "2025-11-06" },
-				new ModVersionInfo { Version = "1.0.1", DisplayName = "1.0.1", ReleaseDate = "2025-11-04" },
-				new ModVersionInfo { Version = "1.0.0", DisplayName = "1.0.0", ReleaseDate = "2025-11-04" }
-			};
+						{
+								new ModVersionInfo { Version = "1.0.7", DisplayName = "1.0.7", ReleaseDate = "" },
+								new ModVersionInfo { Version = "1.0.6", DisplayName = "1.0.6", ReleaseDate = "2026-10-31" },
+								new ModVersionInfo { Version = "1.0.5", DisplayName = "1.0.5", ReleaseDate = "2026-01-08" },
+								new ModVersionInfo { Version = "1.0.4", DisplayName = "1.0.4", ReleaseDate = "2025-11-15" },
+								new ModVersionInfo { Version = "1.0.3", DisplayName = "1.0.3", ReleaseDate = "2025-11-07" },
+								new ModVersionInfo { Version = "1.0.2", DisplayName = "1.0.2", ReleaseDate = "2025-11-06" },
+								new ModVersionInfo { Version = "1.0.1", DisplayName = "1.0.1", ReleaseDate = "2025-11-04" },
+								new ModVersionInfo { Version = "1.0.0", DisplayName = "1.0.0", ReleaseDate = "2025-11-04" }
+						};
 
 			foreach (var version in m_versions)
 			{
@@ -106,28 +105,36 @@ namespace Game
 				m_versions[0].IsLatest = true;
 			}
 
+			if (m_versionsCountLabel != null)
+			{
+				m_versionsCountLabel.Text = m_versions.Count.ToString();
+			}
+
 			m_releasesListPanel.ClearItems();
 			foreach (var version in m_versions)
 			{
 				m_releasesListPanel.AddItem(version);
 			}
+
+			if (m_versions.Count > 0)
+			{
+				DisplayVersionInfo(m_versions[0]);
+			}
 		}
 
-		private string BuildDetailedChanges(string version)
+		private List<string> BuildDetailedChanges(string version)
 		{
 			const string category = "ShittyCreaturesLog";
 
-			// Acceder directamente al jsonNode mediante reflexión
 			var jsonNode = typeof(LanguageControl).GetField("jsonNode",
-				System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public)
-				?.GetValue(null) as System.Text.Json.Nodes.JsonNode;
+					System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public)
+					?.GetValue(null) as System.Text.Json.Nodes.JsonNode;
 
 			if (jsonNode != null)
 			{
 				var shittyNode = jsonNode[category];
 				if (shittyNode is System.Text.Json.Nodes.JsonObject obj)
 				{
-					// Buscar directamente por la clave de versión, ej: "1.0.6"
 					var versionNode = obj[version];
 					if (versionNode is System.Text.Json.Nodes.JsonArray array && array.Count > 0)
 					{
@@ -140,14 +147,14 @@ namespace Game
 						}
 
 						if (lines.Count > 0)
-							return string.Join(Environment.NewLine, lines);
+							return lines;
 					}
 				}
 			}
 
-			// Fallback si no se encontró nada
 			var info = m_versions.Find(v => v.Version == version);
-			return info?.Description ?? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 6);
+			string fallback = info?.Description ?? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 6);
+			return new List<string> { fallback };
 		}
 
 		private void DisplayVersionInfo(ModVersionInfo versionInfo)
@@ -156,59 +163,54 @@ namespace Game
 
 			m_titleLabel.Text = "v" + versionInfo.DisplayName;
 			string dateText = string.IsNullOrEmpty(versionInfo.ReleaseDate)
-				? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 4)
-				: LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 3) + " " + versionInfo.ReleaseDate;
+					? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 4)
+					: LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 3) + " " + versionInfo.ReleaseDate;
 			m_infoLabel.Text = dateText;
 
-			string changes = versionInfo.DetailedChanges ?? versionInfo.Description;
-			m_textLabel.Text = changes;
+			List<string> changes = versionInfo.DetailedChanges;
+			if (changes == null || changes.Count == 0)
+			{
+				changes = new List<string> { LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 6) };
+			}
 
-			int count = CountChanges(changes);
-			m_changesCountLabel.Text = LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 5) + " (" + count.ToString() + ")";
+			m_changesCountLabel.Text = LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 5) + " (" + changes.Count.ToString() + ")";
 
 			if (m_latestBadge != null)
 			{
 				m_latestBadge.IsVisible = versionInfo.IsLatest;
 			}
 
-			m_scrollPanel.ScrollPosition = 0f;
-		}
-
-		private int CountChanges(string text)
-		{
-			if (string.IsNullOrEmpty(text)) return 0;
-			string[] lines = text.Split(new string[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries);
-			int count = 0;
-			foreach (string line in lines)
+			m_changesListPanel.Children.Clear();
+			foreach (string line in changes)
 			{
-				if (!string.IsNullOrWhiteSpace(line)) count++;
+				if (string.IsNullOrWhiteSpace(line)) continue;
+				var changeLabel = new LabelWidget
+				{
+					Text = line,
+					FontScale = 0.95f,
+					Color = new Color(220, 220, 220),
+					HorizontalAlignment = WidgetAlignment.Stretch,
+					VerticalAlignment = WidgetAlignment.Center,
+					WordWrap = true,
+					Margin = new Vector2(0f, 3f)
+				};
+				m_changesListPanel.Children.Add(changeLabel);
 			}
-			return count;
+
+			m_scrollPanel.ScrollPosition = 0f;
 		}
 
 		private void UpdateRainbowEffect()
 		{
 			m_rainbowTime += Time.FrameDuration;
-
-			// 60 grados por segundo = ciclo completo en 6 segundos
 			float hue = (m_rainbowTime * 60f) % 360f;
-
-			// Convertir HSV a RGB (valores 0-1)
 			Vector3 rgb = Color.HsvToRgb(new Vector3(hue, 1f, 1f));
-
-			// Crear color
 			Color rainbowColor = new Color(rgb.X, rgb.Y, rgb.Z);
 
-			if (m_rainbowBackButton != null)
+			if (m_rainbowAccent != null)
 			{
-				m_rainbowBackButton.CenterColor = rainbowColor;
-				m_rainbowBackButton.BevelColor = rainbowColor;
-			}
-
-			if (m_rainbowSideBar != null)
-			{
-				m_rainbowSideBar.CenterColor = rainbowColor;
-				m_rainbowSideBar.BevelColor = rainbowColor;
+				m_rainbowAccent.CenterColor = rainbowColor;
+				m_rainbowAccent.BevelColor = rainbowColor;
 			}
 		}
 
@@ -228,7 +230,7 @@ namespace Game
 			public string DisplayName { get; set; }
 			public string ReleaseDate { get; set; }
 			public string Description { get; set; }
-			public string DetailedChanges { get; set; }
+			public List<string> DetailedChanges { get; set; }
 			public bool IsLatest { get; set; }
 		}
 	}
