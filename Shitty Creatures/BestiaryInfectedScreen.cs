@@ -11,25 +11,25 @@ namespace Game
 	public class BestiaryInfectedScreen : Screen
 	{
 		private static readonly HashSet<string> s_bossTemplates = new HashSet<string>
-{
-	"Tank1", "Tank2", "Tank3",
-	"TankGhost1", "TankGhost2", "TankGhost3",
-	"MachineGunInfected", "FlyingInfectedBoss",
-	"FrozenTank", "FrozenTankGhost"
-};
+				{
+						"Tank1", "Tank2", "Tank3",
+						"TankGhost1", "TankGhost2", "TankGhost3",
+						"MachineGunInfected", "FlyingInfectedBoss",
+						"FrozenTank", "FrozenTankGhost"
+				};
 
 		private static readonly HashSet<string> s_flyingTemplates = new HashSet<string>
-{
-	"InfectedFly1", "InfectedFly2", "InfectedFly3",
-	"InfectedBird", "FlyingInfectedBoss"
-};
+				{
+						"InfectedFly1", "InfectedFly2", "InfectedFly3",
+						"InfectedBird", "FlyingInfectedBoss"
+				};
 
 		private static readonly HashSet<string> s_banditTemplates = new HashSet<string>
-{
-	"Bandit1", "Bandit2", "Bandit3", "Bandit4", "Bandit5",
-	"Bandit6", "Bandit8", "Bandit9", "Bandit10",
-	"Bandit13", "Bandit14", "Bandit15", "Bandit16", "LaBandida"
-};
+				{
+						"Bandit1", "Bandit2", "Bandit3", "Bandit4", "Bandit5",
+						"Bandit6", "Bandit8", "Bandit9", "Bandit10",
+						"Bandit13", "Bandit14", "Bandit15", "Bandit16", "LaBandida"
+				};
 		private ListPanelWidget m_creaturesList;
 		private LabelWidget m_countWidget;
 		private ButtonWidget m_backButton;
@@ -41,6 +41,7 @@ namespace Game
 		private ButtonWidget m_difficultyPrevButton;
 		private ButtonWidget m_difficultyNextButton;
 		private LabelWidget m_difficultyLabel;
+		private ButtonWidget m_threatHelpButton;
 		// Filtro compartido con la descripcion. No es categoria, es la dificultad que filtra los stats y la amenaza.
 		public static DifficultyMode s_selectedDifficulty = DifficultyMode.Normal;
 		private bool m_difficultyInitialized;
@@ -49,8 +50,8 @@ namespace Game
 		{
 			// El enum DifficultyMode ya coincide con el indice del array (VeryEasy=0 ... Impossible=6)
 			return LanguageControl.Get(
-				"ContentWidgets", "GreenNightDifficulty",
-				"Difficulties", ((int)mode).ToString());
+					"ContentWidgets", "GreenNightDifficulty",
+					"Difficulties", ((int)mode).ToString());
 		}
 
 		public static void GetEffectiveStats(BestiaryCreatureInfo info, DifficultyMode mode, out float resilience, out float attack, out float speed)
@@ -71,7 +72,7 @@ namespace Game
 		}
 
 		public static readonly Dictionary<string, BestiaryCreatureCategory> s_templateCategories
-			= new Dictionary<string, BestiaryCreatureCategory>();
+				= new Dictionary<string, BestiaryCreatureCategory>();
 
 		public BestiaryInfectedScreen()
 		{
@@ -87,6 +88,7 @@ namespace Game
 			m_difficultyPrevButton = Children.Find<ButtonWidget>("DifficultyPrev", true);
 			m_difficultyNextButton = Children.Find<ButtonWidget>("DifficultyNext", true);
 			m_difficultyLabel = Children.Find<LabelWidget>("DifficultyLabel", true);
+			m_threatHelpButton = Children.Find<ButtonWidget>("ThreatHelp", false);
 
 			// Desactivar autocheck para controlar manualmente los filtros.
 			m_filterAllButton.IsAutoCheckingEnabled = false;
@@ -124,11 +126,11 @@ namespace Game
 			m_creaturesList.ItemClicked += (object item) =>
 			{
 				ScreensManager.SwitchScreen("BestiaryInfectedDescription", new object[]
-{
-	item,
-	GetFilteredList(),
-	s_selectedDifficulty
-});
+				{
+										item,
+										GetFilteredList(),
+										s_selectedDifficulty
+				});
 			};
 
 			HashSet<string> infectedTemplates = new HashSet<string>();
@@ -271,27 +273,36 @@ namespace Game
 				m_filter = null;
 				RebuildList();
 			}
+
 			if (m_filterInfectedButton.IsClicked)
 			{
 				m_filter = BestiaryCreatureCategory.Infected;
 				RebuildList();
 			}
+
 			if (m_filterBanditButton.IsClicked)
 			{
 				m_filter = BestiaryCreatureCategory.Bandit;
 				RebuildList();
 			}
 
-			// Filtro de dificultad: cambia el valor que filtra stats y amenaza, y reconstruye la lista.
+			// Filtro de dificultad.
 			if (m_difficultyPrevButton != null && m_difficultyPrevButton.IsClicked)
 			{
 				s_selectedDifficulty = (DifficultyMode)(((int)s_selectedDifficulty + 6) % 7);
 				RebuildList();
 			}
+
 			if (m_difficultyNextButton != null && m_difficultyNextButton.IsClicked)
 			{
 				s_selectedDifficulty = (DifficultyMode)(((int)s_selectedDifficulty + 1) % 7);
 				RebuildList();
+			}
+
+			// Ayuda sobre los niveles de amenaza.
+			if (m_threatHelpButton != null && m_threatHelpButton.IsClicked)
+			{
+				ShowThreatHelp();
 			}
 
 			m_filterAllButton.IsChecked = (m_filter == null);
@@ -397,17 +408,19 @@ namespace Game
 		public static Color GetCategoryColor(BestiaryCreatureCategory category)
 		{
 			return category == BestiaryCreatureCategory.Bandit
-				? new Color(255, 150, 50, 255)
-				: new Color(140, 255, 90, 255);
+					? new Color(255, 150, 50, 255)
+					: new Color(140, 255, 90, 255);
 		}
 
 		public static string GetThreatName(BestiaryThreatLevel level)
 		{
 			string text;
+
 			if (LanguageControl.TryGet(out text, "BestiaryThreatLevel", ((int)level).ToString()))
 			{
 				return text;
 			}
+
 			return level.ToString();
 		}
 
@@ -460,6 +473,27 @@ namespace Game
 				return;
 			}
 			widget.Models.RemoveAt(index);
+		}
+
+		public static void ShowThreatHelp()
+		{
+			if (DialogsManager.HasDialogs(null))
+			{
+				return;
+			}
+
+			string title = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 10);
+			string body = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 11);
+			string ok = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", 12);
+
+			DialogsManager.ShowDialog(null, new MessageDialog(
+					title,
+					body,
+					ok,
+					null,
+					delegate (MessageDialogButton button)
+					{
+					}));
 		}
 	}
 }
