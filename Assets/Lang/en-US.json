@@ -1191,7 +1191,9 @@
       "11": "Yes",
       "12": "No",
       "13": "Threat",
-      "14": "File"
+      "14": "File",
+      "15": "Boss",
+      "16": "Boss creature. Much more health and damage than normal creatures, with a boss health bar during the fight. It scales much harder with difficulty. Do not fight it unprepared."
     },
     "BestiaryInfectedScreen": {
       "1": "Bestiary of Infected and Bandits",
@@ -1207,6 +1209,11 @@
       "11": "Threat is an estimate of how dangerous a creature is in a fight. It is not its exact health or damage.",
       "12": "Understood",
       "18": "Threat is calculated from resilience, attack, speed and jump, and it changes with the difficulty you have selected in the bestiary. Bosses, flying creatures and bandits scale differently. Special behaviour, numbers and terrain can still make a fight harder than its Threat suggests.",
+      "19": "Bosses",
+      "20": "Bosses are special creatures that are much stronger than normal infected or bandits. You can recognize one because its dossier shows the BOSS tag. A Boss has far more health and damage than a normal creature with the same Threat level, and when you fight it, a boss health bar appears at the top of the screen so you can see how much health it has left.",
+      "21": "A Boss does not fight like a normal creature. It hits harder, resists much more damage, and can have special attacks, armor, ranged attacks, or minions that help it. Some Bosses can fly, shoot, summon other creatures, or break blocks. Even if two creatures show the same Threat, the Boss will always be the harder and longer fight. Do not judge a Boss only by its Threat.",
+      "22": "Bosses scale much harder with difficulty than normal creatures. On Very Easy or Easy they are weaker, but on Medium, Hard, Extreme and Impossible their health and damage grow far more than a normal creature. If you change the difficulty in the bestiary, always check the Boss Threat and stats again before you fight it, because a Boss that was hard on Normal can become almost impossible on Extreme or Impossible.",
+      "23": "How to fight a Boss: bring your best weapon and armor, a lot of healing, traps, and a safe place to retreat. Clear the area first so other infected do not join the fight, keep your distance when the Boss charges or shoots, use blocks and terrain as cover, and do not stay in one place. If you die, do not rush back with basic gear. Prepare again, repair your gear, bring more healing, and come back with a plan. If you are not ready, it is better to avoid the Boss and come back later when you are stronger.",
       "ThreatDescriptions": [
         "Easy to beat. They move slowly, deal very little damage, and have low health. Safe to fight with basic weapons as long as you don't get surrounded.",
         "It can hurt you if you are careless. They have average speed and damage. Bring a decent weapon, keep your distance, and don't let them group up on you.",
