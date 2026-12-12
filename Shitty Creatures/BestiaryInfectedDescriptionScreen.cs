@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using Engine;
 using TemplatesDatabase;
@@ -11,62 +10,88 @@ namespace Game
 	{
 		public ModelWidget m_modelWidget;
 		public LabelWidget m_nameWidget;
+		public LabelWidget m_categoryWidget;
+		public LabelWidget m_threatWidget;
+		public LabelWidget m_indexWidget;
 		public ButtonWidget m_leftButtonWidget;
 		public ButtonWidget m_rightButtonWidget;
 		public LabelWidget m_descriptionWidget;
-		public LabelWidget m_propertyNames1Widget;
-		public LabelWidget m_propertyValues1Widget;
-		public LabelWidget m_propertyNames2Widget;
-		public LabelWidget m_propertyValues2Widget;
+		public StackPanelWidget m_statsPanel;
+		public StackPanelWidget m_traitsPanel;
 		public ContainerWidget m_dropsPanel;
-		public LabelWidget m_titleWidget;   // NUEVO
+		public LabelWidget m_titleWidget;
 		public int m_index;
 		public IList<BestiaryCreatureInfo> m_infoList;
+		private ButtonWidget m_difficultyPrevButton;
+		private ButtonWidget m_difficultyNextButton;
+		private LabelWidget m_difficultyLabel;
 
+		private void UpdateDifficultyLabel()
+		{
+			if (m_difficultyLabel != null)
+			{
+				m_difficultyLabel.Text = BestiaryInfectedScreen.GetDifficultyName(BestiaryInfectedScreen.s_selectedDifficulty);
+			}
+		}
 		public BestiaryInfectedDescriptionScreen()
 		{
-			XElement node = ContentManager.Get<XElement>("Screens/BestiaryDescriptionScreen");
-			this.LoadContents(this, node);
-			this.m_modelWidget = this.Children.Find<ModelWidget>("Model", true);
-			this.m_nameWidget = this.Children.Find<LabelWidget>("Name", true);
-			this.m_leftButtonWidget = this.Children.Find<ButtonWidget>("Left", true);
-			this.m_rightButtonWidget = this.Children.Find<ButtonWidget>("Right", true);
-			this.m_descriptionWidget = this.Children.Find<LabelWidget>("Description", true);
-			this.m_propertyNames1Widget = this.Children.Find<LabelWidget>("PropertyNames1", true);
-			this.m_propertyValues1Widget = this.Children.Find<LabelWidget>("PropertyValues1", true);
-			this.m_propertyNames2Widget = this.Children.Find<LabelWidget>("PropertyNames2", true);
-			this.m_propertyValues2Widget = this.Children.Find<LabelWidget>("PropertyValues2", true);
-			this.m_dropsPanel = this.Children.Find<ContainerWidget>("Drops", true);
-
-			// ✅ FIX: el widget en el XML se llama "TopBar.Label"
-			this.m_titleWidget = this.Children.Find<LabelWidget>("TopBar.Label", true);
-
-			this.m_modelWidget.AutoRotationVector = new Vector3(0f, 1f, 0f);
+			XElement node = ContentManager.Get<XElement>("Screens/BestiaryInfectedDescriptionScreen");
+			LoadContents(this, node);
+			m_modelWidget = Children.Find<ModelWidget>("Model", true);
+			m_nameWidget = Children.Find<LabelWidget>("Name", true);
+			m_categoryWidget = Children.Find<LabelWidget>("Category", true);
+			m_threatWidget = Children.Find<LabelWidget>("Threat", true);
+			m_indexWidget = Children.Find<LabelWidget>("Index", true);
+			m_leftButtonWidget = Children.Find<ButtonWidget>("Left", true);
+			m_rightButtonWidget = Children.Find<ButtonWidget>("Right", true);
+			m_descriptionWidget = Children.Find<LabelWidget>("Description", true);
+			m_statsPanel = Children.Find<StackPanelWidget>("Stats", true);
+			m_traitsPanel = Children.Find<StackPanelWidget>("Traits", true);
+			m_dropsPanel = Children.Find<ContainerWidget>("Drops", true);
+			m_titleWidget = Children.Find<LabelWidget>("TopBar.Label", true);
+			m_difficultyPrevButton = Children.Find<ButtonWidget>("DifficultyPrev", true);
+			m_difficultyNextButton = Children.Find<ButtonWidget>("DifficultyNext", true);
+			m_difficultyLabel = Children.Find<LabelWidget>("DifficultyLabel", true);
+			m_modelWidget.AutoRotationVector = new Vector3(0f, 1f, 0f);
 		}
 
 		public override void Enter(object[] parameters)
 		{
 			BestiaryCreatureInfo item = (BestiaryCreatureInfo)parameters[0];
-			this.m_infoList = (IList<BestiaryCreatureInfo>)parameters[1];
-			this.m_index = this.m_infoList.IndexOf(item);
-			this.UpdateCreatureProperties();
+			m_infoList = (IList<BestiaryCreatureInfo>)parameters[1];
+			if (parameters.Length > 2 && parameters[2] is DifficultyMode mode)
+			{
+				BestiaryInfectedScreen.s_selectedDifficulty = mode;
+			}
+			m_index = m_infoList.IndexOf(item);
+			UpdateCreatureProperties();
 		}
 
 		public override void Update()
 		{
-			this.m_leftButtonWidget.IsEnabled = (this.m_index > 0);
-			this.m_rightButtonWidget.IsEnabled = (this.m_index < this.m_infoList.Count - 1);
-			if (this.m_leftButtonWidget.IsClicked || base.Input.Left)
+			m_leftButtonWidget.IsEnabled = (m_index > 0);
+			m_rightButtonWidget.IsEnabled = (m_index < m_infoList.Count - 1);
+			if (m_leftButtonWidget.IsClicked || Input.Left)
 			{
-				this.m_index = Math.Max(this.m_index - 1, 0);
-				this.UpdateCreatureProperties();
+				m_index = Math.Max(m_index - 1, 0);
+				UpdateCreatureProperties();
 			}
-			if (this.m_rightButtonWidget.IsClicked || base.Input.Right)
+			if (m_rightButtonWidget.IsClicked || Input.Right)
 			{
-				this.m_index = Math.Min(this.m_index + 1, this.m_infoList.Count - 1);
-				this.UpdateCreatureProperties();
+				m_index = Math.Min(m_index + 1, m_infoList.Count - 1);
+				UpdateCreatureProperties();
 			}
-			if (base.Input.Back || base.Input.Cancel || this.Children.Find<ButtonWidget>("TopBar.Back", true).IsClicked)
+			if (m_difficultyPrevButton != null && m_difficultyPrevButton.IsClicked)
+			{
+				BestiaryInfectedScreen.s_selectedDifficulty = (DifficultyMode)(((int)BestiaryInfectedScreen.s_selectedDifficulty + 6) % 7);
+				UpdateCreatureProperties();
+			}
+			if (m_difficultyNextButton != null && m_difficultyNextButton.IsClicked)
+			{
+				BestiaryInfectedScreen.s_selectedDifficulty = (DifficultyMode)(((int)BestiaryInfectedScreen.s_selectedDifficulty + 1) % 7);
+				UpdateCreatureProperties();
+			}
+			if (Input.Back || Input.Cancel || Children.Find<ButtonWidget>("TopBar.Back", true).IsClicked)
 			{
 				ScreensManager.SwitchScreen(ScreensManager.PreviousScreen, Array.Empty<object>());
 			}
@@ -74,199 +99,124 @@ namespace Game
 
 		public virtual void UpdateCreatureProperties()
 		{
-			if (this.m_index >= 0 && this.m_index < this.m_infoList.Count)
+			if (m_index < 0 || m_index >= m_infoList.Count)
 			{
-				BestiaryCreatureInfo bestiaryCreatureInfo = this.m_infoList[this.m_index];
+				return;
+			}
+			BestiaryCreatureInfo info = m_infoList[m_index];
 
-				// === Determinar categoría (Infectado o Bandido) ===
-				BestiaryCreatureCategory category = BestiaryCreatureCategory.Infected;
-				if (bestiaryCreatureInfo.EntityValuesDictionary?.DatabaseObject?.Name is string templateName
-					&& BestiaryInfectedScreen.s_templateCategories.TryGetValue(templateName, out var cat))
+			BestiaryCreatureCategory category = BestiaryCreatureCategory.Infected;
+			if (info.EntityValuesDictionary?.DatabaseObject?.Name is string templateName
+				&& BestiaryInfectedScreen.s_templateCategories.TryGetValue(templateName, out var cat))
+			{
+				category = cat;
+			}
+
+			m_titleWidget.Text = LanguageControl.Get("BestiaryInfectedDescriptionScreen", category == BestiaryCreatureCategory.Bandit ? 3 : 1);
+			m_categoryWidget.Text = LanguageControl.Get("BestiaryInfectedScreen", category == BestiaryCreatureCategory.Bandit ? 7 : 6);
+			m_categoryWidget.Color = BestiaryInfectedScreen.GetCategoryColor(category);
+
+			BestiaryThreatLevel threat = BestiaryInfectedScreen.GetThreatLevel(info, BestiaryInfectedScreen.s_selectedDifficulty);
+			m_threatWidget.Text = LanguageControl.Get("BestiaryInfectedDescriptionScreen", 13) + " " + BestiaryInfectedScreen.GetThreatName(threat);
+			m_threatWidget.Color = BestiaryInfectedScreen.GetThreatColor(threat);
+
+			m_indexWidget.Text = LanguageControl.Get("BestiaryInfectedDescriptionScreen", 14) + " " + (m_index + 1) + " / " + m_infoList.Count;
+
+			m_modelWidget.AutoRotationVector = new Vector3(0f, 1f, 0f);
+			BestiaryInfectedScreen.SetupInfectedModelWidget(info, m_modelWidget, new Vector3(-1f, 0f, -1f), true, true);
+
+			m_nameWidget.Text = info.DisplayName;
+			m_descriptionWidget.Text = string.IsNullOrEmpty(info.Description) ? LanguageControl.Nothing : info.Description;
+
+			UpdateDifficultyLabel();
+
+			// Stats filtrados por la dificultad seleccionada, no los base.
+			BestiaryInfectedScreen.GetEffectiveStats(info, BestiaryInfectedScreen.s_selectedDifficulty, out float effectiveResilience, out float effectiveAttack, out float effectiveSpeed);
+
+			m_statsPanel.Children.Clear();
+			AddStatRow(m_statsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 4), effectiveResilience);
+			AddStatRow(m_statsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 5), effectiveAttack);
+			AddStatRow(m_statsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 6), effectiveSpeed);
+			AddStatRow(m_statsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 7), info.JumpHeight);
+
+			m_traitsPanel.Children.Clear();
+			AddTrait(m_traitsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 8), info.IsHerding);
+			AddTrait(m_traitsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 9), info.CanBeRidden);
+			AddTrait(m_traitsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 10), info.HasSpawnerEgg);
+
+			m_dropsPanel.Children.Clear();
+			ValuesDictionary valuesDictionary = DatabaseManager.FindValuesDictionaryForComponent(info.EntityValuesDictionary, typeof(ComponentLoot));
+			if (valuesDictionary != null)
+			{
+				info.Loot = ComponentLoot.ParseLootList(valuesDictionary.GetValue<ValuesDictionary>("Loot"));
+			}
+			if (info.Loot.Count > 0)
+			{
+				foreach (ComponentLoot.Loot loot in info.Loot)
 				{
-					category = cat;
-				}
-
-				// === Cambiar título según categoría ===
-				if (this.m_titleWidget != null)
-				{
-					this.m_titleWidget.Text = (category == BestiaryCreatureCategory.Bandit)
-						? LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 3)
-						: LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 1);
-				}
-
-				// === Resto igual que el original ===
-				this.m_modelWidget.AutoRotationVector = new Vector3(0f, 1f, 0f);
-				BestiaryScreen.SetupBestiaryModelWidget(bestiaryCreatureInfo, this.m_modelWidget, new Vector3(-1f, 0f, -1f), true, true);
-
-				this.m_nameWidget.Text = bestiaryCreatureInfo.DisplayName;
-				this.m_descriptionWidget.Text = bestiaryCreatureInfo.Description;
-				this.m_propertyNames1Widget.Text = string.Empty;
-				this.m_propertyValues1Widget.Text = string.Empty;
-
-				LabelWidget propertyNames1Widget = this.m_propertyNames1Widget;
-				propertyNames1Widget.Text += LanguageControl.Get(new string[]
-				{
-					"BestiaryDescriptionScreen",
-					"resilience"
-				});
-				LabelWidget propertyValues1Widget = this.m_propertyValues1Widget;
-				DefaultInterpolatedStringHandler defaultInterpolatedStringHandler = new DefaultInterpolatedStringHandler(1, 2);
-				defaultInterpolatedStringHandler.AppendFormatted(propertyValues1Widget.Text);
-				defaultInterpolatedStringHandler.AppendFormatted<float>(bestiaryCreatureInfo.AttackResilience);
-				defaultInterpolatedStringHandler.AppendLiteral("\n");
-				propertyValues1Widget.Text = defaultInterpolatedStringHandler.ToStringAndClear();
-
-				LabelWidget propertyNames1Widget2 = this.m_propertyNames1Widget;
-				propertyNames1Widget2.Text += LanguageControl.Get(new string[]
-				{
-					"BestiaryDescriptionScreen",
-					"attack"
-				});
-				LabelWidget propertyValues1Widget2 = this.m_propertyValues1Widget;
-				propertyValues1Widget2.Text = propertyValues1Widget2.Text + ((bestiaryCreatureInfo.AttackPower > 0f) ? bestiaryCreatureInfo.AttackPower.ToString("0.0") : LanguageControl.None) + "\n";
-
-				LabelWidget propertyNames1Widget3 = this.m_propertyNames1Widget;
-				propertyNames1Widget3.Text += LanguageControl.Get(new string[]
-				{
-					"BestiaryDescriptionScreen",
-					"herding"
-				});
-				LabelWidget propertyValues1Widget3 = this.m_propertyValues1Widget;
-				propertyValues1Widget3.Text = propertyValues1Widget3.Text + (bestiaryCreatureInfo.IsHerding ? LanguageControl.Yes : LanguageControl.No) + "\n";
-
-				LabelWidget propertyNames1Widget4 = this.m_propertyNames1Widget;
-				propertyNames1Widget4.Text += LanguageControl.Get("BestiaryDescriptionScreen", 1);
-				LabelWidget propertyValues1Widget4 = this.m_propertyValues1Widget;
-				propertyValues1Widget4.Text = propertyValues1Widget4.Text + (bestiaryCreatureInfo.CanBeRidden ? LanguageControl.Yes : LanguageControl.No) + "\n";
-
-				this.m_propertyNames1Widget.Text = this.m_propertyNames1Widget.Text.TrimEnd();
-				this.m_propertyValues1Widget.Text = this.m_propertyValues1Widget.Text.TrimEnd();
-
-				this.m_propertyNames2Widget.Text = string.Empty;
-				this.m_propertyValues2Widget.Text = string.Empty;
-
-				LabelWidget propertyNames2Widget = this.m_propertyNames2Widget;
-				propertyNames2Widget.Text += LanguageControl.Get(new string[]
-				{
-					"BestiaryDescriptionScreen",
-					"speed"
-				});
-				LabelWidget propertyValues2Widget = this.m_propertyValues2Widget;
-				propertyValues2Widget.Text = propertyValues2Widget.Text + ((double)bestiaryCreatureInfo.MovementSpeed * 3.6).ToString("0") + LanguageControl.Get(new string[]
-				{
-					"BestiaryDescriptionScreen",
-					"speed unit"
-				});
-
-				LabelWidget propertyNames2Widget2 = this.m_propertyNames2Widget;
-				propertyNames2Widget2.Text += LanguageControl.Get(new string[]
-				{
-					"BestiaryDescriptionScreen",
-					"jump height"
-				});
-				LabelWidget propertyValues2Widget2 = this.m_propertyValues2Widget;
-				propertyValues2Widget2.Text = propertyValues2Widget2.Text + bestiaryCreatureInfo.JumpHeight.ToString("0.0") + LanguageControl.Get(new string[]
-				{
-					"BestiaryDescriptionScreen",
-					"length unit"
-				});
-
-				LabelWidget propertyNames2Widget3 = this.m_propertyNames2Widget;
-				propertyNames2Widget3.Text += LanguageControl.Get(new string[]
-				{
-					"BestiaryDescriptionScreen",
-					"weight"
-				});
-				LabelWidget propertyValues2Widget3 = this.m_propertyValues2Widget;
-				propertyValues2Widget3.Text = propertyValues2Widget3.Text + bestiaryCreatureInfo.Mass.ToString() + LanguageControl.Get(new string[]
-				{
-					"BestiaryDescriptionScreen",
-					"weight unit"
-				});
-
-				LabelWidget propertyNames2Widget4 = this.m_propertyNames2Widget;
-				propertyNames2Widget4.Text = propertyNames2Widget4.Text + LanguageControl.Get(new string[]
-				{
-					"BlocksManager",
-					"Spawner Eggs"
-				}) + ":";
-				LabelWidget propertyValues2Widget4 = this.m_propertyValues2Widget;
-				propertyValues2Widget4.Text = propertyValues2Widget4.Text + (bestiaryCreatureInfo.HasSpawnerEgg ? LanguageControl.Exists : LanguageControl.None) + "\n";
-
-				this.m_propertyNames2Widget.Text = this.m_propertyNames2Widget.Text.TrimEnd();
-				this.m_propertyValues2Widget.Text = this.m_propertyValues2Widget.Text.TrimEnd();
-
-				this.m_dropsPanel.Children.Clear();
-				ValuesDictionary valuesDictionary = DatabaseManager.FindValuesDictionaryForComponent(bestiaryCreatureInfo.EntityValuesDictionary, typeof(ComponentLoot));
-				if (valuesDictionary != null)
-				{
-					bestiaryCreatureInfo.Loot = ComponentLoot.ParseLootList(valuesDictionary.GetValue<ValuesDictionary>("Loot"));
-				}
-				if (bestiaryCreatureInfo.Loot.Count > 0)
-				{
-					foreach (ComponentLoot.Loot loot in bestiaryCreatureInfo.Loot)
+					if (loot.MaxCount == 0 || loot.Probability == 0f)
 					{
-						if (loot.MaxCount != 0 && loot.Probability != 0f)
-						{
-							string text;
-							if (loot.MinCount < loot.MaxCount)
-							{
-								text = string.Format(LanguageControl.Get(new string[]
-								{
-									"BestiaryDescriptionScreen",
-									"range"
-								}), loot.MinCount, loot.MaxCount);
-							}
-							else
-							{
-								DefaultInterpolatedStringHandler defaultInterpolatedStringHandler2 = new DefaultInterpolatedStringHandler(0, 1);
-								defaultInterpolatedStringHandler2.AppendFormatted<int>(loot.MinCount);
-								text = defaultInterpolatedStringHandler2.ToStringAndClear();
-							}
-							string text2 = text;
-							if (loot.Probability < 1f)
-							{
-								string str = text2;
-								string format = LanguageControl.Get("BestiaryDescriptionScreen", 2);
-								DefaultInterpolatedStringHandler defaultInterpolatedStringHandler3 = new DefaultInterpolatedStringHandler(0, 1);
-								defaultInterpolatedStringHandler3.AppendFormatted<float>(loot.Probability * 100f, "0");
-								text2 = str + string.Format(format, defaultInterpolatedStringHandler3.ToStringAndClear());
-							}
-							this.m_dropsPanel.Children.Add(new StackPanelWidget
-							{
-								Margin = new Vector2(20f, 0f),
-								Children =
-								{
-									new BlockIconWidget
-									{
-										Size = new Vector2(32f),
-										Scale = 1.2f,
-										VerticalAlignment = WidgetAlignment.Center,
-										Value = loot.Value
-									},
-									new CanvasWidget
-									{
-										Size = new Vector2(10f, 0f)
-									},
-									new LabelWidget
-									{
-										VerticalAlignment = WidgetAlignment.Center,
-										Text = text2
-									}
-								}
-							});
-						}
+						continue;
 					}
-				}
-				else
-				{
-					this.m_dropsPanel.Children.Add(new LabelWidget
+					string text = loot.MinCount < loot.MaxCount
+						? loot.MinCount + " - " + loot.MaxCount
+						: loot.MinCount.ToString();
+					if (loot.Probability < 1f)
 					{
-						Margin = new Vector2(20f, 0f),
-						Text = LanguageControl.Nothing
+						text = text + " (" + (loot.Probability * 100f).ToString("0") + "%)";
+					}
+					m_dropsPanel.Children.Add(new StackPanelWidget
+					{
+						Direction = LayoutDirection.Horizontal,
+						Margin = new Vector2(0f, 2f),
+						Children =
+	{
+		new BlockIconWidget
+		{
+			Size = new Vector2(32f),
+			Scale = 1.2f,
+			VerticalAlignment = WidgetAlignment.Center,
+			Value = loot.Value
+		},
+		new CanvasWidget { Size = new Vector2(10f, 0f) },
+		new LabelWidget
+		{
+			VerticalAlignment = WidgetAlignment.Center,
+			Text = text
+		}
+	}
 					});
 				}
 			}
+			else
+			{
+				m_dropsPanel.Children.Add(new LabelWidget
+				{
+					Margin = new Vector2(20f, 0f),
+					Text = LanguageControl.Nothing
+				});
+			}
+		}
+
+		private void AddStatRow(StackPanelWidget parent, string name, float value)
+		{
+			parent.Children.Add(new LabelWidget
+			{
+				HorizontalAlignment = WidgetAlignment.Center,
+				Margin = new Vector2(0f, 2f),
+				Text = name + ": " + value.ToString("0.0"),
+				Color = new Color(235, 255, 225, 255)
+			});
+		}
+
+		private void AddTrait(StackPanelWidget parent, string name, bool value)
+		{
+			parent.Children.Add(new LabelWidget
+			{
+				Margin = new Vector2(8f, 0f),
+				Text = name + ": " + LanguageControl.Get("BestiaryInfectedDescriptionScreen", value ? 11 : 12),
+				Color = value ? new Color(140, 255, 90, 255) : new Color(160, 190, 160, 255)
+			});
 		}
 	}
 }
