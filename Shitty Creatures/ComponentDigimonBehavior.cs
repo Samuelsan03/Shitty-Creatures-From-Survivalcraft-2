@@ -216,6 +216,36 @@ namespace Game
 			}
 		}
 
+		// Impmon: sin digievolucion, Type directo. 2 proyectiles canon, nada de Beelzemon.
+		private float m_nightOfFireCooldown;
+		private float m_summonCooldown;
+		private ComponentCreature m_nightOfFirePendingTarget;
+		private float m_nightOfFirePendingTime;
+		private Vector3 m_nightOfFirePendingPoint;
+		private Vector3 m_nightOfFirePendingDir;
+		private bool m_nightOfFirePending;
+		private ComponentCreature m_summonPendingTarget;
+		private float m_summonPendingTime;
+		private Vector3 m_summonPendingPoint;
+		private Vector3 m_summonPendingDir;
+		private bool m_summonPending;
+
+		private ImpmonHitParticleSystem.ImpmonMove m_impmonCurrentMove;
+		private float m_impmonMoveTime;
+		private bool m_impmonMoveHitDone;
+
+		public ImpmonHitParticleSystem.ImpmonMove CurrentImpmonMove => m_impmonCurrentMove;
+		public float ImpmonMoveTime => m_impmonMoveTime;
+		public float ImpmonMoveProgress
+		{
+			get
+			{
+				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.NightOfFire) return MathUtils.Saturate(m_impmonMoveTime / 0.5f);
+				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.Summon) return MathUtils.Saturate(m_impmonMoveTime / 0.6f);
+				return 0f;
+			}
+		}
+
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -240,6 +270,42 @@ namespace Game
 			if (m_componentCreature == null || m_componentCreature.ComponentHealth == null || m_componentCreature.ComponentHealth.Health <= 0f)
 			{
 				return;
+			}
+
+			// Night of Fire: el daño llega cuando la bolita negra llega, no cuando sale.
+			if (m_nightOfFirePending)
+			{
+				m_nightOfFirePendingTime -= dt;
+				if (m_nightOfFirePendingTime <= 0f)
+				{
+					m_nightOfFirePending = false;
+					ComponentCreature pendingTarget = m_nightOfFirePendingTarget;
+					Vector3 pendingPoint = m_nightOfFirePendingPoint;
+					Vector3 pendingDir = m_nightOfFirePendingDir;
+					m_nightOfFirePendingTarget = null;
+					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
+					{
+						ApplyNightOfFireImpact(pendingTarget, pendingPoint, pendingDir);
+					}
+				}
+			}
+
+			// Summon: el daño llega cuando la bola gigante llega, no cuando sale.
+			if (m_summonPending)
+			{
+				m_summonPendingTime -= dt;
+				if (m_summonPendingTime <= 0f)
+				{
+					m_summonPending = false;
+					ComponentCreature pendingTarget = m_summonPendingTarget;
+					Vector3 pendingPoint = m_summonPendingPoint;
+					Vector3 pendingDir = m_summonPendingDir;
+					m_summonPendingTarget = null;
+					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
+					{
+						ApplySummonImpact(pendingTarget, pendingPoint, pendingDir);
+					}
+				}
 			}
 
 			// Pyro Sphere: el daño llega cuando el particle llega, no cuando sale.
@@ -544,6 +610,36 @@ namespace Game
 				else if (m_gaoRushCooldown <= 0f && distance <= 2.2f)
 				{
 					StartMove(GaomonHitParticleSystem.GaomonMove.GaoRush);
+				}
+			}
+
+			else if (Type == DigimonType.Impmon)
+			{
+				if (m_nightOfFireCooldown > 0f) m_nightOfFireCooldown -= dt;
+				if (m_summonCooldown > 0f) m_summonCooldown -= dt;
+
+				if (m_impmonCurrentMove != ImpmonHitParticleSystem.ImpmonMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
+
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				// Summon primero: es la signature, mas fuerte, necesita distancia para invocar.
+				if (m_summonCooldown <= 0f && distance >= 3f && distance <= 7f)
+				{
+					StartMove(ImpmonHitParticleSystem.ImpmonMove.Summon);
+				}
+				else if (m_nightOfFireCooldown <= 0f && distance <= 6f)
+				{
+					StartMove(ImpmonHitParticleSystem.ImpmonMove.NightOfFire);
 				}
 			}
 		}
@@ -958,6 +1054,41 @@ namespace Game
 						m_gaomonMoveHitDone = true;
 					}
 					if (m_gaomonMoveTime >= 0.45f)
+					{
+						EndMove();
+					}
+				}
+			}
+			else if (Type == DigimonType.Impmon)
+			{
+				m_impmonMoveTime += dt;
+
+				if (m_componentCreatureModel != null)
+				{
+					m_componentCreatureModel.AttackOrder = true;
+				}
+
+				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.NightOfFire)
+				{
+					if (!m_impmonMoveHitDone && m_impmonMoveTime >= 0.15f)
+					{
+						FireNightOfFire();
+						m_impmonMoveHitDone = true;
+					}
+					if (m_impmonMoveTime >= 0.5f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.Summon)
+				{
+					// Summon tarda mas: invoca elementales y despues tira la bola.
+					if (!m_impmonMoveHitDone && m_impmonMoveTime >= 0.25f)
+					{
+						FireSummon();
+						m_impmonMoveHitDone = true;
+					}
+					if (m_impmonMoveTime >= 0.6f)
 					{
 						EndMove();
 					}
@@ -1872,6 +2003,171 @@ namespace Game
 			{
 				m_gaomonCurrentMove = GaomonHitParticleSystem.GaomonMove.None;
 			}
+			else if (Type == DigimonType.Impmon)
+			{
+				m_impmonCurrentMove = ImpmonHitParticleSystem.ImpmonMove.None;
+			}
+		}
+
+		private void StartMove(ImpmonHitParticleSystem.ImpmonMove move)
+		{
+			m_impmonCurrentMove = move;
+			m_impmonMoveTime = 0f;
+			m_impmonMoveHitDone = false;
+
+			if (m_componentCreatureModel != null)
+			{
+				m_componentCreatureModel.AttackOrder = true;
+			}
+
+			if (move == ImpmonHitParticleSystem.ImpmonMove.NightOfFire)
+			{
+				m_nightOfFireCooldown = 3.5f;
+			}
+			else if (move == ImpmonHitParticleSystem.ImpmonMove.Summon)
+			{
+				m_summonCooldown = 6f;
+			}
+		}
+
+		private void FireNightOfFire()
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			// Mano, no boca: en canon las tira desde la mano.
+			Vector3 hand = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.1f, 0f);
+			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 dir = Vector3.Normalize(targetPoint - hand);
+			float distance = Vector3.Distance(hand, targetPoint);
+
+			ImpmonHitParticleSystem traveling = new ImpmonHitParticleSystem(hand, targetPoint, dir, ImpmonHitParticleSystem.ImpmonMove.NightOfFire);
+			m_subsystemParticles.AddParticleSystem(traveling, false);
+
+			m_nightOfFirePendingTarget = target;
+			m_nightOfFirePendingPoint = targetPoint;
+			m_nightOfFirePendingDir = dir;
+			m_nightOfFirePendingTime = distance / 10f;
+			m_nightOfFirePending = true;
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+
+		private void FireSummon()
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			// Manos arriba invocando: la bola nace arriba de las manos, no en la boca.
+			Vector3 hand = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.4f, 0f);
+			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 dir = Vector3.Normalize(targetPoint - hand);
+			float distance = Vector3.Distance(hand, targetPoint);
+
+			ImpmonHitParticleSystem traveling = new ImpmonHitParticleSystem(hand, targetPoint, dir, ImpmonHitParticleSystem.ImpmonMove.Summon);
+			m_subsystemParticles.AddParticleSystem(traveling, false);
+
+			m_summonPendingTarget = target;
+			m_summonPendingPoint = targetPoint;
+			m_summonPendingDir = dir;
+			m_summonPendingTime = distance / 10f;
+			m_summonPending = true;
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+
+		private void ApplyNightOfFireImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		{
+			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			{
+				return;
+			}
+
+			// Bolita chiquita de fuego negro: debil, rapida. Menos que Summon.
+			float finalDamage = CalcDamage(0.15f, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ImpmonHitParticleSystem.ImpmonMove.NightOfFire));
+
+			// Fuego de oscuridad tambien quema, como Baby Flame.
+			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+			if (onFire != null)
+			{
+				onFire.SetOnFire(m_componentCreature, 1.2f);
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * 1f + new Vector3(0f, 0.5f, 0f));
+
+			SpawnParticles(hitPoint, ImpmonHitParticleSystem.ImpmonMove.NightOfFire, hitDirection);
+		}
+
+		private void ApplySummonImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		{
+			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			{
+				return;
+			}
+
+			// Bola gigante fuego + hielo: fuerte, es la signature.
+			float finalDamage = CalcDamage(0.32f, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ImpmonHitParticleSystem.ImpmonMove.Summon));
+
+			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+			if (onFire != null)
+			{
+				onFire.SetOnFire(m_componentCreature, 1.5f);
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
+
+			SpawnParticles(hitPoint, ImpmonHitParticleSystem.ImpmonMove.Summon, hitDirection);
+		}
+
+		private string GetDeathCause(ImpmonHitParticleSystem.ImpmonMove move)
+		{
+			switch (move)
+			{
+				case ImpmonHitParticleSystem.ImpmonMove.NightOfFire:
+					return LanguageControl.Get("ComponentDigimonBehavior", 21);
+				case ImpmonHitParticleSystem.ImpmonMove.Summon:
+					return LanguageControl.Get("ComponentDigimonBehavior", 22);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 21);
+			}
+		}
+
+		private void SpawnParticles(Vector3 point, ImpmonHitParticleSystem.ImpmonMove move, Vector3 hitDirection)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			ImpmonHitParticleSystem system = new ImpmonHitParticleSystem(point, move, hitDirection);
+			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
 		private void ApplyAgumonHit(float damage, float range, AgumonHitParticleSystem.AgumonMove move, float knockForward, float knockUp)
