@@ -20,6 +20,9 @@ namespace Game
 		public LabelWidget m_descriptionWidget;
 		public StackPanelWidget m_statsPanel;
 		public StackPanelWidget m_traitsPanel;
+		public StackPanelWidget m_bossPanel;
+		public LabelWidget m_bossTitleWidget;
+		public LabelWidget m_bossTextWidget;
 		public ContainerWidget m_dropsPanel;
 		public LabelWidget m_titleWidget;
 		public int m_index;
@@ -50,6 +53,9 @@ namespace Game
 			m_descriptionWidget = Children.Find<LabelWidget>("Description", true);
 			m_statsPanel = Children.Find<StackPanelWidget>("Stats", true);
 			m_traitsPanel = Children.Find<StackPanelWidget>("Traits", true);
+			m_bossPanel = Children.Find<StackPanelWidget>("Boss", true);
+			m_bossTitleWidget = Children.Find<LabelWidget>("BossTitle", true);
+			m_bossTextWidget = Children.Find<LabelWidget>("BossText", true);
 			m_dropsPanel = Children.Find<ContainerWidget>("Drops", true);
 			m_titleWidget = Children.Find<LabelWidget>("TopBar.Label", true);
 			m_difficultyPrevButton = Children.Find<ButtonWidget>("DifficultyPrev", true);
@@ -144,6 +150,14 @@ namespace Game
 			AddStatRow(m_statsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 5), effectiveAttack);
 			AddStatRow(m_statsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 6), effectiveSpeed);
 			AddStatRow(m_statsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 7), info.JumpHeight);
+
+			bool isBoss = BestiaryInfectedScreen.IsBoss(info);
+			m_bossPanel.IsVisible = isBoss;
+			if (isBoss)
+			{
+				m_bossTitleWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 15);
+				m_bossTextWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 16);
+			}
 
 			m_traitsPanel.Children.Clear();
 			AddTrait(m_traitsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 8), info.IsHerding);
