@@ -8,6 +8,7 @@ namespace Game
 {
 	public class BestiaryInfectedDescriptionScreen : Screen
 	{
+		private ButtonWidget m_threatHelpButton;
 		public ModelWidget m_modelWidget;
 		public LabelWidget m_nameWidget;
 		public LabelWidget m_categoryWidget;
@@ -52,6 +53,7 @@ namespace Game
 			m_difficultyPrevButton = Children.Find<ButtonWidget>("DifficultyPrev", true);
 			m_difficultyNextButton = Children.Find<ButtonWidget>("DifficultyNext", true);
 			m_difficultyLabel = Children.Find<LabelWidget>("DifficultyLabel", true);
+			m_threatHelpButton = Children.Find<ButtonWidget>("ThreatHelp", false);
 			m_modelWidget.AutoRotationVector = new Vector3(0f, 1f, 0f);
 		}
 
@@ -91,6 +93,10 @@ namespace Game
 				BestiaryInfectedScreen.s_selectedDifficulty = (DifficultyMode)(((int)BestiaryInfectedScreen.s_selectedDifficulty + 1) % 7);
 				UpdateCreatureProperties();
 			}
+			if (m_threatHelpButton != null && m_threatHelpButton.IsClicked)
+			{
+				BestiaryInfectedScreen.ShowThreatHelp();
+			}
 			if (Input.Back || Input.Cancel || Children.Find<ButtonWidget>("TopBar.Back", true).IsClicked)
 			{
 				ScreensManager.SwitchScreen(ScreensManager.PreviousScreen, Array.Empty<object>());
@@ -107,7 +113,7 @@ namespace Game
 
 			BestiaryCreatureCategory category = BestiaryCreatureCategory.Infected;
 			if (info.EntityValuesDictionary?.DatabaseObject?.Name is string templateName
-				&& BestiaryInfectedScreen.s_templateCategories.TryGetValue(templateName, out var cat))
+					&& BestiaryInfectedScreen.s_templateCategories.TryGetValue(templateName, out var cat))
 			{
 				category = cat;
 			}
@@ -159,8 +165,8 @@ namespace Game
 						continue;
 					}
 					string text = loot.MinCount < loot.MaxCount
-						? loot.MinCount + " - " + loot.MaxCount
-						: loot.MinCount.ToString();
+							? loot.MinCount + " - " + loot.MaxCount
+							: loot.MinCount.ToString();
 					if (loot.Probability < 1f)
 					{
 						text = text + " (" + (loot.Probability * 100f).ToString("0") + "%)";
@@ -170,21 +176,21 @@ namespace Game
 						Direction = LayoutDirection.Horizontal,
 						Margin = new Vector2(0f, 2f),
 						Children =
-	{
-		new BlockIconWidget
-		{
-			Size = new Vector2(32f),
-			Scale = 1.2f,
-			VerticalAlignment = WidgetAlignment.Center,
-			Value = loot.Value
-		},
-		new CanvasWidget { Size = new Vector2(10f, 0f) },
-		new LabelWidget
-		{
-			VerticalAlignment = WidgetAlignment.Center,
-			Text = text
-		}
-	}
+												{
+														new BlockIconWidget
+														{
+																Size = new Vector2(32f),
+																Scale = 1.2f,
+																VerticalAlignment = WidgetAlignment.Center,
+																Value = loot.Value
+														},
+														new CanvasWidget { Size = new Vector2(10f, 0f) },
+														new LabelWidget
+														{
+																VerticalAlignment = WidgetAlignment.Center,
+																Text = text
+														}
+												}
 					});
 				}
 			}
