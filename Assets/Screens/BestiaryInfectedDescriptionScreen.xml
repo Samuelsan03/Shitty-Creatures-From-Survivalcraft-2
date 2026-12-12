@@ -59,7 +59,23 @@
         <LabelWidget Name="Description" WordWrap="true" Margin="10, 0" TextAnchor="HorizontalCenter" HorizontalAlignment="Center" />
         <CanvasWidget Size="0, 12" />
         <StackPanelWidget Name="Boss" Direction="Vertical" HorizontalAlignment="Stretch" Margin="10, 12">
-  <LabelWidget Name="BossTitle" Color="255, 60, 60" HorizontalAlignment="Center" />
+  <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <RectangleWidget Name="BossAlertLeft" Size="36, 36" TextureLinearFilter="true"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Subtexture="{Textures/Gui/NeedToUpdate}"
+                     OutlineColor="0, 0, 0, 0" FillColor="255, 255, 255"
+                     IsVisible="true" TextureAnisotropicFilter="true"
+                     BlendState="NonPremultiplied" />
+    <CanvasWidget Size="8, 0" />
+    <LabelWidget Name="BossTitle" Color="255, 60, 60" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <CanvasWidget Size="8, 0" />
+    <RectangleWidget Name="BossAlertRight" Size="36, 36" TextureLinearFilter="true"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Subtexture="{Textures/Gui/NeedToUpdate}"
+                     OutlineColor="0, 0, 0, 0" FillColor="255, 255, 255"
+                     IsVisible="true" TextureAnisotropicFilter="true"
+                     BlendState="NonPremultiplied" />
+  </StackPanelWidget>
   <LabelWidget Name="BossText" Color="255, 200, 200" WordWrap="true" TextAnchor="HorizontalCenter" HorizontalAlignment="Stretch" Margin="0, 2" />
 </StackPanelWidget>
 
