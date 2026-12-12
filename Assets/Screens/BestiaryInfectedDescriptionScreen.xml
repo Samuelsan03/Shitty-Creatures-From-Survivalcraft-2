@@ -19,33 +19,44 @@
       <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" Margin="14, 0">
         <CanvasWidget Size="0, 10" />
         <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
-  <BevelledButtonWidget Name="Left" Style="{Styles/ButtonStyle_ArrowLeft}" VerticalAlignment="Center" />
-  <CanvasWidget Size="10, 0" />
-  <CanvasWidget Size="280, 190">
-    <RectangleWidget FillColor="12, 22, 14, 255" OutlineColor="120, 255, 80, 160" />
-    <ModelWidget Name="Model" Size="280, 190" HorizontalAlignment="Center" VerticalAlignment="Center" />
-  </CanvasWidget>
-  <CanvasWidget Size="10, 0" />
-  <BevelledButtonWidget Name="Right" Style="{Styles/ButtonStyle_ArrowRight}" VerticalAlignment="Center" />
-</StackPanelWidget>
+          <BevelledButtonWidget Name="Left" Style="{Styles/ButtonStyle_ArrowLeft}" VerticalAlignment="Center" />
+          <CanvasWidget Size="10, 0" />
+          <CanvasWidget Size="280, 190">
+            <RectangleWidget FillColor="12, 22, 14, 255" OutlineColor="120, 255, 80, 160" />
+            <ModelWidget Name="Model" Size="280, 190" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </CanvasWidget>
+          <CanvasWidget Size="10, 0" />
+          <BevelledButtonWidget Name="Right" Style="{Styles/ButtonStyle_ArrowRight}" VerticalAlignment="Center" />
+        </StackPanelWidget>
 
         <CanvasWidget Size="0, 8" />
         <LabelWidget Name="Name" HorizontalAlignment="Center" Color="235, 255, 225" />
-        <LabelWidget Name="Threat" HorizontalAlignment="Center" Color="255, 180, 40" />
+        <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
+          <LabelWidget Name="Threat" HorizontalAlignment="Center" Color="255, 180, 40" VerticalAlignment="Center" />
+          <CanvasWidget Size="8, 0" />
+          <BevelledButtonWidget Name="ThreatHelp" Size="60, 60" VerticalAlignment="Center">
+  <RectangleWidget Size="48, 48" TextureLinearFilter="true"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Subtexture="{Textures/Atlas/HelpTopicIcon}"
+                   OutlineColor="0, 0, 0, 0" FillColor="255, 255, 255"
+                   IsVisible="true" TextureAnisotropicFilter="true"
+                   BlendState="NonPremultiplied" />
+</BevelledButtonWidget>
+        </StackPanelWidget>
 
         <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" Margin="0, 4">
-  <BevelledButtonWidget Name="DifficultyPrev" Style="{Styles/ButtonStyle_ArrowLeft}" VerticalAlignment="Center" />
-  <CanvasWidget Size="10, 0" />
-  <LabelWidget Name="DifficultyLabel" Color="220, 255, 210" VerticalAlignment="Center" HorizontalAlignment="Center" />
-  <CanvasWidget Size="10, 0" />
-  <BevelledButtonWidget Name="DifficultyNext" Style="{Styles/ButtonStyle_ArrowRight}" VerticalAlignment="Center" />
-</StackPanelWidget>
+          <BevelledButtonWidget Name="DifficultyPrev" Style="{Styles/ButtonStyle_ArrowLeft}" VerticalAlignment="Center" />
+          <CanvasWidget Size="10, 0" />
+          <LabelWidget Name="DifficultyLabel" Color="220, 255, 210" VerticalAlignment="Center" HorizontalAlignment="Center" />
+          <CanvasWidget Size="10, 0" />
+          <BevelledButtonWidget Name="DifficultyNext" Style="{Styles/ButtonStyle_ArrowRight}" VerticalAlignment="Center" />
+        </StackPanelWidget>
 
         <CanvasWidget Size="0, 12" />
         <StackPanelWidget Name="Stats" Direction="Vertical" HorizontalAlignment="Center" />
 
         <CanvasWidget Size="0, 12" />
-        <LabelWidget Name="Description" WordWrap="true" Margin="10, 0" TextAnchor="HorizontalCenter" HorizontalAlignment="Center" Color="200, 220, 200" />
+        <LabelWidget Name="Description" WordWrap="true" Margin="10, 0" TextAnchor="HorizontalCenter" HorizontalAlignment="Center" />
 
         <CanvasWidget Size="0, 12" />
         <StackPanelWidget Name="Traits" Direction="Horizontal" HorizontalAlignment="Center" />
