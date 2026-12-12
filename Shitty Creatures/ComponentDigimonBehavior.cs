@@ -273,6 +273,31 @@ namespace Game
 			}
 		}
 
+		// Gabumon: sin digievolucion, Type directo. 1 melee + 1 proyectil canon, nada de Garurumon.
+		private float m_petitFireCooldown;
+		private float m_hornAttackCooldown;
+		private ComponentCreature m_petitFirePendingTarget;
+		private float m_petitFirePendingTime;
+		private Vector3 m_petitFirePendingPoint;
+		private Vector3 m_petitFirePendingDir;
+		private bool m_petitFirePending;
+
+		private GabumonHitParticleSystem.GabumonMove m_gabumonCurrentMove;
+		private float m_gabumonMoveTime;
+		private bool m_gabumonMoveHitDone;
+		private bool m_hornDashDone;
+
+		public GabumonHitParticleSystem.GabumonMove CurrentGabumonMove => m_gabumonCurrentMove;
+		public float GabumonMoveTime => m_gabumonMoveTime;
+		public float GabumonMoveProgress
+		{
+			get
+			{
+				if (m_gabumonCurrentMove == GabumonHitParticleSystem.GabumonMove.PetitFire) return MathUtils.Saturate(m_gabumonMoveTime / 0.55f);
+				if (m_gabumonCurrentMove == GabumonHitParticleSystem.GabumonMove.HornAttack) return MathUtils.Saturate(m_gabumonMoveTime / 0.45f);
+				return 0f;
+			}
+		}
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
@@ -297,6 +322,24 @@ namespace Game
 			if (m_componentCreature == null || m_componentCreature.ComponentHealth == null || m_componentCreature.ComponentHealth.Health <= 0f)
 			{
 				return;
+			}
+
+			// Petit Fire: el daño llega cuando la llama azul llega, no cuando sale. Igual que Baby Flame.
+			if (m_petitFirePending)
+			{
+				m_petitFirePendingTime -= dt;
+				if (m_petitFirePendingTime <= 0f)
+				{
+					m_petitFirePending = false;
+					ComponentCreature pendingTarget = m_petitFirePendingTarget;
+					Vector3 pendingPoint = m_petitFirePendingPoint;
+					Vector3 pendingDir = m_petitFirePendingDir;
+					m_petitFirePendingTarget = null;
+					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
+					{
+						ApplyPetitFireImpact(pendingTarget, pendingPoint, pendingDir);
+					}
+				}
 			}
 
 			// Feather Slash: el daño llega cuando la pluma boomerang llega, no cuando sale.
@@ -715,6 +758,36 @@ namespace Game
 				else if (m_beakPeckerCooldown <= 0f && distance <= 2.2f)
 				{
 					StartMove(HawkmonHitParticleSystem.HawkmonMove.BeakPecker);
+				}
+			}
+
+			else if (Type == DigimonType.Gabumon)
+			{
+				if (m_petitFireCooldown > 0f) m_petitFireCooldown -= dt;
+				if (m_hornAttackCooldown > 0f) m_hornAttackCooldown -= dt;
+
+				if (m_gabumonCurrentMove != GabumonHitParticleSystem.GabumonMove.None)
+				{
+					UpdateCurrentMove(dt);
+					return;
+				}
+
+				ComponentCreature target = GetTarget();
+				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+				{
+					return;
+				}
+
+				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+
+				// Petit Fire primero: es la Signature, mas fuerte, necesita distancia para soplar.
+				if (m_petitFireCooldown <= 0f && distance >= 3f && distance <= 7f)
+				{
+					StartMove(GabumonHitParticleSystem.GabumonMove.PetitFire);
+				}
+				else if (m_hornAttackCooldown <= 0f && distance <= 2.6f)
+				{
+					StartMove(GabumonHitParticleSystem.GabumonMove.HornAttack);
 				}
 			}
 		}
@@ -1201,6 +1274,52 @@ namespace Game
 						m_hawkmonMoveHitDone = true;
 					}
 					if (m_hawkmonMoveTime >= 0.55f)
+					{
+						EndMove();
+					}
+				}
+			}
+
+			else if (Type == DigimonType.Gabumon)
+			{
+				m_gabumonMoveTime += dt;
+
+				if (m_componentCreatureModel != null)
+				{
+					m_componentCreatureModel.AttackOrder = true;
+				}
+
+				if (m_gabumonCurrentMove == GabumonHitParticleSystem.GabumonMove.PetitFire)
+				{
+					if (!m_gabumonMoveHitDone && m_gabumonMoveTime >= 0.18f)
+					{
+						FirePetitFire();
+						m_gabumonMoveHitDone = true;
+					}
+					if (m_gabumonMoveTime >= 0.55f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_gabumonCurrentMove == GabumonHitParticleSystem.GabumonMove.HornAttack)
+				{
+					// Embestida: un empujon corto al inicio para que se sienta que carga con el cuerno.
+					if (!m_hornDashDone && m_gabumonMoveTime >= 0.05f)
+					{
+						Vector3 forward = m_componentBody.Matrix.Forward;
+						forward.Y = 0f;
+						if (forward.LengthSquared() > 0.001f)
+						{
+							m_componentBody.ApplyImpulse(Vector3.Normalize(forward) * 3f);
+						}
+						m_hornDashDone = true;
+					}
+					if (!m_gabumonMoveHitDone && m_gabumonMoveTime >= 0.20f)
+					{
+						ApplyGabumonHit(0.20f, 2.6f, GabumonHitParticleSystem.GabumonMove.HornAttack, 2f, 2f);
+						m_gabumonMoveHitDone = true;
+					}
+					if (m_gabumonMoveTime >= 0.45f)
 					{
 						EndMove();
 					}
@@ -2123,6 +2242,145 @@ namespace Game
 			{
 				m_hawkmonCurrentMove = HawkmonHitParticleSystem.HawkmonMove.None;
 			}
+			else if (Type == DigimonType.Gabumon)
+			{
+				m_gabumonCurrentMove = GabumonHitParticleSystem.GabumonMove.None;
+			}
+		}
+
+		private void StartMove(GabumonHitParticleSystem.GabumonMove move)
+		{
+			m_gabumonCurrentMove = move;
+			m_gabumonMoveTime = 0f;
+			m_gabumonMoveHitDone = false;
+			m_hornDashDone = false;
+
+			if (m_componentCreatureModel != null)
+			{
+				m_componentCreatureModel.AttackOrder = true;
+			}
+
+			if (move == GabumonHitParticleSystem.GabumonMove.PetitFire)
+			{
+				m_petitFireCooldown = 5.5f;
+			}
+			else if (move == GabumonHitParticleSystem.GabumonMove.HornAttack)
+			{
+				m_hornAttackCooldown = 4f;
+			}
+		}
+
+		private void FirePetitFire()
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			// Boca, igual que Agumon Baby Flame. Gabumon sopla desde la boca, no desde la mano.
+			Vector3 mouth = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.2f, 0f);
+			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 dir = Vector3.Normalize(targetPoint - mouth);
+			float distance = Vector3.Distance(mouth, targetPoint);
+
+			GabumonHitParticleSystem traveling = new GabumonHitParticleSystem(mouth, targetPoint, dir, GabumonHitParticleSystem.GabumonMove.PetitFire);
+			m_subsystemParticles.AddParticleSystem(traveling, false);
+
+			m_petitFirePendingTarget = target;
+			m_petitFirePendingPoint = targetPoint;
+			m_petitFirePendingDir = dir;
+			m_petitFirePendingTime = distance / 10f;
+			m_petitFirePending = true;
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+
+		private void ApplyPetitFireImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		{
+			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			{
+				return;
+			}
+
+			// Llama azul: fuerte, casi como Baby Flame (0.35). Sin congelar, en SC2 no hay freeze, quema igual.
+			float finalDamage = CalcDamage(0.32f, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(GabumonHitParticleSystem.GabumonMove.PetitFire));
+
+			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+			if (onFire != null)
+			{
+				onFire.SetOnFire(m_componentCreature, 1.2f);
+			}
+
+			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
+
+			SpawnParticles(hitPoint, GabumonHitParticleSystem.GabumonMove.PetitFire, hitDirection);
+		}
+
+		private void ApplyGabumonHit(float damage, float range, GabumonHitParticleSystem.GabumonMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
+			}
+
+			// Horn Attack no quema, es fisico. Solo empuja.
+			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+
+			SpawnParticles(hitPoint, move, hitDirection);
+		}
+
+		private string GetDeathCause(GabumonHitParticleSystem.GabumonMove move)
+		{
+			switch (move)
+			{
+				case GabumonHitParticleSystem.GabumonMove.PetitFire:
+					return LanguageControl.Get("ComponentDigimonBehavior", 25);
+				case GabumonHitParticleSystem.GabumonMove.HornAttack:
+					return LanguageControl.Get("ComponentDigimonBehavior", 26);
+				default:
+					return LanguageControl.Get("ComponentDigimonBehavior", 25);
+			}
+		}
+
+		private void SpawnParticles(Vector3 point, GabumonHitParticleSystem.GabumonMove move, Vector3 hitDirection)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			GabumonHitParticleSystem system = new GabumonHitParticleSystem(point, move, hitDirection);
+			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
 		private void StartMove(HawkmonHitParticleSystem.HawkmonMove move)
