@@ -10,6 +10,9 @@
 <MemberComponentTemplate Name="SummonBehavior" Guid="037f84b8-d239-48ab-a72f-0a82680bef83" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="3c3a8c73-387d-4ffb-9582-d3bb1936e160" Value="True" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="DigimonBehavior" Guid="0263c793-10f4-43be-8f91-009b064a0c50" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="3e65d9cc-078f-4f8d-9862-ed81edcd1ea0" Value="Veemon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="NewChaseBehavior" Guid="3bbdeb8e-8987-4269-9a52-91fc907c4d23" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="30a1bc85-b477-416c-b933-d83cc4d5ea8e" Value="1" Type="float"/>
   <Parameter Name="NightChaseTime" Guid="d8e3f0eb-bf48-4552-a094-a25ed2062213" Value="90" Type="float"/>
@@ -177,6 +180,9 @@
 <MemberComponentTemplate Name="SummonBehavior" Guid="d2e40db4-0fe1-4f33-a095-dd1eba8b3c60" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="beb50aac-03c1-4ad5-9545-b753119d66a8" Value="True" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="DigimonBehavior" Guid="a43e7d97-2f37-47dc-9dce-c62b5b471fe1" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="a6cebe82-753a-4e2f-abe2-a419ab2dd7c0" Value="Shoutmon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="NewChaseBehavior" Guid="269e486e-3a64-4376-ba4b-243c6e5b8e3f" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="58338983-15c8-481c-b1ed-28d0d6046a50" Value="1" Type="float"/>
   <Parameter Name="NightChaseTime" Guid="66848c38-85d7-4d48-9d90-e243d48ee316" Value="90" Type="float"/>
@@ -341,6 +347,9 @@
 </EntityTemplate>
 
 <EntityTemplate Name="Agumon" Guid="f9293b1b-232e-47de-90a9-5818b58944cf" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+<MemberComponentTemplate Name="DigimonBehavior" Guid="67189a47-783e-47c9-bc1e-feed56f18db0" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="60c3f0e2-b20a-4737-b5f4-4264601be087" Value="Agumon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="SummonBehavior" Guid="131b2101-48fa-4c78-93ed-fc7595d2b29b" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="607a7b49-0e60-4be6-b5aa-2272998c95bd" Value="True" Type="bool"/>
             </MemberComponentTemplate>
@@ -522,6 +531,9 @@
 <MemberComponentTemplate Name="SummonBehavior" Guid="d9970a03-23b5-4c36-b93a-09409e295d6e" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="d6a17a78-19ec-4036-8aad-70337f51905f" Value="True" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="DigimonBehavior" Guid="a9823e88-b790-40ff-b9da-8d145190e984" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="c45d902e-b4a9-462d-b4d0-b45eea735b75" Value="Guilmon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="NewChaseBehavior" Guid="450bd909-e748-469e-86ee-60240b7eaeb9" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="1bcd6c59-7cb7-4db5-9e52-c9e3e3d61f89" Value="1" Type="float"/>
   <Parameter Name="NightChaseTime" Guid="288b63d4-e350-46e5-87d8-4975cd3153c5" Value="90" Type="float"/>
@@ -710,6 +722,9 @@
 <MemberComponentTemplate Name="SummonBehavior" Guid="2c891180-9243-42a5-9dad-723f05d7abb5" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="8b8cc3bd-83e1-41e5-a0f0-651d2af6542f" Value="True" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="DigimonBehavior" Guid="e34b330a-23ce-4c1b-8889-a80ce7bbaf6b" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="51a768e2-8a3f-40d2-a70f-160337e3e2fd" Value="Gumdramon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
             <MemberComponentTemplate Name="Rider" Guid="c3ccc88e-10d0-4a9d-a2bd-67dc21bbda85" InheritanceParent="894cdf33-9691-4320-a342-3aba1fd1c746">
               <Parameter Name="RiderOffset" Guid="c703f579-0c3f-470f-a23b-6275db6fe75f" Value="0,-0.71,0" Type="Vector3" />
             </MemberComponentTemplate>
@@ -846,6 +861,9 @@
 <MemberComponentTemplate Name="SummonBehavior" Guid="b2e4d483-7ba2-40a2-8073-08a2c72699f9" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="95da3b17-4dce-4c47-806b-356111f29a26" Value="True" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="DigimonBehavior" Guid="7cf29861-b156-4207-8610-df04c21fce50" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="0c8460d9-6a6d-4fc6-914c-84b86778bedb" Value="BetelGammamon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="NewChaseBehavior" Guid="f1e0e53c-6a4c-4868-b1e4-cf452029f61f" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="aa7fbdb0-1ea9-4317-ac7a-c4b431654bef" Value="1" Type="float"/>
   <Parameter Name="NightChaseTime" Guid="952e2191-8b56-400a-93df-d09df182f4a9" Value="90" Type="float"/>
@@ -1055,6 +1073,9 @@
 <MemberComponentTemplate Name="SummonBehavior" Guid="fadf89ef-9c58-4c9b-a439-e801a7c78d7d" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="ccc075eb-743a-4a46-b35d-a2ff9a43b6d2" Value="True" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="DigimonBehavior" Guid="882deec5-53a9-4ea4-a259-db9199beffe7" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="0684bfa9-6da7-4b72-8321-bc658a9fe5a7" Value="Gaomon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="NewChaseBehavior" Guid="50483f3f-fbb3-4d2c-a3af-1c8897f8a41c" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="165cdf7c-ec69-4e74-b160-9a014875f7ca" Value="1" Type="float"/>
   <Parameter Name="NightChaseTime" Guid="d43095f6-2289-4af6-9d1a-6a9f4f604628" Value="90" Type="float"/>
@@ -1227,6 +1248,9 @@
 <MemberComponentTemplate Name="SummonBehavior" Guid="e157c64d-b2f9-4f09-a8a1-ca2a634b206e" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="b45d0ed5-9ca3-4dba-aef9-18a10d338b85" Value="True" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="DigimonBehavior" Guid="b6ddc2d8-1a89-4696-aa37-f544ff6e9f65" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="15233868-1b99-4b02-adff-21e086f28ef8" Value="Impmon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="NewChaseBehavior" Guid="07d9becc-7a58-4cb4-969c-a6666b3449e5" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="e74b631c-bb45-451b-8722-148c96982b3d" Value="1" Type="float"/>
   <Parameter Name="NightChaseTime" Guid="19c84096-7dee-4376-89d2-bf7cbb1f2228" Value="90" Type="float"/>
@@ -1398,6 +1422,9 @@
 <MemberComponentTemplate Name="SummonBehavior" Guid="9362aa2e-f63c-426c-a0b3-5872db3c0dcf" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="73a2261f-c083-44a5-a0b3-a4bbbe0427fc" Value="True" Type="bool"/>
             </MemberComponentTemplate>
+            <MemberComponentTemplate Name="DigimonBehavior" Guid="a5a28845-3d98-4cce-a231-c27bb443aaf5" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="b01391c3-33ce-4248-b309-03ce4aeef44a" Value="Hawkmon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="NewChaseBehavior" Guid="9167df06-75f7-49bd-88a6-c3f2330700fc" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="c41d32a6-6cb3-4c5a-8e4e-6fdc4c43f57e" Value="1" Type="float"/>
   <Parameter Name="NightChaseTime" Guid="868bd210-341d-4e11-8b81-1e6a127ba67c" Value="90" Type="float"/>
@@ -1514,6 +1541,9 @@
 </EntityTemplate>
 
 <EntityTemplate Name="Gabumon" Guid="cb2815b4-b128-459f-9293-ce95e3f02e5c" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+<MemberComponentTemplate Name="DigimonBehavior" Guid="6ca632c9-e85c-4431-a5b5-d01d69d7ea1f" InheritanceParent="ab4741c0-c801-4071-8f5b-b976c77f454f">
+  <Parameter Name="Type" Guid="9b622858-03f3-45cf-bbb2-c0e7271aaabc" Value="Gabumon" Type="Game.DigimonType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="CreatureSounds" Guid="6bed0b9d-04cf-461c-a3cd-9d162be48851">
               <Parameter Name="IdleSound" Guid="0302bb02-cc89-4b7e-9300-afc54ff4a8de" Value="Audio/Creatures/Gabumon/Idie" Type="string"/>
               <Parameter Name="AttackSound" Guid="cea8a3bc-8164-4a6f-9d34-5469540e914e" Value="Audio/Creatures/Gabumon/Attack" Type="string"/>
