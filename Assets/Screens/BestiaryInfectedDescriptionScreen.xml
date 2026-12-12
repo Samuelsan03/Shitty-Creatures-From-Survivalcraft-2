@@ -6,7 +6,7 @@
       <StackPanelWidget Direction="Horizontal" VerticalAlignment="Center" Margin="10, 0">
         <BevelledButtonWidget Name="TopBar.Back" Style="{Styles/ButtonStyle_ArrowLeft}" VerticalAlignment="Center" />
         <CanvasWidget Size="10, 0" />
-        <LabelWidget Name="TopBar.Label" Text="[BestiaryInfectedDescriptionScreen:1]" Color="220, 255, 210" VerticalAlignment="Center" />
+        <LabelWidget Name="TopBar.Label" Text="" Color="220, 255, 210" VerticalAlignment="Center" />
         <CanvasWidget Size="Infinity, 0" />
         <LabelWidget Name="Category" Color="140, 255, 90" VerticalAlignment="Center" />
         <CanvasWidget Size="12, 0" />
@@ -63,7 +63,7 @@
 
         <CanvasWidget Size="0, 12" />
         <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center">
-          <LabelWidget Text="[BestiaryInfectedDescriptionScreen:2]" VerticalAlignment="Center" Color="160, 190, 160" />
+          <LabelWidget Name="LootLabel" Text="" VerticalAlignment="Center" Color="160, 190, 160" />
           <CanvasWidget Size="10, 0" />
           <StackPanelWidget Name="Drops" Direction="Vertical" />
         </StackPanelWidget>
