@@ -20,6 +20,7 @@ namespace Game
 		private ComponentCreatureModel m_componentCreatureModel;
 		private ComponentNewChaseBehavior m_chase;
 		private SubsystemParticles m_subsystemParticles;
+		private SubsystemBodies m_subsystemBodies;
 		private Random m_random = new Random();
 
 		private float m_boomCooldown;
@@ -197,6 +198,10 @@ namespace Game
 		private float m_gaomonNextHitTime;
 		private int m_gaoRushHitsLeft;
 		private bool m_gaomonMoveHitDone;
+		private int m_doubleBackhandHitsLeft;
+		private float m_tornadoSpawnTimer;
+		private float m_tornadoNextDamageTime;
+		private DynamicArray<ComponentBody> m_tornadoBodies = new DynamicArray<ComponentBody>();
 
 		public GaomonHitParticleSystem.GaomonMove CurrentGaomonMove => m_gaomonCurrentMove;
 		public float GaomonMoveTime => m_gaomonMoveTime;
@@ -205,7 +210,7 @@ namespace Game
 			get
 			{
 				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.GaoRush) return MathUtils.Saturate(m_gaomonMoveTime / 0.55f);
-				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand) return MathUtils.Saturate(m_gaomonMoveTime / 0.45f);
+				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand) return MathUtils.Saturate(m_gaomonMoveTime / 0.9f);
 				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.RollingUpper) return MathUtils.Saturate(m_gaomonMoveTime / 0.45f);
 				return 0f;
 			}
@@ -219,6 +224,7 @@ namespace Game
 			m_componentCreatureModel = Entity.FindComponent<ComponentCreatureModel>(true);
 			m_chase = Entity.FindComponent<ComponentNewChaseBehavior>();
 			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
+			m_subsystemBodies = Project.FindSubsystem<SubsystemBodies>(true);
 
 			// Unico diccionario: Type como enum, nada de string / int para el tipo.
 			Type = valuesDictionary.GetValue<DigimonType>("Type");
@@ -916,12 +922,26 @@ namespace Game
 				}
 				else if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
 				{
-					if (!m_gaomonMoveHitDone && m_gaomonMoveTime >= 0.20f)
+					if (m_componentBody != null)
 					{
-						ApplyGaomonHit(0.20f, 2.8f, GaomonHitParticleSystem.GaomonMove.DoubleBackhand, 2.5f, 1f);
-						m_gaomonMoveHitDone = true;
+						m_componentBody.Rotation *= Quaternion.CreateFromAxisAngle(Vector3.UnitY, 13f * dt);
 					}
-					if (m_gaomonMoveTime >= 0.45f)
+
+					m_tornadoSpawnTimer -= dt;
+					if (m_tornadoSpawnTimer <= 0f)
+					{
+						SpawnTornado();
+						m_tornadoSpawnTimer = 0.08f;
+					}
+
+					// DANO DE AREA, no 2 punos: cada 0.15s todo lo que esta DENTRO del tornado toma dano.
+					// 6 ticks x 0.04 = 0.24 total, parecido al 0.20 de antes, pero garantizado si se queda adentro.
+					if (m_gaomonMoveTime >= m_tornadoNextDamageTime)
+					{
+						ApplyTornadoDamage();
+						m_tornadoNextDamageTime += 0.15f;
+					}
+					if (m_gaomonMoveTime >= 0.9f)
 					{
 						EndMove();
 					}
@@ -974,7 +994,15 @@ namespace Game
 				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
 			}
 
-			SpawnParticles(hitPoint, move, hitDirection);
+			if (move == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
+			{
+				// El tornado ya esta spawneando en Gaomon cada 0.08s, no spawnees otra rafaga en el enemigo.
+				SpawnTornado();
+			}
+			else
+			{
+				SpawnParticles(hitPoint, move, hitDirection);
+			}
 		}
 
 		private void StartMove(GaomonHitParticleSystem.GaomonMove move)
@@ -1005,7 +1033,10 @@ namespace Game
 			else if (move == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
 			{
 				m_doubleBackhandCooldown = 6f;
-				m_componentBody.ApplyImpulse(forward * 2f);
+				m_tornadoSpawnTimer = 0f;
+				m_tornadoNextDamageTime = 0.10f; // Primer tick rapido, para que se sienta que el tornado pega al tocar.
+				SpawnTornado();
+				m_componentBody.ApplyImpulse(forward * 1f);
 			}
 			else if (move == GaomonHitParticleSystem.GaomonMove.RollingUpper)
 			{
@@ -1016,6 +1047,61 @@ namespace Game
 				}
 				m_componentBody.ApplyImpulse(forward * 1f + new Vector3(0f, 2f, 0f));
 			}
+		}
+
+		private void ApplyTornadoDamage()
+		{
+			if (m_componentBody == null || m_subsystemBodies == null)
+			{
+				return;
+			}
+
+			bool isFinal = m_gaomonMoveTime >= 0.75f;
+			// Solo el último tick expulsa con fuerza. Los intermedios no deben sacar al enemigo.
+			float knockForward = isFinal ? 2.5f : 0.1f;
+			float knockUp = isFinal ? 1f : 0f;
+
+			m_tornadoBodies.Clear();
+			m_subsystemBodies.FindBodiesAroundPoint(new Vector2(m_componentBody.Position.X, m_componentBody.Position.Z), 2.2f, m_tornadoBodies);
+
+			bool hitSomeone = false;
+			for (int i = 0; i < m_tornadoBodies.Count; i++)
+			{
+				ComponentBody body = m_tornadoBodies.Array[i];
+				if (body == null || body == m_componentBody) continue;
+
+				// Radio de daño ampliado a 2.5f para que coincida con el área visual
+				if (Vector3.Distance(m_componentBody.Position, body.Position) > 2.5f) continue;
+
+				ComponentCreature victim = body.Entity.FindComponent<ComponentCreature>(true);
+				if (victim == null || victim.ComponentHealth == null || victim.ComponentHealth.Health <= 0f) continue;
+
+				Vector3 hitDirection = Vector3.Normalize(body.Position - m_componentBody.Position);
+				// Daño por tick duplicado: de 0.04f a 0.08f
+				float finalDamage = CalcDamage(0.08f, victim) * m_random.Float(0.9f, 1.1f);
+				victim.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(GaomonHitParticleSystem.GaomonMove.DoubleBackhand));
+
+				// Solo el tick final aplica el knockback fuerte
+				body.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+				hitSomeone = true;
+			}
+
+			if (hitSomeone && m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+		private void SpawnTornado()
+		{
+			if (m_subsystemParticles == null || m_componentBody == null)
+			{
+				return;
+			}
+			// Centro en GAOMON, no en el enemigo: pies + 0.2f, para que la columna lo envuelva.
+			Vector3 center = m_componentBody.Position + new Vector3(0f, 0.2f, 0f);
+			Vector3 dir = m_componentBody.Matrix.Forward;
+			GaomonHitParticleSystem system = new GaomonHitParticleSystem(center, GaomonHitParticleSystem.GaomonMove.DoubleBackhand, dir);
+			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
 		private void SpawnParticles(Vector3 point, GaomonHitParticleSystem.GaomonMove move, Vector3 hitDirection)
