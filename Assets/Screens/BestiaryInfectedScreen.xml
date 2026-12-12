@@ -1,28 +1,40 @@
 <Screen xmlns="runtime-namespace:Game">
-
   <PanoramaWidget />
-
-  <StackPanelWidget Direction="Horizontal">
-
-    <CanvasWidget Style="{Widgets/InfectedsTopBar}" >
-      <LabelWidget Name="TopBar.Label" Text="[BestiaryInfectedScreen:1]" />
+  <StackPanelWidget Direction="Vertical">
+    <CanvasWidget Size="Infinity, 64">
+      <RectangleWidget FillColor="10, 18, 12, 255" OutlineColor="120, 255, 80, 160" />
+      <StackPanelWidget Direction="Horizontal" VerticalAlignment="Center" Margin="10, 0">
+        <BevelledButtonWidget Name="TopBar.Back" Style="{Styles/ButtonStyle_ArrowLeft}" VerticalAlignment="Center" />
+        <CanvasWidget Size="10, 0" />
+        <StackPanelWidget Direction="Vertical" VerticalAlignment="Center">
+          <LabelWidget Name="TopBar.Label" Text="[BestiaryInfectedScreen:1]" Color="220, 255, 210" />
+          <LabelWidget Name="Count" Color="160, 190, 160" />
+        </StackPanelWidget>
+      </StackPanelWidget>
     </CanvasWidget>
 
-    <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center">
+    <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" Margin="0, 8">
+  <BevelledButtonWidget Name="FilterAll" Text="[BestiaryInfectedScreen:2]" Size="Infinity, 48" Margin="4, 0" />
+  <BevelledButtonWidget Name="FilterInfected" Text="[BestiaryInfectedScreen:3]" Size="Infinity, 48" Margin="4, 0" />
+  <BevelledButtonWidget Name="FilterBandit" Text="[BestiaryInfectedScreen:4]" Size="Infinity, 48" Margin="4, 0" />
+</StackPanelWidget>
 
-      <CanvasWidget Size="0, 10" />
-      
-      <StackPanelWidget Direction="Vertical" Margin="20, 0">
-        <CanvasWidget>
-          <RectangleWidget FillColor="0, 0, 0, 64" OutlineColor="128, 128, 128, 128" />
-          <ListPanelWidget Name="CreaturesList" Direction="Vertical" Margin="5, 3" ItemSize="120" SelectionColor="10, 70, 0, 90"/>
-        </CanvasWidget>
-      </StackPanelWidget>
+<StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" Margin="0, 4">
+  <BevelledButtonWidget Name="DifficultyPrev" Style="{Styles/ButtonStyle_ArrowLeft}" VerticalAlignment="Center" />
+  <CanvasWidget Size="10, 0" />
+  <LabelWidget Name="DifficultyLabel" Color="220, 255, 210" VerticalAlignment="Center" HorizontalAlignment="Center" />
+  <CanvasWidget Size="10, 0" />
+  <BevelledButtonWidget Name="DifficultyNext" Style="{Styles/ButtonStyle_ArrowRight}" VerticalAlignment="Center" />
+</StackPanelWidget>
 
-      <CanvasWidget Size="0, 10" />
+    <LabelWidget Text="[BestiaryInfectedScreen:8]" HorizontalAlignment="Center" Color="160, 190, 160" Margin="0, 2" />
 
+    <StackPanelWidget Direction="Vertical" Margin="16, 0">
+      <CanvasWidget>
+        <RectangleWidget FillColor="8, 14, 10, 220" OutlineColor="60, 90, 60, 180" />
+        <ListPanelWidget Name="CreaturesList" Direction="Vertical" Margin="6, 4" ItemSize="140" SelectionColor="120, 255, 80, 60" />
+      </CanvasWidget>
     </StackPanelWidget>
-
+    <CanvasWidget Size="0, 10" />
   </StackPanelWidget>
-  
 </Screen>
