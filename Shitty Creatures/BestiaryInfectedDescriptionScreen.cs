@@ -14,6 +14,7 @@ namespace Game
 		public LabelWidget m_categoryWidget;
 		public LabelWidget m_threatWidget;
 		public LabelWidget m_indexWidget;
+		public LabelWidget m_lootLabelWidget; // Añadido
 		public ButtonWidget m_leftButtonWidget;
 		public ButtonWidget m_rightButtonWidget;
 		public LabelWidget m_descriptionWidget;
@@ -43,6 +44,7 @@ namespace Game
 			m_categoryWidget = Children.Find<LabelWidget>("Category", true);
 			m_threatWidget = Children.Find<LabelWidget>("Threat", true);
 			m_indexWidget = Children.Find<LabelWidget>("Index", true);
+			m_lootLabelWidget = Children.Find<LabelWidget>("LootLabel", true); // Encontrar el label
 			m_leftButtonWidget = Children.Find<ButtonWidget>("Left", true);
 			m_rightButtonWidget = Children.Find<ButtonWidget>("Right", true);
 			m_descriptionWidget = Children.Find<LabelWidget>("Description", true);
@@ -105,10 +107,8 @@ namespace Game
 
 		public virtual void UpdateCreatureProperties()
 		{
-			if (m_index < 0 || m_index >= m_infoList.Count)
-			{
-				return;
-			}
+			if (m_index < 0 || m_index >= m_infoList.Count) return;
+
 			BestiaryCreatureInfo info = m_infoList[m_index];
 
 			BestiaryCreatureCategory category = BestiaryCreatureCategory.Infected;
@@ -118,15 +118,16 @@ namespace Game
 				category = cat;
 			}
 
-			m_titleWidget.Text = LanguageControl.Get("BestiaryInfectedDescriptionScreen", category == BestiaryCreatureCategory.Bandit ? 3 : 1);
-			m_categoryWidget.Text = LanguageControl.Get("BestiaryInfectedScreen", category == BestiaryCreatureCategory.Bandit ? 7 : 6);
+			m_titleWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", category == BestiaryCreatureCategory.Bandit ? 3 : 1);
+			m_categoryWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedScreen", category == BestiaryCreatureCategory.Bandit ? 7 : 6);
 			m_categoryWidget.Color = BestiaryInfectedScreen.GetCategoryColor(category);
+			m_lootLabelWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 2); // Asignar texto al Loot
 
 			BestiaryThreatLevel threat = BestiaryInfectedScreen.GetThreatLevel(info, BestiaryInfectedScreen.s_selectedDifficulty);
-			m_threatWidget.Text = LanguageControl.Get("BestiaryInfectedDescriptionScreen", 13) + " " + BestiaryInfectedScreen.GetThreatName(threat);
+			m_threatWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 13) + " " + BestiaryInfectedScreen.GetThreatName(threat);
 			m_threatWidget.Color = BestiaryInfectedScreen.GetThreatColor(threat);
 
-			m_indexWidget.Text = LanguageControl.Get("BestiaryInfectedDescriptionScreen", 14) + " " + (m_index + 1) + " / " + m_infoList.Count;
+			m_indexWidget.Text = LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 14) + " " + (m_index + 1) + " / " + m_infoList.Count;
 
 			m_modelWidget.AutoRotationVector = new Vector3(0f, 1f, 0f);
 			BestiaryInfectedScreen.SetupInfectedModelWidget(info, m_modelWidget, new Vector3(-1f, 0f, -1f), true, true);
@@ -136,19 +137,18 @@ namespace Game
 
 			UpdateDifficultyLabel();
 
-			// Stats filtrados por la dificultad seleccionada, no los base.
 			BestiaryInfectedScreen.GetEffectiveStats(info, BestiaryInfectedScreen.s_selectedDifficulty, out float effectiveResilience, out float effectiveAttack, out float effectiveSpeed);
 
 			m_statsPanel.Children.Clear();
-			AddStatRow(m_statsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 4), effectiveResilience);
-			AddStatRow(m_statsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 5), effectiveAttack);
-			AddStatRow(m_statsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 6), effectiveSpeed);
-			AddStatRow(m_statsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 7), info.JumpHeight);
+			AddStatRow(m_statsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 4), effectiveResilience);
+			AddStatRow(m_statsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 5), effectiveAttack);
+			AddStatRow(m_statsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 6), effectiveSpeed);
+			AddStatRow(m_statsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 7), info.JumpHeight);
 
 			m_traitsPanel.Children.Clear();
-			AddTrait(m_traitsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 8), info.IsHerding);
-			AddTrait(m_traitsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 9), info.CanBeRidden);
-			AddTrait(m_traitsPanel, LanguageControl.Get("BestiaryInfectedDescriptionScreen", 10), info.HasSpawnerEgg);
+			AddTrait(m_traitsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 8), info.IsHerding);
+			AddTrait(m_traitsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 9), info.CanBeRidden);
+			AddTrait(m_traitsPanel, LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", 10), info.HasSpawnerEgg);
 
 			m_dropsPanel.Children.Clear();
 			ValuesDictionary valuesDictionary = DatabaseManager.FindValuesDictionaryForComponent(info.EntityValuesDictionary, typeof(ComponentLoot));
@@ -160,13 +160,8 @@ namespace Game
 			{
 				foreach (ComponentLoot.Loot loot in info.Loot)
 				{
-					if (loot.MaxCount == 0 || loot.Probability == 0f)
-					{
-						continue;
-					}
-					string text = loot.MinCount < loot.MaxCount
-							? loot.MinCount + " - " + loot.MaxCount
-							: loot.MinCount.ToString();
+					if (loot.MaxCount == 0 || loot.Probability == 0f) continue;
+					string text = loot.MinCount < loot.MaxCount ? loot.MinCount + " - " + loot.MaxCount : loot.MinCount.ToString();
 					if (loot.Probability < 1f)
 					{
 						text = text + " (" + (loot.Probability * 100f).ToString("0") + "%)";
@@ -176,21 +171,21 @@ namespace Game
 						Direction = LayoutDirection.Horizontal,
 						Margin = new Vector2(0f, 2f),
 						Children =
-												{
-														new BlockIconWidget
-														{
-																Size = new Vector2(32f),
-																Scale = 1.2f,
-																VerticalAlignment = WidgetAlignment.Center,
-																Value = loot.Value
-														},
-														new CanvasWidget { Size = new Vector2(10f, 0f) },
-														new LabelWidget
-														{
-																VerticalAlignment = WidgetAlignment.Center,
-																Text = text
-														}
-												}
+						{
+							new BlockIconWidget
+							{
+								Size = new Vector2(32f),
+								Scale = 1.2f,
+								VerticalAlignment = WidgetAlignment.Center,
+								Value = loot.Value
+							},
+							new CanvasWidget { Size = new Vector2(10f, 0f) },
+							new LabelWidget
+							{
+								VerticalAlignment = WidgetAlignment.Center,
+								Text = text
+							}
+						}
 					});
 				}
 			}
@@ -220,7 +215,7 @@ namespace Game
 			parent.Children.Add(new LabelWidget
 			{
 				Margin = new Vector2(8f, 0f),
-				Text = name + ": " + LanguageControl.Get("BestiaryInfectedDescriptionScreen", value ? 11 : 12),
+				Text = name + ": " + LanguageControl.GetContentWidgets("BestiaryInfectedDescriptionScreen", value ? 11 : 12),
 				Color = value ? new Color(140, 255, 90, 255) : new Color(160, 190, 160, 255)
 			});
 		}
