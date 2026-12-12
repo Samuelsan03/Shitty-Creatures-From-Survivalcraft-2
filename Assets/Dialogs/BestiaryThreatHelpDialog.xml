@@ -1,0 +1,18 @@
+<CanvasWidget xmlns="runtime-namespace:Game" Size="620, 560" ClampToBounds="true" HorizontalAlignment="Center" VerticalAlignment="Center">
+  <BevelledRectangleWidget Style="{Styles/DialogArea}" />
+  <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Near" Margin="12, 10">
+    <LabelWidget Name="BestiaryThreatHelpDialog.Title" Color="255, 255, 255" HorizontalAlignment="Center" VerticalAlignment="Near" Margin="0, 4" />
+    <ScrollPanelWidget Name="BestiaryThreatHelpDialog.ScrollPanel" Direction="Vertical" DesiredSize="580, 360" Margin="10, 6">
+      <StackPanelWidget Name="BestiaryThreatHelpDialog.Content" Direction="Vertical" HorizontalAlignment="Stretch" Margin="6, 0">
+        <CanvasWidget Size="0, 10" />
+        <LabelWidget Name="BestiaryThreatHelpDialog.Intro" Color="200, 220, 200" HorizontalAlignment="Center" VerticalAlignment="Near" TextAnchor="HorizontalCenter" WordWrap="true" Margin="8, 4" />
+        <StackPanelWidget Name="BestiaryThreatHelpDialog.ThreatList" Direction="Vertical" HorizontalAlignment="Stretch" Margin="6, 0" />
+        <LabelWidget Name="BestiaryThreatHelpDialog.Footer" Color="160, 190, 160" HorizontalAlignment="Center" VerticalAlignment="Near" TextAnchor="HorizontalCenter" WordWrap="true" Margin="8, 4" />
+        <CanvasWidget Size="0, 10" />
+      </StackPanelWidget>
+    </ScrollPanelWidget>
+    <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Near" Margin="0, 8">
+      <BevelledButtonWidget Name="BestiaryThreatHelpDialog.OkButton" Style="{Styles/ButtonStyle_160x60}" Margin="40, 0" />
+    </StackPanelWidget>
+  </StackPanelWidget>
+</CanvasWidget>
