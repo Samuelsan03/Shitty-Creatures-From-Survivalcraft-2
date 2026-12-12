@@ -28,7 +28,7 @@ namespace Game
 		{
 			"Bandit1", "Bandit2", "Bandit3", "Bandit4", "Bandit5",
 			"Bandit6", "Bandit8", "Bandit9", "Bandit10",
-			"Bandit13", "Bandit14", "Bandit15", "Bandit16", "LaBandida"
+			"Bandit13", "Bandit14", "Bandit15", "Bandit16"
 		};
 
 		private ListPanelWidget m_creaturesList;
