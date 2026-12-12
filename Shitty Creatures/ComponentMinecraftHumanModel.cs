@@ -6,2330 +6,838 @@ using TemplatesDatabase;
 
 namespace Game
 {
-	public class ComponentDigimonBehavior : ComponentBehavior, IUpdateable
+	public class ComponentMinecraftHumanModel : ComponentHumanModel, IUpdateable
 	{
-		public DigimonType Type { get; set; }
+		private ComponentDigimonBehavior m_digimonBehavior;
 
-		// Nunca pelea por el movimiento: es aditivo, no reemplaza Chase / Summon.
-		public override float ImportanceLevel => 0f;
-		public UpdateOrder UpdateOrder => UpdateOrder.Default;
+		// Factores de suavizado - valores ajustados para más fluidez
+		private float m_smoothFactor = 0.2f; // Aumentado para más suavidad
+		private float m_animationResponsiveness = 6f; // Reducido para transiciones más graduales
 
-		private ComponentCreature m_componentCreature;
-		private ComponentBody m_componentBody;
-		private ComponentLocomotion m_componentLocomotion;
-		private ComponentCreatureModel m_componentCreatureModel;
-		private ComponentNewChaseBehavior m_chase;
-		private SubsystemParticles m_subsystemParticles;
-		private SubsystemBodies m_subsystemBodies;
-		private Random m_random = new Random();
+		// Factores específicos para apuntar
+		private float m_aimSmoothFactor = 0.3f; // Aumentado para transiciones más suaves
+		private float m_aimTransitionSpeed = 5f; // Reducido para cambios más graduales
 
-		private float m_boomCooldown;
-		private float m_headbuttCooldown;
-		private float m_kickCooldown;
+		// Variables para tracking del estado anterior para interpolación
+		private Vector2 m_targetHeadAngles;
+		private Vector2 m_targetHandAngles1;
+		private Vector2 m_targetHandAngles2;
+		private Vector2 m_targetLegAngles1;
+		private Vector2 m_targetLegAngles2;
 
-		private VeemonHitParticleSystem.VeemonMove m_currentMove;
-		private float m_moveTime;
-		private float m_nextHitTime;
-		private int m_boomHitsLeft;
-		private bool m_moveHitDone;
-		public VeemonHitParticleSystem.VeemonMove CurrentMove => m_currentMove;
-		public float MoveTime => m_moveTime;
-		public float MoveProgress
+		// Variables para suavizado de movimiento
+		private float m_smoothedMovementPhase;
+		private float m_smoothedBob;
+
+		// Variables para suavizado de apuntar
+		private float m_smoothedAimHandAngle;
+		private float m_aimIntensity;
+		private bool m_wasAiming;
+
+		// Tiempo para animaciones independientes
+		private float m_animationTime;
+
+		// Infinite: si esta entidad es Infinite y esta en duelo, el BossCombat dice la pose.
+		private ComponentInfiniteBossCombat m_infiniteCombat;
+
+		public override void Update(float dt)
 		{
-			get
-			{
-				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.BoomBoom) return MathUtils.Saturate(m_moveTime / 0.5f);
-				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.Headbutt) return MathUtils.Saturate(m_moveTime / 0.35f);
-				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick) return MathUtils.Saturate(m_moveTime / 0.5f);
-				return 0f;
-			}
+			// Primero, actualizar el tiempo de animación
+			m_animationTime += dt;
+
+			// Llamar al Update base con dt normal (no modificado)
+			base.Update(dt);
+
+			// Después de que base.Update haya calculado todo, aplicar suavizado
+			float smoothSpeed = MathUtils.Min(m_animationResponsiveness * dt, 0.85f); // Reducido de 0.9 a 0.85
+			float aimSmoothSpeed = MathUtils.Min(m_aimTransitionSpeed * dt, 0.9f); // Reducido de 0.95 a 0.9
+
+			// Suavizar la fase de movimiento con más interpolación
+			m_smoothedMovementPhase = MathUtils.Lerp(m_smoothedMovementPhase, base.MovementAnimationPhase, smoothSpeed * 1.8f);
+
+			// Suavizar el bob - con menos fuerza
+			m_smoothedBob = MathUtils.Lerp(m_smoothedBob, base.Bob, smoothSpeed * 1.5f);
+
+			// Suavizar el ángulo de apuntar con una curva más gradual
+			float targetAimAngle = base.m_aimHandAngle;
+			m_smoothedAimHandAngle = MathUtils.Lerp(m_smoothedAimHandAngle, targetAimAngle, aimSmoothSpeed * 0.9f);
+
+			// Calcular intensidad de apuntar con transición más suave
+			bool isAiming = Math.Abs(targetAimAngle) > 0.001f;
+			float targetAimIntensity = isAiming ? 1f : 0f;
+			m_aimIntensity = MathUtils.Lerp(m_aimIntensity, targetAimIntensity, aimSmoothSpeed * 0.7f);
+
+			m_wasAiming = isAiming;
+
+			// Actualizar los ángulos base con suavizado más fuerte
+			float limbSmoothSpeed = smoothSpeed * 1.3f; // Factor adicional para extremidades
+			this.m_headAngles = Vector2.Lerp(this.m_headAngles, m_targetHeadAngles, limbSmoothSpeed);
+			this.m_handAngles1 = Vector2.Lerp(this.m_handAngles1, m_targetHandAngles1, limbSmoothSpeed);
+			this.m_handAngles2 = Vector2.Lerp(this.m_handAngles2, m_targetHandAngles2, limbSmoothSpeed);
+			this.m_legAngles1 = Vector2.Lerp(this.m_legAngles1, m_targetLegAngles1, limbSmoothSpeed);
+			this.m_legAngles2 = Vector2.Lerp(this.m_legAngles2, m_targetLegAngles2, limbSmoothSpeed);
 		}
 
-		private float m_babyFlameCooldown;
-		private float m_sharpClawCooldown;
-		private float m_uppercutCooldown;
-		private ComponentCreature m_babyFlamePendingTarget;
-		private float m_babyFlamePendingTime;
-		private Vector3 m_babyFlamePendingPoint;
-		private Vector3 m_babyFlamePendingDir;
-		private bool m_babyFlamePending;
-
-		private AgumonHitParticleSystem.AgumonMove m_agumonCurrentMove;
-		private float m_agumonMoveTime;
-		private float m_agumonNextHitTime;
-		private int m_sharpClawHitsLeft;
-		private bool m_agumonMoveHitDone;
-
-		public AgumonHitParticleSystem.AgumonMove CurrentAgumonMove => m_agumonCurrentMove;
-		public float AgumonMoveTime => m_agumonMoveTime;
-		public float AgumonMoveProgress
+		public override void Animate()
 		{
-			get
+			// Usar el hook de mods
+			bool flag = false;
+			bool skip = false;
+			ModsManager.HookAction("OnModelAnimate", delegate (ModLoader loader)
 			{
-				if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.BabyFlame) return MathUtils.Saturate(m_agumonMoveTime / 0.45f);
-				if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.SharpClaw) return MathUtils.Saturate(m_agumonMoveTime / 0.5f);
-				if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.ClawUppercut) return MathUtils.Saturate(m_agumonMoveTime / 0.4f);
-				return 0f;
-			}
-		}
+				loader.OnModelAnimate(this, out skip);
+				flag |= skip;
+				return false;
+			});
 
-		private float m_rockDamashiiCooldown;
-		private float m_soulCrusherCooldown;
-		private float m_rowdyCooldown;
-		private ComponentCreature m_rockDamashiiPendingTarget;
-		private float m_rockDamashiiPendingTime;
-		private Vector3 m_rockDamashiiPendingPoint;
-		private Vector3 m_rockDamashiiPendingDir;
-		private bool m_rockDamashiiPending;
-
-		private ShoutmonHitParticleSystem.ShoutmonMove m_shoutmonCurrentMove;
-		private float m_shoutmonMoveTime;
-		private float m_shoutmonNextHitTime;
-		private int m_rowdyHitsLeft;
-		private bool m_shoutmonMoveHitDone;
-
-		public ShoutmonHitParticleSystem.ShoutmonMove CurrentShoutmonMove => m_shoutmonCurrentMove;
-		public float ShoutmonMoveTime => m_shoutmonMoveTime;
-		public float ShoutmonMoveProgress
-		{
-			get
+			if (flag)
 			{
-				if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii) return MathUtils.Saturate(m_shoutmonMoveTime / 0.45f);
-				if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker) return MathUtils.Saturate(m_shoutmonMoveTime / 0.5f);
-				if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher) return MathUtils.Saturate(m_shoutmonMoveTime / 0.4f);
-				return 0f;
+				base.Animate();
+				return;
 			}
-		}
 
-		private float m_pyroSphereCooldown;
-		private float m_rockBreakerCooldown;
-		private float m_wildScratchCooldown;
-		private ComponentCreature m_pyroSpherePendingTarget;
-		private float m_pyroSpherePendingTime;
-		private Vector3 m_pyroSpherePendingPoint;
-		private Vector3 m_pyroSpherePendingDir;
-		private bool m_pyroSpherePending;
+			// Llamar al Animate base primero
+			base.Animate();
 
-		private GuilmonHitParticleSystem.GuilmonMove m_guilmonCurrentMove;
-		private float m_guilmonMoveTime;
-		private float m_guilmonNextHitTime;
-		private int m_wildScratchHitsLeft;
-		private bool m_guilmonMoveHitDone;
-
-		public GuilmonHitParticleSystem.GuilmonMove CurrentGuilmonMove => m_guilmonCurrentMove;
-		public float GuilmonMoveTime => m_guilmonMoveTime;
-		public float GuilmonMoveProgress
-		{
-			get
+			// Verificar que tenemos huesos
+			if (this.m_bodyBone == null || this.m_headBone == null ||
+				this.m_hand1Bone == null || this.m_hand2Bone == null ||
+				this.m_leg1Bone == null || this.m_leg2Bone == null)
 			{
-				if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.PyroSphere) return MathUtils.Saturate(m_guilmonMoveTime / 0.45f);
-				if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.WildScratch) return MathUtils.Saturate(m_guilmonMoveTime / 0.5f);
-				if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.RockBreaker) return MathUtils.Saturate(m_guilmonMoveTime / 0.4f);
-				return 0f;
+				return;
 			}
-		}
 
-		private float m_ranGumCooldown;
-		private float m_jackedHammerCooldown;
-		private float m_fireVortexCooldown;
+			Vector3 position = this.m_componentCreature.ComponentBody.Position;
+			Vector3 vector = this.m_componentCreature.ComponentBody.Rotation.ToYawPitchRoll();
 
-		private GumdramonHitParticleSystem.GumdramonMove m_gumdramonCurrentMove;
-		private float m_gumdramonMoveTime;
-		private float m_gumdramonNextHitTime;
-		private int m_ranGumHitsLeft;
-		private bool m_gumdramonMoveHitDone;
-		// Lengua: el dano espera a que la lengua llegue (0.07s), como BabyFlame.
-		private ComponentCreature m_gumdramonPendingTarget;
-		private Vector3 m_gumdramonPendingPoint;
-		private Vector3 m_gumdramonPendingDir;
-		private float m_gumdramonPendingTime;
-		private bool m_gumdramonPending;
-		private float m_gumdramonPendingDamage;
-		private GumdramonHitParticleSystem.GumdramonMove m_gumdramonPendingMove;
-		private float m_gumdramonPendingKnockForward;
-		private float m_gumdramonPendingKnockUp;
-		public GumdramonHitParticleSystem.GumdramonMove CurrentGumdramonMove => m_gumdramonCurrentMove;
-		public float GumdramonMoveTime => m_gumdramonMoveTime;
-		public float GumdramonMoveProgress
-		{
-			get
+			if (this.OnAnimate != null && this.OnAnimate())
 			{
-				if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.RanGumBreak) return MathUtils.Saturate(m_gumdramonMoveTime / 0.5f);
-				if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.JackedHammer) return MathUtils.Saturate(m_gumdramonMoveTime / 0.45f);
-				if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.FireVortex) return MathUtils.Saturate(m_gumdramonMoveTime / 0.5f);
-				return 0f;
+				return;
 			}
-		}
 
-		// BetelGammamon: excepcion, Type directo, no es digievolucion de Gammamon.
-		private float m_solBlowCooldown;
-		private float m_solShotCooldown;
-		private ComponentCreature m_solShotPendingTarget;
-		private float m_solShotPendingTime;
-		private Vector3 m_solShotPendingPoint;
-		private Vector3 m_solShotPendingDir;
-		private bool m_solShotPending;
-
-		private BetelGammamonHitParticleSystem.BetelMove m_betelCurrentMove;
-		private float m_betelMoveTime;
-		private float m_betelNextHitTime;
-		private int m_solBlowHitsLeft;
-		private bool m_betelMoveHitDone;
-
-		public BetelGammamonHitParticleSystem.BetelMove CurrentBetelMove => m_betelCurrentMove;
-		public float BetelMoveTime => m_betelMoveTime;
-		public float BetelMoveProgress
-		{
-			get
+			if (this.m_lieDownFactorModel == 0f)
 			{
-				if (m_betelCurrentMove == BetelGammamonHitParticleSystem.BetelMove.SolBlow) return MathUtils.Saturate(m_betelMoveTime / 0.5f);
-				if (m_betelCurrentMove == BetelGammamonHitParticleSystem.BetelMove.SolShot) return MathUtils.Saturate(m_betelMoveTime / 0.45f);
-				return 0f;
+				ComponentMount componentMount = (this.m_componentRider != null) ? this.m_componentRider.Mount : null;
+
+				// Usar fase de movimiento suavizada con función más suave
+				float num = MathF.Sin(6.2831855f * m_smoothedMovementPhase) * 0.8f +
+						   MathF.Sin(12.566371f * m_smoothedMovementPhase) * 0.2f; // Ondas adicionales para fluidez
+
+				// Usar bob suavizado - VALORES REDUCIDOS
+				position.Y += m_smoothedBob * 0.9f; // Reducido un 10%
+				vector.X += this.m_headingOffset;
+
+				float num2 = (float)MathUtils.Remainder(0.75 * this.m_subsystemGameInfo.TotalElapsedGameTime + (double)(this.GetHashCode() & 65535), 10000.0);
+
+				// Calcular ángulos objetivo con menos ruido
+				float noiseScale = 0.12f; // Reducido de 0.15
+
+				float targetHeadX = MathUtils.Clamp(
+					MathUtils.Lerp(-noiseScale, noiseScale, SimplexNoise.Noise(1.02f * num2 - 100f)) +
+					this.m_componentCreature.ComponentLocomotion.LookAngles.X +
+					0.7f * this.m_componentCreature.ComponentLocomotion.LastTurnOrder.X + // Reducido de 0.8
+					this.m_headingOffset,
+					-MathUtils.DegToRad(75f), MathUtils.DegToRad(75f)); // Límites reducidos
+
+				float targetHeadY = MathUtils.Clamp(
+					MathUtils.Lerp(-noiseScale, noiseScale, SimplexNoise.Noise(0.96f * num2 - 200f)) +
+					this.m_componentCreature.ComponentLocomotion.LookAngles.Y,
+					-MathUtils.DegToRad(40f), MathUtils.DegToRad(40f)); // Límites reducidos
+
+				m_targetHeadAngles = new Vector2(targetHeadX, targetHeadY);
+
+				// Calcular ángulos de extremidades - VALORES AJUSTADOS
+				float num3 = 0f;
+				float y2 = 0f;
+				float x2 = 0f;
+				float y3 = 0f;
+				float num4 = 0f;
+				float num5 = 0f;
+				float num6 = 0f;
+				float num7 = 0f;
+
+				if (componentMount != null)
+				{
+					if (componentMount.Entity.ValuesDictionary.DatabaseObject.Name == "Boat")
+					{
+						position.Y -= 0.18f; // Reducido
+						vector.X += 3.1415927f;
+						num4 = 0.35f; // Reducido
+						num6 = 0.35f; // Reducido
+						num5 = 0.18f; // Reducido
+						num7 = -0.18f; // Reducido
+						num3 = 1.0f; // Reducido
+						x2 = 1.0f; // Reducido
+						y2 = 0.18f; // Reducido
+						y3 = -0.18f; // Reducido
+					}
+					else
+					{
+						num4 = 0.45f; // Reducido
+						num6 = 0.45f; // Reducido
+						num5 = 0.12f; // Reducido
+						num7 = -0.12f; // Reducido
+						y2 = 0.5f; // Reducido
+						y3 = -0.5f; // Reducido
+					}
+				}
+				else if (this.m_componentCreature.ComponentLocomotion.IsCreativeFlyEnabled)
+				{
+					float num8 = (this.m_componentCreature.ComponentLocomotion.LastWalkOrder != null) ?
+						MathUtils.Min(0.025f * this.m_componentCreature.ComponentBody.Velocity.XZ.LengthSquared(), 0.4f) : 0f; // Reducido
+					num3 = -0.08f - num8; // Reducido
+					x2 = num3;
+					y2 = MathUtils.Lerp(0f, 0.2f, SimplexNoise.Noise(1.07f * num2 + 400f)); // Reducido
+					y3 = 0f - MathUtils.Lerp(0f, 0.2f, SimplexNoise.Noise(0.93f * num2 + 500f)); // Reducido
+				}
+				else if (m_smoothedMovementPhase != 0f)
+				{
+					// Animación de caminar suavizada con amplitud REDUCIDA
+					num4 = -0.35f * num; // Reducido de 0.45
+					num6 = 0.35f * num;  // Reducido de 0.45
+					num3 = this.m_walkLegsAngle * num * 0.6f; // Reducido de 0.8
+					x2 = 0f - num3;
+				}
+
+				// Efecto de minería
+				float num9 = 0f;
+				if (this.m_componentMiner != null)
+				{
+					float num10 = MathF.Sin(MathF.Sqrt(this.m_componentMiner.PokingPhase) * 3.1415927f);
+					num9 = ((this.m_componentMiner.ActiveBlockValue == 0) ? (0.9f * num10) : (0.25f + 0.9f * num10)); // Reducido
+				}
+
+				// Efecto de puñetazo - REDUCIDO
+				float num11 = (this.m_punchPhase != 0f) ?
+					((0f - MathUtils.DegToRad(75f)) * MathF.Sin(6.2831855f * MathUtils.Sigmoid(this.m_punchPhase, 3f))) : 0f; // Reducido
+				float num12 = ((this.m_punchCounter & 1) == 0) ? num11 : 0f;
+				float num13 = ((this.m_punchCounter & 1) != 0) ? num11 : 0f;
+
+				// Efecto de remar
+				float num14 = 0f;
+				float num15 = 0f;
+				float num16 = 0f;
+				float num17 = 0f;
+				if (this.m_rowLeft || this.m_rowRight)
+				{
+					float num18 = 0.5f * (float)Math.Sin(6.91150426864624 * this.m_subsystemTime.GameTime); // Reducido
+					float num19 = 0.18f + 0.18f * (float)Math.Cos(6.91150426864624 * (this.m_subsystemTime.GameTime + 0.5)); // Reducido
+					if (this.m_rowLeft)
+					{
+						num14 = num18;
+						num15 = num19;
+					}
+					if (this.m_rowRight)
+					{
+						num16 = num18;
+						num17 = 0f - num19;
+					}
+				}
+
+				// Efecto de apuntar - REDUCIDO
+				float num20 = 0f;
+				float num21 = 0f;
+				float num22 = 0f;
+				float num23 = 0f;
+
+				// Usar intensidad suavizada para transiciones graduales
+				if (m_aimIntensity > 0.001f)
+				{
+					// Aplicar curva de entrada/salida más suave
+					float easeInOut = m_aimIntensity * m_aimIntensity * (3f - 2f * m_aimIntensity);
+
+					num20 = 1.3f * easeInOut; // Reducido
+					num21 = -0.6f * easeInOut; // Reducido
+
+					// Suavizar también el ángulo de apuntar
+					num22 = m_smoothedAimHandAngle * easeInOut;
+					num23 = 0f;
+				}
+
+				float num24 = (float)((!this.m_componentCreature.ComponentLocomotion.IsCreativeFlyEnabled) ? 1 : 3); // Reducido
+
+				// Calcular ángulos finales con ruido reducido
+				float handNoiseScale = 0.06f; // Reducido
+				num4 += MathUtils.Lerp(-handNoiseScale, handNoiseScale, SimplexNoise.Noise(num2)) + num12 + num14 + num20;
+				num5 += MathUtils.Lerp(0f, num24 * 0.1f, SimplexNoise.Noise(1.1f * num2 + 100f)) + num15 + num21; // Reducido
+				num6 += num9 + MathUtils.Lerp(-handNoiseScale, handNoiseScale, SimplexNoise.Noise(0.9f * num2 + 200f)) + num13 + num16 + num22;
+				num7 += 0f - MathUtils.Lerp(0f, num24 * 0.1f, SimplexNoise.Noise(1.05f * num2 + 300f)) + num17 + num23; // Reducido
+
+				// Establecer ángulos objetivo para interpolación
+				m_targetHandAngles1 = new Vector2(num4, num5);
+				m_targetHandAngles2 = new Vector2(num6, num7);
+				m_targetLegAngles1 = new Vector2(num3, y2);
+				m_targetLegAngles2 = new Vector2(x2, y3);
+
+				// INFINITE: si hay pose activa, reemplaza manos/piernas/cabeza por la pose de la habilidad.
+				ApplyInfinitePose();
+				ApplyVeemonPose();
+				ApplyAgumonPose();
+				ApplyShoutmonPose();
+				ApplyGuilmonPose();
+				ApplyGumdramonPose();
+				ApplyBetelGammamonPose();
+				ApplyGaomonPose();
+				ApplyImpmonPose();
+
+				// Aplicar factor de agacharse de forma más gradual
+				float crouchFactor = this.m_componentCreature.ComponentBody.CrouchFactor;
+				if (crouchFactor > 0.95f)
+				{
+					m_targetLegAngles1 *= 0.45f; // Reducido
+					m_targetLegAngles2 *= 0.45f; // Reducido
+				}
+				else if (crouchFactor > 0.5f)
+				{
+					float crouchScale = MathUtils.Lerp(1f, 0.45f, (crouchFactor - 0.5f) / 0.45f); // Reducido
+					m_targetLegAngles1 *= crouchScale;
+					m_targetLegAngles2 *= crouchScale;
+				}
+
+				float f = MathUtils.Sigmoid(this.m_componentCreature.ComponentBody.CrouchFactor, 3f); // Reducido
+				Vector3 position2 = new Vector3(position.X, position.Y - MathUtils.Lerp(0f, 0.6f, f), position.Z); // Reducido
+				Vector3 position3 = new Vector3(0f, MathUtils.Lerp(0f, 6f, f), MathUtils.Lerp(0f, 25f, f)); // Reducido
+				Vector3 scale = new Vector3(1f, 1f, MathUtils.Lerp(1f, 0.55f, f)); // Reducido
+
+				// Aplicar transformaciones usando los ángulos actuales (ya interpolados en Update)
+				this.SetBoneTransform(this.m_bodyBone.Index,
+					new Matrix?(Matrix.CreateRotationY(vector.X) * Matrix.CreateTranslation(position2)));
+
+				this.SetBoneTransform(this.m_headBone.Index,
+					new Matrix?(Matrix.CreateRotationX(this.m_headAngles.Y) *
+					Matrix.CreateRotationZ(0f - this.m_headAngles.X)));
+
+				this.SetBoneTransform(this.m_hand1Bone.Index,
+					new Matrix?(Matrix.CreateRotationY(this.m_handAngles1.Y) *
+					Matrix.CreateRotationX(this.m_handAngles1.X)));
+
+				this.SetBoneTransform(this.m_hand2Bone.Index,
+					new Matrix?(Matrix.CreateRotationY(this.m_handAngles2.Y) *
+					Matrix.CreateRotationX(this.m_handAngles2.X)));
+
+				this.SetBoneTransform(this.m_leg1Bone.Index,
+					new Matrix?(Matrix.CreateRotationY(this.m_legAngles1.Y) *
+					Matrix.CreateRotationX(this.m_legAngles1.X) *
+					Matrix.CreateTranslation(position3) *
+					Matrix.CreateScale(scale)));
+
+				this.SetBoneTransform(this.m_leg2Bone.Index,
+					new Matrix?(Matrix.CreateRotationY(this.m_legAngles2.Y) *
+					Matrix.CreateRotationX(this.m_legAngles2.X) *
+					Matrix.CreateTranslation(position3) *
+					Matrix.CreateScale(scale)));
+
+				return;
 			}
-		}
 
-		// Gaomon: sin digievolucion, Type directo. Sin proyectil, los 3 son melee.
-		private float m_gaoRushCooldown;
-		private float m_doubleBackhandCooldown;
-		private float m_rollingUpperCooldown;
+			// Mantener código original para estado acostado
+			float num25 = MathUtils.Max(base.DeathPhase, this.m_lieDownFactorModel);
+			float num26 = 1f - num25;
+			Vector3 position4 = position + num25 * 0.5f * this.m_componentCreature.ComponentBody.BoxSize.Y *
+				Vector3.Normalize(this.m_componentCreature.ComponentBody.Matrix.Forward * new Vector3(1f, 0f, 1f)) +
+				num25 * Vector3.UnitY * this.m_componentCreature.ComponentBody.BoxSize.Z * 0.1f;
 
-		private GaomonHitParticleSystem.GaomonMove m_gaomonCurrentMove;
-		private float m_gaomonMoveTime;
-		private float m_gaomonNextHitTime;
-		private int m_gaoRushHitsLeft;
-		private bool m_gaomonMoveHitDone;
-		private int m_doubleBackhandHitsLeft;
-		private float m_tornadoSpawnTimer;
-		private float m_tornadoNextDamageTime;
-		private DynamicArray<ComponentBody> m_tornadoBodies = new DynamicArray<ComponentBody>();
+			this.SetBoneTransform(this.m_bodyBone.Index,
+				new Matrix?(Matrix.CreateFromYawPitchRoll(vector.X, 1.5707964f * num25, 0f) *
+				Matrix.CreateTranslation(position4)));
 
-		public GaomonHitParticleSystem.GaomonMove CurrentGaomonMove => m_gaomonCurrentMove;
-		public float GaomonMoveTime => m_gaomonMoveTime;
-		public float GaomonMoveProgress
-		{
-			get
-			{
-				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.GaoRush) return MathUtils.Saturate(m_gaomonMoveTime / 0.55f);
-				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand) return MathUtils.Saturate(m_gaomonMoveTime / 0.9f);
-				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.RollingUpper) return MathUtils.Saturate(m_gaomonMoveTime / 0.45f);
-				return 0f;
-			}
-		}
+			this.SetBoneTransform(this.m_headBone.Index, new Matrix?(Matrix.Identity));
+			this.SetBoneTransform(this.m_hand1Bone.Index,
+				new Matrix?(Matrix.CreateRotationY(this.m_handAngles1.Y * num26) *
+				Matrix.CreateRotationX(this.m_handAngles1.X * num26)));
 
-		// Impmon: sin digievolucion, Type directo. 2 proyectiles canon, nada de Beelzemon.
-		private float m_nightOfFireCooldown;
-		private float m_summonCooldown;
-		private ComponentCreature m_nightOfFirePendingTarget;
-		private float m_nightOfFirePendingTime;
-		private Vector3 m_nightOfFirePendingPoint;
-		private Vector3 m_nightOfFirePendingDir;
-		private bool m_nightOfFirePending;
-		private ComponentCreature m_summonPendingTarget;
-		private float m_summonPendingTime;
-		private Vector3 m_summonPendingPoint;
-		private Vector3 m_summonPendingDir;
-		private bool m_summonPending;
+			this.SetBoneTransform(this.m_hand2Bone.Index,
+				new Matrix?(Matrix.CreateRotationY(this.m_handAngles2.Y * num26) *
+				Matrix.CreateRotationX(this.m_handAngles2.X * num26)));
 
-		private ImpmonHitParticleSystem.ImpmonMove m_impmonCurrentMove;
-		private float m_impmonMoveTime;
-		private bool m_impmonMoveHitDone;
+			this.SetBoneTransform(this.m_leg1Bone.Index,
+				new Matrix?(Matrix.CreateRotationY(this.m_legAngles1.Y * num26) *
+				Matrix.CreateRotationX(this.m_legAngles1.X * num26)));
 
-		public ImpmonHitParticleSystem.ImpmonMove CurrentImpmonMove => m_impmonCurrentMove;
-		public float ImpmonMoveTime => m_impmonMoveTime;
-		public float ImpmonMoveProgress
-		{
-			get
-			{
-				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.NightOfFire) return MathUtils.Saturate(m_impmonMoveTime / 0.5f);
-				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.Summon) return MathUtils.Saturate(m_impmonMoveTime / 0.6f);
-				return 0f;
-			}
+			this.SetBoneTransform(this.m_leg2Bone.Index,
+				new Matrix?(Matrix.CreateRotationY(this.m_legAngles2.Y * num26) *
+				Matrix.CreateRotationX(this.m_legAngles2.X * num26)));
 		}
 
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
-			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
-			m_componentBody = Entity.FindComponent<ComponentBody>(true);
-			m_componentLocomotion = Entity.FindComponent<ComponentLocomotion>(true);
-			m_componentCreatureModel = Entity.FindComponent<ComponentCreatureModel>(true);
-			m_chase = Entity.FindComponent<ComponentNewChaseBehavior>();
-			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
-			m_subsystemBodies = Project.FindSubsystem<SubsystemBodies>(true);
+			// Primero cargar la configuración base
+			base.Load(valuesDictionary, idToEntityMap);
+			try { m_infiniteCombat = Entity.FindComponent<ComponentInfiniteBossCombat>(); } catch { m_infiniteCombat = null; }
+			try { m_digimonBehavior = Entity.FindComponent<ComponentDigimonBehavior>(); } catch { m_digimonBehavior = null; }
 
-			// Unico diccionario: Type como enum, nada de string / int para el tipo.
-			Type = valuesDictionary.GetValue<DigimonType>("Type");
+			// Cargar parámetros de suavizado desde XML
+			if (valuesDictionary.ContainsKey("SmoothFactor"))
+				m_smoothFactor = valuesDictionary.GetValue<float>("SmoothFactor");
+
+			if (valuesDictionary.ContainsKey("AnimationResponsiveness"))
+				m_animationResponsiveness = valuesDictionary.GetValue<float>("AnimationResponsiveness");
+
+			if (valuesDictionary.ContainsKey("AimSmoothFactor"))
+				m_aimSmoothFactor = valuesDictionary.GetValue<float>("AimSmoothFactor");
+
+			if (valuesDictionary.ContainsKey("AimTransitionSpeed"))
+				m_aimTransitionSpeed = valuesDictionary.GetValue<float>("AimTransitionSpeed");
+
+			if (valuesDictionary.ContainsKey("WalkBobHeight"))
+				this.m_walkBobHeight = valuesDictionary.GetValue<float>("WalkBobHeight");
+
+			// Inicializar variables de suavizado
+			m_targetHeadAngles = Vector2.Zero;
+			m_targetHandAngles1 = Vector2.Zero;
+			m_targetHandAngles2 = Vector2.Zero;
+			m_targetLegAngles1 = Vector2.Zero;
+			m_targetLegAngles2 = Vector2.Zero;
+			m_smoothedAimHandAngle = 0f;
+			m_aimIntensity = 0f;
+			m_wasAiming = false;
+
+			m_smoothedMovementPhase = 0f;
+			m_smoothedBob = 0f;
+			m_animationTime = 0f;
 		}
 
-		public override void Save(ValuesDictionary valuesDictionary, EntityToIdMap entityToIdMap)
+		// ===== INFINITE: poses por habilidad (Sonic Forces) =====
+		// Angulos en radianes, mismo sistema que el resto del modelo:
+		// Hand X = adelante/atras, Hand Y = a los lados. POSITIVO en X = mano hacia ADELANTE.
+		// PRUEBA (no es opinion): en este mismo archivo el poke del miner hace
+		//   num6 (mano 2, X) += num9, con num9 de +0.25 a +1.15, y el poke va ADELANTE.
+		// Y el apuntar hace num4 (mano 1, X) += +1.3 y tambien va ADELANTE.
+		// El punch hace -75deg (atras, windup) y luego +90deg (adelante, golpe).
+		// El comentario viejo que decia "negativo = adelante" estaba al reves, y por eso
+		// TODAS las poses de Infinite salian con las manos atras en vez de adelante.
+		// REGLA: en el momento que pega, la mano tiene que estar ADELANTE (positivo).
+		// La carga / windup es lo unico que va ATRAS (negativo), y siempre ANTES del golpe, nunca EN el golpe.
+		// Solo se invierte la X de las MANOS. La Y (a los lados), las piernas y la cabeza se dejan como estaban.
+		private void ApplyInfinitePose()
 		{
-			valuesDictionary.SetValue<DigimonType>("Type", Type);
-		}
-
-		public void Update(float dt)
-		{
-			if (m_componentCreature == null || m_componentCreature.ComponentHealth == null || m_componentCreature.ComponentHealth.Health <= 0f)
+			if (m_infiniteCombat == null || !m_infiniteCombat.IsPosing) return;
+			// MODO ALIADO: LevitateIdle NO pisa al vanilla.
+			// Idle = parado normal, persiguiendo = caminar + punch del Chase (piernas y manos del vanilla).
+			// Solo las poses de casteo (Cubos/Lanza/Muro/Fantasmas/Tajo/Rift/Overdrive) pisan.
+			// Sin este guard, si la pose quedaba en LevitateIdle, las piernas se quedaban en (0,0) y nunca se veia caminar.
+			if (m_infiniteCombat.IsAllyMode && m_infiniteCombat.CurrentPose == ComponentInfiniteBossCombat.InfinitePose.LevitateIdle) return;
+			ComponentInfiniteBossCombat.InfinitePose pose = m_infiniteCombat.CurrentPose;
+			if (pose == ComponentInfiniteBossCombat.InfinitePose.None) return;
+			float p = m_infiniteCombat.PoseProgress;
+			float shake = MathF.Sin(m_animationTime * 42f) * 0.08f;
+			switch (pose)
 			{
-				return;
-			}
-
-			// Night of Fire: el daño llega cuando la bolita negra llega, no cuando sale.
-			if (m_nightOfFirePending)
-			{
-				m_nightOfFirePendingTime -= dt;
-				if (m_nightOfFirePendingTime <= 0f)
-				{
-					m_nightOfFirePending = false;
-					ComponentCreature pendingTarget = m_nightOfFirePendingTarget;
-					Vector3 pendingPoint = m_nightOfFirePendingPoint;
-					Vector3 pendingDir = m_nightOfFirePendingDir;
-					m_nightOfFirePendingTarget = null;
-					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
-					{
-						ApplyNightOfFireImpact(pendingTarget, pendingPoint, pendingDir);
-					}
-				}
-			}
-
-			// Summon: el daño llega cuando la bola gigante llega, no cuando sale.
-			if (m_summonPending)
-			{
-				m_summonPendingTime -= dt;
-				if (m_summonPendingTime <= 0f)
-				{
-					m_summonPending = false;
-					ComponentCreature pendingTarget = m_summonPendingTarget;
-					Vector3 pendingPoint = m_summonPendingPoint;
-					Vector3 pendingDir = m_summonPendingDir;
-					m_summonPendingTarget = null;
-					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
-					{
-						ApplySummonImpact(pendingTarget, pendingPoint, pendingDir);
-					}
-				}
-			}
-
-			// Pyro Sphere: el daño llega cuando el particle llega, no cuando sale.
-			if (m_pyroSpherePending)
-			{
-				m_pyroSpherePendingTime -= dt;
-				if (m_pyroSpherePendingTime <= 0f)
-				{
-					m_pyroSpherePending = false;
-					ComponentCreature pendingTarget = m_pyroSpherePendingTarget;
-					Vector3 pendingPoint = m_pyroSpherePendingPoint;
-					Vector3 pendingDir = m_pyroSpherePendingDir;
-					m_pyroSpherePendingTarget = null;
-					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
-					{
-						ApplyPyroSphereImpact(pendingTarget, pendingPoint, pendingDir);
-					}
-				}
-			}
-
-			// Sol Shot: el daño llega cuando la bola llega, no cuando sale.
-			if (m_solShotPending)
-			{
-				m_solShotPendingTime -= dt;
-				if (m_solShotPendingTime <= 0f)
-				{
-					m_solShotPending = false;
-					ComponentCreature pendingTarget = m_solShotPendingTarget;
-					Vector3 pendingPoint = m_solShotPendingPoint;
-					Vector3 pendingDir = m_solShotPendingDir;
-					m_solShotPendingTarget = null;
-					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
-					{
-						ApplySolShotImpact(pendingTarget, pendingPoint, pendingDir);
-					}
-				}
-			}
-
-			// Rock Damashii: el daño llega cuando el particle llega, no cuando sale.
-			if (m_rockDamashiiPending)
-			{
-				m_rockDamashiiPendingTime -= dt;
-				if (m_rockDamashiiPendingTime <= 0f)
-				{
-					m_rockDamashiiPending = false;
-					ComponentCreature pendingTarget = m_rockDamashiiPendingTarget;
-					Vector3 pendingPoint = m_rockDamashiiPendingPoint;
-					Vector3 pendingDir = m_rockDamashiiPendingDir;
-					m_rockDamashiiPendingTarget = null;
-					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
-					{
-						ApplyRockDamashiiImpact(pendingTarget, pendingPoint, pendingDir);
-					}
-				}
-			}
-
-			// Baby Flame: el daño llega cuando el particle llega, no cuando sale.
-			if (m_babyFlamePending)
-			{
-				m_babyFlamePendingTime -= dt;
-				if (m_babyFlamePendingTime <= 0f)
-				{
-					m_babyFlamePending = false;
-					ComponentCreature pendingTarget = m_babyFlamePendingTarget;
-					Vector3 pendingPoint = m_babyFlamePendingPoint;
-					Vector3 pendingDir = m_babyFlamePendingDir;
-					m_babyFlamePendingTarget = null;
-					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
-					{
-						ApplyBabyFlameImpact(pendingTarget, pendingPoint, pendingDir);
-					}
-				}
-			}
-
-			if (Type == DigimonType.Veemon)
-			{
-				if (m_boomCooldown > 0f) m_boomCooldown -= dt;
-				if (m_headbuttCooldown > 0f) m_headbuttCooldown -= dt;
-				if (m_kickCooldown > 0f) m_kickCooldown -= dt;
-
-				if (m_currentMove != VeemonHitParticleSystem.VeemonMove.None)
-				{
-					UpdateCurrentMove(dt);
-					return;
-				}
-
-				ComponentCreature target = GetTarget();
-				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
-				{
-					return;
-				}
-
-				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-
-				if (m_kickCooldown <= 0f && distance >= 1.8f && distance <= 3.8f)
-				{
-					StartMove(VeemonHitParticleSystem.VeemonMove.HoppingKick);
-				}
-				else if (m_headbuttCooldown <= 0f && distance <= 2.6f)
-				{
-					StartMove(VeemonHitParticleSystem.VeemonMove.Headbutt);
-				}
-				else if (m_boomCooldown <= 0f && distance <= 2.0f)
-				{
-					StartMove(VeemonHitParticleSystem.VeemonMove.BoomBoom);
-				}
-			}
-			else if (Type == DigimonType.Agumon)
-			{
-				if (m_babyFlameCooldown > 0f) m_babyFlameCooldown -= dt;
-				if (m_sharpClawCooldown > 0f) m_sharpClawCooldown -= dt;
-				if (m_uppercutCooldown > 0f) m_uppercutCooldown -= dt;
-
-				if (m_agumonCurrentMove != AgumonHitParticleSystem.AgumonMove.None)
-				{
-					UpdateCurrentMove(dt);
-					return;
-				}
-
-				ComponentCreature target = GetTarget();
-				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
-				{
-					return;
-				}
-
-				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-
-				if (m_babyFlameCooldown <= 0f && distance >= 3f && distance <= 7f)
-				{
-					StartMove(AgumonHitParticleSystem.AgumonMove.BabyFlame);
-				}
-				else if (m_sharpClawCooldown <= 0f && distance <= 2.2f)
-				{
-					StartMove(AgumonHitParticleSystem.AgumonMove.SharpClaw);
-				}
-				else if (m_uppercutCooldown <= 0f && distance <= 2.6f)
-				{
-					StartMove(AgumonHitParticleSystem.AgumonMove.ClawUppercut);
-				}
-			}
-
-			else if (Type == DigimonType.Shoutmon)
-			{
-				if (m_rockDamashiiCooldown > 0f) m_rockDamashiiCooldown -= dt;
-				if (m_soulCrusherCooldown > 0f) m_soulCrusherCooldown -= dt;
-				if (m_rowdyCooldown > 0f) m_rowdyCooldown -= dt;
-
-				if (m_shoutmonCurrentMove != ShoutmonHitParticleSystem.ShoutmonMove.None)
-				{
-					UpdateCurrentMove(dt);
-					return;
-				}
-
-				ComponentCreature target = GetTarget();
-				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
-				{
-					return;
-				}
-
-				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-
-				if (m_rockDamashiiCooldown <= 0f && distance >= 3f && distance <= 7f)
-				{
-					StartMove(ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii);
-				}
-				else if (m_soulCrusherCooldown <= 0f && distance <= 2.6f)
-				{
-					StartMove(ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher);
-				}
-				else if (m_rowdyCooldown <= 0f && distance <= 2.2f)
-				{
-					StartMove(ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker);
-				}
-			}
-
-			else if (Type == DigimonType.Guilmon)
-			{
-				if (m_pyroSphereCooldown > 0f) m_pyroSphereCooldown -= dt;
-				if (m_rockBreakerCooldown > 0f) m_rockBreakerCooldown -= dt;
-				if (m_wildScratchCooldown > 0f) m_wildScratchCooldown -= dt;
-
-				if (m_guilmonCurrentMove != GuilmonHitParticleSystem.GuilmonMove.None)
-				{
-					UpdateCurrentMove(dt);
-					return;
-				}
-
-				ComponentCreature target = GetTarget();
-				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
-				{
-					return;
-				}
-
-				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-
-				if (m_pyroSphereCooldown <= 0f && distance >= 3f && distance <= 7f)
-				{
-					StartMove(GuilmonHitParticleSystem.GuilmonMove.PyroSphere);
-				}
-				else if (m_rockBreakerCooldown <= 0f && distance <= 2.6f)
-				{
-					StartMove(GuilmonHitParticleSystem.GuilmonMove.RockBreaker);
-				}
-				else if (m_wildScratchCooldown <= 0f && distance <= 2.2f)
-				{
-					StartMove(GuilmonHitParticleSystem.GuilmonMove.WildScratch);
-				}
-			}
-
-			else if (Type == DigimonType.Gumdramon)
-			{
-				if (m_ranGumCooldown > 0f) m_ranGumCooldown -= dt;
-				if (m_jackedHammerCooldown > 0f) m_jackedHammerCooldown -= dt;
-				if (m_fireVortexCooldown > 0f) m_fireVortexCooldown -= dt;
-
-				if (m_gumdramonCurrentMove != GumdramonHitParticleSystem.GumdramonMove.None)
-				{
-					UpdateCurrentMove(dt);
-					return;
-				}
-
-				ComponentCreature target = GetTarget();
-				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
-				{
-					return;
-				}
-
-				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-
-				if (m_jackedHammerCooldown <= 0f && distance >= 1.8f && distance <= 4f)
-				{
-					StartMove(GumdramonHitParticleSystem.GumdramonMove.JackedHammer);
-				}
-				else if (m_fireVortexCooldown <= 0f && distance <= 3.5f)
-				{
-					StartMove(GumdramonHitParticleSystem.GumdramonMove.FireVortex);
-				}
-				else if (m_ranGumCooldown <= 0f && distance <= 3.5f)
-				{
-					StartMove(GumdramonHitParticleSystem.GumdramonMove.RanGumBreak);
-				}
-			}
-
-			else if (Type == DigimonType.BetelGammamon)
-			{
-				if (m_solBlowCooldown > 0f) m_solBlowCooldown -= dt;
-				if (m_solShotCooldown > 0f) m_solShotCooldown -= dt;
-
-				if (m_betelCurrentMove != BetelGammamonHitParticleSystem.BetelMove.None)
-				{
-					UpdateCurrentMove(dt);
-					return;
-				}
-
-				ComponentCreature target = GetTarget();
-				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
-				{
-					return;
-				}
-
-				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-
-				if (m_solShotCooldown <= 0f && distance >= 3f && distance <= 7f)
-				{
-					StartMove(BetelGammamonHitParticleSystem.BetelMove.SolShot);
-				}
-				else if (m_solBlowCooldown <= 0f && distance <= 2.6f)
-				{
-					StartMove(BetelGammamonHitParticleSystem.BetelMove.SolBlow);
-				}
-			}
-
-			else if (Type == DigimonType.Gaomon)
-			{
-				if (m_gaoRushCooldown > 0f) m_gaoRushCooldown -= dt;
-				if (m_doubleBackhandCooldown > 0f) m_doubleBackhandCooldown -= dt;
-				if (m_rollingUpperCooldown > 0f) m_rollingUpperCooldown -= dt;
-
-				if (m_gaomonCurrentMove != GaomonHitParticleSystem.GaomonMove.None)
-				{
-					UpdateCurrentMove(dt);
-					return;
-				}
-
-				ComponentCreature target = GetTarget();
-				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
-				{
-					return;
-				}
-
-				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-
-				// Finisher primero: Rolling Upper necesita carrera, Double es spin cerca, Gao Rush es combo cerca.
-				if (m_rollingUpperCooldown <= 0f && distance >= 1.8f && distance <= 3.5f)
-				{
-					StartMove(GaomonHitParticleSystem.GaomonMove.RollingUpper);
-				}
-				else if (m_doubleBackhandCooldown <= 0f && distance <= 2.8f)
-				{
-					StartMove(GaomonHitParticleSystem.GaomonMove.DoubleBackhand);
-				}
-				else if (m_gaoRushCooldown <= 0f && distance <= 2.2f)
-				{
-					StartMove(GaomonHitParticleSystem.GaomonMove.GaoRush);
-				}
-			}
-
-			else if (Type == DigimonType.Impmon)
-			{
-				if (m_nightOfFireCooldown > 0f) m_nightOfFireCooldown -= dt;
-				if (m_summonCooldown > 0f) m_summonCooldown -= dt;
-
-				if (m_impmonCurrentMove != ImpmonHitParticleSystem.ImpmonMove.None)
-				{
-					UpdateCurrentMove(dt);
-					return;
-				}
-
-				ComponentCreature target = GetTarget();
-				if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
-				{
-					return;
-				}
-
-				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
-
-				// Summon primero: es la signature, mas fuerte, necesita distancia para invocar.
-				if (m_summonCooldown <= 0f && distance >= 3f && distance <= 7f)
-				{
-					StartMove(ImpmonHitParticleSystem.ImpmonMove.Summon);
-				}
-				else if (m_nightOfFireCooldown <= 0f && distance <= 6f)
-				{
-					StartMove(ImpmonHitParticleSystem.ImpmonMove.NightOfFire);
-				}
+				case ComponentInfiniteBossCombat.InfinitePose.LevitateIdle:
+					m_targetHandAngles1 = new Vector2(0.3f, 0.4f);
+					m_targetHandAngles2 = new Vector2(0.3f, -0.4f);
+					m_targetLegAngles1 = new Vector2(0f, 0.1f);
+					m_targetLegAngles2 = new Vector2(0f, -0.1f);
+					m_targetHeadAngles = new Vector2(0f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.CastCubes:
+					// Mano 2 = la que dispara: adelante (+1.25), como el poke del miner (+1.15 max).
+					// Mano 1 = la que no dispara: en reposo apenas adelante (+0.1).
+					m_targetHandAngles1 = new Vector2(0.1f, 0.2f);
+					m_targetHandAngles2 = new Vector2(1.25f, -0.15f);
+					m_targetLegAngles1 = new Vector2(0f, 0.1f);
+					m_targetLegAngles2 = new Vector2(0f, -0.1f);
+					m_targetHeadAngles = new Vector2(-0.1f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.CastSpear:
+					// Windup atras (-0.6) -> empuje adelante (+1.55). La lanza sale a los 0.6s de la pose
+					// de 0.8s (p=0.75), cuando la mano ya esta en +1.55 ADELANTE. Como el poke, pero con las 2 manos.
+					float spear = p < 0.4f ? MathUtils.Lerp(-0.6f, 1.55f, p / 0.4f) : 1.55f;
+					m_targetHandAngles1 = new Vector2(spear, 0.15f);
+					m_targetHandAngles2 = new Vector2(spear, -0.15f);
+					m_targetLegAngles1 = new Vector2(0f, 0.1f);
+					m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+					m_targetHeadAngles = new Vector2(-0.15f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.CastWall:
+					// Sube ADELANTE mientras se carga (+0.4 -> +2.4). El pico (+2.4) es justo cuando el muro sale.
+					// Antes era al reves (negativo = atras) y el muro salia con las manos atras / abajo.
+					float wall = MathUtils.Lerp(0.4f, 2.4f, p);
+					m_targetHandAngles1 = new Vector2(wall, 0.3f);
+					m_targetHandAngles2 = new Vector2(wall, -0.3f);
+					m_targetLegAngles1 = new Vector2(0f, 0.1f);
+					m_targetLegAngles2 = new Vector2(0f, -0.1f);
+					m_targetHeadAngles = new Vector2(-0.3f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.PhantomSplit:
+					m_targetHandAngles1 = new Vector2(0.2f, 1.1f);
+					m_targetHandAngles2 = new Vector2(0.2f, -1.1f);
+					m_targetLegAngles1 = new Vector2(0f, 0.1f);
+					m_targetLegAngles2 = new Vector2(0f, -0.1f);
+					m_targetHeadAngles = new Vector2(0f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.TeleportAim:
+					m_targetHandAngles1 = new Vector2(0.8f, 0.4f);
+					m_targetHandAngles2 = new Vector2(0.8f, -0.4f);
+					m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
+					m_targetLegAngles2 = new Vector2(0.6f, -0.1f);
+					m_targetHeadAngles = new Vector2(0.3f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.Slash:
+					// El dano pega en p=0 (UpdatePendingSlash). Ahi la mano 2 tiene que estar ADELANTE (+1.4, el corte)
+					// y despues se recoge apenas atras (-0.2). El windup del tajo NO es esta pose:
+					// es el TeleportAim de 1.0s que va antes. Antes esta pose empezaba atras y pegaba al aire.
+					float slash = MathUtils.Lerp(1.4f, -0.2f, p);
+					m_targetHandAngles1 = new Vector2(0.2f, 0.2f);
+					m_targetHandAngles2 = new Vector2(slash, 0.5f);
+					m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
+					m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+					m_targetHeadAngles = new Vector2(-0.1f, 0.2f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.RiftPush:
+					// Empuja el rift ADELANTE: las dos manos adelante (+1.0) los 3.5s que dura el rift.
+					m_targetHandAngles1 = new Vector2(1.0f, 0.2f);
+					m_targetHandAngles2 = new Vector2(1.0f, -0.2f);
+					m_targetLegAngles1 = new Vector2(-0.3f, 0.1f);
+					m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
+					m_targetHeadAngles = new Vector2(0.25f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.OverdriveCharge:
+					m_targetHandAngles1 = new Vector2(0.9f + shake, 0.9f);
+					m_targetHandAngles2 = new Vector2(0.9f - shake, -0.9f);
+					m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
+					m_targetLegAngles2 = new Vector2(0.3f, -0.1f);
+					m_targetHeadAngles = new Vector2(0.35f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.OverdriveDash:
+					// Dash tipo Superman: las dos manos ADELANTE (+1.8) mientras vuela hacia ti.
+					m_targetHandAngles1 = new Vector2(1.8f, 0.1f);
+					m_targetHandAngles2 = new Vector2(1.8f, -0.1f);
+					m_targetLegAngles1 = new Vector2(-0.8f, 0.1f);
+					m_targetLegAngles2 = new Vector2(-0.8f, -0.1f);
+					m_targetHeadAngles = new Vector2(-0.2f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.OverdriveRecover:
+					// Recuperacion: manos CAIDAS, casi colgando (-0.1, apenas atras), no levantadas adelante ni atras.
+					// Es cuando esta vendido 2s. Antes estaba en +0.1 (adelante) y antes de eso en +0.4.
+					m_targetHandAngles1 = new Vector2(-0.1f, 0.2f);
+					m_targetHandAngles2 = new Vector2(-0.1f, -0.2f);
+					m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
+					m_targetLegAngles2 = new Vector2(0.2f, -0.1f);
+					m_targetHeadAngles = new Vector2(0.4f, 0f);
+					break;
+				case ComponentInfiniteBossCombat.InfinitePose.PowerUp:
+					// Power-up de cambio de fase: brazos arriba ADELANTE (+2.0), abiertos, temblando.
+					m_targetHandAngles1 = new Vector2(2.0f + shake, 0.8f);
+					m_targetHandAngles2 = new Vector2(2.0f - shake, -0.8f);
+					m_targetLegAngles1 = new Vector2(0f, 0.1f);
+					m_targetLegAngles2 = new Vector2(0f, -0.1f);
+					m_targetHeadAngles = new Vector2(-0.35f + shake * 0.5f, 0f);
+					break;
 			}
 		}
 
-		private ComponentCreature GetTarget()
+		// Métodos para ajustar parámetros dinámicamente
+		public void SetSmoothFactor(float factor)
 		{
-			return m_chase != null ? m_chase.Target : null;
+			m_smoothFactor = MathUtils.Clamp(factor, 0.1f, 0.3f); // Rango ajustado
 		}
 
-		private void StartMove(VeemonHitParticleSystem.VeemonMove move)
+		public void SetAnimationResponsiveness(float responsiveness)
 		{
-			m_currentMove = move;
-			m_moveTime = 0f;
-			m_moveHitDone = false;
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			if (m_componentCreatureModel != null)
-			{
-				m_componentCreatureModel.AttackOrder = true;
-			}
-
-			if (move == VeemonHitParticleSystem.VeemonMove.BoomBoom)
-			{
-				// Bunbun Punch: 3 golpes rapidos con ambos puños.
-				m_boomCooldown = 3.5f;
-				m_boomHitsLeft = 3;
-				m_nextHitTime = 0.05f;
-			}
-			else if (move == VeemonHitParticleSystem.VeemonMove.Headbutt)
-			{
-				// V-mon Head: embestida + cabezazo.
-				m_headbuttCooldown = 6f;
-				m_componentBody.ApplyImpulse(forward * 2.5f);
-			}
-			else if (move == VeemonHitParticleSystem.VeemonMove.HoppingKick)
-			{
-				// Hopping Kick: salto + patada con ambos pies.
-				m_kickCooldown = 5f;
-				if (m_componentLocomotion != null)
-				{
-					m_componentLocomotion.JumpOrder = 1f;
-				}
-				m_componentBody.ApplyImpulse(forward * 2f + new Vector3(0f, 2f, 0f));
-			}
+			m_animationResponsiveness = MathUtils.Clamp(responsiveness, 3f, 15f); // Rango ajustado
 		}
 
-		private void UpdateCurrentMove(float dt)
+		public void SetAimSmoothness(float smoothness)
 		{
-			if (Type == DigimonType.Veemon)
+			m_aimSmoothFactor = MathUtils.Clamp(smoothness, 0.15f, 0.4f); // Rango ajustado
+			m_aimTransitionSpeed = MathUtils.Clamp(8f - (smoothness * 15f), 4f, 7f); // Ajustado
+		}
+
+		private void ApplyVeemonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Veemon) return;
+			if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.None) return;
+
+			float p = m_digimonBehavior.MoveProgress;
+
+			if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.BoomBoom)
 			{
-				m_moveTime += dt;
-
-				if (m_componentCreatureModel != null)
-				{
-					m_componentCreatureModel.AttackOrder = true;
-				}
-				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick && m_moveTime < 0.12f && m_componentLocomotion != null)
-				{
-					m_componentLocomotion.JumpOrder = 1f;
-				}
-
-				if (m_currentMove == VeemonHitParticleSystem.VeemonMove.BoomBoom)
-				{
-					if (m_boomHitsLeft > 0 && m_moveTime >= m_nextHitTime)
-					{
-						ApplyVeemonHit(0.05f, 2.2f, VeemonHitParticleSystem.VeemonMove.BoomBoom, 1f, 0.5f);
-						m_boomHitsLeft--;
-						m_nextHitTime += 0.15f;
-					}
-					if (m_moveTime >= 0.5f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_currentMove == VeemonHitParticleSystem.VeemonMove.Headbutt)
-				{
-					if (!m_moveHitDone && m_moveTime >= 0.12f)
-					{
-						ApplyVeemonHit(0.20f, 2.8f, VeemonHitParticleSystem.VeemonMove.Headbutt, 2.5f, 1.5f);
-						m_moveHitDone = true;
-					}
-					if (m_moveTime >= 0.35f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_currentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick)
-				{
-					if (!m_moveHitDone && m_moveTime >= 0.22f)
-					{
-						ApplyVeemonHit(0.13f, 3f, VeemonHitParticleSystem.VeemonMove.HoppingKick, 2f, 2.5f);
-						m_moveHitDone = true;
-					}
-					if (m_moveTime >= 0.5f)
-					{
-						EndMove();
-					}
-				}
+				// Molino con los 2 puños, en fase opuesta.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
-			else if (Type == DigimonType.Agumon)
+			else if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.Headbutt)
 			{
-				m_agumonMoveTime += dt;
-
-				if (m_componentCreatureModel != null)
-				{
-					m_componentCreatureModel.AttackOrder = true;
-				}
-
-				if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.BabyFlame)
-				{
-					if (!m_agumonMoveHitDone && m_agumonMoveTime >= 0.18f)
-					{
-						FireBabyFlame();
-						m_agumonMoveHitDone = true;
-					}
-					if (m_agumonMoveTime >= 0.45f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.SharpClaw)
-				{
-					if (m_sharpClawHitsLeft > 0 && m_agumonMoveTime >= m_agumonNextHitTime)
-					{
-						ApplyAgumonHit(0.07f, 2.2f, AgumonHitParticleSystem.AgumonMove.SharpClaw, 1f, 0.5f);
-						m_sharpClawHitsLeft--;
-						m_agumonNextHitTime += 0.15f;
-					}
-					if (m_agumonMoveTime >= 0.5f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_agumonCurrentMove == AgumonHitParticleSystem.AgumonMove.ClawUppercut)
-				{
-					if (!m_agumonMoveHitDone && m_agumonMoveTime >= 0.15f)
-					{
-						ApplyAgumonHit(0.18f, 2.8f, AgumonHitParticleSystem.AgumonMove.ClawUppercut, 3f, 6f);
-						m_agumonMoveHitDone = true;
-					}
-					if (m_agumonMoveTime >= 0.4f)
-					{
-						EndMove();
-					}
-				}
+				// Windup atras, golpe adelante. El golpe es a p = 0.34, igual que el daño.
+				float hit = p < 0.34f ? MathUtils.Lerp(-0.6f, 1.4f, p / 0.34f) : 1.4f;
+				float head = p < 0.34f ? MathUtils.Lerp(0.2f, -0.35f, p / 0.34f) : -0.35f;
+				m_targetHandAngles1 = new Vector2(hit, 0.2f);
+				m_targetHandAngles2 = new Vector2(hit, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(head, 0f);
 			}
-			else if (Type == DigimonType.Shoutmon)
+			else if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick)
 			{
-				m_shoutmonMoveTime += dt;
-
-				if (m_componentCreatureModel != null)
-				{
-					m_componentCreatureModel.AttackOrder = true;
-				}
-
-				if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii)
-				{
-					if (!m_shoutmonMoveHitDone && m_shoutmonMoveTime >= 0.18f)
-					{
-						FireRockDamashii();
-						m_shoutmonMoveHitDone = true;
-					}
-					if (m_shoutmonMoveTime >= 0.45f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker)
-				{
-					if (m_rowdyHitsLeft > 0 && m_shoutmonMoveTime >= m_shoutmonNextHitTime)
-					{
-						ApplyShoutmonHit(0.06f, 2.2f, ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker, 1f, 0.5f);
-						m_rowdyHitsLeft--;
-						m_shoutmonNextHitTime += 0.15f;
-					}
-					if (m_shoutmonMoveTime >= 0.5f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_shoutmonCurrentMove == ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher)
-				{
-					if (!m_shoutmonMoveHitDone && m_shoutmonMoveTime >= 0.15f)
-					{
-						ApplyShoutmonHit(0.22f, 2.6f, ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher, 3f, 1f);
-						m_shoutmonMoveHitDone = true;
-					}
-					if (m_shoutmonMoveTime >= 0.4f)
-					{
-						EndMove();
-					}
-				}
-			}
-			else if (Type == DigimonType.Guilmon)
-			{
-				m_guilmonMoveTime += dt;
-
-				if (m_componentCreatureModel != null)
-				{
-					m_componentCreatureModel.AttackOrder = true;
-				}
-
-				if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.PyroSphere)
-				{
-					if (!m_guilmonMoveHitDone && m_guilmonMoveTime >= 0.18f)
-					{
-						FirePyroSphere();
-						m_guilmonMoveHitDone = true;
-					}
-					if (m_guilmonMoveTime >= 0.45f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.WildScratch)
-				{
-					if (m_guilmonMoveTime < 0.12f && m_componentLocomotion != null)
-					{
-						m_componentLocomotion.JumpOrder = 1f;
-					}
-					if (m_wildScratchHitsLeft > 0 && m_guilmonMoveTime >= m_guilmonNextHitTime)
-					{
-						ApplyGuilmonHit(0.06f, 2.2f, GuilmonHitParticleSystem.GuilmonMove.WildScratch, 1f, 0.5f);
-						m_wildScratchHitsLeft--;
-						m_guilmonNextHitTime += 0.15f;
-					}
-					if (m_guilmonMoveTime >= 0.5f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_guilmonCurrentMove == GuilmonHitParticleSystem.GuilmonMove.RockBreaker)
-				{
-					if (!m_guilmonMoveHitDone && m_guilmonMoveTime >= 0.15f)
-					{
-						ApplyGuilmonHit(0.23f, 2.6f, GuilmonHitParticleSystem.GuilmonMove.RockBreaker, 3f, 1f);
-						m_guilmonMoveHitDone = true;
-					}
-					if (m_guilmonMoveTime >= 0.4f)
-					{
-						EndMove();
-					}
-				}
-			}
-			else if (Type == DigimonType.Gumdramon)
-			{
-				m_gumdramonMoveTime += dt;
-
-				// Si la lengua ya salio, esperamos a que llegue para pegar.
-				if (m_gumdramonPending)
-				{
-					m_gumdramonPendingTime -= dt;
-					if (m_gumdramonPendingTime <= 0f)
-					{
-						m_gumdramonPending = false;
-						ApplyGumdramonPendingHit();
-					}
-				}
-
-				if (m_componentCreatureModel != null)
-				{
-					m_componentCreatureModel.AttackOrder = true;
-				}
-
-				if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.RanGumBreak)
-				{
-					if (m_ranGumHitsLeft > 0 && m_gumdramonMoveTime >= m_gumdramonNextHitTime)
-					{
-						// Ya no pega directo: dispara la lengua, el dano llega a los 0.07s.
-						FireTongue(0.06f, 3.5f, GumdramonHitParticleSystem.GumdramonMove.RanGumBreak, 1f, 0.5f);
-						m_ranGumHitsLeft--;
-						m_gumdramonNextHitTime += 0.15f;
-					}
-					if (m_gumdramonMoveTime >= 0.5f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.JackedHammer)
-				{
-					if (m_gumdramonMoveTime < 0.12f && m_componentLocomotion != null)
-					{
-						m_componentLocomotion.JumpOrder = 1f;
-					}
-					if (!m_gumdramonMoveHitDone && m_gumdramonMoveTime >= 0.20f)
-					{
-						FireTongue(0.24f, 4f, GumdramonHitParticleSystem.GumdramonMove.JackedHammer, 3f, 2f);
-						m_gumdramonMoveHitDone = true;
-					}
-					if (m_gumdramonMoveTime >= 0.45f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_gumdramonCurrentMove == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
-				{
-					if (m_gumdramonMoveTime < 0.15f && m_componentLocomotion != null)
-					{
-						m_componentLocomotion.JumpOrder = 1f;
-					}
-					if (!m_gumdramonMoveHitDone && m_gumdramonMoveTime >= 0.20f)
-					{
-						FireTongue(0.22f, 3.5f, GumdramonHitParticleSystem.GumdramonMove.FireVortex, 2.5f, 1f);
-						m_gumdramonMoveHitDone = true;
-					}
-					if (m_gumdramonMoveTime >= 0.5f)
-					{
-						EndMove();
-					}
-				}
-			}
-
-			else if (Type == DigimonType.BetelGammamon)
-			{
-				m_betelMoveTime += dt;
-
-				if (m_componentCreatureModel != null)
-				{
-					m_componentCreatureModel.AttackOrder = true;
-				}
-
-				if (m_betelCurrentMove == BetelGammamonHitParticleSystem.BetelMove.SolShot)
-				{
-					if (!m_betelMoveHitDone && m_betelMoveTime >= 0.18f)
-					{
-						FireSolShot();
-						m_betelMoveHitDone = true;
-					}
-					if (m_betelMoveTime >= 0.45f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_betelCurrentMove == BetelGammamonHitParticleSystem.BetelMove.SolBlow)
-				{
-					if (m_solBlowHitsLeft > 0 && m_betelMoveTime >= m_betelNextHitTime)
-					{
-						ApplyBetelHit(0.15f, 2.6f, BetelGammamonHitParticleSystem.BetelMove.SolBlow, 1.5f, 0.5f);
-						m_solBlowHitsLeft--;
-						m_betelNextHitTime += 0.15f;
-					}
-					if (m_betelMoveTime >= 0.5f)
-					{
-						EndMove();
-					}
-				}
-			}
-			else if (Type == DigimonType.Gaomon)
-			{
-				m_gaomonMoveTime += dt;
-
-				if (m_componentCreatureModel != null)
-				{
-					m_componentCreatureModel.AttackOrder = true;
-				}
-
-				if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.GaoRush)
-				{
-					// Lluvia de puños: 4 golpes rapidos.
-					if (m_gaoRushHitsLeft > 0 && m_gaomonMoveTime >= m_gaomonNextHitTime)
-					{
-						ApplyGaomonHit(0.05f, 2.2f, GaomonHitParticleSystem.GaomonMove.GaoRush, 1f, 0.3f);
-						m_gaoRushHitsLeft--;
-						m_gaomonNextHitTime += 0.12f;
-					}
-					if (m_gaomonMoveTime >= 0.55f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
-				{
-					if (m_componentBody != null)
-					{
-						m_componentBody.Rotation *= Quaternion.CreateFromAxisAngle(Vector3.UnitY, 13f * dt);
-					}
-
-					m_tornadoSpawnTimer -= dt;
-					if (m_tornadoSpawnTimer <= 0f)
-					{
-						SpawnTornado();
-						m_tornadoSpawnTimer = 0.08f;
-					}
-
-					// DANO DE AREA, no 2 punos: cada 0.15s todo lo que esta DENTRO del tornado toma dano.
-					// 6 ticks x 0.04 = 0.24 total, parecido al 0.20 de antes, pero garantizado si se queda adentro.
-					if (m_gaomonMoveTime >= m_tornadoNextDamageTime)
-					{
-						ApplyTornadoDamage();
-						m_tornadoNextDamageTime += 0.15f;
-					}
-					if (m_gaomonMoveTime >= 0.9f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_gaomonCurrentMove == GaomonHitParticleSystem.GaomonMove.RollingUpper)
-				{
-					if (m_gaomonMoveTime < 0.12f && m_componentLocomotion != null)
-					{
-						m_componentLocomotion.JumpOrder = 1f;
-					}
-					if (!m_gaomonMoveHitDone && m_gaomonMoveTime >= 0.20f)
-					{
-						ApplyGaomonHit(0.22f, 2.6f, GaomonHitParticleSystem.GaomonMove.RollingUpper, 2f, 6f);
-						m_gaomonMoveHitDone = true;
-					}
-					if (m_gaomonMoveTime >= 0.45f)
-					{
-						EndMove();
-					}
-				}
-			}
-			else if (Type == DigimonType.Impmon)
-			{
-				m_impmonMoveTime += dt;
-
-				if (m_componentCreatureModel != null)
-				{
-					m_componentCreatureModel.AttackOrder = true;
-				}
-
-				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.NightOfFire)
-				{
-					if (!m_impmonMoveHitDone && m_impmonMoveTime >= 0.15f)
-					{
-						FireNightOfFire();
-						m_impmonMoveHitDone = true;
-					}
-					if (m_impmonMoveTime >= 0.5f)
-					{
-						EndMove();
-					}
-				}
-				else if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.Summon)
-				{
-					// Summon tarda mas: invoca elementales y despues tira la bola.
-					if (!m_impmonMoveHitDone && m_impmonMoveTime >= 0.25f)
-					{
-						FireSummon();
-						m_impmonMoveHitDone = true;
-					}
-					if (m_impmonMoveTime >= 0.6f)
-					{
-						EndMove();
-					}
-				}
+				// Pierna 1 adelante alto en el golpe, pierna 2 atras, manos atras para equilibrio.
+				float kick = p < 0.44f ? MathUtils.Lerp(-0.2f, 1.5f, p / 0.44f) : MathUtils.Lerp(1.5f, 0f, (p - 0.44f) / 0.56f);
+				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
+				m_targetLegAngles1 = new Vector2(kick, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
+				m_targetHeadAngles = new Vector2(0.15f, 0f);
 			}
 		}
 
-		private void ApplyGaomonHit(float damage, float range, GaomonHitParticleSystem.GaomonMove move, float knockForward, float knockUp)
+		private void ApplyAgumonPose()
 		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null)
-			{
-				return;
-			}
-			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
-			{
-				return;
-			}
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Agumon) return;
+			if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.None) return;
 
-			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+			float p = m_digimonBehavior.AgumonMoveProgress;
 
-			if (target.ComponentHealth != null)
+			if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.BabyFlame)
 			{
-				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
+				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
 			}
-
-			// Gaomon no quema, no lleva OnFire.
-			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
+			else if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.SharpClaw)
 			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
-
-			if (move == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
+			else if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.ClawUppercut)
 			{
-				// El tornado ya esta spawneando en Gaomon cada 0.08s, no spawnees otra rafaga en el enemigo.
-				SpawnTornado();
-			}
-			else
-			{
-				SpawnParticles(hitPoint, move, hitDirection);
+				float up = p < 0.37f ? MathUtils.Lerp(-0.8f, 1.6f, p / 0.37f) : 1.6f;
+				m_targetHandAngles1 = new Vector2(up, 0.2f);
+				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.4f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
 			}
 		}
 
-		private void StartMove(GaomonHitParticleSystem.GaomonMove move)
+		private void ApplyShoutmonPose()
 		{
-			m_gaomonCurrentMove = move;
-			m_gaomonMoveTime = 0f;
-			m_gaomonMoveHitDone = false;
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Shoutmon) return;
+			if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.None) return;
 
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
+			float p = m_digimonBehavior.ShoutmonMoveProgress;
 
-			if (m_componentCreatureModel != null)
+			if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii)
 			{
-				m_componentCreatureModel.AttackOrder = true;
+				// Mano adelante tirando bola, cabeza un poco atras. Sin mic.
+				float throwArm = p < 0.4f ? MathUtils.Lerp(-0.8f, 1.5f, p / 0.4f) : 1.5f;
+				m_targetHandAngles1 = new Vector2(throwArm, 0.2f);
+				m_targetHandAngles2 = new Vector2(-0.4f, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
 			}
-
-			if (move == GaomonHitParticleSystem.GaomonMove.GaoRush)
+			else if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher)
 			{
-				m_gaoRushCooldown = 3.5f;
-				m_gaoRushHitsLeft = 4;
-				m_gaomonNextHitTime = 0.05f;
-				m_componentBody.ApplyImpulse(forward * 1.5f);
+				// Grito: pecho abierto, manos al pecho luego adelante, cabeza atras. Sin mic.
+				float shout = p < 0.37f ? MathUtils.Lerp(0.2f, 1.4f, p / 0.37f) : 1.4f;
+				m_targetHandAngles1 = new Vector2(shout, 0.6f);
+				m_targetHandAngles2 = new Vector2(shout, -0.6f);
+				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.4f, 0f);
 			}
-			else if (move == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
+			else if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker)
 			{
-				m_doubleBackhandCooldown = 6f;
-				m_tornadoSpawnTimer = 0f;
-				m_tornadoNextDamageTime = 0.10f; // Primer tick rapido, para que se sienta que el tornado pega al tocar.
-				SpawnTornado();
-				m_componentBody.ApplyImpulse(forward * 1f);
-			}
-			else if (move == GaomonHitParticleSystem.GaomonMove.RollingUpper)
-			{
-				m_rollingUpperCooldown = 5f;
-				if (m_componentLocomotion != null)
-				{
-					m_componentLocomotion.JumpOrder = 1f;
-				}
-				m_componentBody.ApplyImpulse(forward * 1f + new Vector3(0f, 2f, 0f));
+				// Molino con los 2 puños, sin baston. Igual idea que BoomBoom.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
 		}
 
-		private void ApplyTornadoDamage()
+		private void ApplyGuilmonPose()
 		{
-			if (m_componentBody == null || m_subsystemBodies == null)
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Guilmon) return;
+			if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.None) return;
+
+			float p = m_digimonBehavior.GuilmonMoveProgress;
+
+			if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.PyroSphere)
 			{
-				return;
+				// Boca adelante, manos atras. Igual idea que BabyFlame.
+				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
 			}
-
-			bool isFinal = m_gaomonMoveTime >= 0.75f;
-			// Solo el último tick expulsa con fuerza. Los intermedios no deben sacar al enemigo.
-			float knockForward = isFinal ? 2.5f : 0.1f;
-			float knockUp = isFinal ? 1f : 0f;
-
-			m_tornadoBodies.Clear();
-			m_subsystemBodies.FindBodiesAroundPoint(new Vector2(m_componentBody.Position.X, m_componentBody.Position.Z), 2.2f, m_tornadoBodies);
-
-			bool hitSomeone = false;
-			for (int i = 0; i < m_tornadoBodies.Count; i++)
+			else if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.RockBreaker)
 			{
-				ComponentBody body = m_tornadoBodies.Array[i];
-				if (body == null || body == m_componentBody) continue;
-
-				// Radio de daño ampliado a 2.5f para que coincida con el área visual
-				if (Vector3.Distance(m_componentBody.Position, body.Position) > 2.5f) continue;
-
-				ComponentCreature victim = body.Entity.FindComponent<ComponentCreature>(true);
-				if (victim == null || victim.ComponentHealth == null || victim.ComponentHealth.Health <= 0f) continue;
-
-				Vector3 hitDirection = Vector3.Normalize(body.Position - m_componentBody.Position);
-				// Daño por tick duplicado: de 0.04f a 0.08f
-				float finalDamage = CalcDamage(0.08f, victim) * m_random.Float(0.9f, 1.1f);
-				victim.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(GaomonHitParticleSystem.GaomonMove.DoubleBackhand));
-
-				// Solo el tick final aplica el knockback fuerte
-				body.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
-				hitSomeone = true;
+				// Windup atras, smash adelante con las 2 garras.
+				float hit = p < 0.37f ? MathUtils.Lerp(-0.8f, 1.6f, p / 0.37f) : 1.6f;
+				m_targetHandAngles1 = new Vector2(hit, 0.2f);
+				m_targetHandAngles2 = new Vector2(hit, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.4f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
 			}
-
-			if (hitSomeone && m_componentCreature.ComponentCreatureSounds != null)
+			else if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.WildScratch)
 			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-		}
-		private void SpawnTornado()
-		{
-			if (m_subsystemParticles == null || m_componentBody == null)
-			{
-				return;
-			}
-			// Centro en GAOMON, no en el enemigo: pies + 0.2f, para que la columna lo envuelva.
-			Vector3 center = m_componentBody.Position + new Vector3(0f, 0.2f, 0f);
-			Vector3 dir = m_componentBody.Matrix.Forward;
-			GaomonHitParticleSystem system = new GaomonHitParticleSystem(center, GaomonHitParticleSystem.GaomonMove.DoubleBackhand, dir);
-			m_subsystemParticles.AddParticleSystem(system, false);
-		}
-
-		private void SpawnParticles(Vector3 point, GaomonHitParticleSystem.GaomonMove move, Vector3 hitDirection)
-		{
-			if (m_subsystemParticles == null)
-			{
-				return;
-			}
-			GaomonHitParticleSystem system = new GaomonHitParticleSystem(point, move, hitDirection);
-			m_subsystemParticles.AddParticleSystem(system, false);
-		}
-
-		private string GetDeathCause(GaomonHitParticleSystem.GaomonMove move)
-		{
-			switch (move)
-			{
-				case GaomonHitParticleSystem.GaomonMove.GaoRush:
-					return LanguageControl.Get("ComponentDigimonBehavior", 18);
-				case GaomonHitParticleSystem.GaomonMove.DoubleBackhand:
-					return LanguageControl.Get("ComponentDigimonBehavior", 19);
-				case GaomonHitParticleSystem.GaomonMove.RollingUpper:
-					return LanguageControl.Get("ComponentDigimonBehavior", 20);
-				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 18);
+				// Cae rascando frenetico: molino rapido + pierna adelante.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
 		}
 
-		private void FireSolShot()
+		private void ApplyGumdramonPose()
 		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Gumdramon) return;
+			if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.None) return;
+
+			float p = m_digimonBehavior.GumdramonMoveProgress;
+
+			if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.RanGumBreak)
 			{
-				return;
+				// Martillo agitando en todas direcciones: molino rapido.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
+			else if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.JackedHammer)
 			{
-				forward = Vector3.Normalize(forward);
+				// Voltereta + martillo super-agrandado bajando: windup atras, smash adelante con las 2 manos.
+				float hit = p < 0.44f ? MathUtils.Lerp(-0.8f, 1.8f, p / 0.44f) : 1.8f;
+				m_targetHandAngles1 = new Vector2(hit, 0.2f);
+				m_targetHandAngles2 = new Vector2(hit, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
 			}
-
-			// Mano, no boca: las llamas estan en sus manos.
-			Vector3 hand = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.1f, 0f);
-			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 dir = Vector3.Normalize(targetPoint - hand);
-			float distance = Vector3.Distance(hand, targetPoint);
-
-			BetelGammamonHitParticleSystem traveling = new BetelGammamonHitParticleSystem(hand, targetPoint, dir);
-			m_subsystemParticles.AddParticleSystem(traveling, false);
-
-			m_solShotPendingTarget = target;
-			m_solShotPendingPoint = targetPoint;
-			m_solShotPendingDir = dir;
-			m_solShotPendingTime = distance / 10f;
-			m_solShotPending = true;
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
+			else if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
 			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+				// Volteretas continuas: manos y piernas girando en fase opuesta, cabeza atras por el giro.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.4f, 0.4f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.4f, -0.4f);
+				m_targetLegAngles1 = new Vector2(-cycle * 1.0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(cycle * 1.0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
 			}
 		}
 
-		private void ApplySolShotImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		private void ApplyBetelGammamonPose()
 		{
-			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.BetelGammamon) return;
+			if (m_digimonBehavior.CurrentBetelMove == BetelGammamonHitParticleSystem.BetelMove.None) return;
+
+			float p = m_digimonBehavior.BetelMoveProgress;
+
+			if (m_digimonBehavior.CurrentBetelMove == BetelGammamonHitParticleSystem.BetelMove.SolBlow)
 			{
-				return;
+				// 2 punos alternados: primer puno a p = 0.1, segundo a p = 0.4.
+				bool firstPunch = p < 0.4f;
+				float punch = firstPunch ? 1.4f : 1.4f;
+				// Mano que pega adelante, la otra atras.
+				m_targetHandAngles1 = new Vector2(firstPunch ? punch : -0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(firstPunch ? -0.4f : punch, -0.3f);
+				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.15f, 0f);
 			}
-
-			// Menos fuerte que Sol Blow, por canon.
-			float finalDamage = CalcDamage(0.22f, target) * m_random.Float(0.9f, 1.1f);
-			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(BetelGammamonHitParticleSystem.BetelMove.SolShot));
-
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
+			else if (m_digimonBehavior.CurrentBetelMove == BetelGammamonHitParticleSystem.BetelMove.SolShot)
 			{
-				onFire.SetOnFire(m_componentCreature, 1.2f);
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
-
-			SpawnParticles(hitPoint, BetelGammamonHitParticleSystem.BetelMove.SolShot, hitDirection);
-		}
-
-		private void ApplyBetelHit(float damage, float range, BetelGammamonHitParticleSystem.BetelMove move, float knockForward, float knockUp)
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null)
-			{
-				return;
-			}
-			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
-			{
-				return;
-			}
-
-			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
-
-			if (target.ComponentHealth != null)
-			{
-				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
-			}
-
-			// Los 2 son fuego: Sol Blow tambien quema.
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
-			{
-				onFire.SetOnFire(m_componentCreature, 1.5f);
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-
-			SpawnParticles(hitPoint, move, hitDirection);
-		}
-
-		private void StartMove(BetelGammamonHitParticleSystem.BetelMove move)
-		{
-			m_betelCurrentMove = move;
-			m_betelMoveTime = 0f;
-			m_betelMoveHitDone = false;
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			if (m_componentCreatureModel != null)
-			{
-				m_componentCreatureModel.AttackOrder = true;
-			}
-
-			if (move == BetelGammamonHitParticleSystem.BetelMove.SolShot)
-			{
-				m_solShotCooldown = 4f;
-				// Se queda a lanzar, no embiste.
-			}
-			else if (move == BetelGammamonHitParticleSystem.BetelMove.SolBlow)
-			{
-				m_solBlowCooldown = 5f;
-				m_solBlowHitsLeft = 2;
-				m_betelNextHitTime = 0.05f;
-				m_componentBody.ApplyImpulse(forward * 1.5f);
+				// Carga atras, lanza adelante a p = 0.4 (0.18s / 0.45s).
+				float throwArm = p < 0.4f ? MathUtils.Lerp(-0.6f, 1.5f, p / 0.4f) : 1.5f;
+				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(throwArm, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
 			}
 		}
 
-		private void SpawnParticles(Vector3 point, BetelGammamonHitParticleSystem.BetelMove move, Vector3 hitDirection)
+		private void ApplyGaomonPose()
 		{
-			if (m_subsystemParticles == null)
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Gaomon) return;
+			if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.None) return;
+
+			float p = m_digimonBehavior.GaomonMoveProgress;
+
+			if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.GaoRush)
 			{
-				return;
+				// Lluvia de puños: manos en fase opuesta, rapida.
+				float cycle = MathF.Sin(p * 12.566f);
+				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0f, 0.1f);
+				m_targetLegAngles2 = new Vector2(0f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
-			BetelGammamonHitParticleSystem system = new BetelGammamonHitParticleSystem(point, move, hitDirection);
-			m_subsystemParticles.AddParticleSystem(system, false);
-		}
-
-		private string GetDeathCause(BetelGammamonHitParticleSystem.BetelMove move)
-		{
-			switch (move)
+			else if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
 			{
-				case BetelGammamonHitParticleSystem.BetelMove.SolBlow:
-					return LanguageControl.Get("ComponentDigimonBehavior", 16);
-				case BetelGammamonHitParticleSystem.BetelMove.SolShot:
-					return LanguageControl.Get("ComponentDigimonBehavior", 17);
-				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 16);
+				// Brazos EXTENDIDOS en cruz, fijos. El que gira es el cuerpo (Rotation en Behavior),
+				// si ademas moves las manos con Sin se ve que aletea, no que gira.
+				m_targetHandAngles1 = new Vector2(1.2f, 0.8f);
+				m_targetHandAngles2 = new Vector2(1.2f, -0.8f);
+				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
 			}
-		}
-
-		private void FireTongue(float damage, float range, GumdramonHitParticleSystem.GumdramonMove move, float knockForward, float knockUp)
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			else if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.RollingUpper)
 			{
-				return;
-			}
-			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
-			{
-				return;
-			}
-
-			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-			Vector3 tailBase = m_componentBody.Position - forward * 0.6f + new Vector3(0f, 1f, 0f);
-
-			// 1. Primero sale la lengua.
-			GumdramonHitParticleSystem system = new GumdramonHitParticleSystem(tailBase, hitPoint, hitDirection, move);
-			m_subsystemParticles.AddParticleSystem(system, false);
-
-			// 2. El dano espera a que la lengua llegue (0.07s = SALIDA).
-			m_gumdramonPendingTarget = target;
-			m_gumdramonPendingPoint = hitPoint;
-			m_gumdramonPendingDir = hitDirection;
-			m_gumdramonPendingDamage = damage;
-			m_gumdramonPendingMove = move;
-			m_gumdramonPendingKnockForward = knockForward;
-			m_gumdramonPendingKnockUp = knockUp;
-			m_gumdramonPendingTime = 0.07f;
-			m_gumdramonPending = true;
-		}
-
-		private void ApplyGumdramonPendingHit()
-		{
-			ComponentCreature target = m_gumdramonPendingTarget;
-			if (target == null || target.ComponentBody == null || target.ComponentHealth == null)
-			{
-				return;
-			}
-
-			float finalDamage = CalcDamage(m_gumdramonPendingDamage, target) * m_random.Float(0.9f, 1.1f);
-			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(m_gumdramonPendingMove));
-
-			if (m_gumdramonPendingMove == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
-			{
-				ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-				if (onFire != null)
-				{
-					onFire.SetOnFire(m_componentCreature, 1.5f);
-				}
-			}
-
-			target.ComponentBody.ApplyImpulse(m_gumdramonPendingDir * m_gumdramonPendingKnockForward + new Vector3(0f, m_gumdramonPendingKnockUp, 0f));
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-		}
-		private void ApplyGumdramonHit(float damage, float range, GumdramonHitParticleSystem.GumdramonMove move, float knockForward, float knockUp)
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null)
-			{
-				return;
-			}
-			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
-			{
-				return;
-			}
-
-			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
-
-			if (target.ComponentHealth != null)
-			{
-				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
-			}
-
-			if (move == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
-			{
-				ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-				if (onFire != null)
-				{
-					onFire.SetOnFire(m_componentCreature, 1.5f);
-				}
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-
-			// Cola que se extiende: base de la cola (atras, 1 bloque arriba) -> golpe.
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-			Vector3 tailBase = m_componentBody.Position - forward * 0.6f + new Vector3(0f, 1f, 0f);
-			SpawnTailParticles(tailBase, hitPoint, move, hitDirection);
-		}
-
-		private void SpawnTailParticles(Vector3 tailBase, Vector3 hitPoint, GumdramonHitParticleSystem.GumdramonMove move, Vector3 hitDirection)
-		{
-			if (m_subsystemParticles == null)
-			{
-				return;
-			}
-			// Constructor que se extiende, no el viejo de punto.
-			GumdramonHitParticleSystem system = new GumdramonHitParticleSystem(tailBase, hitPoint, hitDirection, move);
-			m_subsystemParticles.AddParticleSystem(system, false);
-		}
-
-		private void StartMove(GumdramonHitParticleSystem.GumdramonMove move)
-		{
-			m_gumdramonCurrentMove = move;
-			m_gumdramonMoveTime = 0f;
-			m_gumdramonMoveHitDone = false;
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			if (m_componentCreatureModel != null)
-			{
-				m_componentCreatureModel.AttackOrder = true;
-			}
-
-			if (move == GumdramonHitParticleSystem.GumdramonMove.RanGumBreak)
-			{
-				m_ranGumCooldown = 3.5f;
-				m_ranGumHitsLeft = 3;
-				m_gumdramonNextHitTime = 0.05f;
-				m_componentBody.ApplyImpulse(forward * 0.5f); // antes 1.5f, ahora casi no se mueve
-			}
-			else if (move == GumdramonHitParticleSystem.GumdramonMove.JackedHammer)
-			{
-				m_jackedHammerCooldown = 6f;
-				if (m_componentLocomotion != null)
-				{
-					m_componentLocomotion.JumpOrder = 1f;
-				}
-				m_componentBody.ApplyImpulse(forward * 1f + new Vector3(0f, 2f, 0f)); // antes 2f
-			}
-			else if (move == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
-			{
-				m_fireVortexCooldown = 5f;
-				if (m_componentLocomotion != null)
-				{
-					m_componentLocomotion.JumpOrder = 1f;
-				}
-				m_componentBody.ApplyImpulse(forward * 1.5f + new Vector3(0f, 1f, 0f)); // antes 2.5f
+				// Rueda y sube: agachado, despues mano 1 arriba. Golpe a p = 0.44 (0.20s / 0.45s).
+				float up = p < 0.44f ? MathUtils.Lerp(-0.8f, 1.6f, p / 0.44f) : 1.6f;
+				m_targetHandAngles1 = new Vector2(up, 0.2f);
+				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.2f, 0f);
 			}
 		}
 
-		private string GetDeathCause(GumdramonHitParticleSystem.GumdramonMove move)
+		private void ApplyImpmonPose()
 		{
-			switch (move)
-			{
-				case GumdramonHitParticleSystem.GumdramonMove.RanGumBreak:
-					return LanguageControl.Get("ComponentDigimonBehavior", 13);
-				case GumdramonHitParticleSystem.GumdramonMove.JackedHammer:
-					return LanguageControl.Get("ComponentDigimonBehavior", 14);
-				case GumdramonHitParticleSystem.GumdramonMove.FireVortex:
-					return LanguageControl.Get("ComponentDigimonBehavior", 15);
-				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 13);
-			}
-		}
-
-		private void FirePyroSphere()
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
-			{
-				return;
-			}
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			// Boca de Guilmon, igual que BabyFlame. Pyro Sphere sale de la boca.
-			Vector3 mouth = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.2f, 0f);
-			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 dir = Vector3.Normalize(targetPoint - mouth);
-			float distance = Vector3.Distance(mouth, targetPoint);
-
-			GuilmonHitParticleSystem traveling = new GuilmonHitParticleSystem(mouth, targetPoint, dir);
-			m_subsystemParticles.AddParticleSystem(traveling, false);
-
-			m_pyroSpherePendingTarget = target;
-			m_pyroSpherePendingPoint = targetPoint;
-			m_pyroSpherePendingDir = dir;
-			m_pyroSpherePendingTime = distance / 10f;
-			m_pyroSpherePending = true;
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-		}
-
-		private void ApplyPyroSphereImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
-		{
-			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
-			{
-				return;
-			}
-
-			float finalDamage = CalcDamage(0.32f, target) * m_random.Float(0.9f, 1.1f);
-			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(GuilmonHitParticleSystem.GuilmonMove.PyroSphere));
-
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
-			{
-				onFire.SetOnFire(m_componentCreature, 1.5f);
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
-
-			SpawnParticles(hitPoint, GuilmonHitParticleSystem.GuilmonMove.PyroSphere, hitDirection);
-		}
-
-		private void ApplyGuilmonHit(float damage, float range, GuilmonHitParticleSystem.GuilmonMove move, float knockForward, float knockUp)
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null)
-			{
-				return;
-			}
-			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
-			{
-				return;
-			}
-
-			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
-
-			if (target.ComponentHealth != null)
-			{
-				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-
-			SpawnParticles(hitPoint, move, hitDirection);
-		}
-
-		private void StartMove(GuilmonHitParticleSystem.GuilmonMove move)
-		{
-			m_guilmonCurrentMove = move;
-			m_guilmonMoveTime = 0f;
-			m_guilmonMoveHitDone = false;
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			if (m_componentCreatureModel != null)
-			{
-				m_componentCreatureModel.AttackOrder = true;
-			}
-
-			if (move == GuilmonHitParticleSystem.GuilmonMove.PyroSphere)
-			{
-				m_pyroSphereCooldown = 5f;
-			}
-			else if (move == GuilmonHitParticleSystem.GuilmonMove.WildScratch)
-			{
-				m_wildScratchCooldown = 3.5f;
-				m_wildScratchHitsLeft = 3;
-				m_guilmonNextHitTime = 0.05f;
-				if (m_componentLocomotion != null)
-				{
-					m_componentLocomotion.JumpOrder = 1f;
-				}
-				m_componentBody.ApplyImpulse(forward * 1.5f + new Vector3(0f, 1f, 0f));
-			}
-			else if (move == GuilmonHitParticleSystem.GuilmonMove.RockBreaker)
-			{
-				m_rockBreakerCooldown = 6f;
-				m_componentBody.ApplyImpulse(forward * 2f);
-			}
-		}
-
-		private void SpawnParticles(Vector3 point, GuilmonHitParticleSystem.GuilmonMove move, Vector3 hitDirection)
-		{
-			if (m_subsystemParticles == null)
-			{
-				return;
-			}
-			GuilmonHitParticleSystem system = new GuilmonHitParticleSystem(point, move, hitDirection);
-			m_subsystemParticles.AddParticleSystem(system, false);
-		}
-
-		private string GetDeathCause(GuilmonHitParticleSystem.GuilmonMove move)
-		{
-			switch (move)
-			{
-				case GuilmonHitParticleSystem.GuilmonMove.PyroSphere:
-					return LanguageControl.Get("ComponentDigimonBehavior", 10);
-				case GuilmonHitParticleSystem.GuilmonMove.RockBreaker:
-					return LanguageControl.Get("ComponentDigimonBehavior", 11);
-				case GuilmonHitParticleSystem.GuilmonMove.WildScratch:
-					return LanguageControl.Get("ComponentDigimonBehavior", 12);
-				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 10);
-			}
-		}
-
-		private void FireRockDamashii()
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
-			{
-				return;
-			}
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			// Mano de Shoutmon, no boca. Sin mic, la bola sale de la mano.
-			Vector3 hand = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.1f, 0f);
-			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 dir = Vector3.Normalize(targetPoint - hand);
-			float distance = Vector3.Distance(hand, targetPoint);
-
-			// 1. Particle que viaja, se ve la bola de fuego.
-			ShoutmonHitParticleSystem traveling = new ShoutmonHitParticleSystem(hand, targetPoint, dir);
-			m_subsystemParticles.AddParticleSystem(traveling, false);
-
-			// 2. Daño programado para cuando llega: distancia / velocidad (10).
-			m_rockDamashiiPendingTarget = target;
-			m_rockDamashiiPendingPoint = targetPoint;
-			m_rockDamashiiPendingDir = dir;
-			m_rockDamashiiPendingTime = distance / 10f;
-			m_rockDamashiiPending = true;
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-		}
-
-		private void ApplyRockDamashiiImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
-		{
-			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
-			{
-				return;
-			}
-
-			// 0.30 = fuerte, pero no one-shot. Ya dividido por AttackResilience.
-			float finalDamage = CalcDamage(0.30f, target) * m_random.Float(0.9f, 1.1f);
-			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii));
-
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
-			{
-				onFire.SetOnFire(m_componentCreature, 1.2f);
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
-
-			SpawnParticles(hitPoint, ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii, hitDirection);
-		}
-
-		private void ApplyShoutmonHit(float damage, float range, ShoutmonHitParticleSystem.ShoutmonMove move, float knockForward, float knockUp)
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null)
-			{
-				return;
-			}
-			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
-			{
-				return;
-			}
-
-			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
-
-			if (target.ComponentHealth != null)
-			{
-				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-
-			SpawnParticles(hitPoint, move, hitDirection);
-		}
-
-		private void StartMove(ShoutmonHitParticleSystem.ShoutmonMove move)
-		{
-			m_shoutmonCurrentMove = move;
-			m_shoutmonMoveTime = 0f;
-			m_shoutmonMoveHitDone = false;
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			if (m_componentCreatureModel != null)
-			{
-				m_componentCreatureModel.AttackOrder = true;
-			}
-
-			if (move == ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii)
-			{
-				m_rockDamashiiCooldown = 5f;
-			}
-			else if (move == ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker)
-			{
-				// Sin mic: combo de puños, no baston con objeto.
-				m_rowdyCooldown = 3.5f;
-				m_rowdyHitsLeft = 3;
-				m_shoutmonNextHitTime = 0.05f;
-				m_componentBody.ApplyImpulse(forward * 1.5f);
-			}
-			else if (move == ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher)
-			{
-				// Sin mic: grito, no golpe con objeto.
-				m_soulCrusherCooldown = 6f;
-				m_componentBody.ApplyImpulse(forward * 2f);
-			}
-		}
-
-		private void SpawnParticles(Vector3 point, ShoutmonHitParticleSystem.ShoutmonMove move, Vector3 hitDirection)
-		{
-			if (m_subsystemParticles == null)
-			{
-				return;
-			}
-			ShoutmonHitParticleSystem system = new ShoutmonHitParticleSystem(point, move, hitDirection);
-			m_subsystemParticles.AddParticleSystem(system, false);
-		}
-
-		private string GetDeathCause(ShoutmonHitParticleSystem.ShoutmonMove move)
-		{
-			switch (move)
-			{
-				case ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii:
-					return LanguageControl.Get("ComponentDigimonBehavior", 7);
-				case ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher:
-					return LanguageControl.Get("ComponentDigimonBehavior", 8);
-				case ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker:
-					return LanguageControl.Get("ComponentDigimonBehavior", 9);
-				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 7);
-			}
-		}
-
-		private void FireBabyFlame()
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
-			{
-				return;
-			}
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			// Boca de Agumon.
-			Vector3 mouth = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.2f, 0f);
-			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 dir = Vector3.Normalize(targetPoint - mouth);
-			float distance = Vector3.Distance(mouth, targetPoint);
-
-			// 1. Particle que viaja, se ve la lanza de fuego.
-			AgumonHitParticleSystem traveling = new AgumonHitParticleSystem(mouth, targetPoint, dir);
-			m_subsystemParticles.AddParticleSystem(traveling, false);
-
-			// 2. Daño programado para cuando llega: distancia / velocidad (10).
-			m_babyFlamePendingTarget = target;
-			m_babyFlamePendingPoint = targetPoint;
-			m_babyFlamePendingDir = dir;
-			m_babyFlamePendingTime = distance / 10f;
-			m_babyFlamePending = true;
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-		}
-
-		private void ApplyBabyFlameImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
-		{
-			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
-			{
-				return;
-			}
-
-			// 0.35 = Baby Flame fuerte, pero no one-shot. Ya dividido por AttackResilience.
-			float finalDamage = CalcDamage(0.35f, target) * m_random.Float(0.9f, 1.1f);
-			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(AgumonHitParticleSystem.AgumonMove.BabyFlame));
-
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
-			{
-				onFire.SetOnFire(m_componentCreature, 1.5f);
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
-
-			// Estallido de impacto en el punto donde llegó.
-			SpawnParticles(hitPoint, AgumonHitParticleSystem.AgumonMove.BabyFlame, hitDirection);
-		}
-		private float CalcDamage(float baseDamage, ComponentCreature target)
-		{
-			if (target == null || target.ComponentHealth == null)
-			{
-				return baseDamage;
-			}
-			float resilience = Math.Max(1f, target.ComponentHealth.AttackResilience);
-			return baseDamage / resilience;
-		}
-
-		private void EndMove()
-		{
-			if (Type == DigimonType.Veemon)
-			{
-				m_currentMove = VeemonHitParticleSystem.VeemonMove.None;
-			}
-			else if (Type == DigimonType.Agumon)
-			{
-				m_agumonCurrentMove = AgumonHitParticleSystem.AgumonMove.None;
-			}
-			else if (Type == DigimonType.Shoutmon)
-			{
-				m_shoutmonCurrentMove = ShoutmonHitParticleSystem.ShoutmonMove.None;
-			}
-			else if (Type == DigimonType.Guilmon)
-			{
-				m_guilmonCurrentMove = GuilmonHitParticleSystem.GuilmonMove.None;
-			}
-			else if (Type == DigimonType.Gumdramon)
-			{
-				m_gumdramonCurrentMove = GumdramonHitParticleSystem.GumdramonMove.None;
-			}
-			else if (Type == DigimonType.BetelGammamon)
-			{
-				m_betelCurrentMove = BetelGammamonHitParticleSystem.BetelMove.None;
-			}
-			else if (Type == DigimonType.Gaomon)
-			{
-				m_gaomonCurrentMove = GaomonHitParticleSystem.GaomonMove.None;
-			}
-			else if (Type == DigimonType.Impmon)
-			{
-				m_impmonCurrentMove = ImpmonHitParticleSystem.ImpmonMove.None;
-			}
-		}
-
-		private void StartMove(ImpmonHitParticleSystem.ImpmonMove move)
-		{
-			m_impmonCurrentMove = move;
-			m_impmonMoveTime = 0f;
-			m_impmonMoveHitDone = false;
-
-			if (m_componentCreatureModel != null)
-			{
-				m_componentCreatureModel.AttackOrder = true;
-			}
-
-			if (move == ImpmonHitParticleSystem.ImpmonMove.NightOfFire)
-			{
-				m_nightOfFireCooldown = 3.5f;
-			}
-			else if (move == ImpmonHitParticleSystem.ImpmonMove.Summon)
-			{
-				m_summonCooldown = 6f;
-			}
-		}
-
-		private void FireNightOfFire()
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
-			{
-				return;
-			}
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			// Mano, no boca: en canon las tira desde la mano.
-			Vector3 hand = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.1f, 0f);
-			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 dir = Vector3.Normalize(targetPoint - hand);
-			float distance = Vector3.Distance(hand, targetPoint);
-
-			ImpmonHitParticleSystem traveling = new ImpmonHitParticleSystem(hand, targetPoint, dir, ImpmonHitParticleSystem.ImpmonMove.NightOfFire);
-			m_subsystemParticles.AddParticleSystem(traveling, false);
-
-			m_nightOfFirePendingTarget = target;
-			m_nightOfFirePendingPoint = targetPoint;
-			m_nightOfFirePendingDir = dir;
-			m_nightOfFirePendingTime = distance / 10f;
-			m_nightOfFirePending = true;
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-		}
-
-		private void FireSummon()
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
-			{
-				return;
-			}
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			// Manos arriba invocando: la bola nace arriba de las manos, no en la boca.
-			Vector3 hand = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.4f, 0f);
-			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 dir = Vector3.Normalize(targetPoint - hand);
-			float distance = Vector3.Distance(hand, targetPoint);
-
-			ImpmonHitParticleSystem traveling = new ImpmonHitParticleSystem(hand, targetPoint, dir, ImpmonHitParticleSystem.ImpmonMove.Summon);
-			m_subsystemParticles.AddParticleSystem(traveling, false);
-
-			m_summonPendingTarget = target;
-			m_summonPendingPoint = targetPoint;
-			m_summonPendingDir = dir;
-			m_summonPendingTime = distance / 10f;
-			m_summonPending = true;
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-		}
-
-		private void ApplyNightOfFireImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
-		{
-			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
-			{
-				return;
-			}
-
-			// Bolita chiquita de fuego negro: debil, rapida. Menos que Summon.
-			float finalDamage = CalcDamage(0.15f, target) * m_random.Float(0.9f, 1.1f);
-			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ImpmonHitParticleSystem.ImpmonMove.NightOfFire));
-
-			// Fuego de oscuridad tambien quema, como Baby Flame.
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
-			{
-				onFire.SetOnFire(m_componentCreature, 1.2f);
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * 1f + new Vector3(0f, 0.5f, 0f));
-
-			SpawnParticles(hitPoint, ImpmonHitParticleSystem.ImpmonMove.NightOfFire, hitDirection);
-		}
-
-		private void ApplySummonImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
-		{
-			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
-			{
-				return;
-			}
-
-			// Bola gigante fuego + hielo: fuerte, es la signature.
-			float finalDamage = CalcDamage(0.32f, target) * m_random.Float(0.9f, 1.1f);
-			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ImpmonHitParticleSystem.ImpmonMove.Summon));
-
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
-			{
-				onFire.SetOnFire(m_componentCreature, 1.5f);
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
-
-			SpawnParticles(hitPoint, ImpmonHitParticleSystem.ImpmonMove.Summon, hitDirection);
-		}
-
-		private string GetDeathCause(ImpmonHitParticleSystem.ImpmonMove move)
-		{
-			switch (move)
-			{
-				case ImpmonHitParticleSystem.ImpmonMove.NightOfFire:
-					return LanguageControl.Get("ComponentDigimonBehavior", 21);
-				case ImpmonHitParticleSystem.ImpmonMove.Summon:
-					return LanguageControl.Get("ComponentDigimonBehavior", 22);
-				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 21);
-			}
-		}
-
-		private void SpawnParticles(Vector3 point, ImpmonHitParticleSystem.ImpmonMove move, Vector3 hitDirection)
-		{
-			if (m_subsystemParticles == null)
-			{
-				return;
-			}
-			ImpmonHitParticleSystem system = new ImpmonHitParticleSystem(point, move, hitDirection);
-			m_subsystemParticles.AddParticleSystem(system, false);
-		}
-
-		private void ApplyAgumonHit(float damage, float range, AgumonHitParticleSystem.AgumonMove move, float knockForward, float knockUp)
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null)
-			{
-				return;
-			}
-			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
-			{
-				return;
-			}
-
-			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
-
-			if (target.ComponentHealth != null)
-			{
-				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
-			}
-
-			if (move == AgumonHitParticleSystem.AgumonMove.BabyFlame)
-			{
-				ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-				if (onFire != null)
-				{
-					onFire.SetOnFire(m_componentCreature, 1.5f);
-				}
-			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-
-			SpawnParticles(hitPoint, move, hitDirection);
-		}
-
-		private void ApplyVeemonHit(float damage, float range, VeemonHitParticleSystem.VeemonMove move, float knockForward, float knockUp)
-		{
-			ComponentCreature target = GetTarget();
-			if (target == null || target.ComponentBody == null)
-			{
-				return;
-			}
-
-			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
-			{
-				return;
-			}
-
-			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
-			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-
-			// Igual que Agumon: base en escala 0-1 dividido por AttackResilience.
-			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
-
-			if (target.ComponentHealth != null)
-			{
-				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
-			}
-
-			target.ComponentBody.ApplyImpulse(
-					hitDirection * knockForward + new Vector3(0f, knockUp, 0f)
-			);
-
-			if (m_componentCreature.ComponentCreatureSounds != null)
-			{
-				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
-			}
-
-			// Generar partículas usando el movimiento correspondiente.
-			SpawnParticles(hitPoint, move, hitDirection);
-		}
-
-		private void SpawnParticles(Vector3 point, VeemonHitParticleSystem.VeemonMove move, Vector3 hitDirection)
-		{
-			if (m_subsystemParticles == null)
-			{
-				return;
-			}
-			VeemonHitParticleSystem system = new VeemonHitParticleSystem(point, move, hitDirection);
-			m_subsystemParticles.AddParticleSystem(system, false);
-		}
-
-		private void SpawnParticles(Vector3 point, AgumonHitParticleSystem.AgumonMove move, Vector3 hitDirection)
-		{
-			if (m_subsystemParticles == null)
-			{
-				return;
-			}
-			AgumonHitParticleSystem system = new AgumonHitParticleSystem(point, move, hitDirection);
-			m_subsystemParticles.AddParticleSystem(system, false);
-		}
-
-		private void StartMove(AgumonHitParticleSystem.AgumonMove move)
-		{
-			m_agumonCurrentMove = move;
-			m_agumonMoveTime = 0f;
-			m_agumonMoveHitDone = false;
-
-			Vector3 forward = m_componentBody.Matrix.Forward;
-			forward.Y = 0f;
-			if (forward.LengthSquared() > 0.001f)
-			{
-				forward = Vector3.Normalize(forward);
-			}
-
-			if (m_componentCreatureModel != null)
-			{
-				m_componentCreatureModel.AttackOrder = true;
-			}
-
-			if (move == AgumonHitParticleSystem.AgumonMove.BabyFlame)
-			{
-				m_babyFlameCooldown = 5f;
-			}
-			else if (move == AgumonHitParticleSystem.AgumonMove.SharpClaw)
-			{
-				m_sharpClawCooldown = 3.5f;
-				m_sharpClawHitsLeft = 3;
-				m_agumonNextHitTime = 0.05f;
-				m_componentBody.ApplyImpulse(forward * 1.5f);
-			}
-			else if (move == AgumonHitParticleSystem.AgumonMove.ClawUppercut)
-			{
-				m_uppercutCooldown = 6f;
-				m_componentBody.ApplyImpulse(forward * 2f);
-			}
-		}
-
-		private string GetDeathCause(VeemonHitParticleSystem.VeemonMove move)
-		{
-			switch (move)
-			{
-				case VeemonHitParticleSystem.VeemonMove.BoomBoom:
-					return LanguageControl.Get("ComponentDigimonBehavior", 1);
-				case VeemonHitParticleSystem.VeemonMove.Headbutt:
-					return LanguageControl.Get("ComponentDigimonBehavior", 2);
-				case VeemonHitParticleSystem.VeemonMove.HoppingKick:
-					return LanguageControl.Get("ComponentDigimonBehavior", 3);
-				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 1);
-			}
-		}
-
-		private string GetDeathCause(AgumonHitParticleSystem.AgumonMove move)
-		{
-			switch (move)
-			{
-				case AgumonHitParticleSystem.AgumonMove.BabyFlame:
-					return LanguageControl.Get("ComponentDigimonBehavior", 4);
-				case AgumonHitParticleSystem.AgumonMove.SharpClaw:
-					return LanguageControl.Get("ComponentDigimonBehavior", 5);
-				case AgumonHitParticleSystem.AgumonMove.ClawUppercut:
-					return LanguageControl.Get("ComponentDigimonBehavior", 6);
-				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 4);
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Impmon) return;
+			if (m_digimonBehavior.CurrentImpmonMove == ImpmonHitParticleSystem.ImpmonMove.None) return;
+
+			float p = m_digimonBehavior.ImpmonMoveProgress;
+
+			if (m_digimonBehavior.CurrentImpmonMove == ImpmonHitParticleSystem.ImpmonMove.NightOfFire)
+			{
+				// Tira bolita negra desde la mano: mano 1 adelante, mano 2 atras.
+				m_targetHandAngles1 = new Vector2(1.4f, 0.2f);
+				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+			}
+			else if (m_digimonBehavior.CurrentImpmonMove == ImpmonHitParticleSystem.ImpmonMove.Summon)
+			{
+				// Invoca: manos arriba juntas hasta p = 0.4, despues las tira adelante.
+				float up = p < 0.4f ? MathUtils.Lerp(0.5f, 2f, p / 0.4f) : MathUtils.Lerp(2f, 1.4f, (p - 0.4f) / 0.6f);
+				m_targetHandAngles1 = new Vector2(up, 0.3f);
+				m_targetHandAngles2 = new Vector2(up, -0.3f);
+				m_targetLegAngles1 = new Vector2(0.4f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.4f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
 			}
 		}
 	}
