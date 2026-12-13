@@ -201,24 +201,24 @@
       "DisplayName": "空调"
     },
     "AK48Block:0": {
-      "CRDescription:0": "粗制但致命的突击步枪",
-      "Description": "一把威力强大的突击步枪，射速高且弹匣容量大。使用7.62毫米子弹。",
-      "DisplayName": "AK-48突击步枪"
+      "CRDescription:0": "使用铁块、铜块、金属棒和木板制作一把 AK-48",
+      "Description": "基于卡拉什尼科夫设计、采用 7.62x39mm 弹药系列的改进型步枪。使用 60 发弹匣进行全自动射击，射速为每分钟 750 发，弹匣容量是 AK-47 的两倍。持续射击会导致后坐力逐渐增大。蹲下可以提高射击稳定性，将一发 AK-48 子弹拖到步枪上，即可将弹匣装满至 60 发。",
+      "DisplayName": "AK-48"
     },
     "AK48BulletBlock:0": {
-      "CRDescription:0": "7.62毫米突击步枪子弹",
-      "Description": "用于AK-48突击步枪的弹药。大口径子弹，具有极佳的穿透力。",
-      "DisplayName": "AK-48子弹"
+      "CRDescription:0": "使用子弹、硫磺块和铜锭制作 AK-48 子弹",
+      "Description": "一种用于 AK-48 的 7.62x39mm 铜被甲弹药。无法单独发射。将其拖到 AK-48 上，即可将弹匣装满至 60 发。",
+      "DisplayName": "AK-48 子弹"
     },
     "AKBlock:0": {
-      "CRDescription:0": "可靠的俄罗斯突击步枪，非常适合自动武器的初学者。",
-      "Description": "传奇突击步枪，发射7.62×39毫米弹药。精度良好，后坐力适中。使用AK47Bullet弹药。射速约350发/分钟。",
-      "DisplayName": "AK-47突击步枪"
+      "CRDescription:0": "使用子弹、铁棒、硫磺块和火药制作 AK-47 子弹",
+      "Description": "一款使用 7.62×39 毫米弹药的自动突击步枪，设计于 1947 年。按住瞄准键即可持续射击，射速为每分钟 600 发，弹匣容量为 30 发。持续开火的时间越长，后坐力就越大；蹲下可以提高稳定性。将一发 AK-47 子弹拖到枪上，即可将弹匣装满至 30 发。",
+      "DisplayName": "AK-47"
     },
     "AKBullet:0": {
-      "CRDescription:0": "AK-47 的 7.62×39 毫米弹药。",
-      "Description": "AK-47步枪的30发弹匣。内含7.62×39毫米弹药。",
-      "DisplayName": "7.62×39毫米AK弹匣"
+      "CRDescription:0": "使用子弹、铁棒、硫磺块和火药制作 AK-47 子弹",
+      "Description": "一发供 AK-47 使用的 7.62×39 毫米弹药。它不能单独发射。将其拖到 AK-47 上，即可将弹匣装满至 30 发。",
+      "DisplayName": "AK-47 子弹"
     },
     "AntidoteBowlBlock:0": {
       "CRDescription:0": "用紫色花朵将抗流感茶煮沸",
@@ -253,14 +253,14 @@
       "DisplayName": "苹果木"
     },
     "AUGBlock:0": {
-      "CRDescription:0": "奥地利无托突击步枪，带有集成光学系统。",
-      "Description": "无托式突击步枪，后坐力低。使用5.56×45毫米北约弹药。自动循环使用6种不同类型的子弹。集成光学瞄准镜。",
-      "DisplayName": "斯泰尔AUG"
+      "CRDescription:0": "使用金属棒、铁块和电线制作AUG突击步枪",
+      "Description": "奥地利Steyr AUG犊牛式突击步枪，使用5.56x45毫米北约制式弹药。采用短行程活塞导气系统和旋转式枪机。其枪机组件和弹匣位于扳机后方，配备聚合物枪托，并在提把中集成了1.5倍光学瞄准镜。使用30发弹匣，支持全自动射击，射速为每分钟700发。射击速度快、弹道集中，但持续瞄准射击时枪口会上扬。将一发AUG弹药拖到枪上，即可将弹匣补充至30发。",
+      "DisplayName": "AUG突击步枪"
     },
     "AUGBullet:0": {
-      "CRDescription:0": "斯泰尔AUG 的 5.56×45 毫米北约弹药。",
-      "Description": "斯泰尔AUG的30发透明弹匣。内含5.56×45毫米北约弹药。",
-      "DisplayName": "5.56×45毫米AUG弹匣"
+      "CRDescription:0": "使用金属棒、硫磺块和子弹制作AUG弹药",
+      "Description": "供AUG使用的5.56x45毫米北约制式弹药。无法单独发射。将其拖到AUG上，即可将弹匣装满至30发。",
+      "DisplayName": "AUG弹药"
     },
     "AxelGearSwordBlock:0": {
       "CRDescription:0": "将熔岩砍刀、熔岩桶、钻石块和硫磺碎块按照十字形排列进行合成，并将熔岩桶放在顶部中央位置。",
@@ -301,14 +301,14 @@
       "DisplayName": "毒化巨岩"
     },
     "BK43Block:0": {
-      "CRDescription:0": "用于近距离战斗的双管猎枪。",
-      "Description": "一把结构简单且可靠的双管霰弹枪。可装填两发弹药，在近距离由于弹丸散布而非常有效。",
-      "DisplayName": "BK-43 双管霰弹枪"
+      "CRDescription:0": "使用铁和木板制造一把 BK-43",
+      "Description": "贝加尔 Baikal IZh-43 双管霰弹枪，也就是《DayZ》中的 BK-43。采用双管并列式设计、折管式装填结构和双扳机，是一种坚固耐用的农用猎枪。在游戏中，它只能装填 2 发霰弹，射击速度较慢，但每次射击都会同时发射 8 颗弹丸，形成大范围散布。枪声响亮，适合近距离作战，并且每次装填只能进行两次射击。将一发 BK-43 弹药拖到枪上，即可装填至 2 发。",
+      "DisplayName": "BK-43"
     },
     "BK43BulletBlock:0": {
-      "CRDescription:0": "用于 BK 43 猎枪的 12 号口径弹壳。",
-      "Description": "BK-43 使用的弹药。在近距离具有良好的制止力和较大的散布。",
-      "DisplayName": "BK-43 霰弹枪弹药"
+      "CRDescription:0": "使用铁棒和火药制造 BK-43 霰弹",
+      "Description": "供 BK-43 使用的 12 号口径霰弹。该弹药无法单独发射。将一发弹药拖到 BK-43 上，即可为其装填至 2 发。",
+      "DisplayName": "BK-43 弹药"
     },
     "BlueberryBlock:0": {
       "Description": "一种小型营养水果，提供少量能量，并略微缓解口渴。",
@@ -536,34 +536,34 @@
       "DisplayName": "极寒雪球"
     },
     "FX05Block:0": {
-      "CRDescription:0": "墨西哥 FX05 Xiuhcoatl 突击步枪，发射威力强大的弹药。",
-      "Description": "墨西哥突击步枪（FX05 Xiuhcoatl），发射威力强大的弹药。使用NuevaBala弹头。射速和精度良好。",
-      "DisplayName": "FX05 Xiuhcoatl突击步枪"
+      "CRDescription:0": "使用金属棒、铁块、铜块和半导体块制造一把 FX-05",
+      "Description": "墨西哥制造的 FX-05 Xiuhcoatl 突击步枪，使用 5.56x45mm 北约弹药，名称为 2005 年 Xiuhcoatl 步枪，意为“火蛇”。采用导气式自动原理和回转式枪机，由墨西哥制造，用于取代 G3 步枪。在游戏中，该步枪支持全自动射击，射速为每分钟 750 发，使用 30 发弹匣。与其他步枪相比，它能更长时间地保持瞄准稳定性，然后才会出现疲劳。将一发 FX-05 弹药拖到步枪上，即可将弹匣装满至 30 发。",
+      "DisplayName": "FX-05 Xiuhcoatl"
     },
     "FX05Bullet:0": {
-      "CRDescription:0": "FX05 Xiuhcoatl 的 5.56×45 毫米北约弹药。",
-      "Description": "FX05 Xiuhcoatl步枪的30发弹匣。内含5.56×45毫米北约弹药。",
-      "DisplayName": "5.56×45毫米FX05弹匣"
+      "CRDescription:0": "使用子弹、金属棒、硫磺块和铜锭制造 FX-05 弹药",
+      "Description": "供 FX-05 使用的 5.56x45mm 北约弹药。该弹药无法单独发射。将一发弹药拖到 FX-05 上，即可将其弹匣装满至 30 发。",
+      "DisplayName": "FX-05 弹药"
     },
     "G3Block:0": {
-      "CRDescription:0": "现代化的 G3 突击步枪，采用先进材料和设计，提升了性能和可靠性。",
-      "Description": "一款采用先进聚合物结构、精度提升的现代突击步枪。专为多样化战斗场景设计，兼具火力与操控性，适合中远距离交战。",
-      "DisplayName": "G3突击步枪"
+      "CRDescription:0": "使用铁块、金属棒、铜块和半导体块制造一把 G3",
+      "Description": "德国黑克勒-科赫（Heckler & Koch）G3 战斗步枪，使用 7.62x51mm 北约弹药，名称为 Gewehr 3。采用滚柱延迟反冲式原理，设计基于西班牙 CETME 58 型步枪。从 1959 年起，它一直是德国联邦国防军（Bundeswehr）的制式步枪，直到后来被 G36 取代。在游戏中，该步枪支持全自动射击，射速为每分钟 550 发，使用 20 发弹匣。与 5.56 口径步枪相比，它的射速较慢，但威力更大。将一发 G3 弹药拖到步枪上，即可将弹匣装满至 20 发。",
+      "DisplayName": "G3"
     },
     "G3Bullet:0": {
-      "CRDescription:0": "G3 步枪专用弹药，提供可靠的穿透力和停止作用。",
-      "Description": "适用于 G3 步枪的 10 发 7.62×51 毫米北约弹药弹匣。提供可靠的穿透力与停止作用，有效对抗装甲目标。",
-      "DisplayName": "7.62×51 毫米北约弹匣"
+      "CRDescription:0": "使用子弹、金属棒和硫磺块制造 G3 弹药",
+      "Description": "供 G3 使用的 7.62x51mm 北约弹药。该弹药无法单独发射。将一发弹药拖到 G3 上，即可将其弹匣装满至 20 发。",
+      "DisplayName": "G3 弹药"
     },
     "GrozaBlock:0": {
-      "CRDescription:0": "配备内置榴弹发射器系统的无托突击步枪，适合中近距离作战。",
-      "Description": "一款配备内置榴弹发射器系统的无托突击步枪。紧凑而强力，在中近距离作战中表现出极高的多功能性与火力。",
-      "DisplayName": "Groza 无托突击步枪"
+      "CRDescription:0": "使用铁块、金属棒、半导体块和钻石块制造一把 Groza",
+      "Description": "俄罗斯 OTs-14 Groza 犊牛式突击步枪。Groza 意为“雷暴”。该步枪基于 AKS-74U 的工作机构设计，专为特种部队 Spetsnaz 的近距离作战任务开发。配备模块化扳机组件，可以更换为 40 毫米榴弹发射器。这是使用 7.62x39mm 弹药的 Groza-1 型。在游戏中，该步枪支持全自动射击，射速为每分钟 750 发，使用 30 发弹匣。将一发 Groza 弹药拖到步枪上，即可将弹匣装满至 30 发。",
+      "DisplayName": "OTs-14 Groza"
     },
     "GrozaBulletBlock:0": {
-      "CRDescription:0": "Groza 步枪专用弹药，提供隐秘行动所需的低噪音和穿甲能力。",
-      "Description": "适用于 Groza 步枪的 10 发特殊 9×39 毫米亚音速弹药。专为隐秘行动设计，噪音低且具备有效穿甲能力。",
-      "DisplayName": "9×39 毫米亚音速弹药"
+      "CRDescription:0": "使用子弹、硫磺块、钻石和火药制造 Groza 弹药",
+      "Description": "供 Groza-1 使用的 7.62x39mm 弹药。该弹药无法单独发射。将一发弹药拖到 Groza 上，即可将其弹匣装满至 30 发。",
+      "DisplayName": "Groza 弹药"
     },
     "InfectedSpawnEggBlock:0": {
       "Description": "将其投掷到坚固表面后会召唤一只感染生物。生成的感染者具有标准的攻击性行为，部分变种还能通过攻击施加中毒或冰冻效果。"
@@ -599,24 +599,24 @@
       "DisplayName": "铁制细头锤"
     },
     "Izh43Block:0": {
-      "CRDescription:0": "俄罗斯双管霰弹枪，近距离威力巨大。",
-      "Description": "双管霰弹枪，每发射出8颗弹丸。近距离威力巨大。容量2发，使用Izh43Bullet。",
-      "DisplayName": "IZH-43双管霰弹枪"
+      "CRDescription:0": "使用铁块、铁锭、金属棒和木板制作一把 IZh-43",
+      "Description": "俄罗斯制造的 12 号口径双管并列式折管霰弹枪。可装填 2 发霰弹，每根枪管各装一发。瞄准后松开即可发射，一次射出 8 颗弹丸，近距离威力巨大，但远距离效果较弱。蹲下可以缩小弹丸散布范围。将一发 IZh-43 霰弹拖到枪械上，即可装填两根枪管。",
+      "DisplayName": "IZh-43"
     },
     "Izh43Bullet:0": {
-      "CRDescription:0": "制作一套 2 发，专门用于 IZH-43 的 12 号口径双弹。",
-      "Description": "一套 2 发，专门用于 IZH-43 霰弹枪的 12 号口径双弹。",
-      "DisplayName": "IZH-43 12号口径双弹"
+      "CRDescription:0": "使用子弹、金属棒、硫磺块和火药制作 IZh-43 霰弹",
+      "Description": "一种用于 IZh-43 的 12 号口径霰弹，内含 8 颗弹丸。无法单独发射。将其拖到 IZh-43 上，即可为两根枪管各装填一发，共可进行 2 次射击。",
+      "DisplayName": "IZh-43 霰弹"
     },
     "KABlock:0": {
-      "CRDescription:0": "现代突击步枪，提供更高精度和更小后坐力。",
-      "Description": "发射5.56x45毫米子弹的先进突击步枪。与AK-47不同，KA提供更高的精度、极小的后坐力和40发弹匣。使用专为KA设计的弹药。",
+      "CRDescription:0": "使用铁块、木板、金属棒和电线制作一把 KA",
+      "Description": "一款虚构的 AK-47 改进型，经过调校以提升射速和操控性。使用 40 发弹匣进行全自动射击，射速为每分钟 900 发。与 AK-47 相比，子弹飞行速度更快，弹道散布更小。瞄准时，弹道散布增加得更慢。蹲下可以保持枪械稳定，将一发 KA 子弹拖到枪械上，即可将弹匣装满至 40 发。",
       "DisplayName": "KA"
     },
     "KABulletBlock:0": {
-      "CRDescription:0": "KA步枪专用弹药，具有更高的枪口速度和弹道性能。",
-      "Description": "专为KA步枪设计的5.56x45毫米弹药。与标准弹药相比，具有更高的枪口速度、更好的弹道性能和每弹匣40发子弹的容量。",
-      "DisplayName": "KA 5.56x45毫米弹药"
+      "CRDescription:0": "使用子弹、金属棒、硫磺块和铜锭制作 KA 子弹",
+      "Description": "一种用于 KA 的 7.62x39mm 铜尖弹药。无法单独发射。将其拖到 KA 上，即可将弹匣装满至 40 发。",
+      "DisplayName": "KA 子弹"
     },
     "LavaAxeBlock:0": {
       "CRDescription:0": "以燃烧之怒砍伐木材。",
@@ -673,69 +673,69 @@
       "DisplayName": "神秘信件"
     },
     "M249Block:0": {
-      "CRDescription:0": "M249 SAW 是一种轻机枪，提供持续自动火力，使用 5.56×45mm NATO 弹药。",
-      "Description": "M249班用自动武器（SAW）是一种弹链供弹的轻机枪，为步兵班提供持续自动火力。发射5.56×45mm NATO子弹，射速750-1000 RPM。拥有100发弹链容量，使用中间威力弹药以在自动射击时保持可控后坐力。需要M249弹药块进行重新装填。",
-      "DisplayName": "M249班用自动武器"
+      "CRDescription:0": "使用铁块、金属棒、钻石和电线制作一把 M249",
+      "Description": "班组自动武器，是美国根据比利时 FN Minimi 改进的型号，使用 5.56x45mm NATO 弹药。通过一个可容纳 100 发弹链的弹药袋供弹。采用全自动射击模式，射速为每分钟 850 发，可持续提供压制火力。持续射击会导致弹道散布迅速增大。蹲下并采用点射方式射击，以保持瞄准精度。将一条 M249 弹链拖到武器上，即可将弹药补充至 100 发。",
+      "DisplayName": "M249"
     },
     "M249BulletBlock:0": {
-      "CRDescription:0": "M249 SAW 的 5.56×45mm NATO 弹药，提供 100 发弹链供弹。",
-      "Description": "装有5.56×45mm NATO子弹的弹药箱，用于M249 SAW。每箱提供100发弹链供弹弹药。插入M249可将武器完全重新装填至最大容量。",
-      "DisplayName": "M249弹药"
+      "CRDescription:0": "使用子弹、金属棒、硫磺块和火药制作 M249 弹链",
+      "Description": "一种供 M249 使用的 5.56x45mm NATO 连结式弹链。无法单独发射。将其拖到 M249 上，即可为弹药袋装填 100 发子弹。",
+      "DisplayName": "M249 弹链"
     },
     "M4Block:0": {
-      "CRDescription:0": "美国 M4 卡宾枪，比 AK-47 更精确。",
-      "Description": "5.56×45毫米卡宾枪，3发点射。使用NuevaBala2弹头。22发弹匣，模块化程度高。",
-      "DisplayName": "M4卡宾枪"
+      "CRDescription:0": "使用铁块、铁棒和铁丝制作一把M4",
+      "Description": "M16A2的短管卡宾枪版本，使用5.56x45mm NATO弹药。使用22发弹匣，射速为每分钟800发，支持全自动射击。这是一款轻便且精准的卡宾枪；瞄准时，弹道散布增加得非常缓慢。潜行移动以保持枪械稳定，将一发M4子弹拖到枪上，即可将弹匣装满至22发。",
+      "DisplayName": "M4"
     },
     "M4Bullet:0": {
-      "CRDescription:0": "5.56×45 毫米北约标准弹药。",
-      "Description": "M4卡宾枪的22发弹匣。内含5.56×45毫米北约弹药。",
-      "DisplayName": "5.56×45毫米STANAG弹匣"
+      "CRDescription:0": "使用子弹、铁棒、硫磺块和铜锭制作M4子弹",
+      "Description": "一种用于M4的5.56x45mm NATO铜尖弹药。无法单独发射。将一发子弹拖到M4上，即可将其弹匣装满至22发。",
+      "DisplayName": "M4子弹"
     },
     "Mac10Block:0": {
-      "CRDescription:0": "紧凑型 .45 ACP 冲锋手枪，射速高。",
-      "Description": "紧凑型冲锋手枪，射速极高（约600发/分钟）。使用NuevaBala3弹头。后坐力强，30发弹匣。",
-      "DisplayName": "MAC-10冲锋手枪"
+      "CRDescription:0": "使用铁棒、铁锭和铜锭制作一把MAC-10",
+      "Description": "一款紧凑型反冲式自动手枪和冲锋枪，使用.45 ACP弹药，由戈登·英格拉姆于1964年设计。使用30发弹匣，射速为每分钟1,090发，支持全自动射击，可在不到两秒内打空整个弹匣。专为近距离战斗设计，其弹道散布比步枪更大。潜行移动以保持枪械稳定，将一发MAC-10子弹拖到枪上，即可将弹匣装满至30发。",
+      "DisplayName": "MAC-10"
     },
     "Mac10Bullet:0": {
-      "CRDescription:0": "MAC-10 的 .45 ACP 弹药。",
-      "Description": "MAC-10的30发弹匣。内含.45 ACP弹药。",
-      "DisplayName": ".45 ACP弹匣"
+      "CRDescription:0": "使用子弹、铁锭和硫磺块制作MAC-10子弹",
+      "Description": "一种供MAC-10使用的.45 ACP弹药。无法单独发射。将一发子弹拖到MAC-10上，即可将其弹匣装满至30发。",
+      "DisplayName": "MAC-10子弹"
     },
     "Master308Block:0": {
-      "CRDescription:0": "远程精密步枪",
-      "Description": "精密的.308口径狙击步枪。结构坚固，稳定性优秀，适合远距离射击。",
-      "DisplayName": "Master 308狙击步枪"
+      "CRDescription:0": "使用铁块、铁棒、钻石和铜块制作一把MASTER308",
+      "Description": "虚构的最终级步枪，灵感来自DayZ中的.308 WIN武器，例如DMR、LAR和M70 Tundra。.308 Winchester口径的半自动精确射手步枪。每次扣动扳机发射一发子弹，射速为每分钟125发，使用10发弹匣。拥有本系列中最快的弹丸速度和最小的弹道散布，专为远距离精准射击而设计。瞄准0.5秒后，击锤会自动待击。将一发MASTER308子弹拖到枪上，即可将弹匣装满至10发。",
+      "DisplayName": "MASTER308"
     },
     "Master308BulletBlock:0": {
-      "CRDescription:0": "狙击步枪子弹",
-      "Description": "用于狙击步枪的.308口径弹药。高精度子弹，具有强大的停止力。",
-      "DisplayName": "Master 308子弹"
+      "CRDescription:0": "使用子弹、硫磺块和钻石制作MASTER308子弹",
+      "Description": "一种供MASTER308使用的.308 Winchester弹药。无法单独发射。将一发子弹拖到MASTER308上，即可将其弹匣装满至10发。",
+      "DisplayName": "MASTER308子弹"
     },
     "MendozaBlock:0": {
-      "CRDescription:0": "以优异精度和可靠性著称的半自动步枪，适合中远距离射击。",
-      "Description": "一款以优异精度和可靠性著称的半自动步枪。适合需要在中远距离进行精准射击、无需全自动火力的射手。",
-      "DisplayName": "门多萨步枪"
+      "CRDescription:0": "使用铁块、铁棒、钻石和铜块制作一把Mendoza",
+      "Description": "墨西哥HM-3冲锋枪，使用9mm Luger弹药，由赫克托·门多萨为Productos Mendoza设计。采用全自动射击模式，射速为每分钟600发，使用安装在手枪握把内的32发弹匣。拥有本系列中最慢的弹丸速度，弹道散布较大，而且瞄准时散布会迅速增加。因此，适合近距离短点射，并通过潜行移动来保持枪械稳定。将一发Mendoza子弹拖到枪上，即可将弹匣装满至32发。",
+      "DisplayName": "Mendoza"
     },
     "MendozaBulletBlock:0": {
-      "CRDescription:0": "门多萨步枪专用弹药，提供高精度和穿透力。",
-      "Description": "8 发 .308 温彻斯特弹药，专为精准射击设计。具备高精度与穿透力，适用于狩猎与战术交火。",
-      "DisplayName": ".308 温彻斯特弹药"
+      "CRDescription:0": "使用子弹、硫磺块和钻石制作Mendoza子弹",
+      "Description": "一种供Mendoza使用的9mm Luger弹药。无法单独发射。将一发子弹拖到Mendoza上，即可将其弹匣装满至32发。",
+      "DisplayName": "Mendoza子弹"
     },
     "MinigunBlock:0": {
-      "CRDescription:0": "加特林式迷你枪，具有毁灭性的火力。",
-      "Description": "旋转机枪，以约750发/分钟速度发射NuevaBala6弹头。100发容量，毁灭性压制武器。",
+      "CRDescription:0": "使用金属棒、铁块、钻石块和电线制作加特林机枪",
+      "Description": "美国M134加特林机枪，是一款使用7.62x51毫米北约弹药的六管旋转式机枪，采用由电动马达驱动的加特林式枪管。它是从20毫米M61火神机炮缩小改进而来的，最初用于越南战争期间从直升机上提供火力压制。射速为每分钟2,000发，这是其真实射速中的最低档位，使用容量为100发的弹药箱。持续瞄准1秒，让枪管预热旋转，然后按住射击键。它在所有武器中拥有最大的垂直后坐力。将一发加特林机枪弹药拖到机枪上，即可将弹药箱补充至100发。",
       "DisplayName": "加特林机枪"
     },
     "MinigunBullet:0": {
-      "CRDescription:0": "加特林机枪的 7.62×51 毫米北约弹药。",
-      "Description": "加特林机枪的100发弹药箱。内含链接式7.62×51毫米北约弹链。",
-      "DisplayName": "7.62×51毫米加特林弹药箱"
+      "CRDescription:0": "使用金属棒、子弹、钻石和硫磺块制作加特林机枪弹药",
+      "Description": "供加特林机枪使用的7.62x51毫米北约制式弹药。无法单独发射。将其拖到加特林机枪上，即可将弹药箱装满至100发。",
+      "DisplayName": "加特林机枪弹药"
     },
     "MP5SSDBlock:0": {
-      "CRDescription:0": "消音版本的 MP5 冲锋枪，适合隐秘行动。",
-      "Description": "一款专为隐秘行动设计的消音冲锋枪。其内置消音器能减少枪口焰与噪音，适合潜行任务和近距离作战。",
-      "DisplayName": "MP5SD 冲锋枪"
+      "CRDescription:0": "MP5SSD弹药",
+      "Description": "供MP5SSD使用的9毫米帕拉贝鲁姆弹药。无法单独发射。将其拖到MP5SSD上，即可将弹匣装满至30发。",
+      "DisplayName": "MP5SSD弹药"
     },
     "MP5SSDBulletBlock:0": {
       "CRDescription:0": "MP5SD 冲锋枪专用弹药，提供安静高效的交战性能。",
@@ -759,14 +759,14 @@
       "DisplayName": "橙木"
     },
     "P90Block:0": {
-      "CRDescription:0": "紧凑型冲锋枪，配有50发弹匣，射速高。",
-      "Description": "无托式个人防卫武器，射速900发/分钟。循环使用6种子弹类型。50发弹匣，5.7×28毫米口径。",
-      "DisplayName": "FN P90个人防卫武器"
+      "CRDescription:0": "使用金属棒、铁锭和铜锭制作P90冲锋枪",
+      "Description": "比利时FN P90个人防卫武器，使用5.7x28毫米弹药。采用紧凑型犊牛式布局，并使用闭锁枪机直吹式反冲系统。它与Five-seven手枪一同开发，以满足北约提出的需求：制造一种能够穿透防弹衣的紧凑型武器。采用一个半透明的50发弹匣，水平安装在枪身顶部，弹壳则通过握把向下排出。使用50发弹匣，支持全自动射击，射速为每分钟900发。稳定性堪比狙击步枪，使用速度快、体积小的弹药。将一发P90弹药拖到枪上，即可将弹匣补充至50发。",
+      "DisplayName": "P90冲锋枪"
     },
     "P90BulletBlock:0": {
-      "CRDescription:0": "FN P90 的 5.7×28 毫米弹药。",
-      "Description": "FN P90的50发顶部弹匣。内含5.7×28毫米弹药。",
-      "DisplayName": "5.7×28毫米P90弹匣"
+      "CRDescription:0": "使用金属棒、硫磺块和子弹制作P90弹药",
+      "Description": "供P90使用的5.7x28毫米弹药。无法单独发射。将其拖到P90上，即可将弹匣装满至50发。",
+      "DisplayName": "P90弹药"
     },
     "PearBlock:0": {
       "Description": "一种香甜柔软的水果，能够提供适量的营养并补充水分。梨生长在梨树上，这些梨树分布于比苹果树生长环境稍温暖、湿度更高的温带地区，海拔较低至中等。",
@@ -833,14 +833,14 @@
       "DisplayName": "连发弩"
     },
     "RevolverBlock:0": {
-      "CRDescription:0": "经典的 .357 Magnum 左轮手枪，具有出色的制止力。",
-      "Description": "经典转轮手枪，发射威力强大的单发子弹。使用NuevaBala4弹头。6发弹巢，停止作用强。",
-      "DisplayName": "转轮手枪"
+      "CRDescription:0": "使用金属棒、铁锭和铜锭制作左轮手枪",
+      "Description": "经典的六发左轮手枪，采用位于单根枪管后方的旋转弹巢。每次扣动扳机，下一发子弹所在的弹膛就会转动并与枪管对齐。无需弹匣。弹巢最多可容纳6发子弹。每次瞄准只能发射一发子弹，类似于滑膛枪，没有全自动射击模式，瞄准时枪口也不会上扬。拥有最精准的直线射击表现，同时也是枪声最大的一款武器。将一发左轮手枪弹药拖到枪上，即可将弹巢补充至6发。",
+      "DisplayName": "左轮手枪"
     },
     "RevolverBulletBlock:0": {
-      "CRDescription:0": "用于可靠穿透的 .357 Magnum 弹药。",
-      "Description": "转轮手枪的6发快速装弹器。内含.357马格南弹药。",
-      "DisplayName": ".357马格南转轮手枪弹药"
+      "CRDescription:0": "使用金属棒、硫磺块和子弹制作左轮手枪弹药",
+      "Description": "供左轮手枪使用的弹药。无法单独发射。将其拖到左轮手枪上，即可将弹巢装满至6发。",
+      "DisplayName": "左轮手枪弹药"
     },
     "RottenAppleBlock:0": {
       "Description": "一个腐坏的苹果，上面布满褐色斑点和霉菌。食用后可能导致食物中毒，并且毫无营养价值。",
@@ -875,14 +875,14 @@
       "DisplayName": "腐烂的西瓜"
     },
     "SCARBlock:0": {
-      "CRDescription:0": "模块化战斗步枪，适合多种战斗场景。",
-      "Description": "模块化战斗步枪，精度出色。循环使用6种子弹类型。600发/分钟，30发弹匣。",
-      "DisplayName": "FN SCAR战斗步枪"
+      "CRDescription:0": "使用金属棒、铁块和钻石制作SCAR步枪",
+      "Description": "比利时FN SCAR-H战斗步枪，使用7.62x51毫米北约制式弹药。采用短行程活塞导气系统和旋转式枪机。它是专为美国特种作战司令部开发的模块化步枪系列的一员。使用20发弹匣，支持全自动射击，射速为每分钟550发。瞄准稳定，射击时枪口不会上扬，使用威力强大的远程弹药。将一发SCAR弹药拖到枪上，即可将弹匣补充至20发。",
+      "DisplayName": "SCAR战斗步枪"
     },
     "SCARBulletBlock:0": {
-      "CRDescription:0": "FN SCAR-H 的 7.62×51 毫米北约弹药。",
-      "Description": "FN SCAR-H的20发弹匣。内含7.62×51毫米北约弹药。",
-      "DisplayName": "7.62×51毫米SCAR弹匣"
+      "CRDescription:0": "使用金属棒、硫磺块、子弹和火药制作SCAR弹药",
+      "Description": "供SCAR使用的7.62x51毫米北约制式弹药。无法单独发射。将其拖到SCAR上，即可将弹匣装满至20发。",
+      "DisplayName": "SCAR弹药"
     },
     "ScyteBlock:0": {
       "Description": "镰刀是一种长而弯曲的武器，最初设计为收割作物的农具，但在黑暗奇幻中，它被视为死亡之武器，常由恶魔、骷髅和死神使用。在这个世界中，镰刀无法制作，因为它没有配方且极难获得。获得镰刀的唯一方法是杀死埃尔 塞尼奥尔 德 拉斯 图姆巴斯 莫拉达斯。小心：它的致命性极高，能够一击必杀。",
@@ -927,14 +927,14 @@
       "DisplayName": "弹弓"
     },
     "SniperBlock:0": {
-      "CRDescription:0": "高精度狙击步枪，适合远距离一击必杀。",
-      "Description": "栓动式精密步枪，用于超远距离交战。配备高倍率瞄准镜。正确瞄准时可一击毙命。需要稳定的姿势和耐心。",
+      "CRDescription:0": "使用金属棒、铁块和半导体块制作狙击步枪",
+      "Description": "巴雷特M82反器材步枪，使用.50 BMG弹药，采用后坐力驱动系统和旋转式枪机。专为远距离摧毁装备和目标而设计，而不是用于连续扫射。在游戏中，每次只能装填一发子弹，并在松开按键时射击。持续瞄准超过0.2秒后，将进入真实的瞄准镜视野，并可自行调整缩放倍率。拥有游戏中最高的瞄准精度、最快的子弹速度和最响亮的枪声。如果距离目标太近，则无法进行瞄准。将一发狙击步枪弹药拖到枪上，即可装填唯一的一发子弹。",
       "DisplayName": "狙击步枪"
     },
     "SniperBullet:0": {
-      "CRDescription:0": "狙击步枪的 7.62×51 毫米比赛级弹药。",
-      "Description": "狙击步枪的5发桥夹。内含比赛级7.62×51毫米弹药。",
-      "DisplayName": "7.62×51毫米狙击弹药"
+      "CRDescription:0": "使用金属棒、硫磺块、子弹和钻石制作狙击步枪弹药",
+      "Description": "供狙击步枪使用的.50 BMG弹药。无法单独发射。将其拖到狙击步枪上，即可装填一发子弹。",
+      "DisplayName": "狙击步枪弹药"
     },
     "SparksterSwordBlock:0": {
       "CRDescription:0": "将钻石砍刀、钻石、半导体方块和电线按照十字形排列进行合成，并将钻石放在顶部中央位置。",
@@ -942,14 +942,14 @@
       "DisplayName": "斯帕克斯特的能量剑"
     },
     "SPAS12Block:0": {
-      "CRDescription:0": "具有泵动和半自动模式的意大利战斗霰弹枪。",
-      "Description": "战斗霰弹枪，每发射出8颗弹丸。8发容量。可在泵动或半自动模式下射击。",
-      "DisplayName": "SPAS-12战斗霰弹枪"
+      "CRDescription:0": "使用铁块、金属棒、铁锭和木板制作SPAS-12霰弹枪",
+      "Description": "意大利Franchi SPAS-12战斗霰弹枪，使用12号口径弹药，其名称意为特种用途自动霰弹枪。现实中的SPAS-12具有两种工作模式：导气式半自动模式，以及适用于低压弹药的泵动式模式。在游戏中，它采用半自动射击，射速为每分钟240发，使用容量为8发的管状弹仓。每发弹药会射出8颗弹丸，形成较宽的散布范围，因此近距离威力强大，但远距离杀伤效果会迅速下降。将一发SPAS-12霰弹拖到枪上，即可将弹仓补充至8发。",
+      "DisplayName": "SPAS-12霰弹枪"
     },
     "SPAS12BulletBlock:0": {
-      "CRDescription:0": "制作一盒 8 发，专门用于 SPAS-12 的 12 号口径弹药。",
-      "Description": "一盒8发，专门用于 SPAS-12 霰弹枪的 12 号口径弹药。",
-      "DisplayName": "SPAS-12 12号口径弹药"
+      "CRDescription:0": "使用子弹、金属棒、硫磺块和火药制作SPAS-12霰弹",
+      "Description": "供SPAS-12使用的12号口径、2又3/4英寸霰弹。每发霰弹会射出8颗弹丸。无法单独发射。将其拖到SPAS-12上，即可将管状弹仓装满至8发。",
+      "DisplayName": "SPAS-12霰弹"
     },
     "StoneAxeOriginalBlock:0": {
       "CRDescription:0": "原始但有效的石斧。",
@@ -1006,14 +1006,14 @@
       "DisplayName": "三叉戟"
     },
     "UziBlock:0": {
-      "CRDescription:0": "以色列冲锋枪，比 Mac-10 更稳定。",
-      "Description": "标志性冲锋枪，射速高（约750发/分钟）。使用NuevaBala2弹头。30发弹匣。",
-      "DisplayName": "乌兹冲锋枪"
+      "CRDescription:0": "使用金属棒、铁锭和铁块制造一把 Uzi",
+      "Description": "以色列制造的 UZI 冲锋枪，使用 9x19mm Parabellum 弹药，由乌齐尔·加尔少校设计。采用开放式枪机和自由枪机后坐原理，配备环绕枪管的伸缩式枪机，因此弹匣可以安装在手枪式握把内，使整把枪保持紧凑。在游戏中，该冲锋枪支持全自动射击，射速为每分钟 600 发，使用 30 发弹匣。与步枪相比，它的射击散布范围更大，但在出现疲劳之前能够更长时间地保持瞄准稳定性。将一发 Uzi 弹药拖到枪上，即可将弹匣装满至 30 发。",
+      "DisplayName": "Uzi"
     },
     "UziBullet:0": {
-      "CRDescription:0": "乌兹的 9×19 毫米巴拉贝鲁姆弹药。",
-      "Description": "乌兹冲锋枪的32发弹匣。内含9×19毫米巴拉贝鲁姆弹药。",
-      "DisplayName": "9×19毫米乌兹弹匣"
+      "CRDescription:0": "使用铁棒和硫磺制造 Uzi 弹药",
+      "Description": "供 Uzi 使用的 9x19mm Parabellum 弹药。该弹药无法单独发射。将一发弹药拖到 Uzi 上，即可将其弹匣装满至 30 发。",
+      "DisplayName": "Uzi 弹药"
     },
     "WaterBowlBlock:0": {
       "Description": "一碗水。可能不适合饮用。",
