@@ -2,7 +2,7 @@
 
     <CanvasWidget Size="760,480" HorizontalAlignment="Center" VerticalAlignment="Center">
 
-        <RectangleWidget FillColor="18,18,22,255" OutlineColor="140,255,80,255" OutlineThickness="2" />
+        <RectangleWidget Name="OuterBorder" FillColor="18,18,22,255" OutlineColor="255,183,197,255" OutlineThickness="2" />
 
         <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
 
@@ -12,11 +12,11 @@
                 <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" Margin="14,14">
 
                     <CanvasWidget Size="150,150" HorizontalAlignment="Center" Margin="0,6">
-                        <RectangleWidget FillColor="255,255,255,255" OutlineColor="140,255,80,255" OutlineThickness="2" Subtexture="{Textures/Gui/samuelsan03}" />
+                        <RectangleWidget Name="AvatarFrame" FillColor="255,255,255,255" OutlineColor="255,183,197,255" OutlineThickness="2" Subtexture="{Textures/Gui/samuelsan03}" />
                     </CanvasWidget>
 
                     <CanvasWidget Size="202,28" HorizontalAlignment="Center" Margin="0,4">
-                        <LabelWidget Name="CreatorTitle" Text="[ShittyCreaturesAbout:CreatorTitle]" Color="140,255,80" HorizontalAlignment="Center" TextAnchor="HorizontalCenter" WordWrap="true" FontScale="0.9" DropShadow="true" />
+                        <LabelWidget Name="CreatorTitle" Text="[ShittyCreaturesAbout:CreatorTitle]" Color="255,183,197" HorizontalAlignment="Center" TextAnchor="HorizontalCenter" WordWrap="true" FontScale="0.9" DropShadow="true" />
                     </CanvasWidget>
 
                     <CanvasWidget Size="202,64" HorizontalAlignment="Center" Margin="0,4">
@@ -26,10 +26,10 @@
                     <CanvasWidget Size="0,20" />
 
                     <CanvasWidget Size="202,48" HorizontalAlignment="Center" Margin="0,6">
-                        <BevelledButtonWidget Name="OkButton" Size="170,48" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <RectangleWidget FillColor="140,255,80,255" OutlineColor="90,180,50,255" />
-                            <LabelWidget Name="ButtonLabel" Text="[ShittyCreaturesAbout:ExitButton]" Font="{Fonts/Pericles}" HorizontalAlignment="Center" VerticalAlignment="Center" Color="18,18,22,255" />
-                        </BevelledButtonWidget>
+                        <BevelledButtonWidget Name="OkButton" Size="170,48" HorizontalAlignment="Center" VerticalAlignment="Center" BevelColor="255,183,197,255" CenterColor="255,183,197,255" Color="255,255,255,255">
+    <RectangleWidget Name="ButtonFill" FillColor="255,183,197,255" OutlineColor="255,183,197,255" />
+    <LabelWidget Name="ButtonLabel" Text="[ShittyCreaturesAbout:ExitButton]" Font="{Fonts/Pericles}" HorizontalAlignment="Center" VerticalAlignment="Center" Color="18,18,22,255" />
+</BevelledButtonWidget>
                     </CanvasWidget>
 
                 </StackPanelWidget>
@@ -39,7 +39,7 @@
             <StackPanelWidget Direction="Vertical" Margin="10,12">
 
                 <CanvasWidget Size="498,32" Margin="0,2">
-                    <LabelWidget Name="Title" Text="[ShittyCreaturesAbout:Title]" Color="140,255,80" HorizontalAlignment="Center" TextAnchor="HorizontalCenter" WordWrap="true" FontScale="1.0" DropShadow="true" />
+                    <LabelWidget Name="Title" Text="[ShittyCreaturesAbout:Title]" Color="255,183,197" HorizontalAlignment="Center" TextAnchor="HorizontalCenter" WordWrap="true" FontScale="1.0" DropShadow="true" />
                 </CanvasWidget>
 
                 <CanvasWidget Size="498,168" Margin="0,4">
@@ -54,7 +54,7 @@
                 </CanvasWidget>
 
                 <CanvasWidget Size="498,28" Margin="0,2">
-                    <LabelWidget Name="SocialTitle" Text="[ShittyCreaturesAbout:SocialTitle]" Color="140,255,80" FontScale="1.0" DropShadow="true" />
+                    <LabelWidget Name="SocialTitle" Text="[ShittyCreaturesAbout:SocialTitle]" Color="255,183,197" FontScale="1.0" DropShadow="true" />
                 </CanvasWidget>
 
                 <CanvasWidget Size="498,42" Margin="0,2">
