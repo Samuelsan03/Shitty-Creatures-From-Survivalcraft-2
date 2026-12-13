@@ -185,7 +185,7 @@ namespace Game
 			if (m_titleLabel != null) m_titleLabel.Text = LanguageControl.Get(fName, 0);
 			if (m_closeButton != null) m_closeButton.Text = LanguageControl.Get(fName, 1);
 			// Filtros: Completed / Pending / Claim usan claves que ya existen en tu JSON (2, 3, 5). All queda literal.
-			if (m_filterAllButton != null) m_filterAllButton.Text = LanguageControl.Get(fName, "FilterAll");
+			if (m_filterAllButton != null) m_filterAllButton.Text = LanguageControl.Get(fName, 9);
 			if (m_filterCompletedButton != null) m_filterCompletedButton.Text = LanguageControl.Get(fName, 2);
 			if (m_filterPendingButton != null) m_filterPendingButton.Text = LanguageControl.Get(fName, 3);
 			if (m_filterClaimableButton != null) m_filterClaimableButton.Text = LanguageControl.Get(fName, 5);
@@ -582,9 +582,9 @@ namespace Game
 			// Estado vacio: solo COMPLETED / PENDING / CLAIM. All siempre tiene algo.
 			if (shown == 0 && m_currentFilter != AchievementFilter.All && m_emptyLabel != null)
 			{
-				if (m_currentFilter == AchievementFilter.Completed) m_emptyLabel.Text = LanguageControl.Get(fName, "EmptyCompleted");
-				else if (m_currentFilter == AchievementFilter.Pending) m_emptyLabel.Text = LanguageControl.Get(fName, "EmptyPending");
-				else if (m_currentFilter == AchievementFilter.Claimable) m_emptyLabel.Text = LanguageControl.Get(fName, "EmptyClaimable");
+				if (m_currentFilter == AchievementFilter.Completed) m_emptyLabel.Text = LanguageControl.Get(fName, 7);
+				else if (m_currentFilter == AchievementFilter.Pending) m_emptyLabel.Text = LanguageControl.Get(fName, 8);
+				else if (m_currentFilter == AchievementFilter.Claimable) m_emptyLabel.Text = LanguageControl.Get(fName, 6);
 				m_emptyLabel.Size = new Vector2(580f * m_scaleX, MeasureWrappedHeight(m_emptyLabel.Text, 0.8f * m_fontScale, 580f * m_scaleX) + 8f);
 				m_achievementsStack.Children.Add(m_emptyLabel);
 			}
