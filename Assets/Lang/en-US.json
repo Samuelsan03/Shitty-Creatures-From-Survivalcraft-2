@@ -620,13 +620,13 @@
       "DisplayName": "KA Bullet"
     },
     "LavaAxeBlock:0": {
-      "CRDescription:0": "Chops wood with burning fury.",
-      "Description": "Chops wood with burning fury",
+      "CRDescription:0": "Smelt a diamond axe with magma",
+      "Description": "A diamond axe re-forged in magma. It still cuts wood, but the lava edge hits like a weapon too. It misses about half the time, so it is strong when it lands and empty when it does not. It lasts far longer than wood or stone.",
       "DisplayName": "Lava Axe"
     },
     "LavaHammerBlock:0": {
-      "CRDescription:0": "Smashes rocks with volcanic force",
-      "Description": "Smashes rocks with volcanic force",
+      "CRDescription:0": "Smelt an iron hammer with magma",
+      "Description": "An iron hammer re-forged in magma. It is not a weapon, it is a breaker. Its quarry power is the highest in this set, so it chews through hard blocks faster than the pickaxe. It keeps the same long life as the rest of the lava set.",
       "DisplayName": "Lava Hammer"
     },
     "LavaLongspearBlock:0": {
@@ -635,18 +635,18 @@
       "DisplayName": "Lava Longspear"
     },
     "LavaMacheteBlock:0": {
-      "CRDescription:0": "Molten blade that dismembers with burning precision",
-      "Description": "Molten blade that dismembers with burning precision",
+      "CRDescription:0": "Smelt a diamond machete with magma",
+      "Description": "A diamond machete re-forged in magma. It is built for close slashing, it lands most swings and it hits hard. It is a fast blade that keeps its edge for a very long time.",
       "DisplayName": "Lava Machete"
     },
     "LavaPickaxeBlock:0": {
-      "CRDescription:0": "Mines ores with molten power",
-      "Description": "Mines ores with molten power",
+      "CRDescription:0": "Smelt a diamond pickaxe with magma",
+      "Description": "A diamond pickaxe re-forged in magma. It is the hard-block breaker of the set after the hammer. It does not hit hard in a fight, it is made to keep breaking stone without stopping.",
       "DisplayName": "Lava Pickaxe"
     },
     "LavaRakeBlock:0": {
-      "CRDescription:0": "Tills soil with volcanic efficiency",
-      "Description": "Tills soil with volcanic efficiency",
+      "CRDescription:0": "Smelt a diamond rake with magma",
+      "Description": "A diamond rake re-forged in magma. It has the same even power on every side, because it is not for breaking or fighting. It leaves dirt ready for planting and it does not wear out quickly.",
       "DisplayName": "Lava Rake"
     },
     "LavaSharpHammerBlock:0": {
@@ -655,13 +655,13 @@
       "DisplayName": "Lava Sharp Hammer"
     },
     "LavaShovelBlock:0": {
-      "CRDescription:0": "Digs through earth like it's butter - hot butter",
-      "Description": "Digs through earth like it's butter - hot butter",
+      "CRDescription:0": "Smelt a diamond shovel with magma",
+      "Description": "A diamond shovel re-forged in magma. It is the fastest digger in this set for loose ground. It is not a fighter, it is made to move sand, gravel and dirt and keep going.",
       "DisplayName": "Lava Shovel"
     },
     "LavaSpearBlock:0": {
-      "CRDescription:0": "Forged in magma - burns through anything",
-      "Description": "Forged in magma - burns through anything",
+      "CRDescription:0": "Smelt a diamond spear with magma",
+      "Description": "A diamond spear re-forged in magma. It can be used in hand and it can be thrown, and when it flies it sticks and keeps its direction. It hits hard in both ways and it lands most throws.",
       "DisplayName": "Lava Spear"
     },
     "LavaThinHammerBlock:0": {
@@ -952,9 +952,9 @@
       "DisplayName": "SPAS-12 Shell"
     },
     "StoneAxeOriginalBlock:0": {
-      "CRDescription:0": "Primitive but effective - pre-2.2",
-      "Description": "Primitive but effective - pre-2.2",
-      "DisplayName": "Stone Axe (Original)"
+      "CRDescription:0": "Craft with cobblestone slabs and sticks",
+      "Description": "Old stone axe from before 2.2, not the universal stone axe that came later. Made with 3 cobblestone slabs and 2 sticks, it chops and breaks better than wood and lasts longer, though it still misses often.",
+      "DisplayName": "Stone Axe"
     },
     "StoneLongspearBlock:0": {
       "CRDescription:0": "Craft a stone longspear using cobblestone, a stick, and a stone spear.",
@@ -962,23 +962,23 @@
       "DisplayName": "Stone Longspear"
     },
     "StoneMacheteBlock:0": {
-      "CRDescription:0": "Back when stone could cut - version 2.0 memories",
-      "Description": "Back when stone could cut - version 2.0 memories",
+      "CRDescription:0": "Craft with cobblestone slabs and a stick",
+      "Description": "Old stone blade from before 2.2, made with 2 cobblestone slabs and 1 stick. It hits harder and more often than any other old blade here, and it keeps its edge longer than wood.",
       "DisplayName": "Stone Machete"
     },
     "StonePickaxeBlock:0": {
-      "CRDescription:0": "How could I forget the old days, bro? :\")",
-      "Description": "How could I forget the old days, bro? :\")",
+      "CRDescription:0": "Craft with cobblestone and sticks",
+      "Description": "Old stone pick from before 2.2, made with cobblestone and sticks. It is the strongest breaker in this old set for hard blocks and it lasts as long as the stone axe, but it is almost useless as a weapon.",
       "DisplayName": "Stone Pickaxe"
     },
     "StoneRakeBlock:0": {
-      "CRDescription:0": "Ancient farming tool - back to roots",
-      "Description": "Ancient farming tool - back to roots",
+      "CRDescription:0": "Craft with cobblestone and sticks",
+      "Description": "Old stone rake from before 2.2, made with 2 cobblestones and 2 sticks. It is only meant to leave dirt ready for planting, not to break blocks or fight, but the stone teeth last longer than wood.",
       "DisplayName": "Stone Rake"
     },
     "StoneShovelBlock:0": {
-      "CRDescription:0": "Stone age technology revived",
-      "Description": "Stone age technology revived",
+      "CRDescription:0": "Craft with a cobblestone slab and sticks",
+      "Description": "Old stone shovel from before 2.2, made with 1 cobblestone slab and 2 sticks. It is the fastest shovel in this old set for loose ground and it lasts twice as long as the wooden one.",
       "DisplayName": "Stone Shovel"
     },
     "TargetStickBlock:0": {
@@ -1024,8 +1024,8 @@
       "DisplayName": "Watermelon"
     },
     "WoodAxeBlock:0": {
-      "CRDescription:0": "Back to basics - like the old days",
-      "Description": "Back to basics - like the old days",
+      "CRDescription:0": "Craft with planks and sticks",
+      "Description": "Old wooden axe from before 2.2, put together with 3 planks and 2 sticks. It chops wood and lands a heavy hit, but it misses a lot and its wooden edge wears out before any stone version.",
       "DisplayName": "Wood Axe"
     },
     "WoodenLongspearBlock:0": {
@@ -1034,18 +1034,18 @@
       "DisplayName": "Wooden Longspear"
     },
     "WoodMacheteBlock:0": {
-      "CRDescription:0": "Classic tool from version 2.0",
-      "Description": "Classic tool from version 2.0",
+      "CRDescription:0": "Craft with wooden slabs and a stick",
+      "Description": "Old wooden blade from before 2.2, made with 2 wooden slabs and 1 stick. It swings fast and hits more often than the wooden axe, but it is the shortest-lived tool in the wooden set and it hits softer than stone.",
       "DisplayName": "Wood Machete"
     },
     "WoodPickaxeBlock:0": {
-      "CRDescription:0": "Nostalgic mining - pre-2.1 era",
-      "Description": "Nostalgic mining - pre-2.1 era",
+      "CRDescription:0": "Craft with planks and sticks",
+      "Description": "Old wooden pick from before 2.2, made with 3 planks and 2 sticks. It is the best wooden option for breaking hard blocks, yet it is weak in a fight and it does not last long.",
       "DisplayName": "Wood Pickaxe"
     },
     "WoodShovelBlock:0": {
-      "CRDescription:0": "Simple digging - back when life was easier",
-      "Description": "Simple digging - back when life was easier",
+      "CRDescription:0": "Craft with a plank and sticks",
+      "Description": "Old wooden shovel from before 2.2, made with 1 plank and 2 sticks. It moves loose ground faster than hands, but it shares the lowest durability of the wooden set.",
       "DisplayName": "Wood Shovel"
     }
   },
