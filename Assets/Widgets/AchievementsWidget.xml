@@ -11,7 +11,7 @@
     </StackPanelWidget>
     <CanvasWidget Size="0, 8" />
     <StackPanelWidget Name="FiltersRow" Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-      <BevelledButtonWidget Name="FilterAllButton" Text="[AchievementsWidget:FilterAll]" Size="110, 32" HorizontalAlignment="Center" FontScale="0.7" />
+      <BevelledButtonWidget Name="FilterAllButton" Text="[AchievementsWidget:9]" Size="110, 32" HorizontalAlignment="Center" FontScale="0.7" />
       <CanvasWidget Size="8, 0" />
       <BevelledButtonWidget Name="FilterCompletedButton" Text="[AchievementsWidget:2]" Size="120, 32" HorizontalAlignment="Center" FontScale="0.7" />
       <CanvasWidget Size="8, 0" />
