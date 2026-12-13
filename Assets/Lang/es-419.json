@@ -201,24 +201,24 @@
       "DisplayName": "Aire Acondicionado"
     },
     "AK48Block:0": {
-      "CRDescription:0": "Rifle de asalto rudimentario pero mortal",
-      "Description": "Un potente rifle de asalto con alta cadencia de fuego y cargador grande. Utiliza munición de 7,62 mm.",
-      "DisplayName": "Rifle de asalto AK-48"
+      "CRDescription:0": "Fabrica un AK-48 utilizando bloques de hierro, bloques de cobre, varillas y tablones",
+      "Description": "Fusil evolucionado basado en el diseño Kalashnikov, desarrollado para la familia de cartuchos 7.62x39mm. Dispara en modo totalmente automático a 750 disparos por minuto desde un cargador de 60 balas, el doble de capacidad que el AK-47. El retroceso aumenta si mantienes presionado el disparador. Agáchate para estabilizarlo y arrastra una bala AK-48 sobre el fusil para recargarlo hasta 60 balas.",
+      "DisplayName": "AK-48"
     },
     "AK48BulletBlock:0": {
-      "CRDescription:0": "Cartuchos de rifle de asalto de 7,62 mm",
-      "Description": "Munición para el rifle de asalto AK-48. Proyectiles de gran calibre con excelente poder de penetración.",
-      "DisplayName": "Cartuchos AK-48"
+      "CRDescription:0": "Fabrica balas para el AK-48 utilizando balas, fragmentos de azufre y lingotes de cobre",
+      "Description": "Un cartucho 7.62x39mm con revestimiento de cobre para el AK-48. No se puede disparar por sí solo. Arrástralo sobre un AK-48 para llenar su cargador hasta 60 balas.",
+      "DisplayName": "Bala de AK-48"
     },
     "AKBlock:0": {
-      "CRDescription:0": "Rifle de asalto ruso confiable, perfecto para principiantes en armas automáticas.",
-      "Description": "Fusil de asalto legendario que dispara balas 7.62×39mm. Buena precisión, retroceso moderado. Usa munición AK47Bullet. ~350 disparos por minuto.",
+      "CRDescription:0": "Fabrica un AK-47 utilizando bloques de hierro, lingotes de hierro, varillas y tablones",
+      "Description": "Rifle de asalto automático con cámara para munición de 7,62×39 mm, diseñado en 1947. Mantén presionado el botón de apuntar para seguir disparando a una velocidad de 600 disparos por minuto desde un cargador de 30 balas. El retroceso aumenta cuanto más tiempo mantengas el fuego; agáchate para estabilizarlo y arrastra una bala de AK-47 sobre él para recargarlo hasta 30 balas.",
       "DisplayName": "AK-47"
     },
     "AKBullet:0": {
-      "CRDescription:0": "Munición de 7.62×39 mm para el AK-47.",
-      "Description": "Cargador de 30 balas para rifle AK-47. Contiene munición 7.62×39mm.",
-      "DisplayName": "Cargador AK 7.62×39mm"
+      "CRDescription:0": "Fabrica balas para AK-47 utilizando balas, varillas, trozos de azufre y pólvora",
+      "Description": "Un cartucho de 7,62×39 mm para el AK-47. No se puede disparar por sí solo. Arrástralo sobre un AK-47 para llenar su cargador hasta 30 balas.",
+      "DisplayName": "Bala de AK-47"
     },
     "AntidoteBowlBlock:0": {
       "CRDescription:0": "Hervir té antigripal con flores moradas",
@@ -253,14 +253,14 @@
       "DisplayName": "Madera de manzano"
     },
     "AUGBlock:0": {
-      "CRDescription:0": "Rifle de asalto bullpup austriaco con sistema de óptica integrado.",
-      "Description": "Fusil de asalto bullpup con bajo retroceso. Usa 5.56×45mm OTAN. Cicla automáticamente entre 6 tipos de balas diferentes. Mira óptica integrada.",
-      "DisplayName": "Steyr AUG"
+      "CRDescription:0": "Fabrica un AUG utilizando varillas, bloques de hierro y alambre",
+      "Description": "Fusil de asalto austriaco Steyr AUG con diseño bullpup, que utiliza munición OTAN de 5,56x45 mm. Funciona mediante un sistema de pistón de gas de recorrido corto y cerrojo giratorio. El mecanismo y el cargador están situados detrás del gatillo. Cuenta con una culata de polímero y una mira óptica integrada de 1,5x en el asa de transporte. Dispara en modo automático a 700 proyectiles por minuto desde un cargador de 30 proyectiles. Es rápido y preciso, pero el cañón se eleva si mantienes presionada la mira. Arrastra una AUG Bullet sobre él para recargarlo hasta 30 proyectiles.",
+      "DisplayName": "AUG"
     },
     "AUGBullet:0": {
-      "CRDescription:0": "Munición de 5.56×45 mm para el Steyr AUG.",
-      "Description": "Cargador translúcido de 30 balas para Steyr AUG. Contiene munición 5.56×45mm OTAN.",
-      "DisplayName": "Cargador AUG 5.56×45mm"
+      "CRDescription:0": "Fabrica munición para AUG utilizando varillas, trozos de azufre y balas",
+      "Description": "Un cartucho OTAN de 5,56x45 mm para el AUG. No puede dispararse por sí solo. Arrastra uno sobre un AUG para llenar su cargador hasta 30 proyectiles.",
+      "DisplayName": "Munición AUG"
     },
     "AxelGearSwordBlock:0": {
       "CRDescription:0": "Fabrica un machete de lava, un cubo de lava, un bloque de diamante y fragmentos de azufre en forma de cruz, colocando el cubo de lava en la posición central superior.",
@@ -301,14 +301,14 @@
       "DisplayName": "Roca Gigante Venenosa"
     },
     "BK43Block:0": {
-      "CRDescription:0": "Escopeta de dos cañones para combate cercano.",
-      "Description": "Escopeta de doble cañón, simple y confiable. Tiene capacidad para dos cartuchos y es muy efectiva a corta distancia gracias a la dispersión de perdigones.",
-      "DisplayName": "Escopeta de Doble Cañón BK-43"
+      "CRDescription:0": "Fabrica una BK-43 utilizando hierro y tablones",
+      "Description": "Escopeta de doble cañón Baikal IZh-43, conocida como BK-43 en DayZ. Cuenta con dos cañones paralelos, sistema de apertura basculante y dos gatillos. Es un arma robusta, típica de los agricultores. En el juego tiene capacidad para solo 2 cartuchos y dispara lentamente, pero cada disparo lanza 8 perdigones a la vez con una amplia dispersión. Es ruidosa, eficaz a corta distancia y solo dispone de dos disparos antes de recargar. Arrastra una munición BK-43 sobre ella para recargarla hasta 2 cartuchos.",
+      "DisplayName": "BK-43"
     },
     "BK43BulletBlock:0": {
-      "CRDescription:0": "Cartuchos de calibre 12 para la escopeta BK 43.",
-      "Description": "Munición utilizada por la BK-43. Eficaz a corta distancia, con gran poder de detención y amplia dispersión.",
-      "DisplayName": "Cartuchos de Escopeta BK-43"
+      "CRDescription:0": "Fabrica munición BK-43 utilizando varillas de hierro y pólvora",
+      "Description": "Un cartucho de calibre 12 para la BK-43. No puede dispararse por sí solo. Arrástralo sobre una BK-43 para cargarla con hasta 2 cartuchos.",
+      "DisplayName": "Munición BK-43"
     },
     "BlueberryBlock:0": {
       "Description": "Una fruta pequeña y nutritiva que ofrece poca energía pero ayuda ligeramente con la sed.",
@@ -535,34 +535,34 @@
       "DisplayName": "Bola de Nieve Congelante"
     },
     "FX05Block:0": {
-      "CRDescription:0": "Fusil de asalto mexicano con buen equilibrio entre potencia y precisión.",
-      "Description": "Fusil de asalto mexicano (FX05 Xiuhcoatl) que dispara balas potentes. Usa proyectiles NuevaBala. Buena cadencia de fuego y precisión.",
-      "DisplayName": "FX05 Xiuhcoatl"
+      "CRDescription:0": "Fabrica un FX-05 utilizando varillas, bloques de hierro, bloques de cobre y bloques semiconductores",
+      "Description": "Fusil de asalto mexicano FX-05 Xiuhcoatl, calibre 5.56x45mm OTAN, Fusil Xiuhcoatl 2005, Serpiente de Fuego. Funciona por toma de gases con cerrojo rotativo y fue fabricado en México para reemplazar al G3. En el juego dispara en modo automático a 750 disparos por minuto y utiliza un cargador de 30 cartuchos. Mantiene la estabilidad de la puntería durante más tiempo que los demás fusiles antes de que aparezca la fatiga. Arrastra una munición FX-05 sobre él para recargarlo hasta 30 cartuchos.",
+      "DisplayName": "FX-05 Xiuhcoatl"
     },
     "FX05Bullet:0": {
-      "CRDescription:0": "Munición 5.56×45 mm para el FX05 Xiuhcoatl.",
-      "Description": "Cargador de 30 balas para rifle FX05 Xiuhcoatl. Contiene munición 5.56×45mm OTAN.",
-      "DisplayName": "Cargador FX05 5.56×45mm"
+      "CRDescription:0": "Fabrica munición FX-05 utilizando balas, varillas, fragmentos de azufre y lingotes de cobre",
+      "Description": "Un cartucho 5.56x45mm OTAN para el FX-05. No puede dispararse por sí solo. Arrástralo sobre un FX-05 para llenar su cargador hasta 30 cartuchos.",
+      "DisplayName": "Munición FX-05"
     },
     "G3Block:0": {
-      "CRDescription:0": "Fusil de asalto moderno con buen equilibrio entre potencia y precisión, ideal para enfrentamientos a media y larga distancia.",
-      "Description": "Un fusil de asalto moderno con construcción de polímero avanzado y precisión mejorada. Diseñado para situaciones de combate versátiles, ofrece un equilibrio entre potencia de fuego y manejo, ideal para enfrentamientos a media y larga distancia.",
-      "DisplayName": "Fusil de Asalto G3"
+      "CRDescription:0": "Fabrica un G3 utilizando bloques de hierro, varillas, bloques de cobre y bloques semiconductores",
+      "Description": "Fusil de combate Heckler & Koch G3 calibre 7.62x51mm OTAN, Gewehr 3. Utiliza un sistema de retroceso retardado por rodillos y está basado en el modelo español CETME 58. Fue el fusil estándar de la Bundeswehr desde 1959 hasta que fue reemplazado por el G36. En el juego dispara en modo automático a 550 disparos por minuto y utiliza un cargador de 20 cartuchos. Es más lento y tiene mayor potencia de impacto que los fusiles de calibre 5.56. Arrastra una munición G3 sobre él para recargarlo hasta 20 cartuchos.",
+      "DisplayName": "G3"
     },
     "G3Bullet:0": {
-      "CRDescription:0": "Munición estándar para el fusil G3, adecuada para enfrentamientos a media y larga distancia.",
-      "Description": "Un cargador de 10 balas con munición 7.62×51 mm OTAN para el fusil G3. Ofrece penetración fiable y poder de detención contra objetivos blindados.",
-      "DisplayName": "Cargador 7.62×51 mm OTAN"
+      "CRDescription:0": "Fabrica munición G3 utilizando balas, varillas y fragmentos de azufre",
+      "Description": "Un cartucho 7.62x51mm OTAN para el G3. No puede dispararse por sí solo. Arrástralo sobre un G3 para llenar su cargador hasta 20 cartuchos.",
+      "DisplayName": "Munición G3"
     },
     "GrozaBlock:0": {
-      "CRDescription:0": "Fusil de asalto bullpup con lanzagranadas integrado, ideal para combate versátil.",
-      "Description": "Un fusil de asalto bullpup con sistema integrado de lanzagranadas. Compacto pero potente, destaca en combate a corta y media distancia con alta versatilidad y poder de fuego.",
-      "DisplayName": "Fusil Bullpup Groza"
+      "CRDescription:0": "Fabrica un Groza utilizando bloques de hierro, varillas, bloques semiconductores y bloques de diamante",
+      "Description": "Fusil de asalto ruso OTs-14 Groza con diseño bullpup. Groza significa «Tormenta». Está basado en el mecanismo del AKS-74U y fue diseñado para operaciones de combate a corta distancia de las fuerzas especiales Spetsnaz. Cuenta con un módulo de disparador modular que permite incorporar un lanzagranadas de 40 mm. Esta es la versión Groza-1, de calibre 7.62x39mm. En el juego dispara en modo automático a 750 disparos por minuto y utiliza un cargador de 30 cartuchos. Arrastra una munición Groza sobre él para recargarlo hasta 30 cartuchos.",
+      "DisplayName": "OTs-14 Groza"
     },
     "GrozaBulletBlock:0": {
-      "CRDescription:0": "Munición subsónica para fusil Groza, ideal para operaciones encubiertas.",
-      "Description": "10 balas de munición especial subsónica 9×39 mm para el fusil Groza. Diseñada para operaciones furtivas con ruido reducido y penetración efectiva de blindaje.",
-      "DisplayName": "Munición Subsónica 9×39 mm"
+      "CRDescription:0": "Fabrica munición Groza utilizando balas, fragmentos de azufre, diamantes y pólvora",
+      "Description": "Un cartucho de 7.62x39mm para el Groza-1. No puede dispararse por sí solo. Arrástralo sobre un Groza para llenar su cargador hasta 30 cartuchos.",
+      "DisplayName": "Munición Groza"
     },
     "InfectedSpawnEggBlock:0": {
       "Description": "Invoca una criatura infectada al lanzarlo contra una superficie sólida. El ser resultante presenta un comportamiento agresivo estándar, aunque algunas variantes pueden infligir veneno o efectos de congelación con sus ataques."
@@ -598,24 +598,24 @@
       "DisplayName": "Martillo Delgado de Hierro"
     },
     "Izh43Block:0": {
-      "CRDescription:0": "Escopeta de dos cañones rusa, perfecta para el combate a corta distancia.",
-      "Description": "Escopeta de dos cañones que dispara 8 perdigones por disparo. Devastadora a corta distancia. Capacidad de 2 cartuchos, usa Izh43Bullet.",
-      "DisplayName": "Escopeta IZH-43"
+      "CRDescription:0": "Fabrica una IZh-43 utilizando bloques de hierro, lingotes de hierro, varillas y tablones",
+      "Description": "Escopeta rusa de dos cañones paralelos con mecanismo de apertura basculante, calibre 12. Tiene capacidad para 2 cartuchos, uno por cada cañón. Apunta y suelta para disparar 8 perdigones en una amplia descarga, devastadora a corta distancia y poco efectiva a larga distancia. Agáchate para reducir la dispersión y arrastra un cartucho IZh-43 sobre ella para cargar ambos cañones.",
+      "DisplayName": "IZh-43"
     },
     "Izh43Bullet:0": {
-      "CRDescription:0": "Crea un conjunto de 2 cartuchos dobles de calibre 12 específicamente para la IZH-43.",
-      "Description": "Conjunto de 2 cartuchos dobles de calibre 12 específicos para la escopeta IZH-43.",
-      "DisplayName": "Cartuchos dobles de calibre 12 para IZH-43"
+      "CRDescription:0": "Fabrica cartuchos IZh-43 utilizando balas, varillas, fragmentos de azufre y pólvora",
+      "Description": "Un cartucho de calibre 12 cargado con 8 perdigones para la IZh-43. No se puede disparar por sí solo. Arrástralo sobre una IZh-43 para cargar ambos cañones con 2 disparos.",
+      "DisplayName": "Cartucho IZh-43"
     },
     "KABlock:0": {
-      "CRDescription:0": "Fusil de asalto avanzado con mejor precisión y menor retroceso que el AK-47.",
-      "Description": "Fusil de asalto avanzado que dispara munición 5.56x45mm. A diferencia del AK-47, el KA ofrece mayor precisión, menor retroceso y un cargador de 40 balas. Utiliza munición especialmente diseñada para el KA.",
+      "CRDescription:0": "Fabrica una KA utilizando bloques de hierro, tablones, varillas y cables",
+      "Description": "Variante ficticia del AK-47 optimizada para ofrecer mayor velocidad y control. Dispara en modo totalmente automático a 900 disparos por minuto desde un cargador de 40 balas, con proyectiles más rápidos y una dispersión menor que la del AK-47. La dispersión aumenta mucho más lentamente al apuntar. Agáchate para mantenerla estable y arrastra una bala KA sobre ella para recargar el cargador hasta 40 balas.",
       "DisplayName": "KA"
     },
     "KABulletBlock:0": {
-      "CRDescription:0": "Munición 5.56x45mm de alto rendimiento para el rifle KA.",
-      "Description": "Munición 5.56x45mm diseñada específicamente para el rifle KA. Ofrece mayor velocidad de salida, mejor balística que la munición estándar y una capacidad de 40 balas por cargador.",
-      "DisplayName": "Munición KA 5.56x45mm"
+      "CRDescription:0": "Fabrica balas para la KA utilizando balas, varillas, fragmentos de azufre y lingotes de cobre",
+      "Description": "Un cartucho 7.62x39mm con punta de cobre para la KA. No se puede disparar por sí solo. Arrástralo sobre una KA para llenar su cargador hasta 40 balas.",
+      "DisplayName": "Bala KA"
     },
     "LavaAxeBlock:0": {
       "CRDescription:0": "Corta la madera con furia ardiente.",
@@ -672,74 +672,74 @@
       "DisplayName": "Carta Misteriosa"
     },
     "M249Block:0": {
-      "CRDescription:0": "Ametralladora ligera de fuego automático con alta cadencia y capacidad de munición en cinta.",
-      "Description": "El M249 Squad Automatic Weapon (SAW) es una ametralladora ligera alimentada por cinta que proporciona fuego automático sostenido para escuadrones de infantería. Dispara munición 5.56×45mm OTAN a una cadencia de 750-1000 RPM. Tiene una capacidad de 100 balas en cinta y utiliza cartuchos intermedios para un retroceso manejable durante el fuego automático. Requiere bloques de munición M249 para recargar.",
-      "DisplayName": "M249 SAW"
+      "CRDescription:0": "Fabrica una M249 utilizando bloques de hierro, varillas, diamantes y cables",
+      "Description": "Arma automática de escuadrón, adaptación estadounidense de la FN Minimi belga, diseñada para utilizar munición 5.56x45mm NATO. Se alimenta mediante una bolsa con una cinta de 100 cartuchos. Dispara en modo totalmente automático a 850 disparos por minuto, proporcionando fuego de supresión sostenido. La dispersión aumenta rápidamente si mantienes presionado el disparador. Agáchate y dispara en ráfagas para mantener la precisión. Arrastra una cinta M249 sobre el arma para recargarla hasta 100 cartuchos.",
+      "DisplayName": "M249"
     },
     "M249BulletBlock:0": {
-      "CRDescription:0": "Caja de munición para M249 SAW. Contiene 100 balas 5.56×45mm OTAN.",
-      "Description": "Caja de munición que contiene balas 5.56×45mm OTAN para el M249 SAW. Cada caja proporciona 100 balas de munición en cinta. Insértala en el M249 para recargar completamente el arma a su capacidad máxima.",
-      "DisplayName": "Munición M249"
+      "CRDescription:0": "Fabrica cintas para la M249 utilizando balas, varillas, fragmentos de azufre y pólvora",
+      "Description": "Una cinta enlazada de cartuchos 5.56x45mm NATO para la M249. No se puede disparar por sí sola. Arrástrala sobre una M249 para cargar su bolsa con 100 cartuchos.",
+      "DisplayName": "Cinta M249"
     },
     "M4Block:0": {
-      "CRDescription:0": "Carabina americana M4 con mejor precisión que el AK-47.",
-      "Description": "Carabina 5.56×45mm que dispara ráfagas de 3 balas. Usa proyectiles NuevaBala2. Cargador de 22 balas, excelente modularidad.",
-      "DisplayName": "Carabina M4"
+      "CRDescription:0": "Fabrica un M4 con bloques de hierro, varillas y alambre",
+      "Description": "Versión de carabina acortada del M16A2, con calibre 5.56x45mm NATO. Dispara en modo automático a 800 disparos por minuto desde un cargador de 22 balas. Es una carabina ligera y precisa; la dispersión aumenta muy lentamente al apuntar. Muévete sigilosamente para mantenerla estable y arrastra una bala M4 sobre ella para recargarla hasta 22 balas.",
+      "DisplayName": "M4"
     },
     "M4Bullet:0": {
-      "CRDescription:0": "Munición estándar de la OTAN de 5.56×45 mm.",
-      "Description": "Cargador de 22 balas para carabina M4. Contiene munición 5.56×45mm OTAN.",
-      "DisplayName": "Cargador STANAG 5.56×45mm"
+      "CRDescription:0": "Fabrica balas M4 con balas, varillas, trozos de azufre y lingotes de cobre",
+      "Description": "Un cartucho 5.56x45mm NATO con punta de cobre para el M4. No se puede disparar por sí solo. Arrastra uno sobre un M4 para llenar su cargador hasta 22 balas.",
+      "DisplayName": "Bala M4"
     },
     "Mac10Block:0": {
-      "CRDescription:0": "Subfusil compacto .45 ACP con alta cadencia de fuego.",
-      "Description": "Pistola ametralladora compacta con cadencia de fuego extrema (~600 RPM). Usa proyectiles NuevaBala3. Retroceso intenso, cargador de 30 balas.",
+      "CRDescription:0": "Fabrica una MAC-10 con varillas, lingotes de hierro y lingotes de cobre",
+      "Description": "Pistola ametralladora compacta y subfusil accionado por retroceso, con calibre .45 ACP, diseñado por Gordon Ingram en 1964. Dispara en modo automático a 1.090 disparos por minuto desde un cargador de 30 balas, vaciándolo en menos de dos segundos. Diseñada para el combate a corta distancia, tiene una dispersión mayor que la de los rifles. Muévete sigilosamente para mantenerla estable y arrastra una bala MAC-10 sobre ella para recargarla hasta 30 balas.",
       "DisplayName": "MAC-10"
     },
     "Mac10Bullet:0": {
-      "CRDescription:0": "Munición .45 ACP para el MAC-10.",
-      "Description": "Cargador de 30 balas para MAC-10. Contiene munición .45 ACP.",
-      "DisplayName": "Cargador .45 ACP"
+      "CRDescription:0": "Fabrica balas MAC-10 con balas, lingotes de hierro y trozos de azufre",
+      "Description": "Un cartucho .45 ACP para la MAC-10. No se puede disparar por sí solo. Arrastra uno sobre una MAC-10 para llenar su cargador hasta 30 balas.",
+      "DisplayName": "Bala MAC-10"
     },
     "Master308Block:0": {
-      "CRDescription:0": "Rifle de precisión de largo alcance",
-      "Description": "Rifle de francotirador de calibre .308 de precisión. Diseño robusto y excelente estabilidad para disparos de larga distancia.",
-      "DisplayName": "Master 308"
+      "CRDescription:0": "Fabrica un MASTER308 con bloques de hierro, varillas, diamantes y bloques de cobre",
+      "Description": "Rifle final ficticio, inspirado en armas de DayZ de calibre .308 WIN, como el DMR, LAR y M70 Tundra. Rifle semiautomático de tirador designado con calibre .308 Winchester. Dispara un proyectil por cada presión del gatillo, a una velocidad de 125 disparos por minuto, utilizando un cargador de 10 balas. Tiene el proyectil más rápido y la menor dispersión de todo el conjunto, diseñado para ofrecer precisión a larga distancia. El martillo se monta después de apuntar durante 0,5 segundos. Arrastra una bala MASTER308 sobre él para recargarlo hasta 10 balas.",
+      "DisplayName": "MASTER308"
     },
     "Master308BulletBlock:0": {
-      "CRDescription:0": "Cartuchos de rifle de francotirador",
-      "Description": "Munición calibre .308 para rifle de francotirador. Proyectiles de alta precisión con gran poder de detención.",
-      "DisplayName": "Cartuchos Master 308"
+      "CRDescription:0": "Fabrica balas MASTER308 con balas, trozos de azufre y diamantes",
+      "Description": "Un cartucho .308 Winchester para el MASTER308. No se puede disparar por sí solo. Arrastra uno sobre un MASTER308 para llenar su cargador hasta 10 balas.",
+      "DisplayName": "Bala MASTER308"
     },
     "MendozaBlock:0": {
-      "CRDescription:0": "Fusil semiautomático con excelente precisión, ideal para tiradores a distancia.",
-      "Description": "Un fusil semiautomático reconocido por su excelente precisión y fiabilidad. Ideal para tiradores que requieren puntería a distancias medias y largas sin necesidad de fuego automático.",
-      "DisplayName": "Fusil Mendoza"
+      "CRDescription:0": "Fabrica una Mendoza con bloques de hierro, varillas, diamantes y bloques de cobre",
+      "Description": "Subfusil mexicano HM-3 de calibre 9mm Luger, diseñado por Héctor Mendoza para Productos Mendoza. Dispara en modo automático a 600 disparos por minuto desde un cargador de 32 balas ubicado en la empuñadura de la pistola. Tiene la velocidad de proyectil más lenta de todo el conjunto, una amplia dispersión y esta aumenta rápidamente al apuntar. Por ello, utiliza ráfagas cortas a corta distancia y muévete sigilosamente para mantenerla estable. Arrastra una bala Mendoza sobre ella para recargarla hasta 32 balas.",
+      "DisplayName": "Mendoza"
     },
     "MendozaBulletBlock:0": {
-      "CRDescription:0": "Munición de precisión para el fusil Mendoza, ideal para caza y tiro a larga distancia.",
-      "Description": "8 balas de munición .308 Winchester, diseñadas para tiro de precisión. Ofrece alta precisión y penetración, adecuada para caza y enfrentamientos tácticos.",
-      "DisplayName": "Munición .308 Winchester"
+      "CRDescription:0": "Fabrica balas Mendoza con balas, trozos de azufre y diamantes",
+      "Description": "Un cartucho 9mm Luger para la Mendoza. No se puede disparar por sí solo. Arrastra uno sobre una Mendoza para llenar su cargador hasta 32 balas.",
+      "DisplayName": "Bala Mendoza"
     },
     "MinigunBlock:0": {
-      "CRDescription:0": "Minigun estilo Gatling con potencia de fuego devastadora.",
-      "Description": "Ametralladora rotativa que dispara proyectiles NuevaBala6 a ~750 RPM. Capacidad de 100 balas, arma de supresión devastadora.",
+      "CRDescription:0": "Fabrica una minigun utilizando varillas, bloques de hierro, bloques de diamante y alambre",
+      "Description": "Minigun estadounidense M134, una ametralladora rotativa de seis cañones que utiliza munición OTAN de 7,62x51 mm, con cañones al estilo Gatling accionados por un motor eléctrico. Desarrollada a partir del cañón M61 Vulcan de 20 mm, en una versión reducida para proporcionar fuego de supresión desde helicópteros durante la guerra de Vietnam. Dispara a 2.000 proyectiles por minuto, su cadencia real más baja, desde un cargador de 100 proyectiles. Mantén la mira durante 1 segundo para acelerar los cañones y luego mantén presionado el gatillo. Tiene el mayor retroceso vertical de todo el conjunto. Arrastra una Minigun Bullet sobre ella para recargar su caja hasta 100 proyectiles.",
       "DisplayName": "Minigun"
     },
     "MinigunBullet:0": {
-      "CRDescription:0": "Caja de munición de 100 balas 7.62×51 mm para Minigun.",
-      "Description": "Caja de munición de 100 balas para Minigun. Contiene cintas enlazadas 7.62×51mm OTAN.",
-      "DisplayName": "Caja Munición Minigun 7.62×51mm"
+      "CRDescription:0": "Fabrica munición para minigun utilizando varillas, balas, diamantes y trozos de azufre",
+      "Description": "Un cartucho OTAN de 7,62x51 mm para la Minigun. No puede dispararse por sí solo. Arrastra uno sobre una Minigun para llenar su cargador hasta 100 proyectiles.",
+      "DisplayName": "Munición de Minigun"
     },
     "MP5SSDBlock:0": {
-      "CRDescription:0": "Subfusil silenciado para operaciones encubiertas y combate a corta distancia.",
-      "Description": "Un subfusil silenciado diseñado para operaciones furtivas. Su silenciador integrado reduce el destello y el ruido del disparo, ideal para misiones encubiertas y combate a corta distancia.",
-      "DisplayName": "Subfusil MP5SD"
+      "CRDescription:0": "Fabrica una MP5SSD utilizando lingotes de hierro, varillas, lingotes de cobre y tablones",
+      "Description": "Subfusil alemán MP5SD con silenciador integrado, que utiliza munición Parabellum de 9 mm y funciona mediante un sistema de retroceso retardado por rodillos. SD significa Schalldämpfer, que quiere decir supresor de sonido. El cañón perforado libera parte de los gases para reducir la velocidad de la munición estándar supersónica de 9 mm a subsónica. Dispara en modo automático a 700 proyectiles por minuto desde un cargador de 30 proyectiles. Es el arma más silenciosa de todo el conjunto, con una dispersión reducida para un subfusil. Arrastra una MP5SSD Bullet sobre ella para recargarla hasta 30 proyectiles.",
+      "DisplayName": "MP5SSD"
     },
     "MP5SSDBulletBlock:0": {
-      "CRDescription:0": "Munición subsónica para MP5SD, ideal para operaciones encubiertas.",
-      "Description": "Un cargador de 12 balas con munición subsónica 9×19 mm Parabellum para el MP5SD. Optimizado para enfrentamientos silenciosos y efectivos sin sacrificar poder de detención.",
-      "DisplayName": "Cargador 9×19 mm Parabellum"
+      "CRDescription:0": "Fabrica munición para MP5SSD utilizando balas, trozos de azufre y pólvora",
+      "Description": "Un cartucho Parabellum de 9 mm para la MP5SSD. No puede dispararse por sí solo. Arrastra uno sobre una MP5SSD para llenar su cargador hasta 30 proyectiles.",
+      "DisplayName": "Munición MP5SSD"
     },
     "NuclearCoinBlock:0": {
       "Description": "Una moneda forjada en un mundo postapocalíptico. No puede fabricarse, pero puede obtenerse al matar criaturas, completar logros y reclamar sus recompensas. Se utiliza para comerciar con el Comerciante Pirata Hostil y para otros propósitos, como contratar servicios y más, según las necesidades del jugador.",
@@ -758,14 +758,14 @@
       "DisplayName": "Madera de naranjo"
     },
     "P90Block:0": {
-      "CRDescription:0": "Subfusil compacto con cargador de 50 balas y alta cadencia de fuego.",
-      "Description": "Arma de defensa personal bullpup con 900 RPM de cadencia. Cicla entre 6 tipos de balas. Cargador de 50 balas, calibre 5.7×28mm.",
-      "DisplayName": "FN P90"
+      "CRDescription:0": "Fabrica una P90 utilizando varillas, lingotes de hierro y lingotes de cobre",
+      "Description": "Arma de defensa personal belga FN P90 que utiliza munición de 5,7x28 mm. Tiene un diseño compacto tipo bullpup y funciona mediante un sistema de retroceso directo con cerrojo cerrado. Fue desarrollada junto con la pistola Five-seven como respuesta a la solicitud de la OTAN de un arma compacta capaz de perforar chalecos antibalas. Se alimenta mediante un cargador translúcido de 50 proyectiles, colocado horizontalmente en la parte superior, con las vainas expulsadas hacia abajo a través de la empuñadura. Dispara en modo automático a 900 proyectiles por minuto desde un cargador de 50 proyectiles. Es tan estable como un rifle de francotirador y utiliza proyectiles pequeños y rápidos. Arrastra una P90 Bullet sobre ella para recargarla hasta 50 proyectiles.",
+      "DisplayName": "P90"
     },
     "P90BulletBlock:0": {
-      "CRDescription:0": "Munición de 5.7×28 mm para el FN P90.",
-      "Description": "Cargador superior de 50 balas para FN P90. Contiene munición 5.7×28mm.",
-      "DisplayName": "Cargador P90 5.7×28mm"
+      "CRDescription:0": "Fabrica munición para P90 utilizando varillas, trozos de azufre y balas",
+      "Description": "Un cartucho de 5,7x28 mm para la P90. No puede dispararse por sí solo. Arrastra uno sobre una P90 para llenar su cargador hasta 50 proyectiles.",
+      "DisplayName": "Munición P90"
     },
     "PearBlock:0": {
       "Description": "Una fruta dulce y blanda que proporciona una cantidad moderada de nutrientes y contribuye a la hidratación. Se encuentra en perales de zonas templadas ligeramente más cálidas y húmedas que las de los manzanos, a altitudes bajas y medias.",
@@ -832,14 +832,14 @@
       "DisplayName": "Ballesta Repetidora"
     },
     "RevolverBlock:0": {
-      "CRDescription:0": "Revólver clásico .357 Magnum con excelente poder de detención.",
-      "Description": "Revólver clásico que dispara potentes tiros únicos. Usa proyectiles NuevaBala4. Tambor de 6 balas, alto poder de parada.",
+      "CRDescription:0": "Fabrica un revólver utilizando varillas, lingotes de hierro y lingotes de cobre",
+      "Description": "Pistola clásica de seis disparos con un cilindro giratorio situado detrás de un único cañón. Cada vez que se aprieta el gatillo, la siguiente recámara se alinea con el cañón. No utiliza cargador. Tiene capacidad para 6 proyectiles en el cilindro. Dispara un solo tiro por cada acción de apuntar, como un mosquete, sin modo automático ni elevación del arma al apuntar. Ofrece la mayor precisión en disparos rectos y produce el sonido de disparo más fuerte. Arrastra una Revolver Bullet sobre él para recargarlo hasta 6 proyectiles.",
       "DisplayName": "Revólver"
     },
     "RevolverBulletBlock:0": {
-      "CRDescription:0": "Balas .357 Magnum para una penetración fiable.",
-      "Description": "Cargador rápido de 6 balas para revólver. Contiene munición .357 Magnum.",
-      "DisplayName": "Munición Revólver .357 Magnum"
+      "CRDescription:0": "Fabrica munición para revólver utilizando varillas, trozos de azufre y balas",
+      "Description": "Un cartucho para el revólver. No puede dispararse por sí solo. Arrastra uno sobre un revólver para llenar su cilindro hasta 6 proyectiles.",
+      "DisplayName": "Munición de revólver"
     },
     "RottenAppleBlock:0": {
       "Description": "Una manzana en descomposición cubierta de manchas marrones y moho. Comerla puede causar intoxicación alimentaria y no aporta valor nutricional.",
@@ -874,14 +874,14 @@
       "DisplayName": "Sandía podrida"
     },
     "SCARBlock:0": {
-      "CRDescription:0": "Fusil de batalla modular con excelente precisión y versatilidad.",
-      "Description": "Fusil de batalla modular con excelente precisión. Cicla entre 6 tipos de balas. 600 RPM, cargador de 30 balas.",
-      "DisplayName": "FN SCAR"
+      "CRDescription:0": "Fabrica un SCAR utilizando varillas, bloques de hierro y diamantes",
+      "Description": "Fusil de combate belga FN SCAR-H que utiliza munición OTAN de 7,62x51 mm. Funciona mediante un sistema de pistón de gas de recorrido corto y cerrojo giratorio. Fue desarrollado para el Mando de Operaciones Especiales de Estados Unidos como parte de una familia de fusiles modulares. Dispara en modo automático a 550 proyectiles por minuto desde un cargador de 20 proyectiles. Ofrece una puntería estable sin elevación del cañón, utiliza munición potente de largo alcance y arrastra una SCAR Bullet sobre él para recargarlo hasta 20 proyectiles.",
+      "DisplayName": "SCAR"
     },
     "SCARBulletBlock:0": {
-      "CRDescription:0": "Munición de 7.62×51 mm para el FN SCAR-H.",
-      "Description": "Cargador de 20 balas para FN SCAR-H. Contiene munición 7.62×51mm OTAN.",
-      "DisplayName": "Cargador SCAR 7.62×51mm"
+      "CRDescription:0": "Fabrica munición para SCAR utilizando varillas, trozos de azufre, balas y pólvora",
+      "Description": "Un cartucho OTAN de 7,62x51 mm para el SCAR. No puede dispararse por sí solo. Arrastra uno sobre un SCAR para llenar su cargador hasta 20 proyectiles.",
+      "DisplayName": "Munición SCAR"
     },
     "ScyteBlock:0": {
       "Description": "La Guadaña es un arma de hoja larga y curva originalmente diseñada como herramienta agrícola para cortar cultivos, pero en la fantasía oscura se ve como un arma de la muerte, a menudo empuñada por demonios, esqueletos y segadores. En este mundo, la Guadaña no se puede fabricar porque no tiene receta y es extremadamente difícil de obtener. La única forma de adquirir la Guadaña es matando a El Señor de las Tumbas Moradas. Ten cuidado: su letalidad es extrema, capaz de matarte con un solo golpe.",
@@ -925,13 +925,13 @@
       "DisplayName": "Honda"
     },
     "SniperBlock:0": {
-      "CRDescription:0": "Fusil de francotirador de cerrojo con mira de alto aumento para bajas de un solo disparo a distancia.",
+      "CRDescription:0": "Fabrica un rifle de francotirador utilizando varillas, bloques de hierro y bloques semiconductores",
       "Description": "Fusil de precisión de cerrojo para enfrentamientos a distancia extrema. Equipado con mira de alto aumento. Produce bajas de un solo disparo con puntería adecuada. Requiere posición estable y paciencia.",
       "DisplayName": "Fusil de Francotirador"
     },
     "SniperBullet:0": {
-      "CRDescription:0": "Munición de alta precisión 7.62×51 mm para fusil de francotirador.",
-      "Description": "Peine de 5 balas para fusil de francotirador. Contiene munición match-grade 7.62×51mm.",
+      "CRDescription:0": "Fabrica munición para el rifle de francotirador utilizando varillas, trozos de azufre, balas y diamantes",
+      "Description": "Un cartucho .50 BMG para el rifle de francotirador. No puede dispararse por sí solo. Arrastra uno sobre el rifle de francotirador para cargar su único proyectil.",
       "DisplayName": "Munición Francotirador 7.62×51mm"
     },
     "SparksterSwordBlock:0": {
@@ -940,14 +940,14 @@
       "DisplayName": "Espada de Energía de Sparkster"
     },
     "SPAS12Block:0": {
-      "CRDescription:0": "Escopeta de combate italiana con modos de acción de bombeo y semiautomático.",
-      "Description": "Escopeta de combate que dispara 8 perdigones por disparo. Capacidad de 8 cartuchos. Puede disparar en modo bombeo o semiautomático.",
-      "DisplayName": "Escopeta de Combate SPAS-12"
+      "CRDescription:0": "Fabrica una SPAS-12 utilizando bloques de hierro, varillas, lingotes de hierro y tablones",
+      "Description": "Escopeta de combate Franchi SPAS-12 de calibre 12, cuyo nombre significa Escopeta Automática de Propósito Especial. En la vida real cuenta con dos modos de funcionamiento: semiautomático accionado por gases o de corredera para cartuchos de baja presión. En el juego dispara en modo semiautomático a 240 disparos por minuto, con un depósito tubular de 8 cartuchos. Cada cartucho dispara 8 perdigones en un cono amplio, por lo que causa mucho daño a corta distancia, pero pierde efectividad rápidamente a largas distancias. Arrastra un cartucho SPAS-12 sobre ella para recargarla hasta 8 cartuchos.",
+      "DisplayName": "SPAS-12"
     },
     "SPAS12BulletBlock:0": {
-      "CRDescription:0": "Crea una caja de 8 cartuchos de calibre 12 específicamente para la SPAS-12.",
-      "Description": "Caja de 8 cartuchos de calibre 12 específicos para la escopeta SPAS-12.",
-      "DisplayName": "Cartuchos de calibre 12 para SPAS-12"
+      "CRDescription:0": "Fabrica cartuchos para SPAS-12 utilizando balas, varillas, trozos de azufre y pólvora",
+      "Description": "Un cartucho de calibre 12 y 2 3/4 pulgadas para la SPAS-12. Cada cartucho dispara 8 perdigones. No puede dispararse por sí solo. Arrastra uno sobre una SPAS-12 para llenar su depósito tubular hasta 8 cartuchos.",
+      "DisplayName": "Cartucho SPAS-12"
     },
     "StoneAxeOriginalBlock:0": {
       "CRDescription:0": "Primitiva pero efectiva - previa a 2.2.",
@@ -1004,14 +1004,14 @@
       "DisplayName": "Tridente"
     },
     "UziBlock:0": {
-      "CRDescription:0": "Subfusil israelí con mejor estabilidad que la Mac-10.",
-      "Description": "Subfusil icónico con alta cadencia de fuego (~750 RPM). Usa proyectiles NuevaBala2. Cargador de 30 balas.",
+      "CRDescription:0": "Fabrica una Uzi utilizando varillas, lingotes de hierro y bloques de hierro",
+      "Description": "Subfusil israelí UZI de calibre 9x19mm Parabellum, diseñado por el mayor Uziel Gal. Utiliza un sistema de retroceso por inercia con cerrojo abierto y un cerrojo telescópico que rodea el cañón, lo que permite colocar el cargador en la empuñadura de la pistola y mantener el arma compacta. En el juego dispara en modo automático a 600 disparos por minuto y utiliza un cargador de 30 cartuchos. Tiene una dispersión de disparo mayor que los fusiles, pero mantiene la estabilidad de la puntería durante más tiempo antes de que aparezca la fatiga. Arrastra una munición Uzi sobre ella para recargarla hasta 30 cartuchos.",
       "DisplayName": "Uzi"
     },
     "UziBullet:0": {
-      "CRDescription:0": "Munición 9×19 mm para el Uzi.",
-      "Description": "Cargador de 32 balas para subfusil Uzi. Contiene munición 9×19mm Parabellum.",
-      "DisplayName": "Cargador Uzi 9×19mm"
+      "CRDescription:0": "Fabrica munición Uzi utilizando varillas de hierro y azufre",
+      "Description": "Un cartucho de 9x19mm Parabellum para la Uzi. No puede dispararse por sí solo. Arrástralo sobre una Uzi para llenar su cargador hasta 30 cartuchos.",
+      "DisplayName": "Munición Uzi"
     },
     "WaterBowlBlock:0": {
       "Description": "Un tazón lleno de agua. Puede que no sea segura para beber.",
