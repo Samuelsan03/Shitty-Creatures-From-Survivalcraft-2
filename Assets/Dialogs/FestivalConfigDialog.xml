@@ -1,27 +1,27 @@
 <CanvasWidget xmlns="runtime-namespace:Game">
 
-  <CanvasWidget Size="600, 260" ClampToBounds="true" HorizontalAlignment="Center" VerticalAlignment="Center">
+  <CanvasWidget Size="600, 380" ClampToBounds="true" HorizontalAlignment="Center" VerticalAlignment="Center">
     <BevelledRectangleWidget Style="{Styles/DialogArea}" />
 
     <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" Margin="10, 0" IsVisible="true">
 
-      <LabelWidget Name="FestivalConfigDialog.TitleLabel" Text="¡Fiesta lista! Configura antes de empezar" HorizontalAlignment="Center" Margin="0, 15" />
+      <LabelWidget Name="FestivalConfigDialog.TitleLabel" Text="[FestivalConfigDialog:0]" HorizontalAlignment="Center" Margin="0, 15" />
 
       <StackPanelWidget Name="FestivalConfigDialog.ConfigPage" Direction="Vertical">
         <CanvasWidget Size="Infinity, Infinity">
           <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Center" Margin="0, 2">
-              <BevelledButtonWidget Name="FestivalConfigDialog.MusicButton" Size="150, 40" FontScale="0.75" Text="Música: ON" HorizontalAlignment="Center" Margin="5, 0" />
-              <BevelledButtonWidget Name="FestivalConfigDialog.FireworksButton" Size="150, 40" FontScale="0.75" Text="Fuegos: OFF" HorizontalAlignment="Center" Margin="5, 0" />
-              <BevelledButtonWidget Name="FestivalConfigDialog.DancesButton" Size="150, 40" FontScale="0.75" Text="Bailes: ON" HorizontalAlignment="Center" Margin="5, 0" />
+            <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" Margin="0, 2">
+              <BevelledButtonWidget Name="FestivalConfigDialog.MusicButton" Size="280, 40" FontScale="0.75" Text="[FestivalConfigDialog:2]" HorizontalAlignment="Center" Margin="0, 4" />
+              <BevelledButtonWidget Name="FestivalConfigDialog.FireworksButton" Size="280, 40" FontScale="0.75" Text="[FestivalConfigDialog:3]" HorizontalAlignment="Center" Margin="0, 4" />
+              <BevelledButtonWidget Name="FestivalConfigDialog.DancesButton" Size="280, 40" FontScale="0.75" Text="[FestivalConfigDialog:4]" HorizontalAlignment="Center" Margin="0, 4" />
             </StackPanelWidget>
           </StackPanelWidget>
         </CanvasWidget>
       </StackPanelWidget>
 
       <UniformSpacingPanelWidget Direction="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10, 15">
-        <BevelledButtonWidget HorizontalAlignment="Center" Name="FestivalConfigDialog.StartButton" Size="180, 40" FontScale="0.75" CenterColor="0, 90, 0" BevelColor="0, 140, 0" Text="Empezar fiesta" />
-        <BevelledButtonWidget HorizontalAlignment="Center" Name="FestivalConfigDialog.CancelButton" Size="120, 40" FontScale="0.75" Text="Cerrar" />
+        <BevelledButtonWidget HorizontalAlignment="Center" Name="FestivalConfigDialog.StartButton" Size="180, 40" FontScale="0.75" CenterColor="0, 90, 0" BevelColor="0, 140, 0" Text="[FestivalConfigDialog:5]" />
+        <BevelledButtonWidget HorizontalAlignment="Center" Name="FestivalConfigDialog.CancelButton" Size="120, 40" FontScale="0.75" Text="[FestivalConfigDialog:6]" />
       </UniformSpacingPanelWidget>
 
     </StackPanelWidget>
