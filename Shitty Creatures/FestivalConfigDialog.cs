@@ -67,6 +67,13 @@ namespace Game
 			}
 			if (this.m_startButton.IsVisible && this.m_startButton.IsClicked)
 			{
+				if (!AchievementsManager.FestivalMusicEnabled && !AchievementsManager.FestivalFireworksEnabled && !AchievementsManager.FestivalDancesEnabled)
+				{
+					this.m_componentPlayer.ComponentGui.DisplaySmallMessage(
+						"Activa al menos una opción para empezar la fiesta",
+						Color.White, false, false);
+					return;
+				}
 				AchievementsManager.StartFestivalWithConfig(this.m_componentPlayer);
 				this.Dismiss();
 				return;
@@ -74,6 +81,7 @@ namespace Game
 			if (base.Input.Cancel || this.m_cancelButton.IsClicked)
 			{
 				this.Dismiss();
+				return;
 			}
 		}
 
