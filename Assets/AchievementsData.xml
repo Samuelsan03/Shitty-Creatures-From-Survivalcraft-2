@@ -12,75 +12,75 @@
     IsCounter            = (opcional) "true" si es un logro con contador acumulativo
     CounterTarget        = (opcional) número objetivo para desbloquear (requiere IsCounter="true")
   -->
-  <Achievement AchievementNumber="1"  TitleKey="6"  DescriptionKey="7"  Reward="50"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" />
-  <Achievement AchievementNumber="2"  TitleKey="8"  DescriptionKey="9"  Reward="25"  TypeOfAchievement="Combat" />
-  <Achievement AchievementNumber="3"  TitleKey="10" DescriptionKey="11" Reward="30"  TypeOfAchievement="Combat" />
-  <Achievement AchievementNumber="4"  TitleKey="12" DescriptionKey="13" Reward="30"  TypeOfAchievement="Combat" />
-  <Achievement AchievementNumber="5"  TitleKey="14" DescriptionKey="15" Reward="30"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" />
-  <Achievement AchievementNumber="6"  TitleKey="16" DescriptionKey="17" Reward="50"  TypeOfAchievement="Survival" />
-  <Achievement AchievementNumber="7"  TitleKey="18" DescriptionKey="19" Reward="150" TypeOfAchievement="Survival" />
-  <Achievement AchievementNumber="8"  TitleKey="20" DescriptionKey="21" Reward="100" TypeOfAchievement="Survival" />
-  <Achievement AchievementNumber="9"  TitleKey="22" DescriptionKey="23" Reward="10"  TypeOfAchievement="Survival" />
-  <Achievement AchievementNumber="10" TitleKey="24" DescriptionKey="25" Reward="20" TypeOfAchievement="Survival" />
-  <Achievement AchievementNumber="11" TitleKey="26" DescriptionKey="27" Reward="50" TypeOfAchievement="Survival" />
-  <Achievement AchievementNumber="12" TitleKey="28" DescriptionKey="29" Reward="100" TypeOfAchievement="Survival" />
-  <Achievement AchievementNumber="13" TitleKey="30" DescriptionKey="31" Reward="150" TypeOfAchievement="Survival" />
-  <Achievement AchievementNumber="14" TitleKey="32" DescriptionKey="33" Reward="500" TypeOfAchievement="Survival" IsTheAchievementPremium="true" />
-  <Achievement AchievementNumber="15" TitleKey="34" DescriptionKey="35" Reward="75"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" />
-  <Achievement AchievementNumber="16" TitleKey="36" DescriptionKey="37" Reward="15"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="17" TitleKey="38" DescriptionKey="39" Reward="30"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="18" TitleKey="40" DescriptionKey="41" Reward="60"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="19" TitleKey="42" DescriptionKey="43" Reward="20"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="20" TitleKey="44" DescriptionKey="45" Reward="40"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="21" TitleKey="46" DescriptionKey="47" Reward="80"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="22" TitleKey="48" DescriptionKey="49" Reward="20"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="23" TitleKey="50" DescriptionKey="51" Reward="40"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="24" TitleKey="52" DescriptionKey="53" Reward="80"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="25" TitleKey="54" DescriptionKey="55" Reward="15"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="26" TitleKey="56" DescriptionKey="57" Reward="30"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="27" TitleKey="58" DescriptionKey="59" Reward="60"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="28" TitleKey="60" DescriptionKey="61" Reward="25"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="29" TitleKey="62" DescriptionKey="63" Reward="50"  TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="30" TitleKey="64" DescriptionKey="65" Reward="100" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="31" TitleKey="66" DescriptionKey="67" Reward="20"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="32" TitleKey="68" DescriptionKey="69" Reward="40"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="33" TitleKey="70" DescriptionKey="71" Reward="80"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="34" TitleKey="72" DescriptionKey="73" Reward="20"  TypeOfAchievement="Healing" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="35" TitleKey="74" DescriptionKey="75" Reward="40" TypeOfAchievement="Healing" IsCounter="true" CounterTarget="25" />
-  <Achievement AchievementNumber="36" TitleKey="76" DescriptionKey="77" Reward="80"  TypeOfAchievement="Healing" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="37" TitleKey="78" DescriptionKey="79" Reward="50"  TypeOfAchievement="Trade" />
-  <Achievement AchievementNumber="38" TitleKey="80" DescriptionKey="81" Reward="25"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="39" TitleKey="82" DescriptionKey="83" Reward="50"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="40" TitleKey="84" DescriptionKey="85" Reward="100" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="41" TitleKey="86" DescriptionKey="87" Reward="50"  TypeOfAchievement="Trade" />
-  <Achievement AchievementNumber="42" TitleKey="88" DescriptionKey="89" Reward="75"  TypeOfAchievement="Combat" />
-  <Achievement AchievementNumber="43" TitleKey="90" DescriptionKey="91" Reward="150" TypeOfAchievement="Combat" />
-  <Achievement AchievementNumber="44" TitleKey="92" DescriptionKey="93" Reward="15"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="45" TitleKey="94" DescriptionKey="95" Reward="30"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="25" />
-  <Achievement AchievementNumber="46" TitleKey="96" DescriptionKey="97" Reward="60"  TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="47" TitleKey="98" DescriptionKey="99" Reward="100" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="48" TitleKey="100" DescriptionKey="101" Reward="15" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="49" TitleKey="102" DescriptionKey="103" Reward="30" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="25" />
-  <Achievement AchievementNumber="50" TitleKey="104" DescriptionKey="105" Reward="60" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="55" />
-  <Achievement AchievementNumber="51" TitleKey="106" DescriptionKey="107" Reward="100" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="52" TitleKey="108" DescriptionKey="109" Reward="250" TypeOfAchievement="Survival" IsTheAchievementPremium="true" />
-  <Achievement AchievementNumber="57" TitleKey="110" DescriptionKey="111" Reward="25"  TypeOfAchievement="Taming" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="58" TitleKey="112" DescriptionKey="113" Reward="50"  TypeOfAchievement="Taming" IsCounter="true" CounterTarget="25" />
-  <Achievement AchievementNumber="59" TitleKey="114" DescriptionKey="115" Reward="100" TypeOfAchievement="Taming" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="60" TitleKey="116" DescriptionKey="117" Reward="200" TypeOfAchievement="Taming" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="61" TitleKey="118" DescriptionKey="119" Reward="50"  TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="62" TitleKey="120" DescriptionKey="121" Reward="100" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="25" />
-  <Achievement AchievementNumber="63" TitleKey="122" DescriptionKey="123" Reward="200" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="64" TitleKey="124" DescriptionKey="125" Reward="400" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="65" TitleKey="126" DescriptionKey="127" Reward="30"  TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
-  <Achievement AchievementNumber="66" TitleKey="128" DescriptionKey="129" Reward="60"  TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="25" />
-  <Achievement AchievementNumber="67" TitleKey="130" DescriptionKey="131" Reward="120" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
-  <Achievement AchievementNumber="68" TitleKey="132" DescriptionKey="133" Reward="250" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
-  <Achievement AchievementNumber="69" TitleKey="134" DescriptionKey="135" Reward="1000" TypeOfAchievement="Special" IsTheAchievementPremium="true" />
-  <Achievement AchievementNumber="70" TitleKey="136" DescriptionKey="137" Reward="1000" TypeOfAchievement="Survival" IsTheAchievementPremium="true" />
-  <Achievement AchievementNumber="71" TitleKey="138" DescriptionKey="139" Reward="100"  TypeOfAchievement="Taming" />
-  <Achievement AchievementNumber="72" TitleKey="140" DescriptionKey="141" Reward="500"  TypeOfAchievement="Taming" />
-  <Achievement AchievementNumber="73" TitleKey="142" DescriptionKey="143" Reward="500"  TypeOfAchievement="Special" Hidden="true" IsTheAchievementPremium="true" />
-  <Achievement AchievementNumber="74" TitleKey="144" DescriptionKey="145" Reward="250" TypeOfAchievement="Combat" IsTheAchievementPremium="true" />
-  <Achievement AchievementNumber="75" TitleKey="146" DescriptionKey="147" Reward="60" TypeOfAchievement="Healing" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="1" TitleKey="0" DescriptionKey="0" Reward="50" TypeOfAchievement="Combat" IsTheAchievementPremium="true" />
+<Achievement AchievementNumber="2" TitleKey="1" DescriptionKey="1" Reward="25" TypeOfAchievement="Combat" />
+<Achievement AchievementNumber="3" TitleKey="2" DescriptionKey="2" Reward="30" TypeOfAchievement="Combat" />
+<Achievement AchievementNumber="4" TitleKey="3" DescriptionKey="3" Reward="30" TypeOfAchievement="Combat" />
+<Achievement AchievementNumber="5" TitleKey="4" DescriptionKey="4" Reward="30" TypeOfAchievement="Combat" IsTheAchievementPremium="true" />
+<Achievement AchievementNumber="6" TitleKey="5" DescriptionKey="5" Reward="50" TypeOfAchievement="Survival" />
+<Achievement AchievementNumber="7" TitleKey="6" DescriptionKey="6" Reward="150" TypeOfAchievement="Survival" />
+<Achievement AchievementNumber="8" TitleKey="7" DescriptionKey="7" Reward="100" TypeOfAchievement="Survival" />
+<Achievement AchievementNumber="9" TitleKey="8" DescriptionKey="8" Reward="10" TypeOfAchievement="Survival" />
+<Achievement AchievementNumber="10" TitleKey="9" DescriptionKey="9" Reward="20" TypeOfAchievement="Survival" />
+<Achievement AchievementNumber="11" TitleKey="10" DescriptionKey="10" Reward="50" TypeOfAchievement="Survival" />
+<Achievement AchievementNumber="12" TitleKey="11" DescriptionKey="11" Reward="100" TypeOfAchievement="Survival" />
+<Achievement AchievementNumber="13" TitleKey="12" DescriptionKey="12" Reward="150" TypeOfAchievement="Survival" />
+<Achievement AchievementNumber="14" TitleKey="13" DescriptionKey="13" Reward="500" TypeOfAchievement="Survival" IsTheAchievementPremium="true" />
+<Achievement AchievementNumber="15" TitleKey="14" DescriptionKey="14" Reward="75" TypeOfAchievement="Combat" IsTheAchievementPremium="true" />
+<Achievement AchievementNumber="16" TitleKey="15" DescriptionKey="15" Reward="15" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="17" TitleKey="16" DescriptionKey="16" Reward="30" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="18" TitleKey="17" DescriptionKey="17" Reward="60" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="19" TitleKey="18" DescriptionKey="18" Reward="20" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="20" TitleKey="19" DescriptionKey="19" Reward="40" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="21" TitleKey="20" DescriptionKey="20" Reward="80" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="22" TitleKey="21" DescriptionKey="21" Reward="20" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="23" TitleKey="22" DescriptionKey="22" Reward="40" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="24" TitleKey="23" DescriptionKey="23" Reward="80" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="25" TitleKey="24" DescriptionKey="24" Reward="15" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="26" TitleKey="25" DescriptionKey="25" Reward="30" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="27" TitleKey="26" DescriptionKey="26" Reward="60" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="28" TitleKey="27" DescriptionKey="27" Reward="25" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="29" TitleKey="28" DescriptionKey="28" Reward="50" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="30" TitleKey="29" DescriptionKey="29" Reward="100" TypeOfAchievement="Combat" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="31" TitleKey="30" DescriptionKey="30" Reward="20" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="32" TitleKey="31" DescriptionKey="31" Reward="40" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="33" TitleKey="32" DescriptionKey="32" Reward="80" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="34" TitleKey="33" DescriptionKey="33" Reward="20" TypeOfAchievement="Healing" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="35" TitleKey="34" DescriptionKey="34" Reward="40" TypeOfAchievement="Healing" IsCounter="true" CounterTarget="25" />
+<Achievement AchievementNumber="36" TitleKey="35" DescriptionKey="35" Reward="80" TypeOfAchievement="Healing" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="37" TitleKey="36" DescriptionKey="36" Reward="50" TypeOfAchievement="Trade" />
+<Achievement AchievementNumber="38" TitleKey="37" DescriptionKey="37" Reward="25" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="39" TitleKey="38" DescriptionKey="38" Reward="50" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="40" TitleKey="39" DescriptionKey="39" Reward="100" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="41" TitleKey="40" DescriptionKey="40" Reward="50" TypeOfAchievement="Trade" />
+<Achievement AchievementNumber="42" TitleKey="41" DescriptionKey="41" Reward="75" TypeOfAchievement="Combat" />
+<Achievement AchievementNumber="43" TitleKey="42" DescriptionKey="42" Reward="150" TypeOfAchievement="Combat" />
+<Achievement AchievementNumber="44" TitleKey="43" DescriptionKey="43" Reward="15" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="45" TitleKey="44" DescriptionKey="44" Reward="30" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="25" />
+<Achievement AchievementNumber="46" TitleKey="45" DescriptionKey="45" Reward="60" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="47" TitleKey="46" DescriptionKey="46" Reward="100" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="48" TitleKey="47" DescriptionKey="47" Reward="15" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="49" TitleKey="48" DescriptionKey="48" Reward="30" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="25" />
+<Achievement AchievementNumber="50" TitleKey="49" DescriptionKey="49" Reward="60" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="55" />
+<Achievement AchievementNumber="51" TitleKey="50" DescriptionKey="50" Reward="100" TypeOfAchievement="Combat" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="52" TitleKey="51" DescriptionKey="51" Reward="250" TypeOfAchievement="Survival" IsTheAchievementPremium="true" />
+<Achievement AchievementNumber="57" TitleKey="52" DescriptionKey="52" Reward="25" TypeOfAchievement="Taming" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="58" TitleKey="53" DescriptionKey="53" Reward="50" TypeOfAchievement="Taming" IsCounter="true" CounterTarget="25" />
+<Achievement AchievementNumber="59" TitleKey="54" DescriptionKey="54" Reward="100" TypeOfAchievement="Taming" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="60" TitleKey="55" DescriptionKey="55" Reward="200" TypeOfAchievement="Taming" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="61" TitleKey="56" DescriptionKey="56" Reward="50" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="62" TitleKey="57" DescriptionKey="57" Reward="100" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="25" />
+<Achievement AchievementNumber="63" TitleKey="58" DescriptionKey="58" Reward="200" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="64" TitleKey="59" DescriptionKey="59" Reward="400" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="65" TitleKey="60" DescriptionKey="60" Reward="30" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="10" />
+<Achievement AchievementNumber="66" TitleKey="61" DescriptionKey="61" Reward="60" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="25" />
+<Achievement AchievementNumber="67" TitleKey="62" DescriptionKey="62" Reward="120" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="50" />
+<Achievement AchievementNumber="68" TitleKey="63" DescriptionKey="63" Reward="250" TypeOfAchievement="Taming" IsTheAchievementPremium="true" IsCounter="true" CounterTarget="100" />
+<Achievement AchievementNumber="69" TitleKey="64" DescriptionKey="64" Reward="1000" TypeOfAchievement="Special" IsTheAchievementPremium="true" />
+<Achievement AchievementNumber="70" TitleKey="65" DescriptionKey="65" Reward="1000" TypeOfAchievement="Survival" IsTheAchievementPremium="true" />
+<Achievement AchievementNumber="71" TitleKey="66" DescriptionKey="66" Reward="100" TypeOfAchievement="Taming" />
+<Achievement AchievementNumber="72" TitleKey="67" DescriptionKey="67" Reward="500" TypeOfAchievement="Taming" />
+<Achievement AchievementNumber="73" TitleKey="68" DescriptionKey="68" Reward="500" TypeOfAchievement="Special" Hidden="true" IsTheAchievementPremium="true" />
+<Achievement AchievementNumber="74" TitleKey="69" DescriptionKey="69" Reward="250" TypeOfAchievement="Combat" IsTheAchievementPremium="true" />
+<Achievement AchievementNumber="75" TitleKey="70" DescriptionKey="70" Reward="60" TypeOfAchievement="Healing" IsCounter="true" CounterTarget="50" />
 </AchievementsData>
