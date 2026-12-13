@@ -1,7 +1,5 @@
-using System;
 using System.Xml.Linq;
 using Engine;
-using Engine.Graphics;
 using Game;
 
 namespace Game
@@ -9,32 +7,19 @@ namespace Game
 	public class ShittyCreaturesAboutDialog : Dialog
 	{
 		public LabelWidget m_titleLabel;
-
 		public LabelWidget m_contentLabel;
-
 		public LabelWidget m_creatorTitleLabel;
-
 		public LabelWidget m_creatorNameLabel;
-
 		public LabelWidget m_socialTitleLabel;
-
 		public LabelWidget m_youtubeLabel;
-
 		public LabelWidget m_twitterLabel;
-
 		public LabelWidget m_discordLabel;
-
 		public LabelWidget m_biliBiliLabel;
-
 		public LabelWidget m_modPageLabel;
-
 		public LabelWidget m_finalMessageLabel;
-
 		public ButtonWidget m_okButton;
-
 		public LabelWidget m_buttonLabel;
-
-		private float m_rainbowHue;
+		public ScrollPanelWidget m_scrollPanel;
 
 		public ShittyCreaturesAboutDialog()
 		{
@@ -53,7 +38,12 @@ namespace Game
 			this.m_biliBiliLabel = this.Children.Find<LabelWidget>("BiliBiliLabel", true);
 			this.m_modPageLabel = this.Children.Find<LabelWidget>("ModPageLabel", true);
 			this.m_finalMessageLabel = this.Children.Find<LabelWidget>("FinalMessage", true);
-			this.m_buttonLabel.Text = LanguageControl.Ok;
+			this.m_scrollPanel = this.Children.Find<ScrollPanelWidget>("ScrollPanel", true);
+			if (this.m_scrollPanel != null)
+			{
+				this.m_scrollPanel.ScrollPosition = 0f;
+				this.m_scrollPanel.ScrollSpeed = 0f;
+			}
 			ApplyTranslations();
 		}
 
@@ -70,6 +60,7 @@ namespace Game
 			SetLabelText(m_biliBiliLabel, "ShittyCreaturesAbout", "BiliBiliLabel");
 			SetLabelText(m_modPageLabel, "ShittyCreaturesAbout", "ModPageLabel");
 			SetLabelText(m_finalMessageLabel, "ShittyCreaturesAbout", "FinalMessage");
+			SetLabelText(m_buttonLabel, "ShittyCreaturesAbout", "ExitButton");
 		}
 
 		private void SetLabelText(LabelWidget label, string category, string key)
@@ -86,12 +77,6 @@ namespace Game
 
 		public override void Update()
 		{
-			// Efecto arcoíris en el texto del botón
-			m_rainbowHue = (m_rainbowHue + 1.5f) % 360f;
-			Vector3 hsv = new Vector3(m_rainbowHue, 1f, 1f);
-			Vector3 rgb = Color.HsvToRgb(hsv);
-			m_buttonLabel.Color = new Color((int)(rgb.X * 255f), (int)(rgb.Y * 255f), (int)(rgb.Z * 255f), 255);
-
 			if (this.m_okButton.IsClicked)
 			{
 				DialogsManager.HideDialog(this);
