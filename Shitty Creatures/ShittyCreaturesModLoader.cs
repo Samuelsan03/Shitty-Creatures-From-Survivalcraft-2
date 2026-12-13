@@ -2809,6 +2809,7 @@ ref int priorityPlace)
 
 		private void MakeCreaturesDance(GameWidget gameWidget)
 		{
+			if (!AchievementsManager.FestivalDancesEnabled) return;
 			var project = gameWidget.PlayerData?.SubsystemPlayers?.Project;
 			if (project == null) return;
 
