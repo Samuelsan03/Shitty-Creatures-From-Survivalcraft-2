@@ -18,6 +18,21 @@ namespace Game
 			this.m_startButton = this.Children.Find<BevelledButtonWidget>("FestivalConfigDialog.StartButton", true);
 			this.m_cancelButton = this.Children.Find<BevelledButtonWidget>("FestivalConfigDialog.CancelButton", true);
 			this.m_componentPlayer = player;
+
+			this.m_cancelFestivalButton = new BevelledButtonWidget
+			{
+				Text = "Cancelar fiesta",
+				Size = new Vector2(160f, 36f),
+				FontScale = 0.7f,
+				HorizontalAlignment = WidgetAlignment.Center,
+				VerticalAlignment = WidgetAlignment.Center,
+				CenterColor = new Color(120, 0, 0),
+				BevelColor = new Color(200, 30, 30),
+				IsVisible = false
+			};
+
+			this.m_cancelButton.ParentWidget.Children.Add(this.m_cancelFestivalButton);
+
 			this.UpdateControls();
 		}
 
@@ -44,10 +59,17 @@ namespace Game
 				AchievementsManager.FestivalDancesEnabled = !AchievementsManager.FestivalDancesEnabled;
 				this.UpdateControls();
 			}
+			if (this.m_cancelFestivalButton != null && this.m_cancelFestivalButton.IsVisible && this.m_cancelFestivalButton.IsClicked)
+			{
+				AchievementsManager.CancelFestival();
+				this.Dismiss();
+				return;
+			}
 			if (this.m_startButton.IsVisible && this.m_startButton.IsClicked)
 			{
 				AchievementsManager.StartFestivalWithConfig(this.m_componentPlayer);
 				this.Dismiss();
+				return;
 			}
 			if (base.Input.Cancel || this.m_cancelButton.IsClicked)
 			{
@@ -60,9 +82,10 @@ namespace Game
 			bool active = AchievementsManager.IsCelebrationActive;
 			this.m_configPage.IsVisible = true;
 			this.m_titleLabel.Text = active ? "Fiesta en curso" : "¡Fiesta lista! Configura antes de empezar";
-			this.m_startButton.IsVisible = !active;
+			this.m_cancelFestivalButton.IsVisible = active;
 			bool musicOn = AchievementsManager.FestivalMusicEnabled;
 			this.m_musicToggle.Text = musicOn ? "Música: ON" : "Música: OFF";
+			this.m_startButton.IsVisible = !active;
 			this.m_musicToggle.CenterColor = musicOn ? new Color(0, 90, 0) : new Color(70, 70, 70);
 			bool fireworksOn = AchievementsManager.FestivalFireworksEnabled;
 			this.m_fireworksToggle.Text = fireworksOn ? "Fuegos: ON" : "Fuegos: OFF";
@@ -75,6 +98,7 @@ namespace Game
 			this.FitButton(this.m_dancesToggle);
 			this.FitButton(this.m_startButton);
 			this.FitButton(this.m_cancelButton);
+			this.FitButton(this.m_cancelFestivalButton);
 		}
 
 		private void FitButton(BevelledButtonWidget button)
@@ -101,5 +125,8 @@ namespace Game
 		public BevelledButtonWidget m_dancesToggle;
 		public BevelledButtonWidget m_startButton;
 		public BevelledButtonWidget m_cancelButton;
+		public BevelledButtonWidget m_liveMusicButton;
+		public BevelledButtonWidget m_cancelFestivalButton;
+		public BevelledButtonWidget m_liveCloseButton;
 	}
 }
