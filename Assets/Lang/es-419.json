@@ -21,6 +21,7 @@
     "7": "Todavía no has completado ningún logro. ¡Sal ahí fuera y arruina la evolución de alguien!",
     "8": "No hay nada pendiente. Ya lo completaste todo... ¿seguro que todavía estás jugando?",
     "9": "Todos",
+    "10": "Fiesta",
     "Titles": [
       "Despido de un Tank sin indemnización",
       "Curación permanente de un infectado",
@@ -1716,6 +1717,17 @@
     "Bala de fuego",
     "Bala venenosa"
   ],
+  "FestivalConfigDialog": {
+    "0": "¡Fiesta lista! Configura antes de empezar",
+    "1": "Fiesta en curso",
+    "2": "Música",
+    "3": "Fuegos",
+    "4": "Bailes",
+    "5": "Empezar fiesta",
+    "6": "Cerrar",
+    "7": "Cancelar fiesta",
+    "8": "Activa al menos una opción para empezar la fiesta"
+  },
   "GreenNightSky": {
     "GreenMoonBegins": "¡La Noche Verde ha comenzado!",
     "GreenMoonEnds": "¡La Noche Verde ha terminado!"
