@@ -201,24 +201,24 @@
       "DisplayName": "Air Conditioner"
     },
     "AK48Block:0": {
-      "CRDescription:0": "Crudely crafted but deadly assault rifle",
-      "Description": "A powerful assault rifle with high rate of fire and large magazine. Uses 7.62mm rounds.",
-      "DisplayName": "AK-48 Assault Rifle"
+      "CRDescription:0": "Make an AK-48 from iron blocks, copper blocks, rods and planks",
+      "Description": "Evolved Kalashnikov-pattern rifle built on the 7.62x39mm family. Fires full-auto at 750 rounds per minute from a 60-round magazine, double the AK-47 load. Recoil climbs if you hold fire, crouch to steady it, and drag an AK-48 Bullet onto it to refill to 60.",
+      "DisplayName": "AK-48"
     },
     "AK48BulletBlock:0": {
-      "CRDescription:0": "7.62mm assault rifle cartridges",
-      "Description": "Ammunition for the AK-48 assault rifle. Large caliber rounds with excellent penetration power.",
-      "DisplayName": "AK-48 Cartridges"
+      "CRDescription:0": "Make AK-48 bullets from bullets, sulphur chunks and copper ingots",
+      "Description": "A copper-jacketed 7.62x39mm cartridge for the AK-48. It is not fired by itself. Drag one onto an AK-48 to fill its magazine to 60 rounds.",
+      "DisplayName": "AK-48 Bullet"
     },
     "AKBlock:0": {
-      "CRDescription:0": "Reliable Russian assault rifle, perfect for beginners in automatic weapons",
-      "Description": "Legendary assault rifle firing 7.62×39mm rounds. Good accuracy, moderate recoil. Uses AK47Bullet ammunition. Fires at ~350 RPM.",
+      "CRDescription:0": "Make an AK-47 from iron blocks, iron ingots, rods and planks",
+      "Description": "Automatic assault rifle chambered for 7.62x39mm, designed in 1947. Hold aim to keep firing at 600 rounds per minute from a 30-round magazine. Recoil climbs the longer you hold fire, crouch to steady it, and drag an AK-47 Bullet onto it to reload to 30.",
       "DisplayName": "AK-47"
     },
     "AKBullet:0": {
-      "CRDescription:0": "7.62×39mm ammunition for the AK-47",
-      "Description": "30-round magazine for AK-47 rifle. Contains 7.62×39mm ammunition.",
-      "DisplayName": "7.62×39mm AK Magazine"
+      "CRDescription:0": "Make AK-47 bullets from bullets, rods, sulphur chunks and gunpowder",
+      "Description": "A 7.62x39mm cartridge for the AK-47. It is not fired by itself. Drag one onto an AK-47 to fill its magazine to 30 rounds.",
+      "DisplayName": "AK-47 Bullet"
     },
     "AntidoteBowlBlock:0": {
       "CRDescription:0": "Boil anti-flu tea with purple flowers",
@@ -253,14 +253,14 @@
       "DisplayName": "Apple Wood"
     },
     "AUGBlock:0": {
-      "CRDescription:0": "Austrian bullpup assault rifle with low recoil and integrated sight",
-      "Description": "Bullpup assault rifle with low recoil. Uses 5.56×45mm NATO. Cycles through 6 different bullet types automatically. Integrated optical sight.",
-      "DisplayName": "Steyr AUG"
+      "CRDescription:0": "Make an AUG from rods, iron blocks and wire",
+      "Description": "Austrian Steyr AUG bullpup assault rifle in 5.56x45mm NATO, gas-operated short-stroke piston with rotating bolt. Action and magazine sit behind the trigger, with polymer stock and integrated 1.5x optic in the carry handle. Fires full-auto at 700 rounds per minute from a 30-round box. Fast and tight, but it climbs if you hold the aim. Drag an AUG Bullet onto it to refill to 30.",
+      "DisplayName": "AUG"
     },
     "AUGBullet:0": {
-      "CRDescription:0": "5.56×45mm NATO ammunition for the Steyr AUG assault rifle",
-      "Description": "30-round translucent magazine for Steyr AUG. Contains 5.56×45mm NATO rounds.",
-      "DisplayName": "5.56×45mm AUG Magazine"
+      "CRDescription:0": "Make AUG bullets from rods, sulphur chunks and bullets",
+      "Description": "A 5.56x45mm NATO cartridge for the AUG. It is not fired by itself. Drag one onto an AUG to fill its magazine to 30 rounds.",
+      "DisplayName": "AUG Bullet"
     },
     "AxelGearSwordBlock:0": {
       "CRDescription:0": "Craft a lava machete, a lava bucket, a diamond block, and sulphur chunks in a cross pattern with the lava bucket in the top center position",
@@ -301,14 +301,14 @@
       "DisplayName": "Poisonous Giant Rock"
     },
     "BK43Block:0": {
-      "CRDescription:0": "Double-barreled shotgun for close combat",
-      "Description": "A simple and reliable double-barrel shotgun. Holds two rounds and is highly effective at close range due to pellet spread.",
-      "DisplayName": "BK-43 Double-Barrel Shotgun"
+      "CRDescription:0": "Make a BK-43 from iron and planks",
+      "Description": "Baikal IZh-43 double-barrel shotgun, the BK-43 from DayZ. Side-by-side break-action with two barrels and two triggers, a rugged farmer gun. In game it holds only 2 shells and fires slow, but each shot throws 8 pellets at once with a wide spread. Loud, close-range, and done in two shots. Drag a BK-43 Bullet onto it to refill to 2.",
+      "DisplayName": "BK-43"
     },
     "BK43BulletBlock:0": {
-      "CRDescription:0": "12-gauge shells for BK 43 shotgun",
-      "Description": "Ammunition used by the BK-43. Effective at close range with strong stopping power and wide spread.",
-      "DisplayName": "BK-43 Shotgun Shells"
+      "CRDescription:0": "Make BK-43 bullets from iron rods and gunpowder",
+      "Description": "A 12 gauge shell for the BK-43. It is not fired by itself. Drag one onto a BK-43 to fill it to 2 shells.",
+      "DisplayName": "BK-43 Bullet"
     },
     "BlueberryBlock:0": {
       "Description": "A small and nutritious fruit that offers little energy but slightly helps with thirst.",
@@ -537,34 +537,34 @@
       "DisplayName": "Freezing Snowball"
     },
     "FX05Block:0": {
-      "CRDescription:0": "Mexican assault rifle with good accuracy and power",
-      "Description": "Mexican assault rifle (FX05 Xiuhcoatl) firing powerful rounds. Uses NuevaBala projectiles. Good rate of fire and accuracy.",
-      "DisplayName": "FX05 Xiuhcoatl"
+      "CRDescription:0": "Make an FX-05 from rods, iron blocks, copper blocks and semiconductor blocks",
+      "Description": "Mexican FX-05 Xiuhcoatl assault rifle in 5.56x45mm NATO, Fusil Xiuhcoatl 2005, Fire Serpent. Gas-operated with rotating bolt, built in Mexico to replace the G3. In game it fires full-auto at 750 rounds per minute from a 30-round magazine. It holds its aim steadier for longer than the other rifles before fatigue sets in. Drag an FX-05 Bullet onto it to refill to 30.",
+      "DisplayName": "FX-05 Xiuhcoatl"
     },
     "FX05Bullet:0": {
-      "CRDescription:0": "5.56×45mm NATO ammunition for the FX05 Xiuhcoatl assault rifle",
-      "Description": "30-round magazine for FX05 Xiuhcoatl rifle. Contains 5.56×45mm NATO rounds.",
-      "DisplayName": "5.56×45mm FX05 Magazine"
+      "CRDescription:0": "Make FX-05 bullets from bullets, rods, sulphur chunks and copper ingots",
+      "Description": "A 5.56x45mm NATO cartridge for the FX-05. It is not fired by itself. Drag one onto an FX-05 to fill its magazine to 30 rounds.",
+      "DisplayName": "FX-05 Bullet"
     },
     "G3Block:0": {
-      "CRDescription:0": "Modern assault rifle with improved accuracy and handling for versatile combat.",
-      "Description": "A modern assault rifle with advanced polymer construction and enhanced accuracy. Designed for versatile combat situations, it provides a balanced mix of firepower and handling, making it suitable for mid to long-range engagements.",
-      "DisplayName": "G3 Assault Rifle"
+      "CRDescription:0": "Make a G3 from iron blocks, rods, copper blocks and semiconductor blocks",
+      "Description": "Heckler & Koch G3 battle rifle in 7.62x51mm NATO, Gewehr 3. Roller-delayed blowback, built from the Spanish CETME Model 58. The 【entity-Bundeswehr¦canonical_name=Bundeswehr】 standard rifle from 1959 until the G36 replaced it. In game it fires full-auto at 550 rounds per minute from a 20-round magazine. Slower and heavier-hitting than the 5.56 rifles. Drag a G3 Bullet onto it to refill to 20.",
+      "DisplayName": "G3"
     },
     "G3Bullet:0": {
-      "CRDescription:0": "High-caliber ammo for the G3 rifle, ideal for penetrating armor and engaging targets at medium to long range.",
-      "Description": "A 10-round magazine containing 7.62×51mm NATO ammunition for the G3 rifle. Provides reliable penetration and stopping power against armored targets.",
-      "DisplayName": "7.62×51mm NATO Magazine"
+      "CRDescription:0": "Make G3 bullets from bullets, rods and sulphur chunks",
+      "Description": "A 7.62x51mm NATO cartridge for the G3. It is not fired by itself. Drag one onto a G3 to fill its magazine to 20 rounds.",
+      "DisplayName": "G3 Bullet"
     },
     "GrozaBlock:0": {
-      "CRDescription:0": "Compact bullpup assault rifle with integrated grenade launcher for versatile combat.",
-      "Description": "A bullpup assault rifle featuring an integrated grenade launcher system. Compact yet powerful, it excels in close to medium-range combat with high versatility and firepower.",
-      "DisplayName": "Groza Bullpup Assault Rifle"
+      "CRDescription:0": "Make a Groza from iron blocks, rods, semiconductor blocks and diamond blocks",
+      "Description": "Russian OTs-14 Groza bullpup assault rifle, Groza means Thunderstorm. Built on an AKS-74U action for Spetsnaz close-quarters work, with a modular trigger unit that can swap in a 40mm grenade launcher. This is the Groza-1 in 7.62x39mm. In game it fires full-auto at 750 rounds per minute from a 30-round magazine. Drag a Groza Bullet onto it to refill to 30.",
+      "DisplayName": "OTs-14 Groza"
     },
     "GrozaBulletBlock:0": {
-      "CRDescription:0": "Special subsonic ammo for the Groza, ideal for stealth and close-quarters combat.",
-      "Description": "10 rounds of special 9×39mm subsonic ammunition for the Groza rifle. Designed for stealth operations with reduced noise and effective armor penetration.",
-      "DisplayName": "9×39mm Subsonic Ammunition"
+      "CRDescription:0": "Make Groza bullets from bullets, sulphur chunks, diamonds and gunpowder",
+      "Description": "A 7.62x39mm cartridge for the Groza-1. It is not fired by itself. Drag one onto a Groza to fill its magazine to 30 rounds.",
+      "DisplayName": "Groza Bullet"
     },
     "InfectedSpawnEggBlock:0": {
       "Description": "Summons an infected creature when thrown against a solid object. The resulting being displays standard aggressive tendencies, with some variations capable of delivering poison or freezing effects through their attacks."
@@ -600,22 +600,24 @@
       "DisplayName": "Iron Thin Hammer"
     },
     "Izh43Block:0": {
-      "CRDescription:0": "Russian double-barreled shotgun with high damage at close range",
-      "Description": "Double-barrel shotgun firing 8 pellets per shot. Devastating close-range. 2-round capacity, uses Izh43Bullet.",
-      "DisplayName": "IZH-43 Shotgun"
+      "CRDescription:0": "Make an IZh-43 from iron blocks, iron ingots, rods and planks",
+      "Description": "Russian side-by-side double-barrel break-action shotgun in 12 gauge. Holds 2 shells, one per barrel. Aim and release to fire 8 pellets in one wide blast, devastating up close and weak at range. Crouch to tighten the pattern, and drag an IZh-43 Shell onto it to load both barrels.",
+      "DisplayName": "IZh-43"
     },
     "Izh43Bullet:0": {
-      "CRDescription:0": "Craft a set of 2, 12-gauge double shells specifically for the IZH-43.",
-      "Description": "2-round set of 12 gauge double shells specifically for the IZH-43 shotgun.",
-      "DisplayName": "IZH-43 12 Gauge Double Shells"
+      "CRDescription:0": "Make IZh-43 shells from bullets, rods, sulphur chunks and gunpowder",
+      "Description": "A 12 gauge shell loaded with 8 pellets for the IZh-43. It is not fired by itself. Drag one onto an IZh-43 to load both barrels with 2 shots.",
+      "DisplayName": "IZh-43 Shell"
     },
     "KABlock:0": {
-      "Description": "Advanced assault rifle that fires 5.56x45mm rounds. Unlike the AK-47, the KA offers superior accuracy, minimal recoil, and a 40-round magazine. Uses ammunition specifically designed for the KA.",
+      "CRDescription:0": "Make a KA from iron blocks, planks, rods and wire",
+      "Description": "Fictional AK-47 variant tuned for speed and control. Fires full-auto at 900 rounds per minute from a 40-round magazine, with a faster projectile and tighter spread than the AK-47. Dispersion grows much slower while aiming, sneak to hold it steady, and drag a KA Bullet onto it to refill to 40.",
       "DisplayName": "KA"
     },
     "KABulletBlock:0": {
-      "Description": "5.56x45mm ammunition specifically designed for the KA rifle. Offers higher muzzle velocity, improved ballistics compared to standard ammunition, and a 40-round magazine capacity.",
-      "DisplayName": "KA 5.56x45mm Ammunition"
+      "CRDescription:0": "Make KA bullets from bullets, rods, sulphur chunks and copper ingots",
+      "Description": "A copper-tipped 7.62x39mm cartridge for the KA. It is not fired by itself. Drag one onto a KA to fill its magazine to 40 rounds.",
+      "DisplayName": "KA Bullet"
     },
     "LavaAxeBlock:0": {
       "CRDescription:0": "Chops wood with burning fury.",
@@ -672,74 +674,74 @@
       "DisplayName": "Mysterious Letter"
     },
     "M249Block:0": {
-      "CRDescription:0": "Belt-fed light machine gun for sustained automatic fire. Uses 5.56×45mm NATO rounds with manageable recoil.",
-      "Description": "The M249 Squad Automatic Weapon (SAW) is a belt-fed light machine gun that provides sustained automatic fire for infantry squads. Fires 5.56×45mm NATO rounds at a rate of 750-1000 RPM. Has a 100-round belt capacity and uses intermediate cartridges for manageable recoil during automatic fire. Requires M249 ammunition blocks for reloading.",
-      "DisplayName": "M249 SAW"
+      "CRDescription:0": "Make an M249 from iron blocks, rods, diamonds and wire",
+      "Description": "Squad automatic weapon, US adaptation of the Belgian FN Minimi in 5.56x45mm NATO. Belt-fed from a 100-round pouch. Fires full-auto at 850 rounds per minute for sustained suppressive fire. Dispersion grows fast if you hold fire, crouch and fire in bursts to keep it on target, and drag an M249 Belt onto it to refill to 100.",
+      "DisplayName": "M249"
     },
     "M249BulletBlock:0": {
-      "CRDescription:0": "100 rounds of 5.56×45mm NATO ammunition for the M249 SAW. Provides sustained firepower for extended engagements.",
-      "Description": "Ammunition box containing 5.56×45mm NATO rounds for the M249 SAW. Each box provides 100 rounds of belt-fed ammunition. Insert into the M249 to fully reload the weapon to its maximum capacity.",
-      "DisplayName": "M249 Ammunition"
+      "CRDescription:0": "Make M249 belts from bullets, rods, sulphur chunks and gunpowder",
+      "Description": "A linked belt of 5.56x45mm NATO cartridges for the M249. It is not fired by itself. Drag one onto an M249 to load its 100-round pouch.",
+      "DisplayName": "M249 Belt"
     },
     "M4Block:0": {
-      "CRDescription:0": "American M4 carbine with better accuracy than AK-47",
-      "Description": "5.56×45mm carbine firing 3-round bursts. Uses NuevaBala2 projectiles. 22-round magazine, excellent modularity.",
-      "DisplayName": "M4 Carbine"
+      "CRDescription:0": "Make an M4 from iron blocks, rods and wire",
+      "Description": "Shortened carbine version of the M16A2 in 5.56x45mm NATO. Fires full-auto at 800 rounds per minute from a 22-round magazine. A light, accurate carbine, dispersion grows very slowly while aiming, sneak to hold it steady, and drag an M4 Bullet onto it to refill to 22.",
+      "DisplayName": "M4"
     },
     "M4Bullet:0": {
       "CRDescription:0": "5.56×45mm NATO standard ammunition",
-      "Description": "22-round magazine for M4 carbine. Contains 5.56×45mm NATO ammunition.",
-      "DisplayName": "5.56×45mm STANAG Magazine"
+      "Description": "A copper-tipped 5.56x45mm NATO cartridge for the M4. It is not fired by itself. Drag one onto an M4 to fill its magazine to 22 rounds.",
+      "DisplayName": "M4 Bullet"
     },
     "Mac10Block:0": {
-      "CRDescription:0": "Compact .45 ACP machine pistol with high rate of fire",
-      "Description": "Compact machine pistol with extreme rate of fire (~600 RPM). Uses NuevaBala3 projectiles. Intense recoil, 30-round magazine.",
+      "CRDescription:0": "Make a MAC-10 from rods, iron ingots and copper ingots",
+      "Description": "Compact blowback machine pistol and submachine gun in .45 ACP, designed by Gordon Ingram in 1964. Fires full-auto at 1,090 rounds per minute from a 30-round magazine, emptying it in under two seconds. Built for close range, with a wider spread than the rifles, sneak to hold it steady, and drag a MAC-10 Bullet onto it to refill to 30.",
       "DisplayName": "MAC-10"
     },
     "Mac10Bullet:0": {
-      "CRDescription:0": ".45 ACP ammunition for the MAC-10 machine pistol",
-      "Description": "30-round magazine for MAC-10. Contains .45 ACP ammunition.",
-      "DisplayName": ".45 ACP Magazine"
+      "CRDescription:0": "Make MAC-10 bullets from bullets, iron ingots and sulphur chunks",
+      "Description": "A .45 ACP cartridge for the MAC-10. It is not fired by itself. Drag one onto a MAC-10 to fill its magazine to 30 rounds.",
+      "DisplayName": "MAC-10 Bullet"
     },
     "Master308Block:0": {
-      "CRDescription:0": "Long-range precision rifle",
-      "Description": "Precision .308 caliber sniper rifle. Robust design and excellent stability for long-range shots.",
-      "DisplayName": "Master 308"
+      "CRDescription:0": "Make a MASTER308 from iron blocks, rods, diamonds and copper blocks",
+      "Description": "Fictional final rifle, inspired by DayZ .308 WIN weapons like the DMR, LAR and M70 Tundra. Semi-auto designated marksman rifle in .308 Winchester. Fires one round per pull at 125 rounds per minute from a 10-round magazine. Fastest projectile and tightest spread in the set, built for long-range precision. The hammer cocks after 0.5 seconds aiming, drag a MASTER308 Bullet onto it to refill to 10.",
+      "DisplayName": "MASTER308"
     },
     "Master308BulletBlock:0": {
-      "CRDescription:0": "Sniper rifle cartridges",
-      "Description": ".308 caliber ammunition for sniper rifle. High-precision rounds with great stopping power.",
-      "DisplayName": "Master 308 Cartridges"
+      "CRDescription:0": "Make MASTER308 bullets from bullets, sulphur chunks and diamonds",
+      "Description": "A .308 Winchester cartridge for the MASTER308. It is not fired by itself. Drag one onto a MASTER308 to fill its magazine to 10 rounds.",
+      "DisplayName": "MASTER308 Bullet"
     },
     "MendozaBlock:0": {
-      "CRDescription:0": "High-precision semi-automatic rifle for medium to long-range engagements.",
-      "Description": "A semi-automatic rifle renowned for its excellent accuracy and reliability. Ideal for marksmen who require precision at medium to long ranges without the need for full-auto fire.",
-      "DisplayName": "Mendoza Rifle"
+      "CRDescription:0": "Make a Mendoza from iron blocks, rods, diamonds and copper blocks",
+      "Description": "Mexican HM-3 submachine gun in 9mm Luger, designed by Hector Mendoza for Productos Mendoza. Fires full-auto at 600 rounds per minute from a 32-round magazine held in the pistol grip. Slowest projectile in the set, wide spread, and dispersion grows fast while aiming, so use short bursts up close, sneak to hold it steady, and drag a Mendoza Bullet onto it to refill to 32.",
+      "DisplayName": "Mendoza"
     },
     "MendozaBulletBlock:0": {
-      "CRDescription:0": "Precision ammunition for the Mendoza rifle, ideal for medium to long-range engagements.",
-      "Description": "8 rounds of .308 Winchester ammunition, designed for precision shooting. Offers high accuracy and penetration, suitable for hunting and tactical engagements.",
-      "DisplayName": ".308 Winchester Rounds"
+      "CRDescription:0": "Make Mendoza bullets from bullets, sulphur chunks and diamonds",
+      "Description": "A 9mm Luger cartridge for the Mendoza. It is not fired by itself. Drag one onto a Mendoza to fill its magazine to 32 rounds.",
+      "DisplayName": "Mendoza Bullet"
     },
     "MinigunBlock:0": {
-      "CRDescription:0": "Gatling-style minigun with devastating firepower",
-      "Description": "Rotary machine gun firing NuevaBala6 projectiles at ~750 RPM. 100-round capacity, devastating suppression weapon.",
+      "CRDescription:0": "Make a Minigun from rods, iron blocks, diamond blocks and wire",
+      "Description": "American M134 Minigun, a six-barrel rotary machine gun in 7.62x51mm NATO, with Gatling-style barrels driven by an electric motor. Scaled down from the 20mm M61 Vulcan for helicopter suppressive fire in Vietnam. Fires at 2,000 rounds per minute, the lowest real setting, from a 100-round box. Hold aim for 1 second to spin up the barrels, then hold the trigger, with the widest climb in the set, and drag a Minigun Bullet onto it to refill to 100.",
       "DisplayName": "Minigun"
     },
     "MinigunBullet:0": {
-      "CRDescription:0": "100 rounds of 7.62×51mm NATO ammunition for the Minigun",
-      "Description": "100-round ammunition box for Minigun. Contains linked 7.62×51mm NATO belts.",
-      "DisplayName": "7.62×51mm Minigun Ammo Box"
+      "CRDescription:0": "Make Minigun bullets from rods, bullets, diamonds and sulphur chunks",
+      "Description": "A 7.62x51mm NATO cartridge for the Minigun. It is not fired by itself. Drag one onto a Minigun to fill its box to 100 rounds.",
+      "DisplayName": "Minigun Bullet"
     },
     "MP5SSDBlock:0": {
-      "CRDescription:0": "Suppressed submachine gun for stealth and close-quarters combat.",
-      "Description": "A suppressed submachine gun designed for stealth operations. Its integrated suppressor reduces muzzle flash and noise, making it ideal for covert missions and close-quarters combat.",
-      "DisplayName": "MP5SD Submachine Gun"
+      "CRDescription:0": "Make a MP5SSD from iron ingots, rods, copper ingots and planks",
+      "Description": "German MP5SD suppressed submachine gun in 9mm Parabellum, roller-delayed blowback with integral suppressor. SD means Schalldampfer, sound suppressor. Ported barrel bleeds gas to drop standard supersonic 9mm to subsonic. Fires full-auto at 700 rounds per minute from a 30-round box. Quietest gun in the set, tight spread for a submachine gun, and drag a MP5SSD Bullet onto it to refill to 30.",
+      "DisplayName": "MP5SSD"
     },
     "MP5SSDBulletBlock:0": {
-      "CRDescription:0": "Subsonic ammo for MP5SD, ideal for stealth and close-quarters combat.",
-      "Description": "A 12-round magazine with subsonic 9×19mm Parabellum rounds for the MP5SD. Optimized for quiet, effective engagements without sacrificing stopping power.",
-      "DisplayName": "9×19mm Parabellum Magazine"
+      "CRDescription:0": "Make MP5SSD bullets from bullets, sulphur chunks and gunpowder",
+      "Description": "A 9mm Parabellum cartridge for the MP5SSD. It is not fired by itself. Drag one onto a MP5SSD to fill its magazine to 30 rounds.",
+      "DisplayName": "MP5SSD Bullet"
     },
     "NuclearCoinBlock:0": {
       "Description": "A coin forged in a post-apocalyptic world. It cannot be crafted, but can be obtained by killing mobs, completing achievements, and claiming their rewards. Used to trade with the Pirata Hostil Comerciante and for other purposes such as hiring and more, depending on the player's needs.",
@@ -758,14 +760,14 @@
       "DisplayName": "Orange Wood"
     },
     "P90Block:0": {
-      "CRDescription:0": "Compact bullpup PDW with high rate of fire and large magazine",
-      "Description": "Bullpup PDW with 900 RPM rate of fire. Cycles through 6 bullet types. 50-round magazine, 5.7×28mm rounds.",
-      "DisplayName": "FN P90"
+      "CRDescription:0": "Make a P90 from rods, iron ingots and copper ingots",
+      "Description": "Belgian FN P90 personal defense weapon in 5.7x28mm, compact bullpup with straight blowback from a closed bolt. Built with the Five-seven pistol for the NATO request for a compact gun able to beat body armor. Feeds from a 50-round translucent magazine lying flat on top, with cases dropping down through the grip. Fires full-auto at 900 rounds per minute from a 50-round box. As steady as a sniper, fast small round, and drag a P90 Bullet onto it to refill to 50.",
+      "DisplayName": "P90"
     },
     "P90BulletBlock:0": {
-      "CRDescription:0": "5.7×28mm ammunition for the FN P90 PDW",
-      "Description": "50-round top-mounted magazine for FN P90. Contains 5.7×28mm rounds.",
-      "DisplayName": "5.7×28mm P90 Magazine"
+      "CRDescription:0": "Make P90 bullets from rods, sulphur chunks and bullets",
+      "Description": "A 5.7x28mm cartridge for the P90. It is not fired by itself. Drag one onto a P90 to fill its magazine to 50 rounds.",
+      "DisplayName": "P90 Bullet"
     },
     "PearBlock:0": {
       "Description": "A sweet and soft fruit that provides moderate nutrition and contributes to hydration. Found on pear trees in slightly warmer and more humid temperate zones than apples, at low to medium altitude.",
@@ -832,14 +834,14 @@
       "DisplayName": "Repeating Crossbow"
     },
     "RevolverBlock:0": {
-      "CRDescription:0": "Classic .357 Magnum revolver with excellent stopping power",
-      "Description": "Classic revolver firing powerful single shots. Uses NuevaBala4 projectiles. 6-round cylinder, high stopping power.",
+      "CRDescription:0": "Make a revolver from rods, iron ingots and copper ingots",
+      "Description": "Classic six-shooter handgun with a revolving cylinder behind a single barrel. Each pull lines up the next chamber with the barrel, no magazine. Holds 6 rounds in the cylinder. Fires one shot per aim, like a musket, with no full-auto and no climb while aiming. Tightest straight shot, loudest report, and drag a Revolver Bullet onto it to refill to 6.",
       "DisplayName": "Revolver"
     },
     "RevolverBulletBlock:0": {
-      "CRDescription:0": ".357 Magnum rounds for reliable penetration",
-      "Description": "6-round speedloader for revolver. Contains .357 Magnum ammunition.",
-      "DisplayName": ".357 Magnum Revolver Rounds"
+      "CRDescription:0": "Make revolver bullets from rods, sulphur chunks and bullets",
+      "Description": "A cartridge for the Revolver. It is not fired by itself. Drag one onto a Revolver to fill its cylinder to 6 rounds.",
+      "DisplayName": "Revolver Bullet"
     },
     "RottenAppleBlock:0": {
       "Description": "A decayed apple covered in brown spots and mold. Eating it may cause food poisoning and offers no nutritional value.",
@@ -874,14 +876,14 @@
       "DisplayName": "Rotten Watermelon"
     },
     "SCARBlock:0": {
-      "CRDescription:0": "Versatile battle rifle with excellent accuracy and modular design",
-      "Description": "Modular battle rifle with excellent accuracy. Cycles through 6 bullet types. 600 RPM, 30-round magazine.",
-      "DisplayName": "FN SCAR"
+      "CRDescription:0": "Make a SCAR from rods, iron blocks and diamond",
+      "Description": "Belgian FN SCAR-H battle rifle in 7.62x51mm NATO, gas-operated short-stroke piston with rotating bolt. Built for US Special Operations Command as a modular rifle family. Fires full-auto at 550 rounds per minute from a 20-round box. Clean aim with no climb, strong long round, and drag a SCAR Bullet onto it to refill to 20.",
+      "DisplayName": "SCAR"
     },
     "SCARBulletBlock:0": {
-      "CRDescription:0": "7.62×51mm NATO ammunition for the FN SCAR battle rifle",
-      "Description": "20-round magazine for FN SCAR-H. Contains 7.62×51mm NATO ammunition.",
-      "DisplayName": "7.62×51mm SCAR Magazine"
+      "CRDescription:0": "Make SCAR bullets from rods, sulphur chunks, bullets and gunpowder",
+      "Description": "A 7.62x51mm NATO cartridge for the SCAR. It is not fired by itself. Drag one onto a SCAR to fill its magazine to 20 rounds.",
+      "DisplayName": "SCAR Bullet"
     },
     "ScyteBlock:0": {
       "Description": "The Scythe is a long, curved-bladed weapon originally designed as a farming tool for cutting crops, but in dark fantasy it is seen as a weapon of death, often wielded by demons, skeletons, and reapers. In this world, the Scythe cannot be crafted because it has no recipe and is extremely difficult to obtain. The only way to acquire the Scythe is by killing El Señor De Las Tumbas Moradas. Be careful: its lethality is extreme, capable of killing you with a single strike.",
@@ -925,14 +927,14 @@
       "DisplayName": "Slingshot"
     },
     "SniperBlock:0": {
-      "CRDescription:0": "High-powered bolt-action sniper rifle with scope for long-range precision",
-      "Description": "Bolt-action precision rifle for extreme long-range engagements. Equipped with high-magnification scope. Delivers single-shot kills with proper aim. Requires steady positioning and patience.",
-      "DisplayName": "Sniper Rifle"
+      "CRDescription:0": "Make a sniper from rods, iron blocks and semiconductor blocks",
+      "Description": "Barrett M82 anti-materiel rifle in .50 BMG, recoil-operated with rotating bolt. Built to punch through equipment at long range, not to spray. In game it loads 1 round at a time and fires on release. Aim more than 0.2 seconds and it opens a real scope view with zoom you control. The tightest aim in the game, the fastest bullet, and the loudest shot. If you are too close it refuses to aim. Drag a Sniper Bullet onto it to load its single round.",
+      "DisplayName": "Sniper"
     },
     "SniperBullet:0": {
-      "CRDescription:0": "5 rounds of 7.62×51mm match-grade ammunition for the sniper rifle",
-      "Description": "5-round stripper clip for sniper rifle. Contains 7.62×51mm match-grade ammunition.",
-      "DisplayName": "7.62×51mm Sniper Rounds"
+      "CRDescription:0": "Make sniper bullets from rods, sulphur chunks, bullets and diamond",
+      "Description": "A .50 BMG cartridge for the Sniper. It is not fired by itself. Drag one onto a Sniper to load its single round.",
+      "DisplayName": "Sniper Bullet"
     },
     "SparksterSwordBlock:0": {
       "CRDescription:0": "Craft a diamond machete, a diamond, a semiconductor block, and a wire in a cross pattern with the diamond in the top center position",
@@ -940,14 +942,14 @@
       "DisplayName": "Sparkster's Energy Sword"
     },
     "SPAS12Block:0": {
-      "CRDescription:0": "Italian combat shotgun with pump-action and semi-auto modes",
-      "Description": "Combat shotgun firing 8 pellets per shot. 8-round capacity. Can fire in pump or semi-auto modes.",
-      "DisplayName": "SPAS-12 Combat Shotgun"
+      "CRDescription:0": "Make a SPAS-12 from iron blocks, rods, iron ingots and planks",
+      "Description": "Franchi SPAS-12 combat shotgun in 12 gauge, Special Purpose Automatic Shotgun. Dual-mode in real life: gas-operated semi-auto or pump-action for low-pressure shells. In game it fires semi-auto at 240 rounds per minute from an 8-round tube. Each shell throws 8 pellets in a wide cone, so it hits hard up close and falls off fast at range. Drag a SPAS-12 Shell onto it to refill to 8.",
+      "DisplayName": "SPAS-12"
     },
     "SPAS12BulletBlock:0": {
-      "CRDescription:0": "Craft a box of 8, 12-gauge shells specifically for the SPAS-12.",
-      "Description": "8-round box of 12 gauge shells specifically for the SPAS-12 shotgun.",
-      "DisplayName": "SPAS-12 12 Gauge Shells"
+      "CRDescription:0": "Make SPAS-12 shells from bullets, rods, sulphur chunks and gunpowder",
+      "Description": "A 12 gauge 2 3/4 inch shell for the SPAS-12. One shell throws 8 pellets. It is not fired by itself. Drag one onto a SPAS-12 to fill its tube to 8 rounds.",
+      "DisplayName": "SPAS-12 Shell"
     },
     "StoneAxeOriginalBlock:0": {
       "CRDescription:0": "Primitive but effective - pre-2.2",
@@ -1004,14 +1006,14 @@
       "DisplayName": "Trident"
     },
     "UziBlock:0": {
-      "CRDescription:0": "Israeli submachine gun with better stability than Mac-10",
-      "Description": "Iconic submachine gun with high rate of fire (~750 RPM). Uses NuevaBala2 projectiles. 30-round magazine.",
+      "CRDescription:0": "Make an Uzi from rods, iron ingots and iron blocks",
+      "Description": "Israeli UZI submachine gun in 9x19mm Parabellum, designed by Major Uziel Gal. Open-bolt blowback with a telescoping bolt that wraps around the barrel, so the magazine sits in the pistol grip and the whole gun stays short. In game it fires full-auto at 600 rounds per minute from a 30-round magazine. It sprays wider than the rifles but holds its aim longer before fatigue sets in. Drag an Uzi Bullet onto it to refill to 30.",
       "DisplayName": "Uzi"
     },
     "UziBullet:0": {
-      "CRDescription:0": "9×19mm Parabellum ammunition for the Uzi submachine gun",
-      "Description": "32-round magazine for Uzi submachine gun. Contains 9×19mm Parabellum rounds.",
-      "DisplayName": "9×19mm Uzi Magazine"
+      "CRDescription:0": "Make Uzi bullets from iron rods and sulphur",
+      "Description": "A 9x19mm Parabellum cartridge for the Uzi. It is not fired by itself. Drag one onto an Uzi to fill its magazine to 30 rounds.",
+      "DisplayName": "Uzi Bullet"
     },
     "WaterBowlBlock:0": {
       "Description": "A bowl filled with water. It may not be safe to drink.",
