@@ -10,8 +10,8 @@ namespace Game
 {
 	public class AchievementsWidget : CanvasWidget
 	{
+		private BevelledButtonWidget m_festivalButton;
 		public static string fName = "AchievementsWidget";
-
 		private ComponentPlayer m_componentPlayer;
 		private BevelledButtonWidget m_closeButton;
 		private StackPanelWidget m_achievementsStack;
@@ -181,6 +181,7 @@ namespace Game
 			};
 			Children.Add(m_paintButton);
 			ApplyResponsiveLayout();
+			CreateFestivalButton();
 
 			if (m_titleLabel != null) m_titleLabel.Text = LanguageControl.Get(fName, 0);
 			if (m_closeButton != null) m_closeButton.Text = LanguageControl.Get(fName, 1);
@@ -822,14 +823,28 @@ namespace Game
 				if (m_componentPlayer?.ComponentGui != null) m_componentPlayer.ComponentGui.ModalPanelWidget = null;
 				return;
 			}
-			if (m_paintButton != null && m_paintButton.IsClicked && !m_isBgTransitioning) ChangeBackground();
 
-			if (CheckFilterClick(m_filterAllButton, AchievementFilter.All) || CheckFilterClick(m_filterCompletedButton, AchievementFilter.Completed) || CheckFilterClick(m_filterPendingButton, AchievementFilter.Pending) || CheckFilterClick(m_filterClaimableButton, AchievementFilter.Claimable))
+			if (m_paintButton != null && m_paintButton.IsClicked && !m_isBgTransitioning)
+				ChangeBackground();
+
+			if (CheckFilterClick(m_filterAllButton, AchievementFilter.All) ||
+				CheckFilterClick(m_filterCompletedButton, AchievementFilter.Completed) ||
+				CheckFilterClick(m_filterPendingButton, AchievementFilter.Pending) ||
+				CheckFilterClick(m_filterClaimableButton, AchievementFilter.Claimable))
 			{
 				UpdateFilterButtonStyles();
 				ReorderAchievements();
 			}
 
+			// FESTIVAL - botón abre diálogo estilo EditSign, no panel encima.
+			UpdateFestivalButtonVisibility();
+			if (m_festivalButton != null && m_festivalButton.IsVisible && m_festivalButton.IsClicked)
+			{
+				if (m_componentPlayer?.GuiWidget != null)
+					DialogsManager.ShowDialog(m_componentPlayer.GuiWidget, new FestivalConfigDialog(m_componentPlayer));
+			}
+
+			// RECOMPENSAS
 			if (!m_isBgTransitioning)
 			{
 				foreach (var kvp in m_achievementItems)
@@ -837,18 +852,66 @@ namespace Game
 					var btn = kvp.Value.ClaimButton;
 					if (btn == null || !btn.IsClicked || !btn.IsEnabled) continue;
 					if (!(btn.Tag is AchievementButtonData data)) continue;
-					bool success = AchievementsManager.ClaimAchievementReward(m_componentPlayer, kvp.Key, data.RewardAmount);
+
+					bool success = AchievementsManager.ClaimAchievementReward(
+						m_componentPlayer, kvp.Key, data.RewardAmount);
+
 					if (success)
 					{
 						btn.IsEnabled = false;
 						btn.Color = Color.Gray;
-						m_componentPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get("AchievementsMessages", 3), Color.Green, false, true);
+
+						m_componentPlayer.ComponentGui.DisplaySmallMessage(
+							LanguageControl.Get("AchievementsMessages", 3),
+							Color.Green, false, true);
+
 						var audio = m_componentPlayer.Project.FindSubsystem<SubsystemAudio>(true);
-						if (audio != null) audio.PlaySound("Audio/UI/success", 1f, 0f, m_componentPlayer.ComponentBody.Position, 10f, false);
+						if (audio != null)
+							audio.PlaySound(
+								"Audio/UI/success", 1f, 0f,
+								m_componentPlayer.ComponentBody.Position, 10f, false);
+
 						m_needsReorder = true;
 					}
 				}
 			}
+		}
+
+		private void CreateFestivalButton()
+		{
+			if (m_festivalButton != null) return;
+			m_festivalButton = new BevelledButtonWidget
+			{
+				Text = "Fiesta",
+				Size = new Vector2(110f * m_scaleX, 32f * m_scaleY),
+				FontScale = 0.7f * m_fontScale,
+				HorizontalAlignment = WidgetAlignment.Center,
+				VerticalAlignment = WidgetAlignment.Center,
+				CenterColor = new Color(100, 0, 150),
+				BevelColor = new Color(150, 100, 220),
+				IsVisible = false
+			};
+			var filtersRow = Children.Find<StackPanelWidget>("FiltersRow", true);
+			if (filtersRow != null)
+			{
+				filtersRow.Children.Add(new CanvasWidget { Size = new Vector2(8f * m_scaleX, 0) });
+				filtersRow.Children.Add(m_festivalButton);
+			}
+			else
+			{
+				Children.Add(m_festivalButton);
+			}
+		}
+
+		private void UpdateFestivalButtonVisibility()
+		{
+			if (m_festivalButton == null) return;
+			var sub = m_componentPlayer?.Project?.FindSubsystem<SubsystemAchievements>(true);
+			if (sub == null) { m_festivalButton.IsVisible = false; return; }
+			bool allDone = m_totalAchievements > 0 && sub.GetUnlockedAchievementCount() >= m_totalAchievements;
+			bool active = AchievementsManager.IsCelebrationActive;
+			m_festivalButton.IsVisible = allDone || active;
+			m_festivalButton.CenterColor = active ? new Color(150, 120, 0) : new Color(100, 0, 150);
 		}
 
 		private bool CheckFilterClick(BevelledButtonWidget button, AchievementFilter filter)
