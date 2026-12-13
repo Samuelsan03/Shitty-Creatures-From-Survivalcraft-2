@@ -21,7 +21,7 @@ namespace Game
 
 			this.m_cancelFestivalButton = new BevelledButtonWidget
 			{
-				Text = "Cancelar fiesta",
+				Text = LanguageControl.Get(fName, 7),
 				Size = new Vector2(160f, 36f),
 				FontScale = 0.7f,
 				HorizontalAlignment = WidgetAlignment.Center,
@@ -70,8 +70,8 @@ namespace Game
 				if (!AchievementsManager.FestivalMusicEnabled && !AchievementsManager.FestivalFireworksEnabled && !AchievementsManager.FestivalDancesEnabled)
 				{
 					this.m_componentPlayer.ComponentGui.DisplaySmallMessage(
-						"Activa al menos una opción para empezar la fiesta",
-						Color.White, false, false);
+	LanguageControl.Get(fName, 8),
+	Color.White, false, false);
 					return;
 				}
 				AchievementsManager.StartFestivalWithConfig(this.m_componentPlayer);
@@ -89,34 +89,37 @@ namespace Game
 		{
 			bool active = AchievementsManager.IsCelebrationActive;
 			this.m_configPage.IsVisible = true;
-			this.m_titleLabel.Text = active ? "Fiesta en curso" : "¡Fiesta lista! Configura antes de empezar";
+			this.m_titleLabel.Text = active ? LanguageControl.Get(fName, 1) : LanguageControl.Get(fName, 0);
 			this.m_cancelFestivalButton.IsVisible = active;
+			this.m_startButton.Text = LanguageControl.Get(fName, 5);
+			this.m_cancelButton.Text = LanguageControl.Get(fName, 6);
+			this.m_cancelFestivalButton.Text = LanguageControl.Get(fName, 7);
 			bool musicOn = AchievementsManager.FestivalMusicEnabled;
-			this.m_musicToggle.Text = musicOn ? "Música: ON" : "Música: OFF";
+			this.m_musicToggle.Text = LanguageControl.Get(fName, 2) + ": " + (musicOn ? LanguageControl.On : LanguageControl.Off);
 			this.m_startButton.IsVisible = !active;
 			this.m_musicToggle.CenterColor = musicOn ? new Color(0, 90, 0) : new Color(70, 70, 70);
 			bool fireworksOn = AchievementsManager.FestivalFireworksEnabled;
-			this.m_fireworksToggle.Text = fireworksOn ? "Fuegos: ON" : "Fuegos: OFF";
+			this.m_fireworksToggle.Text = LanguageControl.Get(fName, 3) + ": " + (fireworksOn ? LanguageControl.On : LanguageControl.Off);
 			this.m_fireworksToggle.CenterColor = fireworksOn ? new Color(0, 90, 0) : new Color(70, 70, 70);
 			bool dancesOn = AchievementsManager.FestivalDancesEnabled;
-			this.m_dancesToggle.Text = dancesOn ? "Bailes: ON" : "Bailes: OFF";
+			this.m_dancesToggle.Text = LanguageControl.Get(fName, 4) + ": " + (dancesOn ? LanguageControl.On : LanguageControl.Off);
 			this.m_dancesToggle.CenterColor = dancesOn ? new Color(0, 90, 0) : new Color(70, 70, 70);
-			this.FitButton(this.m_musicToggle);
-			this.FitButton(this.m_fireworksToggle);
-			this.FitButton(this.m_dancesToggle);
-			this.FitButton(this.m_startButton);
-			this.FitButton(this.m_cancelButton);
-			this.FitButton(this.m_cancelFestivalButton);
+			this.FitButton(this.m_musicToggle, 280f);
+			this.FitButton(this.m_fireworksToggle, 280f);
+			this.FitButton(this.m_dancesToggle, 280f);
+			this.FitButton(this.m_startButton, 220f);
+			this.FitButton(this.m_cancelButton, 220f);
+			this.FitButton(this.m_cancelFestivalButton, 220f);
 		}
 
-		private void FitButton(BevelledButtonWidget button)
+		private void FitButton(BevelledButtonWidget button, float maxWidth)
 		{
 			if (button == null) return;
 			float scale = button.FontScale;
 			float textWidth = LabelWidget.BitmapFont.MeasureText(button.Text, new Vector2(scale, scale), Vector2.Zero).X;
 			float width = textWidth + 32f;
 			if (width < 110f) width = 110f;
-			if (width > 220f) width = 220f;
+			if (width > maxWidth) width = maxWidth;
 			button.Size = new Vector2(width, 40f);
 		}
 
@@ -136,5 +139,6 @@ namespace Game
 		public BevelledButtonWidget m_liveMusicButton;
 		public BevelledButtonWidget m_cancelFestivalButton;
 		public BevelledButtonWidget m_liveCloseButton;
+		public static string fName = "FestivalConfigDialog";
 	}
 }
