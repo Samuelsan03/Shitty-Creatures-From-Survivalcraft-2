@@ -619,13 +619,13 @@
       "DisplayName": "KA 子弹"
     },
     "LavaAxeBlock:0": {
-      "CRDescription:0": "以燃烧之怒砍伐木材。",
-      "Description": "以燃烧之怒砍伐木材",
+      "CRDescription:0": "将钻石斧与岩浆熔炼",
+      "Description": "一把经过岩浆重新锻造的钻石斧。它仍然可以砍伐木材，但熔岩斧刃也能像武器一样造成伤害。它大约有一半的几率无法命中，因此命中时威力强大，未命中时则毫无效果。它的耐久度远高于木制或石制工具。",
       "DisplayName": "熔岩斧"
     },
     "LavaHammerBlock:0": {
-      "CRDescription:0": "以火山之力粉碎岩石。",
-      "Description": "以火山之力粉碎岩石",
+      "CRDescription:0": "将铁锤与岩浆熔炼",
+      "Description": "一把经过岩浆重新锻造的铁锤。它不是武器，而是一件破坏工具。在这套工具中，它拥有最高的采掘能力，因此破坏坚硬方块的速度比镐子更快。它与其他熔岩工具一样，拥有非常持久的耐久度。",
       "DisplayName": "熔岩锤"
     },
     "LavaLongspearBlock:0": {
@@ -634,18 +634,18 @@
       "DisplayName": "熔岩长矛"
     },
     "LavaMacheteBlock:0": {
-      "CRDescription:0": "熔化的刀刃，以灼热的精确度肢解。",
-      "Description": "熔铸之刃，以炽热精度肢解敌人",
+      "CRDescription:0": "将钻石砍刀与岩浆熔炼",
+      "Description": "一把经过岩浆重新锻造的钻石砍刀。它专为近距离劈砍而设计，大多数攻击都能命中，并且可以造成高额伤害。这是一把攻击迅速的利刃，能够长时间保持锋利。",
       "DisplayName": "熔岩砍刀"
     },
     "LavaPickaxeBlock:0": {
-      "CRDescription:0": "以熔化的力量开采矿石。",
-      "Description": "以熔岩之力挖掘矿石",
+      "CRDescription:0": "将钻石镐与岩浆熔炼",
+      "Description": "一把经过岩浆重新锻造的钻石镐。在这套工具中，它破坏坚硬方块的能力仅次于熔岩锤。它在战斗中造成的伤害并不高，其设计目的是持续不断地挖掘石头。",
       "DisplayName": "熔岩镐"
     },
     "LavaRakeBlock:0": {
-      "CRDescription:0": "以火山效率耕作土壤。",
-      "Description": "以火山效率耕作土壤",
+      "CRDescription:0": "将钻石耙与岩浆熔炼",
+      "Description": "一把经过岩浆重新锻造的钻石耙。它的各个方向都拥有相同的均衡性能，因为它并不是用来破坏方块或战斗的。它可以将土地整理成适合种植的状态，而且不容易磨损。",
       "DisplayName": "熔岩耙"
     },
     "LavaSharpHammerBlock:0": {
@@ -654,14 +654,14 @@
       "DisplayName": "熔岩锋利锤"
     },
     "LavaShovelBlock:0": {
-      "CRDescription:0": "挖掘泥土如热黄油般顺畅。",
-      "Description": "挖掘泥土如热黄油般顺畅",
+      "CRDescription:0": "将钻石铲与岩浆熔炼",
+      "Description": "一把经过岩浆重新锻造的钻石铲。它是这套工具中挖掘松软地面的速度最快的工具。它并非为战斗而设计，而是用于快速挖掘和搬运沙子、沙砾与泥土，并且能够持续工作。",
       "DisplayName": "熔岩铲"
     },
     "LavaSpearBlock:0": {
-      "CRDescription:0": "在岩浆中锻造 - 烧穿一切。",
-      "Description": "在岩浆中锻造而成 - 可烧穿一切",
-      "DisplayName": "熔岩长矛"
+      "CRDescription:0": "将钻石长矛与岩浆熔炼",
+      "Description": "一把经过岩浆重新锻造的钻石长矛。它既可以手持攻击，也可以投掷。投掷出去后，它会刺入目标并保持飞行方向。无论手持还是投掷，都能造成高额伤害，而且大多数投掷都能命中目标。",
+      "DisplayName": "熔岩矛"
     },
     "LavaThinHammerBlock:0": {
       "CRDescription:0": "用铁锤熔炼一把熔岩镐。",
@@ -952,9 +952,9 @@
       "DisplayName": "SPAS-12霰弹"
     },
     "StoneAxeOriginalBlock:0": {
-      "CRDescription:0": "原始但有效的石斧。",
-      "Description": "原始但有效 - 2.2 之前",
-      "DisplayName": "石斧（原始）"
+      "CRDescription:0": "使用圆石台阶和木棍制作",
+      "Description": "2.2版本之前的旧式石斧，并非后来推出的通用石斧。使用3块圆石台阶和2根木棍制作。砍伐和破坏方块的效果比木制工具更好，耐用性也更高，但仍然经常挥空。",
+      "DisplayName": "石斧"
     },
     "StoneLongspearBlock:0": {
       "CRDescription:0": "使用圆石、一根木棍和一把石矛来制作石制长矛。",
@@ -962,23 +962,23 @@
       "DisplayName": "石制长矛"
     },
     "StoneMacheteBlock:0": {
-      "CRDescription:0": "回到石头也能砍的时代。",
-      "Description": "回到石头也能砍的时代 - 2.0 版本的回忆",
-      "DisplayName": "石砍刀"
+      "CRDescription:0": "使用圆石台阶和一根木棍制作",
+      "Description": "2.2版本之前的旧式石刃，使用2块圆石台阶和1根木棍制作。与这套旧式工具中的其他刀刃相比，它的攻击力更强，命中频率更高，而且比木制刀刃更加耐用。",
+      "DisplayName": "石制砍刀"
     },
     "StonePickaxeBlock:0": {
-      "CRDescription:0": "回到石器时代的采矿工具。",
-      "Description": "我怎么能忘记过去的日子呢，兄弟？ :\")",
+      "CRDescription:0": "使用圆石和木棍制作",
+      "Description": "2.2版本之前的旧式石镐，使用圆石和木棍制作。它是这套旧式工具中破坏坚硬方块能力最强的工具，耐用程度与石斧相同，但几乎无法用作武器。",
       "DisplayName": "石镐"
     },
     "StoneRakeBlock:0": {
-      "CRDescription:0": "古老的农耕工具，回归本源。",
-      "Description": "古老的农耕工具 - 回归本源",
+      "CRDescription:0": "使用圆石和木棍制作",
+      "Description": "2.2版本之前的旧式石耙，使用2块圆石和2根木棍制作。它仅用于整理土地以便播种，不适合破坏方块或战斗，但石制耙齿比木制耙齿更加耐用。",
       "DisplayName": "石耙"
     },
     "StoneShovelBlock:0": {
-      "CRDescription:0": "石器时代的挖掘工具。",
-      "Description": "石器时代的科技复兴",
+      "CRDescription:0": "使用一块圆石台阶和木棍制作",
+      "Description": "2.2版本之前的旧式石铲，使用1块圆石台阶和2根木棍制作。它是这套旧式工具中挖掘松软地面的速度最快的铲子，耐用度是木铲的两倍。",
       "DisplayName": "石铲"
     },
     "TargetStickBlock:0": {
@@ -1024,8 +1024,8 @@
       "DisplayName": "西瓜"
     },
     "WoodAxeBlock:0": {
-      "CRDescription:0": "回到基础的木斧。",
-      "Description": "回到基础——就像过去的日子",
+      "CRDescription:0": "使用木板和木棍制作",
+      "Description": "2.2版本之前的旧式木斧，使用3块木板和2根木棍制作。它可以砍伐木材并造成沉重的打击，但经常挥空，而且木制斧刃比任何石制版本都更容易磨损。",
       "DisplayName": "木斧"
     },
     "WoodenLongspearBlock:0": {
@@ -1034,18 +1034,18 @@
       "DisplayName": "木制长矛"
     },
     "WoodMacheteBlock:0": {
-      "CRDescription:0": "经典的木制砍刀。",
-      "Description": "来自 2.0 版本的经典工具",
-      "DisplayName": "木砍刀"
+      "CRDescription:0": "使用木台阶和一根木棍制作",
+      "Description": "2.2版本之前的旧式木刃，使用2块木台阶和1根木棍制作。它挥动速度快，命中次数比木斧更多，但它是这套木制工具中耐用度最低的工具，而且攻击力不如石制砍刀。",
+      "DisplayName": "木制砍刀"
     },
     "WoodPickaxeBlock:0": {
-      "CRDescription:0": "怀旧的木制采矿工具。",
-      "Description": "怀旧采矿 - 2.1 之前的时代",
+      "CRDescription:0": "使用木板和木棍制作",
+      "Description": "2.2版本之前的旧式木镐，使用3块木板和2根木棍制作。它是木制工具中破坏坚硬方块的最佳选择，但战斗能力较弱，而且不够耐用。",
       "DisplayName": "木镐"
     },
     "WoodShovelBlock:0": {
-      "CRDescription:0": "简单的木制挖掘工具。",
-      "Description": "简单的挖掘 - 回到生活更简单的时代",
+      "CRDescription:0": "使用一块木板和木棍制作",
+      "Description": "2.2版本之前的旧式木铲，使用1块木板和2根木棍制作。它挖掘松软地面的速度比徒手更快，但耐用度与这套木制工具中最低的工具相同。",
       "DisplayName": "木铲"
     }
   },
