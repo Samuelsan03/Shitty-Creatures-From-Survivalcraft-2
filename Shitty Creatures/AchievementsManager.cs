@@ -18,6 +18,62 @@ namespace Game
 		private static double s_lastDayCheckGameTime = -1.0;
 		private const double DAY_CHECK_INTERVAL = 5.0;
 		private static Dictionary<int, int> s_achievementRewards;
+		private static Dictionary<int, int> s_achievementTitleKeys;
+		private static bool s_festivalMusicFallback = true;
+		private static bool s_festivalFireworksFallback = true;
+		private static bool s_festivalDancesFallback = true;
+		private static bool s_festivalMusicMutedFallback = false;
+		private static bool s_festivalConfigPendingFallback = false;
+
+		public static bool FestivalMusicEnabled
+		{
+			get => s_subsystemAchievements != null ? s_subsystemAchievements.FestivalMusicEnabled : s_festivalMusicFallback;
+			set { if (s_subsystemAchievements != null) s_subsystemAchievements.SetFestivalMusicEnabled(value); s_festivalMusicFallback = value; }
+		}
+		public static bool FestivalFireworksEnabled
+		{
+			get => s_subsystemAchievements != null ? s_subsystemAchievements.FestivalFireworksEnabled : s_festivalFireworksFallback;
+			set { if (s_subsystemAchievements != null) s_subsystemAchievements.SetFestivalFireworksEnabled(value); s_festivalFireworksFallback = value; }
+		}
+		public static bool FestivalDancesEnabled
+		{
+			get => s_subsystemAchievements != null ? s_subsystemAchievements.FestivalDancesEnabled : s_festivalDancesFallback;
+			set { if (s_subsystemAchievements != null) s_subsystemAchievements.SetFestivalDancesEnabled(value); s_festivalDancesFallback = value; }
+		}
+		public static bool FestivalMusicMuted
+		{
+			get => s_subsystemAchievements != null ? s_subsystemAchievements.IsFestivalMusicMuted() : s_festivalMusicMutedFallback;
+			set { if (s_subsystemAchievements != null) s_subsystemAchievements.SetFestivalMusicMuted(value); s_festivalMusicMutedFallback = value; }
+		}
+		public static bool IsFestivalConfigPending
+		{
+			get => s_subsystemAchievements != null ? s_subsystemAchievements.IsFestivalConfigPending() : s_festivalConfigPendingFallback;
+			set { if (s_subsystemAchievements != null) s_subsystemAchievements.SetFestivalConfigPending(value); s_festivalConfigPendingFallback = value; }
+		}
+
+		public static void StartFestivalWithConfig(ComponentPlayer player)
+		{
+			if (player == null || player.Project == null) return;
+			if (!IsFestivalConfigPending) return;
+			IsFestivalConfigPending = false;
+			FestivalMusicMuted = false;
+			RestartCelebration(player, s_celebrationMusic.Duration);
+		}
+
+		public static void StopFestivalMusic()
+		{
+			if (!IsCelebrationActive) return;
+			FestivalMusicMuted = true;
+			try { InGameMusicManager.FadeOutAndStop(); } catch { }
+		}
+
+		public static void ResumeFestivalMusic(ComponentPlayer player)
+		{
+			if (!IsCelebrationActive) return;
+			FestivalMusicMuted = false;
+			if (player == null || !FestivalMusicEnabled) return;
+			try { InGameMusicManager.PlayMusic(s_celebrationMusic.Path, 0f, InGameMusicManager.MusicContext.Achievement); } catch { }
+		}
 
 		// Eventos para actualizar UI
 		public static event Action<ComponentPlayer, int, int> OnInfectedCounterChanged;
@@ -48,8 +104,9 @@ namespace Game
 
 		private static void LoadAchievementRewards()
 		{
-			if (s_achievementRewards != null) return;
+			if (s_achievementRewards != null && s_achievementTitleKeys != null) return;
 			s_achievementRewards = new Dictionary<int, int>();
+			s_achievementTitleKeys = new Dictionary<int, int>();
 			try
 			{
 				XElement achievementsXml = ContentManager.Get<XElement>("AchievementsData");
@@ -62,7 +119,9 @@ namespace Game
 				{
 					int number = (int)elem.Attribute("AchievementNumber");
 					int reward = (int)elem.Attribute("Reward");
+					int titleKey = (int)elem.Attribute("TitleKey");
 					s_achievementRewards[number] = reward;
+					s_achievementTitleKeys[number] = titleKey;
 				}
 			}
 			catch (Exception ex)
@@ -70,6 +129,15 @@ namespace Game
 				Log.Error($"[AchievementsManager] Error cargando recompensas: {ex.Message}");
 			}
 		}
+
+		private static string GetAchievementTitle(int achievementNumber)
+		{
+			if (s_achievementTitleKeys == null) LoadAchievementRewards();
+			if (s_achievementTitleKeys != null && s_achievementTitleKeys.TryGetValue(achievementNumber, out int titleKey))
+				return LanguageControl.Get(AchievementsWidget.fName, "Titles", titleKey.ToString());
+			return string.Empty;
+		}
+
 
 		private static int GetRewardForAchievement(int achievementNumber)
 		{
@@ -124,24 +192,33 @@ namespace Game
 			}
 
 			// --- RESTAURAR CELEBRACIÓN SI ESTABA ACTIVA Y AÚN NO HA TERMINADO ---
-			// Solo restaurar si el MUNDO ACTUAL tiene la bandera activa (no estado residual estático)
-			if (s_subsystemAchievements != null && s_subsystemAchievements.IsAllAchievementsCelebrationTriggered())
+			// Solo restaurar si el MUNDO ACTUAL tiene la bandera activa
+			// y NO hay una configuración de festival pendiente.
+			if (s_subsystemAchievements != null &&
+				!s_subsystemAchievements.IsFestivalConfigPending() &&
+				s_subsystemAchievements.IsAllAchievementsCelebrationTriggered())
 			{
 				double endTime = s_subsystemAchievements.GetCelebrationEndTime();
 				double now = Time.RealTime;
+
 				if (endTime > now)
 				{
 					// Aún queda tiempo, reactivar celebración
 					double remaining = endTime - now;
-					// Retrasar la restauración hasta el próximo frame para asegurar que todos los suscriptores (ej. ShittyCreaturesModLoader) ya estén listos
+
+					// Retrasar la restauración hasta el próximo frame
+					// para asegurar que todos los suscriptores ya estén listos.
 					GameManager.SyncDispatcher.Add(() =>
 					{
 						var playersSubsystem = project.FindSubsystem<SubsystemPlayers>(true);
-						if (playersSubsystem != null && playersSubsystem.ComponentPlayers.Count > 0)
+
+						if (playersSubsystem != null &&
+							playersSubsystem.ComponentPlayers.Count > 0)
 						{
 							ComponentPlayer anyPlayer = playersSubsystem.ComponentPlayers[0];
 							RestartCelebration(anyPlayer, remaining);
 						}
+
 						return true;
 					});
 				}
@@ -724,9 +801,12 @@ namespace Game
 
 			int reward = GetRewardForAchievement(achievementNumber);
 
+			string title = GetAchievementTitle(achievementNumber);
+			if (string.IsNullOrEmpty(title)) title = displayName;
+
 			// Mostrar mensaje del logro
 			player.ComponentGui.DisplayLargeMessage(
-				string.Format(LanguageControl.Get("AchievementsMessages", 0), displayName),
+				string.Format(LanguageControl.Get("AchievementsMessages", 0), title),
 				string.Format(LanguageControl.Get("AchievementsMessages", 1), reward),
 				4f, 0f);
 
@@ -769,10 +849,10 @@ namespace Game
 			if (s_achievementRewards == null) LoadAchievementRewards();
 			int totalAchievements = s_achievementRewards.Count;
 			int unlocked = s_subsystemAchievements.GetUnlockedAchievementCount();
-			if (unlocked >= totalAchievements && !s_subsystemAchievements.IsAllAchievementsCelebrationTriggered())
+			if (unlocked >= totalAchievements && !s_subsystemAchievements.IsAllAchievementsCelebrationTriggered() && !IsFestivalConfigPending)
 			{
 				s_subsystemAchievements.SetAllAchievementsCelebrationTriggered(true);
-				StartAllAchievementsCelebration(player);
+				IsFestivalConfigPending = true;
 			}
 		}
 
@@ -816,21 +896,45 @@ namespace Game
 		private static void RestartCelebration(ComponentPlayer player, double remainingSeconds)
 		{
 			if (player == null || player.Project == null) return;
-
-			// Activar celebración inmediatamente
 			IsCelebrationActive = true;
-			s_isGeneratingFireworks = true;
+			FestivalMusicMuted = false;
+			s_isGeneratingFireworks = FestivalFireworksEnabled;
 			OnCelebrationStarted?.Invoke();
-
-			// Calcular y guardar el tiempo de finalización
 			double endTimeReal = Time.RealTime + remainingSeconds;
 			if (s_subsystemAchievements != null)
 				s_subsystemAchievements.SetCelebrationEndTime(endTimeReal);
+			if (FestivalMusicEnabled)
+				StartLoopingMusic(player, s_celebrationMusic.Path, (float)remainingSeconds, false);
+			if (FestivalFireworksEnabled)
+				StartContinuousFireworks(player, remainingSeconds);
+			else
+				StartCelebrationTimer(remainingSeconds);
+		}
 
-			// Iniciar música SIN bucle con la duración restante
-			StartLoopingMusic(player, s_celebrationMusic.Path, (float)remainingSeconds, false);
-			// Iniciar generación continua de fuegos artificiales con la duración restante
-			StartContinuousFireworks(player, remainingSeconds);
+		private static void StartCelebrationTimer(double durationSeconds)
+		{
+			double endTime = Time.RealTime + durationSeconds;
+			Action timer = null;
+			timer = () =>
+			{
+				if (!IsCelebrationActive) return;
+				if (Time.RealTime < endTime)
+				{
+					GameManager.SyncDispatcher.Add(() => { timer(); return true; });
+					return;
+				}
+				IsCelebrationActive = false;
+				FestivalMusicMuted = false;
+				s_isGeneratingFireworks = false;
+				try { InGameMusicManager.FadeOutAndStop(); } catch { }
+				OnCelebrationEnded?.Invoke();
+				if (s_subsystemAchievements != null && s_subsystemAchievements.IsAllAchievementsCelebrationTriggered())
+				{
+					s_subsystemAchievements.SetAllAchievementsCelebrationTriggered(false);
+					s_subsystemAchievements.SetCelebrationEndTime(0);
+				}
+			};
+			GameManager.SyncDispatcher.Add(() => { timer(); return true; });
 		}
 
 		private static void StartLoopingMusic(ComponentPlayer player, string musicPath, float totalDurationSeconds, bool loop = true)
@@ -848,13 +952,9 @@ namespace Game
 				// ========== FIN PRIORIDAD FADEOUT ==========
 
 				// ========== VERIFICACIÓN DE SEGURIDAD ==========
-				if (!s_isGeneratingFireworks || !IsCelebrationActive)
+				if (!IsCelebrationActive || FestivalMusicMuted || !FestivalMusicEnabled)
 				{
-					try
-					{
-						InGameMusicManager.StopMusic();
-					}
-					catch { }
+					try { InGameMusicManager.StopMusic(); } catch { }
 					return;
 				}
 				// ========== FIN VERIFICACIÓN ==========
@@ -964,6 +1064,8 @@ namespace Game
 					s_isGeneratingFireworks = false;
 					InGameMusicManager.FadeOutAndStop();
 					IsCelebrationActive = false;
+
+					FestivalMusicMuted = false;
 					OnCelebrationEnded?.Invoke();
 
 					if (s_subsystemAchievements != null && s_subsystemAchievements.IsAllAchievementsCelebrationTriggered())
@@ -1199,8 +1301,11 @@ namespace Game
 
 			int reward = GetRewardForAchievement(achievementNumber);
 
+			string title = GetAchievementTitle(achievementNumber);
+			if (string.IsNullOrEmpty(title)) title = displayName;
+
 			player.ComponentGui.DisplayLargeMessage(
-				string.Format(LanguageControl.Get("AchievementsMessages", 0), displayName),
+				string.Format(LanguageControl.Get("AchievementsMessages", 0), title),
 				string.Format(LanguageControl.Get("AchievementsMessages", 1), reward),
 				4f, 0f);
 
