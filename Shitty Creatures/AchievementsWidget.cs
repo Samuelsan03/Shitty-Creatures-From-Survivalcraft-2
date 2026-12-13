@@ -882,8 +882,8 @@ namespace Game
 			if (m_festivalButton != null) return;
 			m_festivalButton = new BevelledButtonWidget
 			{
-				Text = "Fiesta",
-				Size = new Vector2(110f * m_scaleX, 32f * m_scaleY),
+				Text = LanguageControl.Get(fName, 10),
+				Size = new Vector2(110f * m_scaleX, 42f * m_scaleY),
 				FontScale = 0.7f * m_fontScale,
 				HorizontalAlignment = WidgetAlignment.Center,
 				VerticalAlignment = WidgetAlignment.Center,
