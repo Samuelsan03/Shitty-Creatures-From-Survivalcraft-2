@@ -36,6 +36,28 @@ namespace Game
 		private bool m_allAchievementsCelebrationTriggered = false;
 		private double m_celebrationEndTime = 0;
 		private int m_backgroundState = 0;
+		private bool m_festivalMusicEnabled = true;
+		private bool m_festivalFireworksEnabled = true;
+		private bool m_festivalDancesEnabled = true;
+		private bool m_festivalConfigPending = false;
+		private bool m_festivalMusicMuted = false;
+		private bool m_festivalCongratsShown = false;
+		private bool m_festivalPlayed = false;
+
+		public bool FestivalPlayed => m_festivalPlayed;
+		public void SetFestivalPlayed(bool value) => m_festivalPlayed = value;
+		public bool FestivalCongratsShown => m_festivalCongratsShown;
+		public void SetFestivalCongratsShown(bool value) => m_festivalCongratsShown = value;
+		public bool FestivalMusicEnabled => m_festivalMusicEnabled;
+		public void SetFestivalMusicEnabled(bool value) => m_festivalMusicEnabled = value;
+		public bool FestivalFireworksEnabled => m_festivalFireworksEnabled;
+		public void SetFestivalFireworksEnabled(bool value) => m_festivalFireworksEnabled = value;
+		public bool FestivalDancesEnabled => m_festivalDancesEnabled;
+		public void SetFestivalDancesEnabled(bool value) => m_festivalDancesEnabled = value;
+		public bool IsFestivalConfigPending() => m_festivalConfigPending;
+		public void SetFestivalConfigPending(bool value) => m_festivalConfigPending = value;
+		public bool IsFestivalMusicMuted() => m_festivalMusicMuted;
+		public void SetFestivalMusicMuted(bool value) => m_festivalMusicMuted = value;
 
 		public bool IsAllAchievementsCelebrationTriggered() => m_allAchievementsCelebrationTriggered;
 		public void SetAllAchievementsCelebrationTriggered(bool triggered) => m_allAchievementsCelebrationTriggered = triggered;
@@ -256,7 +278,13 @@ namespace Game
 
 			if (valuesDictionary.TryGetValue("CelebrationEndTime", out object endTimeValue) && endTimeValue is double endTime)
 				m_celebrationEndTime = endTime;
-
+			if (valuesDictionary.TryGetValue("FestivalMusicEnabled", out object fm) && fm is bool fmb) m_festivalMusicEnabled = fmb;
+			if (valuesDictionary.TryGetValue("FestivalFireworksEnabled", out object ff) && ff is bool ffb) m_festivalFireworksEnabled = ffb;
+			if (valuesDictionary.TryGetValue("FestivalDancesEnabled", out object fd) && fd is bool fdb) m_festivalDancesEnabled = fdb;
+			if (valuesDictionary.TryGetValue("FestivalConfigPending", out object fcp) && fcp is bool fcpb) m_festivalConfigPending = fcpb;
+			if (valuesDictionary.TryGetValue("FestivalMusicMuted", out object fmm) && fmm is bool fmmb) m_festivalMusicMuted = fmmb;
+			if (valuesDictionary.TryGetValue("FestivalCongratsShown", out object fcs) && fcs is bool fcsb) m_festivalCongratsShown = fcsb;
+			if (valuesDictionary.TryGetValue("FestivalPlayed", out object fpl) && fpl is bool fplb) m_festivalPlayed = fplb;
 			if (valuesDictionary.TryGetValue("BackgroundState", out object bgState) && bgState is int state)
 				m_backgroundState = state;
 			else
@@ -324,7 +352,13 @@ namespace Game
 			valuesDictionary.SetValue("AllAchievementsCelebrationTriggered", m_allAchievementsCelebrationTriggered);
 			valuesDictionary.SetValue("CelebrationEndTime", m_celebrationEndTime);
 			valuesDictionary.SetValue("BackgroundState", m_backgroundState);
-
+			valuesDictionary.SetValue("FestivalMusicEnabled", m_festivalMusicEnabled);
+			valuesDictionary.SetValue("FestivalFireworksEnabled", m_festivalFireworksEnabled);
+			valuesDictionary.SetValue("FestivalDancesEnabled", m_festivalDancesEnabled);
+			valuesDictionary.SetValue("FestivalConfigPending", m_festivalConfigPending);
+			valuesDictionary.SetValue("FestivalMusicMuted", m_festivalMusicMuted);
+			valuesDictionary.SetValue("FestivalCongratsShown", m_festivalCongratsShown);
+			valuesDictionary.SetValue("FestivalPlayed", m_festivalPlayed);
 			if (m_unlockTimes.Count > 0)
 			{
 				List<string> pairs = new List<string>();
