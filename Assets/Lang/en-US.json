@@ -21,6 +21,7 @@
     "7": "No achievements completed yet. Go out there and ruin someone's evolution.",
     "8": "Nothing pending. You completed everything... are you sure you're still playing?",
     "9": "All",
+    "10": "Party",
   "Titles": [
     "Fire a Tank without severance pay",
     "Permanently cure an Infected",
@@ -1718,6 +1719,17 @@
     "Flame Bullet",
     "Poison Bullet"
   ],
+  "FestivalConfigDialog": {
+    "0": "Party ready! Configure it before starting",
+    "1": "Party in progress",
+    "2": "Music",
+    "3": "Fireworks",
+    "4": "Dancing",
+    "5": "Start party",
+    "6": "Close",
+    "7": "Cancel party",
+    "8": "Enable at least one option to start the party"
+  },
   "GreenNightSky": {
     "GreenMoonBegins": "The Green Night has begun!",
     "GreenMoonEnds": "The Green Night has ended."
