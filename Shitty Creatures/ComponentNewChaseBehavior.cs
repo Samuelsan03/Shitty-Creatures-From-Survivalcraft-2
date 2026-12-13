@@ -982,9 +982,36 @@ namespace Game
 						{
 							// Enemigos de noche verde: tolerar más tiempo
 							if (IsGreenNightExtremeProtectionActive() && IsGreenNightEnemy(m_target))
+							{
 								m_targetUnsuitableTime += m_dt * 0.3f;
+							}
+							else if (IsRocketKnight &&
+									 m_target.ComponentHealth.Health > 0f &&
+									 m_target.ComponentBody != null)
+							{
+								// FIX: evitar que RocketKnight abandone la persecución
+								// cuando el objetivo se aleja temporalmente.
+								//
+								// Solo acumular tiempo de objetivo inadecuado si:
+								// 1. Está realmente demasiado lejos.
+								// 2. Ya no podemos atacar al objetivo.
+
+								float dist = Vector3.Distance(
+									m_componentCreature.ComponentBody.Position,
+									m_target.ComponentBody.Position);
+
+								float hardGiveUpDistance = m_range * 3f;
+
+								if (dist > hardGiveUpDistance || !CanAttackCreature(m_target))
+								{
+									m_targetUnsuitableTime += m_dt;
+								}
+								// Si está dentro del margen, mantener la persecución.
+							}
 							else
+							{
 								m_targetUnsuitableTime += m_dt;
+							}
 						}
 						else
 						{
@@ -995,7 +1022,9 @@ namespace Game
 						{
 							if (IsGreenNightExtremeProtectionActive())
 							{
-								ComponentCreature otherEnemy = FindNearestGreenNightEnemy(GetProtectionRange());
+								ComponentCreature otherEnemy =
+									FindNearestGreenNightEnemy(GetProtectionRange());
+
 								if (otherEnemy != null && otherEnemy != m_target)
 								{
 									m_target = otherEnemy;
@@ -1007,66 +1036,108 @@ namespace Game
 									return;
 								}
 							}
+
+							// RocketKnight: abandonar únicamente cuando el objetivo
+							// está realmente fuera de alcance o ya no es atacable.
 							m_importanceLevel = 0f;
 						}
 						else
 						{
 							// Pathfinding hacia el objetivo
 							int maxPathfindingPositions = 0;
+
 							if (m_isPersistent)
 							{
-								maxPathfindingPositions = ((m_subsystemTime.FixedTimeStep != null) ? 2000 : 500);
-								if (IsGreenNightExtremeProtectionActive()) maxPathfindingPositions = 3000;
+								maxPathfindingPositions =
+									((m_subsystemTime.FixedTimeStep != null) ? 2000 : 500);
+
+								if (IsGreenNightExtremeProtectionActive())
+									maxPathfindingPositions = 3000;
 							}
 
-							BoundingBox bbSelf = m_componentCreature.ComponentBody.BoundingBox;
-							BoundingBox bbTarget = m_target.ComponentBody.BoundingBox;
+							BoundingBox bbSelf =
+								m_componentCreature.ComponentBody.BoundingBox;
+
+							BoundingBox bbTarget =
+								m_target.ComponentBody.BoundingBox;
+
 							Vector3 selfCenter = 0.5f * (bbSelf.Min + bbSelf.Max);
 							Vector3 targetCenter = 0.5f * (bbTarget.Min + bbTarget.Max);
+
 							float dist = Vector3.Distance(selfCenter, targetCenter);
 							float followFactor = (dist < 4f) ? 0.2f : 0f;
 
 							m_componentPathfinding.SetDestination(
 								targetCenter + followFactor * dist * m_target.ComponentBody.Velocity,
-								1f, 1.5f, maxPathfindingPositions, true, false, true, m_target.ComponentBody);
+								1f, 1.5f, maxPathfindingPositions,
+								true, false, true, m_target.ComponentBody);
 
 							// Natación / escalada en agua
 							if (ClimbObstaclesInWater)
 							{
-								float immersion = m_componentCreature.ComponentBody.ImmersionFactor;
+								float immersion =
+									m_componentCreature.ComponentBody.ImmersionFactor;
+
 								if (immersion > 0.15f)
 								{
-									Vector3 toTarget = m_target.ComponentBody.Position - m_componentCreature.ComponentBody.Position;
-									float verticalDiff = toTarget.Y;
-									float horizontalDist = new Vector2(toTarget.X, toTarget.Z).Length();
+									Vector3 toTarget =
+										m_target.ComponentBody.Position -
+										m_componentCreature.ComponentBody.Position;
 
-									float climbSpeed = IsGreenNightExtremeProtectionActive() ? 4.0f : 2.8f;
+									float verticalDiff = toTarget.Y;
+
+									float horizontalDist =
+										new Vector2(toTarget.X, toTarget.Z).Length();
+
+									float climbSpeed =
+										IsGreenNightExtremeProtectionActive() ? 4.0f : 2.8f;
 
 									if (verticalDiff > 0.2f)
 									{
-										float upForce = MathUtils.Saturate((verticalDiff - 0.2f) / 1.5f) * climbSpeed * m_dt;
+										float upForce =
+											MathUtils.Saturate((verticalDiff - 0.2f) / 1.5f)
+											* climbSpeed * m_dt;
+
 										upForce *= 1f + immersion * 2f;
-										m_componentCreature.ComponentBody.ApplyImpulse(new Vector3(0f, upForce, 0f));
+
+										m_componentCreature.ComponentBody.ApplyImpulse(
+											new Vector3(0f, upForce, 0f));
 									}
 
 									if (immersion > 0.6f && verticalDiff > -0.3f)
 									{
-										float surfaceForce = MathUtils.Saturate((immersion - 0.6f) / 0.4f) * climbSpeed * 0.7f * m_dt;
+										float surfaceForce =
+											MathUtils.Saturate((immersion - 0.6f) / 0.4f)
+											* climbSpeed * 0.7f * m_dt;
+
 										surfaceForce *= 1f + immersion * 2f;
-										m_componentCreature.ComponentBody.ApplyImpulse(new Vector3(0f, surfaceForce, 0f));
+
+										m_componentCreature.ComponentBody.ApplyImpulse(
+											new Vector3(0f, surfaceForce, 0f));
 									}
 
 									if (horizontalDist > 0.2f)
 									{
-										Vector2 horizDir = new Vector2(toTarget.X, toTarget.Z) / horizontalDist;
+										Vector2 horizDir =
+											new Vector2(toTarget.X, toTarget.Z) / horizontalDist;
+
 										float horizForce = immersion * 12f * m_dt;
-										if (IsGreenNightExtremeProtectionActive()) horizForce *= 1.5f;
-										m_componentCreature.ComponentBody.ApplyImpulse(new Vector3(horizDir.X * horizForce, 0f, horizDir.Y * horizForce));
+
+										if (IsGreenNightExtremeProtectionActive())
+											horizForce *= 1.5f;
+
+										m_componentCreature.ComponentBody.ApplyImpulse(
+											new Vector3(
+												horizDir.X * horizForce,
+												0f,
+												horizDir.Y * horizForce));
 									}
 								}
 							}
 
-							if (PlayAngrySoundWhenChasing && m_random.Float(0f, 1f) < 0.33f * m_dt)
+							// Sonidos de persecución
+							if (PlayAngrySoundWhenChasing &&
+								m_random.Float(0f, 1f) < 0.33f * m_dt)
 							{
 								m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
 							}
