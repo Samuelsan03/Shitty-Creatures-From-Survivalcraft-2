@@ -517,46 +517,59 @@ namespace Game
 					m_stateMachine.TransitionTo("Idle");
 					return;
 				}
-				// MEJORA: spin en area. Antes solo pegaba al target del Chase aunque hubiera
-				// 3 enemigos pegados. Ahora pega a todos dentro de SpinRange (igual que el jugador).
-				// El flag m_spinHitDone sigue garantizando UN solo spin por activacion (no multi-golpe a alto FPS).
-				if (!m_spinHitDone)
+
+				// FIX (bug "axel se queda quieto girando"):
+				// Antes, si m_globalHitCooldown > 0 o si no había enemigos en rango,
+				// se hacía return SIN decrementar m_spinTimer, y el estado Spinning
+				// quedaba atascado para siempre (axel nunca salía del spin y el jetpack
+				// en Spinning solo aplica fuerza vertical -> NPC quieto en el aire).
+				//
+				// Ahora el timer se decrementa SIEMPRE, antes de cualquier return.
+				// El spin dura 0.4s garantizado; si pega, pega; si no, igual termina.
+				m_spinTimer -= m_dt;
+
+				// Intentar el golpe solo si aún no se dio y el cooldown global lo permite.
+				// Si no, no importa: el timer sigue corriendo y el estado saldrá solo.
+				if (!m_spinHitDone && m_globalHitCooldown <= 0f)
 				{
-					// Si el global cooldown frena el primer golpe, reintenta cada frame mientras dure el spin.
-					if (m_globalHitCooldown > 0f) return;
 					bool hitAny = false;
 					foreach (ComponentCreature t in FindCreaturesAround(SpinRange))
 					{
 						if (t == null || t.ComponentHealth == null || t.ComponentHealth.Health <= 0f) continue;
-						// MEJORA: HitWithMultiplier pone GlobalHitCooldown 0.25s por golpe. Si no lo
-						// reseteamos entre enemigos, el spin en area solo pegaria al primero.
-						// Lo reseteamos antes de cada golpe y al final queda en 0.25s (1 spin = 1 cooldown).
+
+						// Se resetea entre enemigos para que el spin pegue a TODOS los del área.
+						// El valor final tras el último golpe será 0.25 (1 spin = 1 cooldown).
 						m_globalHitCooldown = 0f;
 						if (!HitWithMultiplier(t, m_effect.SpinDamageMultiplier, 0.12f)) continue;
 						hitAny = true;
-						// MEJORA: spin empuja a cada enemigo golpeado.
+
 						Vector3 away = t.ComponentBody.Position - m_componentBody.Position;
 						away.Y = 0f;
 						if (away.LengthSquared() > 0.001f) away = Vector3.Normalize(away);
 						PushTarget(t, away, 10f);
 					}
-					if (!hitAny) return; // nadie golpeado (cooldown / sin enemigos en rango): reintentar siguiente frame
-					m_spinHitDone = true;
-					m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.45f);
-					m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.45f);
-					SpawnSpinEffect();
-					if (m_knight == RocketKnight.AxelGear)
+
+					if (hitAny)
 					{
-						Vector3 fwd = m_componentBody.Matrix.Forward;
-						fwd.Y = 0f;
-						if (fwd.LengthSquared() > 0.001f)
+						m_spinHitDone = true;
+						m_slashCooldown = MathUtils.Max(m_slashCooldown, 0.45f);
+						m_projectileCooldown = MathUtils.Max(m_projectileCooldown, 0.45f);
+						SpawnSpinEffect();
+
+						if (m_knight == RocketKnight.AxelGear)
 						{
-							fwd = Vector3.Normalize(fwd);
-							m_componentBody.Velocity = new Vector3(fwd.X * 6f, 1f, fwd.Z * 6f);
+							Vector3 fwd = m_componentBody.Matrix.Forward;
+							fwd.Y = 0f;
+							if (fwd.LengthSquared() > 0.001f)
+							{
+								fwd = Vector3.Normalize(fwd);
+								m_componentBody.Velocity = new Vector3(fwd.X * 6f, 1f, fwd.Z * 6f);
+							}
 						}
 					}
 				}
-				m_spinTimer -= m_dt;
+
+				// Salida garantizada tras 0.4s, haya pegado o no.
 				if (m_spinTimer <= 0f)
 				{
 					m_spinCooldown = SpinCooldown;
@@ -722,7 +735,6 @@ namespace Game
 				// podría borrar el FlyOrder de otro behavior.
 				return;
 			}
-
 			m_wasHasSword = true;
 
 			// Con espada: re-forzar cada frame. Si algo (otro behavior, un buff) restaura AttackPower,
@@ -732,6 +744,13 @@ namespace Game
 				m_componentMiner.AttackPower = 0f;
 				m_componentMiner.m_basicHitInterval = 1000000.0;
 			}
+
+			// FIX: forzar la espada como slot activo. Antes, cuando los ataques custom estaban
+			// en cooldown / sin LOS, el slot activo quedaba en otro objeto cuerpo a cuerpo y
+			// el Miner.Hit() vanilla del Chase swingueaba ESE objeto (AttackPower=0 evitaba
+			// el daño, pero el swing/sonido eran del arma equivocada). Con esto, cualquier
+			// Hit vanilla usa el bloque de la espada (0 daño) y el swing es el de la espada.
+			EnsureSwordActive();
 
 			if (m_slashCooldown > 0f) m_slashCooldown -= dt;
 			if (m_projectileCooldown > 0f) m_projectileCooldown -= dt;
@@ -1086,19 +1105,6 @@ namespace Game
 					return;
 				}
 			}
-		}
-
-		// ===== DANO / HELPERS =====
-		// Compat: antes era res * tope (eso borraba la resiliencia). Ahora es perdida% * res.
-		// V5: CappedDamageAmount ahora devuelve perdida DIRECTA (sin *res) porque usa RocketKnightBalance.DamageForLoss V5.
-		private float CappedDamageAmount(ComponentCreature target, float baseCap)
-		{
-			return SubsystemRocketKnightSword.RocketKnightBalance.DamageForLoss(target, SubsystemRocketKnightSword.RocketKnightBalance.HealthLossCap(baseCap, target));
-		}
-
-		private bool HitWithMultiplier(ComponentCreature target, float multiplier)
-		{
-			return HitWithMultiplier(target, multiplier, 0.10f);
 		}
 
 		private bool HitWithMultiplier(ComponentCreature target, float multiplier, float maxHealthLoss)
