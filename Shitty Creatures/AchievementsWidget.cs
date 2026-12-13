@@ -246,17 +246,17 @@ namespace Game
 				if (hidden && !unlocked) continue;
 
 				CreateAchievementItem(
-					title: LanguageControl.Get(fName, titleKey),
-					baseDescription: LanguageControl.Get(fName, descKey),
-					achievementNumber: number,
-					rewardAmount: reward,
-					unlocked: unlocked,
-					rewardClaimed: AchievementsManager.IsRewardClaimed(m_componentPlayer, number),
-					typeOfAchievement: typeOfAchievement,
-					isPremium: isPremium,
-					isCounter: isCounter,
-					counterTarget: counterTarget
-				);
+	title: LanguageControl.Get(fName, "Titles", titleKey.ToString()),
+	baseDescription: LanguageControl.Get(fName, "Descriptions", descKey.ToString()),
+	achievementNumber: number,
+	rewardAmount: reward,
+	unlocked: unlocked,
+	rewardClaimed: AchievementsManager.IsRewardClaimed(m_componentPlayer, number),
+	typeOfAchievement: typeOfAchievement,
+	isPremium: isPremium,
+	isCounter: isCounter,
+	counterTarget: counterTarget
+);
 			}
 
 			var subsystemAchievements = m_componentPlayer.Project.FindSubsystem<SubsystemAchievements>(true);
