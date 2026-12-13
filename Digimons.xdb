@@ -234,12 +234,6 @@
     <MemberComponentTemplate Name="AutoJump" Guid="c4ad2644-2aaf-4eab-973e-cd8fce87b560" InheritanceParent="ef94c9db-75b0-4e0f-9971-f575ac88661b">
               <Parameter Name="JumpStrength" Guid="4b380ea8-149b-4305-a82a-266a21306810" Value="1" Type="float"/>
             </MemberComponentTemplate>
-            <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="337a4269-890a-47a0-9977-15a1206f269a" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
-<Parameter Name="VomitFire" Guid="753c1d12-17fc-41e7-b043-9cf75dcd0c83" Value="true" Type="bool"/>
-  <Parameter Name="VomitProbability" Guid="658fc7d1-e138-4275-bb68-bc7cc200439d" Value="1" Type="float"/>
-  <Parameter Name="VomitCooldown" Guid="498308e9-453e-41ee-9990-36eb35d24c43" Value="35" Type="float"/>
-  <Parameter Name="VomitDistanceRange" Guid="645a0668-76bf-4827-86ad-dd2a21447a45" Value="5,55" Type="Vector2"/>
-</MemberComponentTemplate>
     <MemberComponentTemplate Name="Loot" Guid="a3086732-cfff-4c08-99ac-a7139bf4c94b">
         <ParameterSet Name="Loot" Guid="22099c20-f68e-4c1b-8d2e-76e7c6ae1255">
             <Parameter Name="1" Guid="dd792fe2-7909-4272-9ee4-6302ebc5fcea" Value="ArrowBlock:4;1;10;1" Type="string"/>
@@ -401,12 +395,6 @@
     <MemberComponentTemplate Name="AutoJump" Guid="d8134f93-51b4-4b9e-8c3c-066232a077be" InheritanceParent="ef94c9db-75b0-4e0f-9971-f575ac88661b">
               <Parameter Name="JumpStrength" Guid="dbe1f74c-f48f-4502-84db-340dd75faf81" Value="1" Type="float"/>
             </MemberComponentTemplate>
-            <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="9cdb9d7a-8b2b-452a-a8e6-3a0065e2c5d3" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
-<Parameter Name="VomitFire" Guid="d4412e39-b787-4970-9d1e-7b6dc7f20ef0" Value="true" Type="bool"/>
-  <Parameter Name="VomitProbability" Guid="e06f7e04-be5e-45d9-9103-f843ec2088fe" Value="1" Type="float"/>
-  <Parameter Name="VomitCooldown" Guid="04388afd-7689-4a1b-a9be-892e1dd2315b" Value="35" Type="float"/>
-  <Parameter Name="VomitDistanceRange" Guid="bc6014b4-752f-4a04-8854-fe4992b1ae7c" Value="5,35" Type="Vector2"/>
-</MemberComponentTemplate>
     <MemberComponentTemplate Name="Loot" Guid="17a90418-81ff-4551-9883-4f1a9784e5bb">
         <ParameterSet Name="Loot" Guid="ec440436-43d8-418b-b271-b076446c77bc">
             <Parameter Name="1" Guid="05c6ba07-1eb2-4373-b7a2-834f22b90ab4" Value="ArrowBlock:4;1;10;1" Type="string"/>
@@ -583,12 +571,6 @@
     <MemberComponentTemplate Name="AutoJump" Guid="faed5a78-a518-438b-b4f6-952d94eb4386" InheritanceParent="ef94c9db-75b0-4e0f-9971-f575ac88661b">
               <Parameter Name="JumpStrength" Guid="066b6390-896e-408a-84c2-9ff6d4b1c432" Value="1" Type="float"/>
             </MemberComponentTemplate>
-            <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="92a53abf-380e-483a-9730-d164b88cadf5" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
-<Parameter Name="VomitFire" Guid="e65a0ee6-0b79-4acb-a4e3-25a6ec2f4216" Value="true" Type="bool"/>
-  <Parameter Name="VomitProbability" Guid="5480402d-4d9d-4c8a-8452-4faff3f07d35" Value="1" Type="float"/>
-  <Parameter Name="VomitCooldown" Guid="4bbcaffb-e93a-402e-88a9-ae5a5c652c3a" Value="35" Type="float"/>
-  <Parameter Name="VomitDistanceRange" Guid="7fabf19d-fa8c-4c56-ac67-96dd148f4381" Value="5,55" Type="Vector2"/>
-</MemberComponentTemplate>
     <MemberComponentTemplate Name="Loot" Guid="e433852b-88a4-4f30-9236-6f99eff193f8">
         <ParameterSet Name="Loot" Guid="e7a9fff9-4c7d-45f1-a57f-7f4a46cf0493">
             <Parameter Name="1" Guid="7d099468-084c-4bbd-8664-ad5451a459e1" Value="ArrowBlock:4;1;10;1" Type="string"/>
@@ -956,12 +938,6 @@
             <Parameter Name="CanCollect" Guid="1b19f77d-8176-46af-b1a8-34bb644daf71" Value="true" Type="bool"/>
     <Parameter Name="CollectableItems" Guid="fa7ded6a-4e6d-4f6c-9623-1ffa23b41a20" Value="Clothes" Type="string"/>
 </MemberComponentTemplate>
-    <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="c0fb9308-4d81-4690-b4af-dee76bc1c91b" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
-<Parameter Name="VomitFire" Guid="0f7d81f5-edff-469b-8552-06e7b5451a49" Value="true" Type="bool"/>
-  <Parameter Name="VomitProbability" Guid="eff0c835-cf76-4fdd-9297-df6c78c67112" Value="1" Type="float"/>
-  <Parameter Name="VomitCooldown" Guid="1234d574-ede9-4ac8-9e61-87f63f07b89d" Value="35" Type="float"/>
-  <Parameter Name="VomitDistanceRange" Guid="9d9e7137-8355-4ef2-a8d7-d1e1cb0e4db3" Value="5,55" Type="Vector2"/>
-</MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="0f5b9c12-705f-4bf8-82d3-2be4dcea32f7">
         <Parameter Name="Mass" Guid="95a4b859-f34d-4dc1-939f-517ce9e85e61" Value="5 " Type="float"/>
         <Parameter Name="BoxSize" Guid="8c53efdc-3b32-4916-afc2-a8e10b6b9828" Value="0.8,1.8,0.8" Type="Vector3"/>
@@ -1305,12 +1281,6 @@
         </ParameterSet>
         <ParameterSet Name="LootOnFire" Guid="b4ccf08f-546f-4aea-a0f9-10588d53e238"/>
     </MemberComponentTemplate>
-    <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="e6bcf94d-f105-4236-99dc-f8260653289c" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
-<Parameter Name="VomitFire" Guid="a3d8c912-8d22-4c3e-b444-b2a7d1dbba17" Value="true" Type="bool"/>
-  <Parameter Name="VomitProbability" Guid="c9a2522e-9432-4295-9888-3406aa3ce499" Value="1" Type="float"/>
-  <Parameter Name="VomitCooldown" Guid="163f6eca-dea0-46e5-887e-50c03bb12612" Value="35" Type="float"/>
-  <Parameter Name="VomitDistanceRange" Guid="31ebfd41-33ca-4de1-a9e0-2639d62b35b1" Value="5,55" Type="Vector2"/>
-</MemberComponentTemplate>
     <MemberComponentTemplate Name="Spawn" Guid="e6eb6f1f-3d91-4db7-aebb-f8a2cf996656">
     <Parameter Name="AutoDespawn" Guid="ba48792f-8492-42e8-9447-f94206b503e3" Value="False" Type="bool"/>
 </MemberComponentTemplate>
