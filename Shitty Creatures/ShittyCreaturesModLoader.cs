@@ -811,7 +811,7 @@ namespace Game
 				{
 					LabelWidget modVersionLabel = new LabelWidget
 					{
-						Text = "Shitty Creatures v1.0.6",
+						Text = "Shitty Creatures v1.0.7",
 						FontScale = versionLabel.FontScale,  // 0.5
 						HorizontalAlignment = versionLabel.HorizontalAlignment, // Center
 						Color = Color.Red,      // rojo para el mod
