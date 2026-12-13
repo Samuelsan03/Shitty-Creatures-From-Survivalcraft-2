@@ -618,13 +618,13 @@
       "DisplayName": "Bala KA"
     },
     "LavaAxeBlock:0": {
-      "CRDescription:0": "Corta la madera con furia ardiente.",
-      "Description": "Corta madera con furia ardiente",
+      "CRDescription:0": "Fundir un hacha de diamante con magma",
+      "Description": "Un hacha de diamante reforjada en magma. Todavía corta madera, pero su filo de lava también golpea como un arma. Falla aproximadamente la mitad de las veces, por lo que es potente cuando acierta y no hace nada cuando falla. Dura mucho más que las herramientas de madera o piedra.",
       "DisplayName": "Hacha de Lava"
     },
     "LavaHammerBlock:0": {
-      "CRDescription:0": "Aplasta rocas con fuerza volcánica.",
-      "Description": "Aplasta rocas con fuerza volcánica",
+      "CRDescription:0": "Fundir un martillo de hierro con magma",
+      "Description": "Un martillo de hierro reforjado en magma. No es un arma, sino una herramienta de demolición. Tiene el mayor poder de extracción de este conjunto, por lo que destruye los bloques duros más rápido que el pico. Conserva la misma larga durabilidad que el resto del conjunto de lava.",
       "DisplayName": "Martillo de Lava"
     },
     "LavaLongspearBlock:0": {
@@ -633,18 +633,18 @@
       "DisplayName": "Lanza Larga de Lava"
     },
     "LavaMacheteBlock:0": {
-      "CRDescription:0": "Hoja fundida que desmiembra con precisión ardiente.",
-      "Description": "Filo fundido que desmembra con precisión ardiente",
+      "CRDescription:0": "Fundir un machete de diamante con magma",
+      "Description": "Un machete de diamante reforjado en magma. Está diseñado para realizar cortes a corta distancia, acierta con la mayoría de sus golpes y causa un gran daño. Es una hoja rápida que conserva su filo durante muchísimo tiempo.",
       "DisplayName": "Machete de Lava"
     },
     "LavaPickaxeBlock:0": {
-      "CRDescription:0": "Extrae minerales con poder fundido.",
-      "Description": "Excava minerales con poder volcánico",
+      "CRDescription:0": "Fundir un pico de diamante con magma",
+      "Description": "Un pico de diamante reforjado en magma. Es la segunda herramienta más eficaz del conjunto para romper bloques duros, solo por detrás del martillo. No causa mucho daño en combate; está diseñado para seguir rompiendo piedra sin detenerse.",
       "DisplayName": "Pico de Lava"
     },
     "LavaRakeBlock:0": {
-      "CRDescription:0": "Labra el suelo con eficiencia volcánica.",
-      "Description": "Labra el suelo con eficiencia volcánica",
+      "CRDescription:0": "Fundir un rastrillo de diamante con magma",
+      "Description": "Un rastrillo de diamante reforjado en magma. Tiene la misma potencia uniforme en todos sus lados, ya que no está diseñado para romper bloques ni combatir. Deja la tierra lista para plantar y no se desgasta fácilmente.",
       "DisplayName": "Rastrillo de Lava"
     },
     "LavaSharpHammerBlock:0": {
@@ -653,13 +653,13 @@
       "DisplayName": "Martillo Afilado de Lava"
     },
     "LavaShovelBlock:0": {
-      "CRDescription:0": "Cava la tierra como si fuera mantequilla - mantequilla caliente.",
-      "Description": "Cava en la tierra como si fuera mantequilla - mantequilla caliente",
+      "CRDescription:0": "Fundir una pala de diamante con magma",
+      "Description": "Una pala de diamante reforjada en magma. Es la herramienta más rápida de este conjunto para excavar terrenos blandos. No está diseñada para combatir, sino para mover arena, grava y tierra sin detenerse.",
       "DisplayName": "Pala de Lava"
     },
     "LavaSpearBlock:0": {
-      "CRDescription:0": "Forjado en magma - quema cualquier cosa.",
-      "Description": "Forjada en magma - quema todo a su paso",
+      "CRDescription:0": "Fundir una lanza de diamante con magma",
+      "Description": "Una lanza de diamante reforjada en magma. Puede utilizarse en la mano o lanzarse y, cuando vuela, se clava y mantiene su trayectoria. Causa mucho daño de ambas formas y acierta con la mayoría de los lanzamientos.",
       "DisplayName": "Lanza de Lava"
     },
     "LavaThinHammerBlock:0": {
@@ -950,9 +950,9 @@
       "DisplayName": "Cartucho SPAS-12"
     },
     "StoneAxeOriginalBlock:0": {
-      "CRDescription:0": "Primitiva pero efectiva - previa a 2.2.",
-      "Description": "Primitiva pero efectiva - previa a 2.2",
-      "DisplayName": "Hacha de Piedra (Original)"
+      "CRDescription:0": "Se fabrica con losas de adoquín y palos",
+      "Description": "Antigua hacha de piedra de antes de la versión 2.2, no es el hacha de piedra universal que apareció después. Se fabrica con 3 losas de adoquín y 2 palos. Corta y rompe mejor que la madera y dura más, aunque todavía falla muchos golpes.",
+      "DisplayName": "Hacha de piedra"
     },
     "StoneLongspearBlock:0": {
       "CRDescription:0": "Fabrica una lanza larga de piedra usando adoquín, un palo y una lanza de piedra.",
@@ -960,24 +960,24 @@
       "DisplayName": "Lanza Larga de Piedra"
     },
     "StoneMacheteBlock:0": {
-      "CRDescription:0": "Cuando la piedra podía cortar - recuerdos de la versión 2.0.",
-      "Description": "Cuando la piedra podía cortar - recuerdos de la versión 2.0",
-      "DisplayName": "Machete de Piedra"
+      "CRDescription:0": "Se fabrica con losas de adoquín y un palo",
+      "Description": "Antigua hoja de piedra de antes de la versión 2.2, fabricada con 2 losas de adoquín y 1 palo. Golpea con más fuerza y acierta con mayor frecuencia que cualquier otra hoja antigua de este conjunto, además de conservar su filo durante más tiempo que las de madera.",
+      "DisplayName": "Machete de piedra"
     },
     "StonePickaxeBlock:0": {
-      "CRDescription:0": "¿Cómo podría olvidar los viejos tiempos, hermano? :\")",
-      "Description": "¿Cómo podría olvidar los viejos tiempos, hermano? :\")",
-      "DisplayName": "Pico de Piedra"
+      "CRDescription:0": "Se fabrica con adoquines y palos",
+      "Description": "Antiguo pico de piedra de antes de la versión 2.2, fabricado con adoquines y palos. Es la herramienta más potente de este antiguo conjunto para romper bloques duros y dura tanto como el hacha de piedra, pero es prácticamente inútil como arma.",
+      "DisplayName": "Pico de piedra"
     },
     "StoneRakeBlock:0": {
-      "CRDescription:0": "Herramienta agrícola antigua - volver a las raíces.",
-      "Description": "Herramienta agrícola antigua - volver a las raíces",
+      "CRDescription:0": "Se fabrica con adoquines y palos",
+      "Description": "Antiguo rastrillo de piedra de antes de la versión 2.2, fabricado con 2 adoquines y 2 palos. Está diseñado únicamente para preparar la tierra antes de plantar, no para romper bloques ni combatir, pero sus dientes de piedra duran más que los de madera.",
       "DisplayName": "Rastrillo de Piedra"
     },
     "StoneShovelBlock:0": {
-      "CRDescription:0": "Tecnología de la Edad de Piedra revivida.",
-      "Description": "Tecnología de la Edad de Piedra revivida",
-      "DisplayName": "Pala de Piedra"
+      "CRDescription:0": "Se fabrica con una losa de adoquín y palos",
+      "Description": "Antigua pala de piedra de antes de la versión 2.2, fabricada con 1 losa de adoquín y 2 palos. Es la pala más rápida de este antiguo conjunto para excavar terrenos sueltos y dura el doble que la de madera.",
+      "DisplayName": "Pala de piedra"
     },
     "TargetStickBlock:0": {
       "CRDescription:0": "Útil para seleccionar un objetivo de ataque y hacer que tus criaturas aliadas se concentren en el enemigo elegido.",
@@ -1022,9 +1022,9 @@
       "DisplayName": "Sandía"
     },
     "WoodAxeBlock:0": {
-      "CRDescription:0": "Volviendo a lo básico - como en los viejos tiempos.",
-      "Description": "Volviendo a lo básico - como en los viejos tiempos",
-      "DisplayName": "Hacha de Madera"
+      "CRDescription:0": "Se fabrica con tablones y palos",
+      "Description": "Antigua hacha de madera de antes de la versión 2.2, fabricada con 3 tablones y 2 palos. Corta madera y asesta golpes contundentes, pero falla con frecuencia y su filo de madera se desgasta antes que el de cualquier versión de piedra.",
+      "DisplayName": "Hacha de madera"
     },
     "WoodenLongspearBlock:0": {
       "CRDescription:0": "Fabrica una lanza larga de madera usando tablas, un palo y una lanza de madera.",
@@ -1032,19 +1032,19 @@
       "DisplayName": "Lanza Larga de Madera"
     },
     "WoodMacheteBlock:0": {
-      "CRDescription:0": "Herramienta clásica de la versión 2.0.",
-      "Description": "Herramienta clásica de la versión 2.0",
-      "DisplayName": "Machete de Madera"
+      "CRDescription:0": "Se fabrica con losas de madera y un palo",
+      "Description": "Antigua hoja de madera de antes de la versión 2.2, fabricada con 2 losas de madera y 1 palo. Ataca rápidamente y acierta más golpes que el hacha de madera, pero es la herramienta menos duradera del conjunto de madera y golpea con menos fuerza que la de piedra.",
+      "DisplayName": "Machete de madera"
     },
     "WoodPickaxeBlock:0": {
-      "CRDescription:0": "Minería nostálgica - era previa a 2.1.",
-      "Description": "Minería nostálgica - era previa a 2.1",
-      "DisplayName": "Pico de Madera"
+      "CRDescription:0": "Se fabrica con tablones y palos",
+      "Description": "Antiguo pico de madera de antes de la versión 2.2, fabricado con 3 tablones y 2 palos. Es la mejor opción de madera para romper bloques duros, aunque es débil en combate y no dura mucho.",
+      "DisplayName": "Pico de madera"
     },
     "WoodShovelBlock:0": {
-      "CRDescription:0": "Excavación simple - cuando la vida era más fácil.",
-      "Description": "Excavación simple - cuando la vida era más fácil",
-      "DisplayName": "Pala de Madera"
+      "CRDescription:0": "Se fabrica con un tablón y palos",
+      "Description": "Antigua pala de madera de antes de la versión 2.2, fabricada con 1 tablón y 2 palos. Excava terrenos sueltos más rápido que con las manos, pero comparte la menor durabilidad del conjunto de madera.",
+      "DisplayName": "Pala de madera"
     }
   },
   "BossHealthBarWidget": {
