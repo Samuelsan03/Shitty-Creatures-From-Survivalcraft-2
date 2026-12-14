@@ -230,6 +230,15 @@ namespace Game
 							playersSubsystem.ComponentPlayers.Count > 0)
 						{
 							ComponentPlayer anyPlayer = playersSubsystem.ComponentPlayers[0];
+
+							// Igual que en StartCelebrationAfterCongrats: la fiesta restaurada es
+							// parte del ciclo "auto-tras-felicitación", donde el usuario nunca
+							// configuró nada. Forzar los defaults evita que un False persistido
+							// (como el que tienes en el XML ahora mismo) deje la fiesta silenciosa.
+							FestivalMusicEnabled = true;
+							FestivalFireworksEnabled = true;
+							FestivalDancesEnabled = true;
+
 							RestartCelebration(anyPlayer, remaining);
 						}
 
@@ -238,7 +247,19 @@ namespace Game
 				}
 				else
 				{
-					// Ya pasó el tiempo, asegurar que la bandera esté limpia
+					// Ya pasó el tiempo (o el festival nunca llegó a arrancar bien).
+					// Si FestivalPlayed == false, el ciclo quedó INCOMPLETO:
+					//   - Cerraste el mundo durante los 5s del mensaje, o
+					//   - El festival falló por el bug previo (FestivalMusicEnabled=False), o
+					//   - Cualquier cierre a medias antes de que el festival completara.
+					// En ese caso reseteamos FestivalCongratsShown para que el mensaje de
+					// felicitación vuelva a mostrarse en esta carga (y luego arranque la fiesta).
+					//
+					// Si FestivalPlayed == true (ciclo completo), NO reseteamos: el jugador
+					// ya vio el mensaje y no debe repetirse.
+					if (!s_subsystemAchievements.FestivalPlayed)
+						FestivalCongratsShown = false;
+
 					s_subsystemAchievements.SetAllAchievementsCelebrationTriggered(false);
 					s_subsystemAchievements.SetCelebrationEndTime(0);
 				}
@@ -861,6 +882,9 @@ namespace Game
 
 		// Agregar estos métodos estáticos:
 
+		// Nuevo flag: bloquea la re-entrada mientras el mensaje de felicitación está visible.
+		private static bool s_congratsMessageInProgress = false;
+
 		private static void CheckAndTriggerAllAchievements(ComponentPlayer player)
 		{
 			if (s_subsystemAchievements == null || player == null) return;
@@ -868,25 +892,41 @@ namespace Game
 			int totalAchievements = s_achievementRewards.Count;
 			int unlocked = s_subsystemAchievements.GetUnlockedAchievementCount();
 			if (unlocked < totalAchievements) return;
-			if (FestivalPlayed) return;
+
+			// Si la fiesta ya se jugó, solo asegurar que el botón de replay quede visible.
+			if (FestivalPlayed)
+			{
+				if (FestivalCongratsShown && !IsFestivalConfigPending)
+					IsFestivalConfigPending = true;
+				return;
+			}
+
+			// GUARD CRÍTICO: si el mensaje de felicitación está en progreso,
+			// NO hacer nada. Esto evita que las múltiples verificaciones (una por
+			// logro desbloqueado, programadas a +8s) se pisen entre sí y que el
+			// botón de fiesta aparezca antes/encima del mensaje.
+			if (s_congratsMessageInProgress) return;
+
 			if (!FestivalCongratsShown)
 			{
 				s_subsystemAchievements.SetAllAchievementsCelebrationTriggered(true);
-				IsFestivalConfigPending = true;
 				FestivalCongratsShown = true;
 				ShowAllAchievementsCongrats(player);
 				return;
 			}
-			// Recuperación: ya felicitó, quedó Pending sin fiesta (se cerró el mundo antes de los 9s o no pulsó botón).
-			// No repite felicitación, solo programa el auto-arranque.
-			if (IsFestivalConfigPending && !IsCelebrationActive)
+
+			// Recuperación: felicitación ya mostrada pero la fiesta nunca arrancó
+			// (se cerró el mundo durante los 5s del mensaje). Arrancar la fiesta ahora.
+			if (!IsCelebrationActive)
 			{
-				GameManager.SyncDispatcher.Add(() => { StartCelebrationAfterDelay(player, 9.0f); return true; });
+				StartCelebrationAfterCongrats(player);
 			}
 		}
 
 		private static void ShowAllAchievementsCongrats(ComponentPlayer player)
 		{
+			s_congratsMessageInProgress = true;
+
 			player.ComponentGui.DisplayLargeMessage(
 				LanguageControl.Get("AchievementsMessages", 4),
 				LanguageControl.Get("AchievementsMessages", 5),
@@ -894,8 +934,54 @@ namespace Game
 			var audio = player.Project.FindSubsystem<SubsystemAudio>(true);
 			if (audio != null)
 				audio.PlaySound("Audio/Death of King Gedol", 1f, 0f, player.ComponentBody.Position, 30f, false);
-			// Después de la felicitación, si no pulsa Empezar fiesta, arranca sola a los 9s con la config actual.
-			GameManager.SyncDispatcher.Add(() => { StartCelebrationAfterDelay(player, 9.0f); return true; });
+
+			// El sonido "Death of King Gedol" es una fanfarria larga (~8-10s).
+			// Con 5.5s el sonido todavía ocupa el canal de audio y PlayMusic falla
+			// silenciosamente (la fiesta arranca sin música). Necesitamos esperar
+			// a que termine la fanfarria ANTES de arrancar la fiesta. 9.5s cubre el
+			// sonido completo + el mensaje (5s) con margen de sobra, replicando el
+			// comportamiento anterior que sí sonaba.
+			WaitForCongratsMessageThenStartFestival(player, 9.5f);
+		}
+
+		private static void WaitForCongratsMessageThenStartFestival(ComponentPlayer player, float remainingSeconds)
+		{
+			if (player == null || player.Project == null) { s_congratsMessageInProgress = false; return; }
+			if (IsCelebrationActive) { s_congratsMessageInProgress = false; return; }
+			if (FestivalPlayed) { s_congratsMessageInProgress = false; return; }
+
+			if (remainingSeconds <= 0f)
+			{
+				s_congratsMessageInProgress = false;
+				StartCelebrationAfterCongrats(player);
+				return;
+			}
+
+			GameManager.SyncDispatcher.Add(() =>
+			{
+				WaitForCongratsMessageThenStartFestival(player, remainingSeconds - Time.FrameDuration);
+				return true;
+			});
+		}
+
+		private static void StartCelebrationAfterCongrats(ComponentPlayer player)
+		{
+			if (player == null || player.Project == null) return;
+			if (IsCelebrationActive) return;
+			if (FestivalPlayed) return;
+
+			// Forzar configuración por defecto para el AUTO-ARRANQUE tras la felicitación.
+			// El usuario nunca pasó por el FestivalConfigDialog en esta ocasión, así que
+			// cualquier False persistido en el XML de una sesión anterior (ej. tras un
+			// replay con todo apagado) no debe silenciar ESTA fiesta.
+			FestivalMusicEnabled = true;
+			FestivalFireworksEnabled = true;
+			FestivalDancesEnabled = true;
+
+			// El botón de replay NO aparece ahora. Se activará cuando termine la fiesta.
+			IsFestivalConfigPending = false;
+			FestivalMusicMuted = false;
+			RestartCelebration(player, s_celebrationMusic.Duration);
 		}
 
 		private static void StartCelebrationAfterDelay(ComponentPlayer player, float remainingSeconds)
@@ -964,6 +1050,11 @@ namespace Game
 				FestivalMusicMuted = false;
 				s_isGeneratingFireworks = false;
 				FestivalPlayed = true;
+				IsFestivalConfigPending = true;
+
+				FestivalMusicEnabled = true;      // ← NUEVO
+				FestivalFireworksEnabled = true;  // ← NUEVO
+				FestivalDancesEnabled = true;     // ← NUEVO
 
 				try { InGameMusicManager.FadeOutAndStop(); } catch { }
 
@@ -1006,6 +1097,11 @@ namespace Game
 					s_isGeneratingFireworks = false;
 					IsCelebrationActive = false;
 					FestivalPlayed = true;
+					IsFestivalConfigPending = true;
+
+					FestivalMusicEnabled = true;      // ← NUEVO
+					FestivalFireworksEnabled = true;  // ← NUEVO
+					FestivalDancesEnabled = true;     // ← NUEVO
 					try { InGameMusicManager.FadeOutAndStop(); } catch { }
 					OnCelebrationEnded?.Invoke();
 					if (s_subsystemAchievements != null && s_subsystemAchievements.IsAllAchievementsCelebrationTriggered())
@@ -1028,6 +1124,18 @@ namespace Game
 					GameManager.SyncDispatcher.Add(() => { loopAction(); return true; });
 					return;
 				}
+
+				// DEFENSA: si a los 2s PlayMusic no arrancó (canal ocupado por el sonido de
+				// fanfarria, fade residual, etc.), reintentar. Solo actúa si NUNCA sonó todavía,
+				// así que no hay riesgo de doble reproducción una vez que arranca.
+				if (!musicEverPlaying && (Time.RealTime - firstPlayTime > 2.0))
+				{
+					InGameMusicManager.PlayMusic(musicPath, 0f, InGameMusicManager.MusicContext.Achievement);
+					firstPlayTime = Time.RealTime;
+					GameManager.SyncDispatcher.Add(() => { loopAction(); return true; });
+					return;
+				}
+
 				if (InGameMusicManager.IsPlaying) musicEverPlaying = true;
 				if (!loop)
 				{
@@ -1041,6 +1149,11 @@ namespace Game
 							s_isGeneratingFireworks = false;
 							IsCelebrationActive = false;
 							FestivalPlayed = true;
+							IsFestivalConfigPending = true;
+
+							FestivalMusicEnabled = true;      // ← NUEVO
+							FestivalFireworksEnabled = true;  // ← NUEVO
+							FestivalDancesEnabled = true;     // ← NUEVO
 							OnCelebrationEnded?.Invoke();
 							if (s_subsystemAchievements != null && s_subsystemAchievements.IsAllAchievementsCelebrationTriggered())
 							{
@@ -1105,6 +1218,11 @@ namespace Game
 
 					FestivalMusicMuted = false;
 					FestivalPlayed = true;
+					IsFestivalConfigPending = true;
+
+					FestivalMusicEnabled = true;      // ← NUEVO
+					FestivalFireworksEnabled = true;  // ← NUEVO
+					FestivalDancesEnabled = true;     // ← NUEVO
 					OnCelebrationEnded?.Invoke();
 
 					if (s_subsystemAchievements != null && s_subsystemAchievements.IsAllAchievementsCelebrationTriggered())
@@ -1528,6 +1646,22 @@ namespace Game
 				UnlockAchievement(player, 67, "TameGhost50", LanguageControl.Get(AchievementsWidget.fName, 130));
 			if (ghostTames >= 100 && !s_subsystemAchievements.IsAchievementUnlocked(68))
 				UnlockAchievement(player, 68, "TameGhost100", LanguageControl.Get(AchievementsWidget.fName, 132));
+		}
+
+		public static void CancelFestival()
+		{
+			if (!IsCelebrationActive) return;
+			IsCelebrationActive = false;
+			s_isGeneratingFireworks = false;
+			FestivalMusicMuted = false;
+			FestivalPlayed = true;
+			try { InGameMusicManager.FadeOutAndStop(); } catch { }
+			OnCelebrationEnded?.Invoke();
+			if (s_subsystemAchievements != null)
+			{
+				s_subsystemAchievements.SetAllAchievementsCelebrationTriggered(false);
+				s_subsystemAchievements.SetCelebrationEndTime(0);
+			}
 		}
 	}
 }
