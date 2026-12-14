@@ -906,12 +906,22 @@ namespace Game
 		private void UpdateFestivalButtonVisibility()
 		{
 			if (m_festivalButton == null) return;
-			var sub = m_componentPlayer?.Project?.FindSubsystem<SubsystemAchievements>(true);
-			if (sub == null) { m_festivalButton.IsVisible = false; return; }
-			bool allDone = m_totalAchievements > 0 && sub.GetUnlockedAchievementCount() >= m_totalAchievements;
+
 			bool active = AchievementsManager.IsCelebrationActive;
-			m_festivalButton.IsVisible = allDone || active;
-			m_festivalButton.CenterColor = active ? new Color(150, 120, 0) : new Color(100, 0, 150);
+			bool pending = AchievementsManager.IsFestivalConfigPending;
+
+			// El botón SOLO se muestra cuando la fiesta ya terminó y está pendiente
+			// el replay (Pending=true tras EndCelebration). No antes del mensaje,
+			// no durante el mensaje, no durante la fiesta.
+			m_festivalButton.IsVisible = pending && !active;
+
+			// Color según estado:
+			// - Pending (post-fiesta): dorado, invita a replay
+			// - Si en algún momento se quisiera mostrar mientras corre la fiesta: naranja
+			//   (por si en el futuro decides mostrarlo también durante la celebración)
+			if (active) m_festivalButton.CenterColor = new Color(150, 120, 0);   // naranja (no visible ahora)
+			else if (pending) m_festivalButton.CenterColor = new Color(180, 140, 0);   // dorado (replay)
+			else m_festivalButton.CenterColor = new Color(100, 0, 150);   // morado (default)
 		}
 
 		private bool CheckFilterClick(BevelledButtonWidget button, AchievementFilter filter)
