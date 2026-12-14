@@ -907,21 +907,40 @@ namespace Game
 		{
 			if (m_festivalButton == null) return;
 
+			var sub = m_componentPlayer?.Project?.FindSubsystem<SubsystemAchievements>(true);
+			if (sub == null) { m_festivalButton.IsVisible = false; return; }
+
+			bool allDone = m_totalAchievements > 0 && sub.GetUnlockedAchievementCount() >= m_totalAchievements;
 			bool active = AchievementsManager.IsCelebrationActive;
 			bool pending = AchievementsManager.IsFestivalConfigPending;
+			bool played = AchievementsManager.FestivalPlayed;
+			bool congratsShown = AchievementsManager.FestivalCongratsShown;
 
-			// El botón SOLO se muestra cuando la fiesta ya terminó y está pendiente
-			// el replay (Pending=true tras EndCelebration). No antes del mensaje,
-			// no durante el mensaje, no durante la fiesta.
-			m_festivalButton.IsVisible = pending && !active;
+			// El botón permanece visible SIEMPRE que:
+			//   - todos los logros estén completos, Y
+			//   - el ciclo del festival haya empezado en algún momento
+			//     (felicitación mostrada, pendiente, activo o ya jugado).
+			//
+			// Así NO desaparece al pulsar "Empezar fiesta" (antes se ocultaba porque
+			// la condición previa era pending && !active, y al pulsar pending pasaba
+			// a false y active a true simultáneamente).
+			bool cycleStarted = congratsShown || pending || active || played;
+			m_festivalButton.IsVisible = allDone && cycleStarted;
 
-			// Color según estado:
-			// - Pending (post-fiesta): dorado, invita a replay
-			// - Si en algún momento se quisiera mostrar mientras corre la fiesta: naranja
-			//   (por si en el futuro decides mostrarlo también durante la celebración)
-			if (active) m_festivalButton.CenterColor = new Color(150, 120, 0);   // naranja (no visible ahora)
-			else if (pending) m_festivalButton.CenterColor = new Color(180, 140, 0);   // dorado (replay)
-			else m_festivalButton.CenterColor = new Color(100, 0, 150);   // morado (default)
+			// Color (CenterColor + BevelColor) coherente:
+			//   - Durante la fiesta: DORADO.
+			//   - Fuera de la fiesta (incluido justo después de que termine la música,
+			//     o si se cancela): MORADO ORIGINAL.
+			if (active)
+			{
+				m_festivalButton.CenterColor = new Color(150, 120, 0);
+				m_festivalButton.BevelColor = new Color(220, 180, 40);
+			}
+			else
+			{
+				m_festivalButton.CenterColor = new Color(100, 0, 150);
+				m_festivalButton.BevelColor = new Color(150, 100, 220);
+			}
 		}
 
 		private bool CheckFilterClick(BevelledButtonWidget button, AchievementFilter filter)
