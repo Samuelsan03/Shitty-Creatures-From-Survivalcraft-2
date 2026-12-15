@@ -79,17 +79,6 @@ namespace Game
 		private float m_dt;
 		private float m_autoChaseSuppressionTime;
 		private bool m_isForcedTarget;
-		// Detección de RocketKnight (cache lazy: el componente puede no existir aún en Load)
-		private bool? m_isRocketKnightCache;
-		private bool IsRocketKnight
-		{
-			get
-			{
-				if (!m_isRocketKnightCache.HasValue)
-					m_isRocketKnightCache = Entity.FindComponent<ComponentRocketKnightBehavior>() != null;
-				return m_isRocketKnightCache.Value;
-			}
-		}
 
 		// Stuck detection / block destruction
 		private Vector3 m_lastStuckCheckPosition;
@@ -193,15 +182,6 @@ namespace Game
 			}
 
 			m_target = target;
-
-			// RocketKnight vuela y su pathfinding da falsos "stuck".
-			// No le dejamos abandonar un objetivo vivo con facilidad.
-			if (IsRocketKnight && target != null && target.ComponentHealth != null
-				&& target.ComponentHealth.Health > 0f)
-			{
-				isPersistent = true;
-				maxChaseTime = Math.Max(maxChaseTime, 60f);
-			}
 
 			m_nextUpdateTime = 0.0;
 			m_range = maxRange;
@@ -824,11 +804,9 @@ namespace Game
 						}
 					}
 				},
-				// Exit
 				null);
 
 			m_stateMachine.AddState("RandomMoving",
-				// Enter
 				() =>
 				{
 					Vector3 offset = new Vector3(6f * m_random.Float(-1f, 1f), 0f, 6f * m_random.Float(-1f, 1f));
@@ -836,7 +814,6 @@ namespace Game
 						m_componentCreature.ComponentBody.Position + offset,
 						1f, 1f, 0, false, true, false, null);
 				},
-				// Update
 				() =>
 				{
 					if (m_componentPathfinding.IsStuck || m_componentPathfinding.Destination == null)
@@ -848,11 +825,9 @@ namespace Game
 						m_stateMachine.TransitionTo("LookingForTarget");
 					}
 				},
-				// Exit
 				() => m_componentPathfinding.Stop());
 
 			m_stateMachine.AddState("Chasing",
-				// Enter
 				() =>
 				{
 					m_subsystemNoise.MakeNoise(m_componentCreature.ComponentBody, 0.25f, 6f);
@@ -860,12 +835,10 @@ namespace Game
 						m_componentCreature.ComponentCreatureSounds.PlayIdleSound(false);
 					m_nextUpdateTime = 0.0;
 				},
-				// Update
 				() =>
 				{
 					if (!IsActive)
 					{
-						// En noche verde, buscar nuevo enemigo en lugar de abandonar
 						if (IsGreenNightExtremeProtectionActive())
 						{
 							ComponentCreature enemy = FindNearestGreenNightEnemy(GetProtectionRange());
@@ -891,16 +864,8 @@ namespace Game
 							return;
 						}
 
-						// RocketKnight: en vez de rendirse, extender la persecución.
-						if (IsRocketKnight && m_target != null && m_target.ComponentHealth.Health > 0f)
-						{
-							m_chaseTime = 30f;
-							m_isPersistent = true;
-							return;
-						}
-
 						m_isForcedTarget = false;
-						m_autoChaseSuppressionTime = m_random.Float(2f, 5f);  // antes: 10–60s
+						m_autoChaseSuppressionTime = m_random.Float(2f, 5f);
 						m_importanceLevel = 0f;
 					}
 					else if (m_target == null)
@@ -957,56 +922,19 @@ namespace Game
 							return;
 						}
 
-						// RocketKnight: IsStuck es un falso positivo por volar.
-						// El propio RocketKnight mueve la criatura con FlyOrder.
-						if (IsRocketKnight)
-						{
-							m_isPersistent = true;   // pasar a persistente y NO rendirse
-							return;
-						}
-
 						m_importanceLevel = 0f;
 					}
 					else if (m_isPersistent && m_componentPathfinding.IsStuck)
 					{
-						if (IsRocketKnight)
-						{
-							// No entrar en RandomMoving: peleará con FlyOrder del jetpack.
-							return;
-						}
 						m_stateMachine.TransitionTo("RandomMoving");
 					}
 					else
 					{
 						if (ScoreTarget(m_target) <= 0f)
 						{
-							// Enemigos de noche verde: tolerar más tiempo
 							if (IsGreenNightExtremeProtectionActive() && IsGreenNightEnemy(m_target))
 							{
 								m_targetUnsuitableTime += m_dt * 0.3f;
-							}
-							else if (IsRocketKnight &&
-									 m_target.ComponentHealth.Health > 0f &&
-									 m_target.ComponentBody != null)
-							{
-								// FIX: evitar que RocketKnight abandone la persecución
-								// cuando el objetivo se aleja temporalmente.
-								//
-								// Solo acumular tiempo de objetivo inadecuado si:
-								// 1. Está realmente demasiado lejos.
-								// 2. Ya no podemos atacar al objetivo.
-
-								float dist = Vector3.Distance(
-									m_componentCreature.ComponentBody.Position,
-									m_target.ComponentBody.Position);
-
-								float hardGiveUpDistance = m_range * 3f;
-
-								if (dist > hardGiveUpDistance || !CanAttackCreature(m_target))
-								{
-									m_targetUnsuitableTime += m_dt;
-								}
-								// Si está dentro del margen, mantener la persecución.
 							}
 							else
 							{
@@ -1037,13 +965,10 @@ namespace Game
 								}
 							}
 
-							// RocketKnight: abandonar únicamente cuando el objetivo
-							// está realmente fuera de alcance o ya no es atacable.
 							m_importanceLevel = 0f;
 						}
 						else
 						{
-							// Pathfinding hacia el objetivo
 							int maxPathfindingPositions = 0;
 
 							if (m_isPersistent)
@@ -1072,7 +997,6 @@ namespace Game
 								1f, 1.5f, maxPathfindingPositions,
 								true, false, true, m_target.ComponentBody);
 
-							// Natación / escalada en agua
 							if (ClimbObstaclesInWater)
 							{
 								float immersion =
@@ -1135,7 +1059,6 @@ namespace Game
 								}
 							}
 
-							// Sonidos de persecución
 							if (PlayAngrySoundWhenChasing &&
 								m_random.Float(0f, 1f) < 0.33f * m_dt)
 							{
@@ -1144,10 +1067,8 @@ namespace Game
 						}
 					}
 
-					// Intentar destruir bloques si está atascado
 					TryDestroyBlocksToFree();
 				},
-				// Exit
 				null);
 		}
 
