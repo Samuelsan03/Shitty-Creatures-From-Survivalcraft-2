@@ -1,7 +1,9 @@
 <CreatureInventoryWidget xmlns="runtime-namespace:Game">
-  <BevelledRectangleWidget Size="614, 382" BevelSize="3" />
-  <LabelWidget CanvasWidget.Position="12, 14" Name="CreatureInventoryLabel" Text="[CreatureInventoryWidget:0]" Color="255, 255, 255, 192"/>
-  <!-- <LabelWidget CanvasWidget.Position="306, 14" Name="InventoryLabel" Text="[CreatureInventoryWidget:1]" Color="255, 255, 255, 192"/> -->
-  <GridPanelWidget CanvasWidget.Position="12, 52" Name="CreatureGrid" ColumnsCount="4" RowsCount="4"/>
-  <GridPanelWidget CanvasWidget.Position="306, 52" Name="InventoryGrid" ColumnsCount="4" RowsCount="4"/>
+  <BevelledRectangleWidget Size="640, 420" BevelSize="3" CenterColor="38, 42, 38, 255" BevelColor="16, 18, 16, 255" />
+  <BevelledRectangleWidget CanvasWidget.Position="0, 0" Size="640, 48" BevelSize="3" CenterColor="62, 110, 52, 255" BevelColor="34, 62, 30, 255" />
+  <LabelWidget CanvasWidget.Position="18, 13" Name="CreatureInventoryLabel" Text="[CreatureInventoryWidget:0]" Color="255, 235, 180, 255" />
+  <BevelledRectangleWidget CanvasWidget.Position="16, 64" Size="312, 340" BevelSize="3" CenterColor="52, 58, 52, 255" BevelColor="26, 28, 26, 255" />
+  <GridPanelWidget CanvasWidget.Position="28, 76" Name="CreatureGrid" ColumnsCount="4" RowsCount="4" />
+  <BevelledRectangleWidget CanvasWidget.Position="344, 64" Size="280, 340" BevelSize="3" CenterColor="70, 60, 35, 255" BevelColor="38, 32, 18, 255" />
+  <BevelledButtonWidget CanvasWidget.Position="360, 204" Name="AgricultorButton" Size="248, 60" />
 </CreatureInventoryWidget>
