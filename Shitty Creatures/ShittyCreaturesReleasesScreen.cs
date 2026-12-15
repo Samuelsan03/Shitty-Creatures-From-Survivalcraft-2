@@ -2,23 +2,24 @@ using System;
 using System.Collections.Generic;
 using System.Xml.Linq;
 using Engine;
-using Engine.Graphics;
 
 namespace Game
 {
 	public class ShittyCreaturesReleasesScreen : Screen
 	{
-		private LabelWidget m_versionsCountLabel;
-		private LabelWidget m_latestBadge;
-		private LabelWidget m_changesCountLabel;
-		private ListPanelWidget m_releasesListPanel;
-		private ScrollPanelWidget m_scrollPanel;
 		private LabelWidget m_titleLabel;
 		private LabelWidget m_infoLabel;
+		private LabelWidget m_latestBadge;
+		private BevelledRectangleWidget m_latestPillBackground;
+		private LabelWidget m_changesCountLabel;
+		private LabelWidget m_versionsCountLabel;
+		private ListPanelWidget m_releasesListPanel;
+		private ScrollPanelWidget m_scrollPanel;
 		private StackPanelWidget m_changesListPanel;
-
-		private BevelledRectangleWidget m_rainbowAccent;
-		private float m_rainbowTime;
+		private CanvasWidget m_latestPill;
+		private float m_latestBadgeBaseScale = 0.9f;
+		private BevelledRectangleWidget m_gradientBar;
+		private float m_gradientTime;
 
 		private List<ModVersionInfo> m_versions;
 
@@ -33,11 +34,17 @@ namespace Game
 			m_releasesListPanel = Children.Find<ListPanelWidget>("ReleasesList", true);
 			m_changesListPanel = Children.Find<StackPanelWidget>("ChangesListPanel", true);
 
-			m_rainbowAccent = Children.Find<BevelledRectangleWidget>("RainbowAccent", true);
+			m_gradientBar = Children.Find<BevelledRectangleWidget>("GradientBar", true);
+			m_latestPillBackground = Children.Find<BevelledRectangleWidget>("LatestPillBackground", true);
 			m_versionsCountLabel = Children.Find<LabelWidget>("VersionsCount", true);
 			m_latestBadge = Children.Find<LabelWidget>("LatestBadge", true);
 			m_changesCountLabel = Children.Find<LabelWidget>("ReleaseChangesCount", true);
+			m_latestPill = Children.Find<CanvasWidget>("LatestPill", true);
+			m_latestBadgeBaseScale = m_latestBadge.FontScale;
 
+			FitLatestPill();
+			// Lista: solo version + punto. Sin fecha, sin estado.
+			// La fecha solo vive en el hero, en ReleaseInfo.
 			m_releasesListPanel.ItemWidgetFactory = (item) =>
 			{
 				var versionInfo = item as ModVersionInfo;
@@ -45,35 +52,39 @@ namespace Game
 				{
 					return new Widget();
 				}
-				var panel = new StackPanelWidget
+				var row = new StackPanelWidget
 				{
-					Direction = LayoutDirection.Vertical,
-					Margin = new Vector2(4f, 2f),
-					HorizontalAlignment = WidgetAlignment.Center,
+					Direction = LayoutDirection.Horizontal,
+					HorizontalAlignment = WidgetAlignment.Stretch,
+					VerticalAlignment = WidgetAlignment.Center,
+					Margin = new Vector2(10f, 0f)
+				};
+				Color dotColor = versionInfo.IsLatest
+						? new Color((byte)255, (byte)90, (byte)180)
+						: new Color((byte)120, (byte)120, (byte)120);
+				var dot = new BevelledRectangleWidget
+				{
+					Size = new Vector2(12f, 12f),
+					RoundingRadius = 6f,
+					BevelSize = 1f,
+					CenterColor = dotColor,
+					BevelColor = dotColor,
 					VerticalAlignment = WidgetAlignment.Center
 				};
 				var versionLabel = new LabelWidget
 				{
 					Text = "v" + versionInfo.DisplayName,
-					FontScale = 1.0f,
-					Color = versionInfo.IsLatest ? new Color(120, 255, 140) : new Color(255, 255, 255),
-					HorizontalAlignment = WidgetAlignment.Center,
-					VerticalAlignment = WidgetAlignment.Center
+					FontScale = 1.05f,
+					Color = versionInfo.IsLatest
+								? new Color((byte)120, (byte)255, (byte)140)
+								: new Color((byte)255, (byte)255, (byte)255),
+					HorizontalAlignment = WidgetAlignment.Near,
+					VerticalAlignment = WidgetAlignment.Center,
+					Margin = new Vector2(10f, 0f)
 				};
-				string dateText = string.IsNullOrEmpty(versionInfo.ReleaseDate)
-						? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 4)
-						: versionInfo.ReleaseDate;
-				var dateLabel = new LabelWidget
-				{
-					Text = dateText,
-					FontScale = 0.7f,
-					Color = new Color(180, 180, 180),
-					HorizontalAlignment = WidgetAlignment.Center,
-					VerticalAlignment = WidgetAlignment.Center
-				};
-				panel.Children.Add(versionLabel);
-				panel.Children.Add(dateLabel);
-				return panel;
+				row.Children.Add(dot);
+				row.Children.Add(versionLabel);
+				return row;
 			};
 
 			m_releasesListPanel.ItemClicked += (obj) => DisplayVersionInfo(obj as ModVersionInfo);
@@ -127,8 +138,8 @@ namespace Game
 			const string category = "ShittyCreaturesLog";
 
 			var jsonNode = typeof(LanguageControl).GetField("jsonNode",
-					System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public)
-					?.GetValue(null) as System.Text.Json.Nodes.JsonNode;
+							System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public)
+							?.GetValue(null) as System.Text.Json.Nodes.JsonNode;
 
 			if (jsonNode != null)
 			{
@@ -162,9 +173,11 @@ namespace Game
 			if (versionInfo == null) return;
 
 			m_titleLabel.Text = "v" + versionInfo.DisplayName;
+
+			// Unico lugar con fecha: si no tiene fecha es Coming soon, si tiene es Released + fecha.
 			string dateText = string.IsNullOrEmpty(versionInfo.ReleaseDate)
-					? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 4)
-					: LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 3) + " " + versionInfo.ReleaseDate;
+							? LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 4)
+							: LanguageControl.GetContentWidgets("ShittyCreaturesReleasesScreen", 3) + " " + versionInfo.ReleaseDate;
 			m_infoLabel.Text = dateText;
 
 			List<string> changes = versionInfo.DetailedChanges;
@@ -179,6 +192,16 @@ namespace Game
 			{
 				m_latestBadge.IsVisible = versionInfo.IsLatest;
 			}
+			if (m_latestPillBackground != null)
+			{
+				m_latestPillBackground.IsVisible = versionInfo.IsLatest;
+			}
+			if (m_latestPill != null)
+			{
+				m_latestPill.IsVisible = versionInfo.IsLatest;
+			}
+
+			FitLatestPill();
 
 			m_changesListPanel.Children.Clear();
 			foreach (string line in changes)
@@ -188,7 +211,7 @@ namespace Game
 				{
 					Text = line,
 					FontScale = 0.95f,
-					Color = new Color(220, 220, 220),
+					Color = new Color((byte)220, (byte)220, (byte)220),
 					HorizontalAlignment = WidgetAlignment.Stretch,
 					VerticalAlignment = WidgetAlignment.Center,
 					WordWrap = true,
@@ -200,28 +223,86 @@ namespace Game
 			m_scrollPanel.ScrollPosition = 0f;
 		}
 
-		private void UpdateRainbowEffect()
+		private static Color LerpColor(Color a, Color b, float t)
 		{
-			m_rainbowTime += Time.FrameDuration;
-			float hue = (m_rainbowTime * 60f) % 360f;
-			Vector3 rgb = Color.HsvToRgb(new Vector3(hue, 1f, 1f));
-			Color rainbowColor = new Color(rgb.X, rgb.Y, rgb.Z);
+			if (t < 0f) t = 0f;
+			if (t > 1f) t = 1f;
+			byte r = (byte)(a.R + (b.R - a.R) * t);
+			byte g = (byte)(a.G + (b.G - a.G) * t);
+			byte b2 = (byte)(a.B + (b.B - a.B) * t);
+			return new Color(r, g, b2);
+		}
 
-			if (m_rainbowAccent != null)
+		private void UpdateGradientEffect()
+		{
+			m_gradientTime += Time.FrameDuration;
+			float cycle = (m_gradientTime * 0.35f) % 2f;
+			float t = cycle < 1f ? cycle : 2f - cycle;
+
+			Color pink = new Color((byte)255, (byte)90, (byte)180);
+			Color violet = new Color((byte)150, (byte)80, (byte)255);
+			Color blueViolet = new Color((byte)90, (byte)110, (byte)255);
+
+			Color gradient = t < 0.5f
+					? LerpColor(pink, violet, t * 2f)
+					: LerpColor(violet, blueViolet, (t - 0.5f) * 2f);
+
+			if (m_gradientBar != null)
 			{
-				m_rainbowAccent.CenterColor = rainbowColor;
-				m_rainbowAccent.BevelColor = rainbowColor;
+				m_gradientBar.CenterColor = gradient;
+				m_gradientBar.BevelColor = gradient;
+			}
+			if (m_latestPillBackground != null)
+			{
+				m_latestPillBackground.CenterColor = gradient;
+				m_latestPillBackground.BevelColor = gradient;
 			}
 		}
 
 		public override void Update()
 		{
-			UpdateRainbowEffect();
+			UpdateGradientEffect();
 
 			if (Input.Back || Input.Cancel || Children.Find<ButtonWidget>("TopBar.Back", true).IsClicked)
 			{
 				ScreensManager.SwitchScreen("MainMenu", Array.Empty<object>());
 			}
+		}
+
+		private void FitLatestPill()
+		{
+			if (m_latestPill == null || m_latestBadge == null)
+			{
+				return;
+			}
+			string text = m_latestBadge.Text;
+			if (string.IsNullOrEmpty(text))
+			{
+				return;
+			}
+
+			m_latestBadge.WordWrap = false;
+			m_latestBadge.FontScale = m_latestBadgeBaseScale;
+
+			float padding = 36f;
+			float maxWidth = 340f;
+
+			Vector2 measured = m_latestBadge.Font.MeasureText(text, new Vector2(m_latestBadge.FontScale), m_latestBadge.FontSpacing);
+			float pillWidth = measured.X + padding;
+
+			if (pillWidth > maxWidth)
+			{
+				float scale = m_latestBadgeBaseScale * (maxWidth - padding) / measured.X;
+				if (scale < 0.7f)
+				{
+					scale = 0.7f;
+				}
+				m_latestBadge.FontScale = scale;
+				measured = m_latestBadge.Font.MeasureText(text, new Vector2(scale), m_latestBadge.FontSpacing);
+				pillWidth = measured.X + padding;
+			}
+
+			m_latestPill.Size = new Vector2(pillWidth, 36f);
 		}
 
 		private class ModVersionInfo
