@@ -189,22 +189,22 @@ namespace Game
 			TryHop(target);
 		}
 
-		// SU espada en cualquier slot de cualquier inventario de la entidad. Es el mismo
-		// recorrido que hace ComponentHealth.Die al soltar los items al morir, asi que
-		// mientras el caballero viva y conserve la espada, sus tecnicas estan activas.
+		// SU espada en el inventario principal del minero (ComponentMiner.Inventory es el
+		// mismo contenedor que alimenta ActiveBlockValue y que recibe el drop al morir).
+		// Antes se hacia Entity.FindComponents<IInventory>() y eso podia dar falsos positivos
+		// con otros contenedores de la entidad.
 		private bool HasSwordInInventory()
 		{
+			IInventory inventory = m_componentMiner.Inventory;
+			if (inventory == null) return false;
 			int swordIndex = Type == RocketKnightType.AxelGear ? AxelGearSwordBlock.Index : SparksterSwordBlock.Index;
-			foreach (IInventory inventory in Entity.FindComponents<IInventory>())
+			int slotsCount = inventory.SlotsCount;
+			for (int i = 0; i < slotsCount; i++)
 			{
-				int slotsCount = inventory.SlotsCount;
-				for (int i = 0; i < slotsCount; i++)
+				int slotValue = inventory.GetSlotValue(i);
+				if (slotValue != 0 && Terrain.ExtractContents(slotValue) == swordIndex)
 				{
-					int slotValue = inventory.GetSlotValue(i);
-					if (slotValue != 0 && Terrain.ExtractContents(slotValue) == swordIndex)
-					{
-						return true;
-					}
+					return true;
 				}
 			}
 			return false;
@@ -216,6 +216,12 @@ namespace Game
 		// ademas puede barrer con slide kick a media distancia.
 		private void TryStartRocketMove(ComponentCreature target)
 		{
+			// Re-chequeo fresco antes de arrancar: si la espada desaparecio entre dos
+			// chequeos del timer, aqui se corta de inmediato y no salen particulas de
+			// un caballero desarmado.
+			m_hasSword = HasSwordInInventory();
+			if (!m_hasSword) return;
+
 			Vector3 pos = m_componentCreature.ComponentBody.Position;
 			Vector3 targetPos = target.ComponentBody.Position;
 			float dist = Vector3.Distance(pos, targetPos);
@@ -232,10 +238,10 @@ namespace Game
 
 		private void TryHop(ComponentCreature target)
 		{
-			// Jetpack hop: solo el Body de ESTA criatura, nunca el del jugador.
-			// Solo se llama con la espada en el inventario: el jetpack es parte del set
-			// del caballero y un mob al que le quitaron su espada no vuela.
 			if (m_hopCooldown > 0f) return;
+			m_hasSword = HasSwordInInventory();
+			if (!m_hasSword) return;
+
 			Vector3 pos = m_componentCreature.ComponentBody.Position;
 			float dy = target.ComponentBody.Position.Y - pos.Y;
 			if (!m_componentPathfinding.IsStuck && dy <= 1.5f) return;
