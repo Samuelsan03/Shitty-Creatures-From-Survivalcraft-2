@@ -20,7 +20,8 @@ namespace Game
 		public enum SwordType
 		{
 			Sparkster,
-			AxelGear
+			AxelGear,
+			GoldSparkster   // <-- nuevo
 		}
 
 		/// <summary>The visual effect variants (nested on purpose, not an independent enum).</summary>
@@ -30,7 +31,12 @@ namespace Game
 			SpinRing,
 			Charge,
 			BurstBeam,
-			DeflectSpark
+			DeflectSpark,
+			TeleportIn,     // <-- nuevo: colapso hacia el origen
+			TeleportOut,    // <-- nuevo: estallido en el destino
+			Vortex,         // <-- nuevo: espiral de energia
+			Barrier,        // <-- nuevo: perimetro electrico
+			Missile         // <-- nuevo: nucleo + estela
 		}
 
 		public bool Stopped { get; set; }
@@ -183,7 +189,9 @@ namespace Game
 		{
 			get
 			{
-				return (this.KnightType != SwordType.AxelGear) ? new Color((byte)85, (byte)165, (byte)255) : new Color((byte)235, (byte)85, (byte)60);
+				if (this.KnightType == SwordType.AxelGear) return new Color((byte)235, (byte)85, (byte)60);
+				if (this.KnightType == SwordType.GoldSparkster) return new Color((byte)255, (byte)200, (byte)50);
+				return new Color((byte)85, (byte)165, (byte)255);
 			}
 		}
 
@@ -191,7 +199,212 @@ namespace Game
 		{
 			get
 			{
-				return (this.KnightType != SwordType.AxelGear) ? new Color((byte)205, (byte)232, (byte)255) : new Color((byte)255, (byte)205, (byte)160);
+				if (this.KnightType == SwordType.AxelGear) return new Color((byte)255, (byte)205, (byte)160);
+				if (this.KnightType == SwordType.GoldSparkster) return new Color((byte)255, (byte)250, (byte)180);
+				return new Color((byte)205, (byte)232, (byte)255);
+			}
+		}
+
+		/// <summary>Colapso hacia un punto: se dispara en el ORIGEN antes de teletransportar.</summary>
+		public static KnightSwordParticleSystem CreateTeleportIn(SwordType type, Vector3 center)
+		{
+			KnightSwordParticleSystem system = new KnightSwordParticleSystem();
+			system.KnightType = type;
+			system.Kind = EffectKind.TeleportIn;
+			system.Position = center;
+			system.BoundingBox = new BoundingBox(center - new Vector3(2.5f, 2.5f, 2.5f), center + new Vector3(2.5f, 2.5f, 2.5f));
+			system.Stopped = true;
+			system.SpawnTeleportIn();
+			return system;
+		}
+
+		/// <summary>Estallido desde un punto: se dispara en el DESTINO al aparecer.</summary>
+		public static KnightSwordParticleSystem CreateTeleportOut(SwordType type, Vector3 center)
+		{
+			KnightSwordParticleSystem system = new KnightSwordParticleSystem();
+			system.KnightType = type;
+			system.Kind = EffectKind.TeleportOut;
+			system.Position = center;
+			system.BoundingBox = new BoundingBox(center - new Vector3(2.5f, 2.5f, 2.5f), center + new Vector3(2.5f, 2.5f, 2.5f));
+			system.Stopped = true;
+			system.SpawnTeleportOut();
+			return system;
+		}
+
+		/// <summary>Espiral de energia: el Burst Vortex de Sparkster.</summary>
+		public static KnightSwordParticleSystem CreateVortex(SwordType type, Vector3 center)
+		{
+			KnightSwordParticleSystem system = new KnightSwordParticleSystem();
+			system.KnightType = type;
+			system.Kind = EffectKind.Vortex;
+			system.Position = center;
+			system.BoundingBox = new BoundingBox(center - new Vector3(3f, 1.5f, 3f), center + new Vector3(3f, 1.5f, 3f));
+			system.Stopped = true;
+			system.SpawnVortex();
+			return system;
+		}
+
+		/// <summary>Perimetro electrico: la barrera de rayos de Axel.</summary>
+		public static KnightSwordParticleSystem CreateBarrier(SwordType type, Vector3 center, float radius)
+		{
+			KnightSwordParticleSystem system = new KnightSwordParticleSystem();
+			system.KnightType = type;
+			system.Kind = EffectKind.Barrier;
+			system.Position = center;
+			float r = radius + 0.5f;
+			system.BoundingBox = new BoundingBox(center - new Vector3(r, 2f, r), center + new Vector3(r, 2f, r));
+			system.Stopped = true;
+			system.SpawnBarrier(radius);
+			return system;
+		}
+
+		/// <summary>Misil: nucleo brillante al frente + estela a lo largo de la trayectoria.</summary>
+		public static KnightSwordParticleSystem CreateMissile(SwordType type, Vector3 start, Vector3 end)
+		{
+			KnightSwordParticleSystem system = new KnightSwordParticleSystem();
+			system.KnightType = type;
+			system.Kind = EffectKind.Missile;
+			system.Position = start;
+			Vector3 min = new Vector3(MathUtils.Min(start.X, end.X), MathUtils.Min(start.Y, end.Y), MathUtils.Min(start.Z, end.Z)) - new Vector3(0.5f);
+			Vector3 max = new Vector3(MathUtils.Max(start.X, end.X), MathUtils.Max(start.Y, end.Y), MathUtils.Max(start.Z, end.Z)) + new Vector3(0.5f);
+			system.BoundingBox = new BoundingBox(min, max);
+			system.Stopped = true;
+			system.SpawnMissile(start, end);
+			return system;
+		}
+
+		private void SpawnTeleportIn()
+		{
+			// Particulas alrededor que convergen rapido al centro: el caballero "colapsa".
+			for (int i = 0; i < 24; i++)
+			{
+				Particle particle = this.NextParticle();
+				if (particle == null) return;
+				Vector3 dir = new Vector3(this.m_random.Float(-1f, 1f), this.m_random.Float(-1f, 1f), this.m_random.Float(-1f, 1f));
+				if (dir.LengthSquared() < 0.01f) dir = Vector3.UnitX;
+				else dir = Vector3.Normalize(dir);
+				float radius = this.m_random.Float(1.4f, 2.2f);
+				particle.Position = this.Position + dir * radius;
+				particle.Velocity = -dir * this.m_random.Float(7f, 10f);   // rapido hacia dentro
+				particle.Color = ((i & 1) == 0) ? this.MainColor : this.HighlightColor;
+				particle.BaseSize = new Vector2(this.m_random.Float(0.18f, 0.32f));
+				particle.Size = particle.BaseSize;
+				particle.Duration = this.m_random.Float(0.2f, 0.32f);
+				particle.TextureSlot = (int)this.m_random.Float(0f, 2.99f);
+				particle.FlipX = this.m_random.Bool();
+				particle.FlipY = this.m_random.Bool();
+			}
+		}
+
+		private void SpawnTeleportOut()
+		{
+			// Estallido radial al aparecer.
+			for (int i = 0; i < 28; i++)
+			{
+				Particle particle = this.NextParticle();
+				if (particle == null) return;
+				Vector3 dir = new Vector3(this.m_random.Float(-1f, 1f), this.m_random.Float(-1f, 1f), this.m_random.Float(-1f, 1f));
+				if (dir.LengthSquared() < 0.01f) dir = Vector3.UnitX;
+				else dir = Vector3.Normalize(dir);
+				particle.Position = this.Position + dir * this.m_random.Float(0f, 0.3f);
+				particle.Velocity = dir * this.m_random.Float(6f, 9f);     // rapido hacia fuera
+				particle.Color = ((i & 1) == 0) ? this.HighlightColor : this.MainColor;
+				particle.BaseSize = new Vector2(this.m_random.Float(0.22f, 0.4f));
+				particle.Size = particle.BaseSize;
+				particle.Duration = this.m_random.Float(0.25f, 0.4f);
+				particle.TextureSlot = (int)this.m_random.Float(0f, 2.99f);
+				particle.FlipX = this.m_random.Bool();
+				particle.FlipY = this.m_random.Bool();
+			}
+		}
+
+		private void SpawnVortex()
+		{
+			// Espiral: velocidad tangencial + deriva radial leve.
+			for (int i = 0; i < 36; i++)
+			{
+				Particle particle = this.NextParticle();
+				if (particle == null) return;
+				float angle = this.m_random.Float(0f, 6.2831853f);
+				float radius = this.m_random.Float(0.4f, 2.4f);
+				float height = this.m_random.Float(-0.2f, 1.0f);
+				Vector3 outward = new Vector3((float)Math.Cos(angle), 0f, (float)Math.Sin(angle));
+				Vector3 tangent = new Vector3(-outward.Z, 0f, outward.X);
+				particle.Position = this.Position + outward * radius + Vector3.UnitY * height;
+				particle.Velocity = tangent * this.m_random.Float(5f, 7f) + outward * this.m_random.Float(0.5f, 1.5f);
+				particle.Color = ((i % 3) == 0) ? this.HighlightColor : this.MainColor;
+				particle.BaseSize = new Vector2(this.m_random.Float(0.2f, 0.36f));
+				particle.Size = particle.BaseSize;
+				particle.Duration = this.m_random.Float(0.4f, 0.65f);
+				particle.TextureSlot = (int)this.m_random.Float(0f, 2.99f);
+				particle.FlipX = this.m_random.Bool();
+				particle.FlipY = this.m_random.Bool();
+			}
+		}
+
+		private void SpawnBarrier(float radius)
+		{
+			// Chispas electricas a lo largo del perimetro, con jitter vertical.
+			for (int i = 0; i < 48; i++)
+			{
+				Particle particle = this.NextParticle();
+				if (particle == null) return;
+				float angle = this.m_random.Float(0f, 6.2831853f);
+				float height = this.m_random.Float(0f, 1.6f);
+				Vector3 outward = new Vector3((float)Math.Cos(angle), 0f, (float)Math.Sin(angle));
+				particle.Position = this.Position + outward * (radius + this.m_random.Float(-0.1f, 0.15f)) + Vector3.UnitY * height;
+				particle.Velocity = new Vector3(this.m_random.Float(-1.5f, 1.5f), this.m_random.Float(0.5f, 2f), this.m_random.Float(-1.5f, 1.5f));
+				particle.Color = ((i & 1) == 0) ? this.HighlightColor : this.MainColor;
+				particle.BaseSize = new Vector2(this.m_random.Float(0.14f, 0.28f));
+				particle.Size = particle.BaseSize;
+				particle.Duration = this.m_random.Float(0.3f, 0.5f);
+				particle.TextureSlot = (int)this.m_random.Float(0f, 2.99f);
+				particle.FlipX = this.m_random.Bool();
+				particle.FlipY = this.m_random.Bool();
+			}
+		}
+
+		private void SpawnMissile(Vector3 start, Vector3 end)
+		{
+			Vector3 delta = end - start;
+			float length = delta.Length();
+			if (length < 0.01f) return;
+			Vector3 direction = delta * (1f / length);
+
+			// Nucleo brillante en la punta.
+			for (int i = 0; i < 4; i++)
+			{
+				Particle particle = this.NextParticle();
+				if (particle == null) return;
+				particle.Position = end - direction * (i * 0.35f)
+					+ new Vector3(this.m_random.Float(-0.08f, 0.08f), this.m_random.Float(-0.08f, 0.08f), this.m_random.Float(-0.08f, 0.08f));
+				particle.Velocity = direction * this.m_random.Float(10f, 14f);
+				particle.Color = Color.White;
+				particle.BaseSize = new Vector2(this.m_random.Float(0.4f, 0.55f));
+				particle.Size = particle.BaseSize;
+				particle.Duration = this.m_random.Float(0.12f, 0.22f);
+				particle.TextureSlot = (int)this.m_random.Float(0f, 2.99f);
+				particle.FlipX = this.m_random.Bool();
+				particle.FlipY = this.m_random.Bool();
+			}
+
+			// Estela a lo largo del recorrido.
+			int trailCount = 12 + (int)MathUtils.Min(36f, length / 0.4f);
+			for (int i = 0; i < trailCount; i++)
+			{
+				Particle particle = this.NextParticle();
+				if (particle == null) return;
+				float t = (float)i / (float)trailCount;
+				particle.Position = Vector3.Lerp(start, end, t)
+					+ new Vector3(this.m_random.Float(-0.12f, 0.12f), this.m_random.Float(-0.12f, 0.12f), this.m_random.Float(-0.12f, 0.12f));
+				particle.Velocity = direction * this.m_random.Float(4f, 7f);
+				particle.Color = ((i % 3) == 0) ? this.HighlightColor : this.MainColor;
+				particle.BaseSize = new Vector2(this.m_random.Float(0.2f, 0.38f));
+				particle.Size = particle.BaseSize;
+				particle.Duration = this.m_random.Float(0.15f, 0.3f);
+				particle.TextureSlot = (int)this.m_random.Float(0f, 2.99f);
+				particle.FlipX = this.m_random.Bool();
+				particle.FlipY = this.m_random.Bool();
 			}
 		}
 
