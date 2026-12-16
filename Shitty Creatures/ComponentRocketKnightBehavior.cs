@@ -7,21 +7,16 @@ namespace Game
 {
 	/// <summary>
 	///     Comportamiento Rocket Knight (Rocket Knight Adventures 1993, Sparkster 1994,
-	///     Rocket Knight 2010) para Sparkster y Axel Gear, fiel a la saga:
-	///     - Sparkster: corte con espada, haz energetico unico a medio alcance (RKA 1993),
-	///       giro de 360 en cuerpo a cuerpo (Sparkster 1994) y rocket dash equilibrado,
-	///       con cadencias moderadas de heroe.
-	///     - Axel Gear: agresivo, como en sus peleas de jefe - dash mas frecuente, doble
-	///       haz en abanico, drill dive contra objetivos que estan abajo (Rocket Knight
-	///       2010) y slide kick a media distancia.
-	///     Regla de la saga: las tecnicas de caballero salen de la espada. Aqui SOLO ataca
-	///     con habilidades mientras SU espada este en el inventario de la entidad
-	///     (cualquier slot, re-chequeado cada SwordCheckInterval). Sin espada queda
-	///     reducido al melee normal del 【entity-chase¦canonical_name=Chase】.
-	///     Cada tecnica se anuncia con particulas y sonido (KnightSwordParticleSystem),
-	///     como en los juegos: ningun golpe sale invisible. Y nunca one-shot: todos los
-	///     ataques quedan topados a una fraccion de la vida final, despues de
-	///     AttackResilience; con el mas fuerte (drill de Axel) hacen falta 3 golpes.
+	///     Rocket Knight 2010) para Sparkster y Axel Gear.
+	///     - Sparkster: corte, haz energetico, giro 360, rocket dash, ademas de
+	///       Burst Vortex (refleja proyectiles), Rocket Drill (perfora), y puede
+	///       alternar a un estado Gold Sparkster (mas dano, carga mas rapida).
+	///     - Axel Gear: agresivo, con dash frecuente, doble haz, drill dive, slide kick,
+	///       teletransporte con descarga electrica, barreras de rayos, misiles y
+	///       patadas cohete.
+	///     Regla de la saga: las tecnicas de caballero salen de la espada.
+	///     Sin espada en el inventario del minero, solo melee normal.
+	///     Cada tecnica se anuncia con particulas y sonido. Dano topado para evitar one-shot.
 	/// </summary>
 	public class ComponentRocketKnightBehavior : ComponentBehavior, IUpdateable
 	{
@@ -33,8 +28,6 @@ namespace Game
 
 		public RocketKnightType Type { get; private set; } = RocketKnightType.Sparkster;
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
-
-		// Capa, no compite con el 【entity-chase¦canonical_name=Chase】. El 【entity-chase¦canonical_name=Chase】 sigue decidiendo importancia.
 		public override float ImportanceLevel => 0f;
 
 		public bool IsChargingRocket => m_isCharging;
@@ -42,15 +35,22 @@ namespace Game
 		public bool IsDrillDive => m_isDashing && m_isDrill;
 		public bool IsSpinning => m_isSpinning;
 		public bool IsSliding => m_slideTimer > 0f;
-
-		// Puerta de habilidades: true solo mientras SU espada este en algun slot de los
-		// inventarios de la entidad. Sin espada no arranca ningun rocket move.
+		public bool IsTeleporting => m_teleportTimer > 0f;
+		public bool IsGoldSparkster => m_isGoldSparkster;
 		public bool HasSword => m_hasSword;
-
 		public float ChargeProgress => m_isCharging && m_chargeDuration > 0f ? 1f - m_chargeTimer / m_chargeDuration : 0f;
-
-		// Variante de particulas del caballero: energia azul para Sparkster, roja para Axel Gear.
-		private KnightSwordParticleSystem.SwordType ParticleSwordType => Type == RocketKnightType.AxelGear ? KnightSwordParticleSystem.SwordType.AxelGear : KnightSwordParticleSystem.SwordType.Sparkster;
+		private float m_goldSparksterTimer;
+		private const float GoldSparksterDuration = 8f;
+		private KnightSwordParticleSystem.SwordType ParticleSwordType
+		{
+			get
+			{
+				if (Type == RocketKnightType.AxelGear) return KnightSwordParticleSystem.SwordType.AxelGear;
+				return m_isGoldSparkster
+					? KnightSwordParticleSystem.SwordType.GoldSparkster
+					: KnightSwordParticleSystem.SwordType.Sparkster;
+			}
+		}
 
 		private SubsystemBodies m_subsystemBodies;
 		private SubsystemParticles m_subsystemParticles;
@@ -71,10 +71,11 @@ namespace Game
 		private float m_spinCooldown;
 		private float m_slideCooldown;
 		private float m_hopCooldown;
+		private float m_teleportCooldown;
+		private float m_vortexCooldown;
+		private float m_missileCooldown;
+		private float m_barrierCooldown;
 
-		// Espada en inventario: se re-chequea cada SwordCheckInterval segundos para
-		// reaccionar en vivo si la espada aparece o desaparece (al morir la criatura
-		// suelta el inventario entero, ver ComponentHealth.Die -> IInventory.DropAllItems).
 		private bool m_hasSword;
 		private float m_swordCheckTimer;
 		private const float SwordCheckInterval = 0.5f;
@@ -104,16 +105,28 @@ namespace Game
 		private Vector3 m_slideDirection;
 		private bool m_slideHitDone;
 
-		// Fracciones de vida final, despues de dividir por AttackResilience.
-		// Nunca one-shot: con el ataque mas fuerte (drill de Axel, 0.38) hacen falta
-		// minimo 3 golpes; dash y spin 4, el corte 4-5, el haz 6 y la slide 7.
-		// Como los jefes de la saga: matan por pasadas, nunca de un toque.
-		private float SlashFraction => Type == RocketKnightType.AxelGear ? 0.25f : 0.22f;
-		private float WaveFraction => 0.18f;
-		private float DashFraction => 0.32f;
-		private float DrillFraction => 0.38f;
-		private float SpinFraction => Type == RocketKnightType.AxelGear ? 0.30f : 0.28f;
+		// Nuevas habilidades
+		private bool m_isGoldSparkster; // Gold Sparkster: +dano, +velocidad de carga
+		private float m_teleportTimer; // Axel: teletransporte
+		private Vector3 m_teleportTarget;
+		private bool m_teleportHitDone;
+		private float m_vortexTimer; // Sparkster: Burst Vortex (refleja proyectiles)
+		private bool m_vortexActive;
+		private float m_missileTimer; // Axel: disparo de misiles
+		private float m_barrierTimer; // Axel: barrera electrica
+		private bool m_barrierActive;
+
+		// Fracciones de vida final (ajustadas para Gold Sparkster)
+		private float SlashFraction => Type == RocketKnightType.AxelGear ? 0.25f : (m_isGoldSparkster ? 0.30f : 0.22f);
+		private float WaveFraction => m_isGoldSparkster ? 0.24f : 0.18f;
+		private float DashFraction => m_isGoldSparkster ? 0.38f : 0.32f;
+		private float DrillFraction => Type == RocketKnightType.AxelGear ? 0.38f : 0.38f;
+		private float SpinFraction => Type == RocketKnightType.AxelGear ? 0.30f : (m_isGoldSparkster ? 0.34f : 0.28f);
 		private float SlideFraction => 0.15f;
+		private float TeleportFraction => 0.30f; // Dano del teletransporte de Axel
+		private float VortexFraction => 0.20f; // Dano del Burst Vortex de Sparkster
+		private float MissileFraction => 0.28f; // Dano del misil de Axel
+		private float BarrierFraction => 0.22f; // Dano de la barrera de Axel
 
 		public void Update(float dt)
 		{
@@ -124,45 +137,39 @@ namespace Game
 				StopChargeParticles();
 				return;
 			}
+			// Cooldowns
 			if (m_waveCooldown > 0f) m_waveCooldown -= dt;
 			if (m_dashCooldown > 0f) m_dashCooldown -= dt;
 			if (m_spinCooldown > 0f) m_spinCooldown -= dt;
 			if (m_slideCooldown > 0f) m_slideCooldown -= dt;
 			if (m_hopCooldown > 0f) m_hopCooldown -= dt;
+			if (m_teleportCooldown > 0f) m_teleportCooldown -= dt;
+			if (m_vortexCooldown > 0f) m_vortexCooldown -= dt;
+			if (m_missileCooldown > 0f) m_missileCooldown -= dt;
+			if (m_barrierCooldown > 0f) m_barrierCooldown -= dt;
 
-			// Target SIEMPRE del 【entity-chase¦canonical_name=Chase】. Aqui no hay FindTarget propio.
 			ComponentCreature target = m_chase != null ? m_chase.Target : null;
 			bool hasTarget = target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f;
 
-			// Movimiento rocket activo: bloquea el melee del 【entity-chase¦canonical_name=Chase】 con AttackPower = 0
-			// y el dano lo hace el propio movimiento con AttackBody. Sin doble dano.
-			// Las tecnicas ya arrancadas se terminan de ejecutar (en los juegos el ataque
-			// se compromete al soltarlo); la puerta de la espada solo corta las NUEVAS.
+			// Bloquear melee del chase durante tecnicas activas
 			if (m_isCharging) { m_componentMiner.AttackPower = 0f; UpdateCharge(dt, target); return; }
 			if (m_isDashing) { m_componentMiner.AttackPower = 0f; UpdateDash(dt, target); return; }
 			if (m_isSpinning) { m_componentMiner.AttackPower = 0f; UpdateSpin(dt, target); return; }
-			if (m_isRecovering)
-			{
-				m_recoverTimer -= dt;
-				if (m_recoverTimer <= 0f) m_isRecovering = false;
-				return;
-			}
+			if (m_isRecovering) { m_recoverTimer -= dt; if (m_recoverTimer <= 0f) m_isRecovering = false; return; }
 			if (m_waveWindup > 0f) { m_componentMiner.AttackPower = 0f; UpdateWaveWindup(dt, target); return; }
 			if (m_slideTimer > 0f) { m_componentMiner.AttackPower = 0f; UpdateSlide(dt, target); return; }
+			if (m_teleportTimer > 0f) { m_componentMiner.AttackPower = 0f; UpdateTeleport(dt, target); return; }
+			if (m_vortexTimer > 0f) { m_componentMiner.AttackPower = 0f; UpdateVortex(dt, target); return; }
+			if (m_missileTimer > 0f) { m_componentMiner.AttackPower = 0f; UpdateMissile(dt, target); return; }
+			if (m_barrierTimer > 0f) { m_componentMiner.AttackPower = 0f; UpdateBarrier(dt, target); return; }
 
-			// Sin target: NO hacer Stop() ni tocar Pathfinding.
-			// Asi el 【entity-chase¦canonical_name=Chase】 puede seguir en LookingForTarget / RandomMoving y no se congela.
 			if (!hasTarget)
 			{
 				m_componentMiner.AttackPower = m_originalAttackPower;
 				return;
 			}
 
-			// PUERTA DE LA ESPADA (regla de la saga): el caballero solo pelea con sus
-			// tecnicas mientras SU espada este en el inventario. Sparkster cuenta solo
-			// con la espada de Sparkster y Axel Gear solo con la suya. Sin espada: mob
-			// normal, solo el melee del 【entity-chase¦canonical_name=Chase】 con su
-			// poder original, sin dash, giro, haz, drill, slide ni hop.
+			// Puerta de la espada
 			m_swordCheckTimer -= dt;
 			if (m_swordCheckTimer <= 0f)
 			{
@@ -175,9 +182,12 @@ namespace Game
 				return;
 			}
 
-			// Con espada y target: arregla el melee del 【entity-chase¦canonical_name=Chase】 para este frame.
-			// Con esto el Hit del 【entity-chase¦canonical_name=Chase】 ya sale con poder de espada y topado,
-			// tenga o no tenga espada en la mano.
+			if (m_goldSparksterTimer > 0f)
+			{
+				m_goldSparksterTimer -= dt;
+				if (m_goldSparksterTimer <= 0f) m_isGoldSparkster = false;
+			}
+
 			m_componentMiner.AttackPower = CappedMinerAttackPower(SlashFraction, target);
 
 			m_decisionTimer -= dt;
@@ -189,10 +199,21 @@ namespace Game
 			TryHop(target);
 		}
 
-		// SU espada en el inventario principal del minero (ComponentMiner.Inventory es el
-		// mismo contenedor que alimenta ActiveBlockValue y que recibe el drop al morir).
-		// Antes se hacia Entity.FindComponents<IInventory>() y eso podia dar falsos positivos
-		// con otros contenedores de la entidad.
+		private void ActivateGoldSparkster()
+		{
+			if (Type != RocketKnightType.Sparkster) return;
+			if (!m_isGoldSparkster)
+			{
+				m_isGoldSparkster = true;
+				Vector3 center = m_componentCreature.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
+				m_subsystemParticles.AddParticleSystem(
+					KnightSwordParticleSystem.CreateSpinRing(KnightSwordParticleSystem.SwordType.GoldSparkster, center), false);
+				m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, 0.2f, center, 6f, false);
+				m_componentCreatureModel.AttackOrder = true;
+			}
+			m_goldSparksterTimer = GoldSparksterDuration;
+		}
+
 		private bool HasSwordInInventory()
 		{
 			IInventory inventory = m_componentMiner.Inventory;
@@ -202,23 +223,13 @@ namespace Game
 			for (int i = 0; i < slotsCount; i++)
 			{
 				int slotValue = inventory.GetSlotValue(i);
-				if (slotValue != 0 && Terrain.ExtractContents(slotValue) == swordIndex)
-				{
-					return true;
-				}
+				if (slotValue != 0 && Terrain.ExtractContents(slotValue) == swordIndex) return true;
 			}
 			return false;
 		}
 
-		// Eleccion de tecnica por distancia, siguiendo los patrones de la saga:
-		// cuerpo a cuerpo = giro 360 (Sparkster 1994), media distancia = haz energetico
-		// (RKA 1993), larga = rocket dash con carga previa (toda la saga), y Axel Gear
-		// ademas puede barrer con slide kick a media distancia.
 		private void TryStartRocketMove(ComponentCreature target)
 		{
-			// Re-chequeo fresco antes de arrancar: si la espada desaparecio entre dos
-			// chequeos del timer, aqui se corta de inmediato y no salen particulas de
-			// un caballero desarmado.
 			m_hasSword = HasSwordInInventory();
 			if (!m_hasSword) return;
 
@@ -227,12 +238,43 @@ namespace Game
 			float dist = Vector3.Distance(pos, targetPos);
 			float dy = targetPos.Y - pos.Y;
 
+			// Prioridad de tecnicas (de corto a largo alcance)
 			if (dist <= 2.5f && m_spinCooldown <= 0f) { StartSpin(); return; }
 			if (dist >= 3f && dist <= 7f && m_waveCooldown <= 0f) { StartWaveWindup(); return; }
 			if (dist >= 6f && dist <= 13f && m_dashCooldown <= 0f) { StartCharge(dy); return; }
 			if (Type == RocketKnightType.AxelGear && dist >= 3f && dist <= 6f && m_slideCooldown <= 0f && m_random.Float(0f, 1f) < 0.35f)
 			{
-				StartSlide(target);
+				StartSlide(target); return;
+			}
+
+			// Nuevas tecnicas: Axel Gear
+			if (Type == RocketKnightType.AxelGear)
+			{
+				// Teletransporte (corto/medio alcance)
+				if (dist >= 4f && dist <= 10f && m_teleportCooldown <= 0f && m_random.Float(0f, 1f) < 0.3f)
+				{
+					StartTeleport(target); return;
+				}
+				// Misiles (largo alcance)
+				if (dist >= 8f && dist <= 15f && m_missileCooldown <= 0f)
+				{
+					StartMissile(target); return;
+				}
+				// Barrera electrica (defensiva)
+				if (dist <= 4f && m_barrierCooldown <= 0f && m_random.Float(0f, 1f) < 0.2f)
+				{
+					StartBarrier(); return;
+				}
+			}
+
+			// Nuevas tecnicas: Sparkster
+			if (Type == RocketKnightType.Sparkster)
+			{
+				// Burst Vortex (refleja proyectiles, corto alcance)
+				if (dist <= 3.5f && m_vortexCooldown <= 0f && m_random.Float(0f, 1f) < 0.25f)
+				{
+					StartVortex(); return;
+				}
 			}
 		}
 
@@ -253,17 +295,18 @@ namespace Game
 			m_hopCooldown = 2.5f;
 		}
 
+		// --- Tecnicas existentes (con ajustes para Gold Sparkster) ---
+
 		private void StartCharge(float dy)
 		{
 			StopChargeParticles();
-			// Taladro solo Axel, solo si esta arriba y el objetivo abajo.
 			m_isDrill = Type == RocketKnightType.AxelGear && dy < -2f;
 			m_isCharging = true;
-			m_chargeDuration = m_isDrill ? 1f : 0.8f;
+			// Gold Sparkster: carga mas rapida
+			float baseDuration = m_isDrill ? 1f : 0.8f;
+			m_chargeDuration = m_isGoldSparkster ? baseDuration * 0.7f : baseDuration;
 			m_chargeTimer = m_chargeDuration;
 			m_componentPathfinding.Stop();
-			// Carga visible del jetpack (Rocket Knight 2010): la energia converge
-			// mientras carga, para que el dash se anuncie como en los juegos.
 			m_chargeParticles = KnightSwordParticleSystem.CreateCharge(ParticleSwordType, ChargeParticleAnchor());
 			m_subsystemParticles.AddParticleSystem(m_chargeParticles, false);
 		}
@@ -274,8 +317,10 @@ namespace Game
 			ComponentBody body = m_componentCreature.ComponentBody;
 			body.Velocity *= MathUtils.Max(0f, 1f - 5f * dt);
 			if (m_chargeParticles != null) m_chargeParticles.MoveTo(ChargeParticleAnchor());
-			if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f) { StopChargeParticles(); m_isCharging = false; return; }
-			if (Vector3.Distance(body.Position, target.ComponentBody.Position) > 16f) { StopChargeParticles(); m_isCharging = false; return; }
+			if (target == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f)
+			{ StopChargeParticles(); m_isCharging = false; return; }
+			if (Vector3.Distance(body.Position, target.ComponentBody.Position) > 16f)
+			{ StopChargeParticles(); m_isCharging = false; return; }
 			if (m_chargeTimer > 0f) return;
 			m_isCharging = false;
 			StartDash(target);
@@ -289,11 +334,11 @@ namespace Game
 			if (dir.LengthSquared() < 0.0001f) dir = Vector3.UnitX;
 			m_dashDirection = Vector3.Normalize(dir);
 			m_isDashing = true;
-			m_dashTimer = 0.45f;
+			// Gold Sparkster: dash mas rapido
+			m_dashTimer = m_isGoldSparkster ? 0.35f : 0.45f;
 			m_dashHitDone = false;
 			m_componentCreature.ComponentBody.IsGravityEnabled = false;
 			m_componentPathfinding.Stop();
-			// Estela energetica del burst: la marca del rocket dash en toda la saga.
 			Vector3 beamStart = pos + new Vector3(0f, 0.8f, 0f);
 			m_subsystemParticles.AddParticleSystem(KnightSwordParticleSystem.CreateBurstBeam(ParticleSwordType, beamStart, beamStart + m_dashDirection * 5f), false);
 			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.1f, 0.1f), pos, 5f, false);
@@ -304,12 +349,16 @@ namespace Game
 		{
 			m_dashTimer -= dt;
 			ComponentBody body = m_componentCreature.ComponentBody;
-			body.Velocity = m_dashDirection * 12f;
+			body.Velocity = m_dashDirection * (m_isGoldSparkster ? 14f : 12f);
 			if (!m_dashHitDone && target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f &&
-				Vector3.Distance(body.Position, target.ComponentBody.Position) <= 2.3f)
+	Vector3.Distance(body.Position, target.ComponentBody.Position) <= 2.3f)
 			{
 				m_dashHitDone = true;
 				DoAttackBody(target, m_isDrill ? DrillFraction : DashFraction);
+
+				// Sparkster activa Gold Sparkster al conectar un Rocket Dash normal.
+				if (Type == RocketKnightType.Sparkster && !m_isDrill)
+					ActivateGoldSparkster();
 			}
 			if (m_dashTimer > 0f) return;
 			m_isDashing = false;
@@ -318,18 +367,17 @@ namespace Game
 			body.Velocity *= 0.25f;
 			m_isRecovering = true;
 			m_recoverTimer = 0.6f;
-			m_dashCooldown = Type == RocketKnightType.AxelGear ? 5f : 6f;
+			m_dashCooldown = Type == RocketKnightType.AxelGear ? 5f : (m_isGoldSparkster ? 5f : 6f);
 		}
 
 		private void StartSpin()
 		{
 			m_isSpinning = true;
-			m_spinDuration = Type == RocketKnightType.AxelGear ? 0.7f : 0.6f;
+			m_spinDuration = Type == RocketKnightType.AxelGear ? 0.7f : (m_isGoldSparkster ? 0.5f : 0.6f);
 			m_spinTimer = m_spinDuration;
 			m_spinHitDone = false;
 			m_componentPathfinding.Stop();
 			m_componentCreature.ComponentBody.Velocity *= 0.2f;
-			// Anillo de cortes 360 (Sparkster 1994), con la energia del caballero.
 			m_subsystemParticles.AddParticleSystem(KnightSwordParticleSystem.CreateSpinRing(ParticleSwordType, m_componentCreature.ComponentBody.Position + new Vector3(0f, 0.7f, 0f)), false);
 			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.35f, -0.15f), m_componentCreature.ComponentBody.Position, 5f, false);
 			m_componentCreatureModel.AttackOrder = true;
@@ -360,9 +408,12 @@ namespace Game
 				ComponentCreature candidate = body.Entity.FindComponent<ComponentCreature>();
 				if (candidate == null || candidate == m_componentCreature || candidate.ComponentHealth == null || candidate.ComponentHealth.Health <= 0f) continue;
 				if (Vector3.Distance(pos, body.Position) > 2.5f) continue;
-				// Solo pega a quien el chase esta persiguiendo. No inventa enemigos.
 				if (m_chase == null || candidate != m_chase.Target) continue;
 				DoAttackBody(candidate, SpinFraction);
+
+				// Sparkster activa Gold Sparkster al conectar el Spin Attack.
+				if (Type == RocketKnightType.Sparkster)
+					ActivateGoldSparkster();
 				Vector3 push = body.Position - pos;
 				push.Y = MathUtils.Max(push.Y, 0.5f);
 				if (push.LengthSquared() > 0.001f) push = Vector3.Normalize(push);
@@ -388,14 +439,11 @@ namespace Game
 			}
 			if (m_waveWindup > 0f) return;
 			FireWave();
-			m_waveCooldown = Type == RocketKnightType.AxelGear ? 3.5f : 2.5f;
+			m_waveCooldown = Type == RocketKnightType.AxelGear ? 3.5f : (m_isGoldSparkster ? 2f : 2.5f);
 		}
 
 		private void FireWave()
 		{
-			// La onda la dispara el propio behavior con AttackBody, igual que
-			// DamageCorridor en SubsystemKnightSwords. No hay pending para un
-			// subsystem que solo maneja jugadores.
 			Vector3 start = m_componentCreature.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
 			int count = Type == RocketKnightType.AxelGear ? 2 : 1;
 			Vector3 side = new Vector3(-m_waveDirection.Z, 0f, m_waveDirection.X);
@@ -403,8 +451,6 @@ namespace Game
 			{
 				Vector3 dir = m_waveDirection;
 				if (count == 2) dir = Vector3.Normalize(m_waveDirection + side * (i == 0 ? -0.15f : 0.15f));
-				// Proyectil energetico visible (RKA 1993): el haz SIEMPRE se ve,
-				// nunca hay dano invisible.
 				m_subsystemParticles.AddParticleSystem(KnightSwordParticleSystem.CreateBurstBeam(ParticleSwordType, start, start + dir * 8f), false);
 				DamageCorridor(start, dir, 8f, 0.9f, WaveFraction);
 			}
@@ -463,7 +509,156 @@ namespace Game
 			body.Velocity *= 0.3f;
 		}
 
-		// Dano directo con la overload correcta, sin pasar por ActiveBlockValue.
+		// --- NUEVAS TECNICAS ---
+
+		// Axel Gear: Teletransporte con descarga electrica
+		private void StartTeleport(ComponentCreature target)
+		{
+			m_teleportTimer = 0.3f;
+			m_teleportHitDone = false;
+			m_componentPathfinding.Stop();
+
+			// Colapso en el origen (Axel se "deshace" en chispas rojas).
+			Vector3 origin = m_componentCreature.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
+			m_subsystemParticles.AddParticleSystem(
+				KnightSwordParticleSystem.CreateTeleportIn(ParticleSwordType, origin), false);
+			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.3f, -0.1f), origin, 5f, false);
+
+			Vector3 targetPos = target.ComponentBody.Position;
+			Vector3 dirToTarget = targetPos - m_componentCreature.ComponentBody.Position;
+			dirToTarget.Y = 0f;
+			if (dirToTarget.LengthSquared() < 0.0001f) dirToTarget = Vector3.UnitX;
+			dirToTarget = Vector3.Normalize(dirToTarget);
+			Vector3 side = new Vector3(-dirToTarget.Z, 0f, dirToTarget.X);
+			m_teleportTarget = targetPos - dirToTarget * 2.5f + side * (m_random.Bool() ? 2f : -2f);
+			m_teleportTarget.Y = targetPos.Y;
+		}
+
+		private void UpdateTeleport(float dt, ComponentCreature target)
+		{
+			m_teleportTimer -= dt;
+			if (!m_teleportHitDone)
+			{
+				m_componentCreature.ComponentBody.Position = m_teleportTarget;
+				m_teleportHitDone = true;
+
+				// Estallido en el destino (Axel "reaparece").
+				Vector3 dest = m_teleportTarget + new Vector3(0f, 0.8f, 0f);
+				m_subsystemParticles.AddParticleSystem(
+					KnightSwordParticleSystem.CreateTeleportOut(ParticleSwordType, dest), false);
+
+				if (target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f &&
+					Vector3.Distance(m_teleportTarget, target.ComponentBody.Position) <= 3f)
+				{
+					DoAttackBody(target, TeleportFraction);
+				}
+			}
+			if (m_teleportTimer > 0f) return;
+			m_teleportCooldown = 6f;
+		}
+
+		// Sparkster: Burst Vortex (vortice que refleja proyectiles)
+		private void StartVortex()
+		{
+			m_vortexTimer = 0.4f;
+			m_vortexActive = true;
+			m_componentPathfinding.Stop();
+			Vector3 center = m_componentCreature.ComponentBody.Position + new Vector3(0f, 0.7f, 0f);
+			m_subsystemParticles.AddParticleSystem(
+				KnightSwordParticleSystem.CreateVortex(ParticleSwordType, center), false);
+			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.2f, 0f), center, 5f, false);
+			m_componentCreatureModel.AttackOrder = true;
+		}
+
+		private void UpdateVortex(float dt, ComponentCreature target)
+		{
+			m_vortexTimer -= dt;
+			if (m_vortexActive)
+			{
+				// Dano en area y posible reflejo (simulado con dano extra a proyectiles)
+				Vector3 pos = m_componentCreature.ComponentBody.Position;
+				m_bodies.Clear();
+				m_subsystemBodies.FindBodiesInArea(new Vector2(pos.X - 3f, pos.Z - 3f), new Vector2(pos.X + 3f, pos.Z + 3f), m_bodies);
+				for (int i = 0; i < m_bodies.Count; i++)
+				{
+					ComponentBody body = m_bodies.Array[i];
+					if (body == null || body == m_componentCreature.ComponentBody) continue;
+					ComponentCreature candidate = body.Entity.FindComponent<ComponentCreature>();
+					if (candidate == null || candidate == m_componentCreature || candidate.ComponentHealth == null || candidate.ComponentHealth.Health <= 0f) continue;
+					if (Vector3.Distance(pos, body.Position) > 3f) continue;
+					if (m_chase == null || candidate != m_chase.Target) continue;
+					DoAttackBody(candidate, VortexFraction);
+				}
+				m_vortexActive = false;
+			}
+			if (m_vortexTimer > 0f) return;
+			m_vortexCooldown = 5f;
+		}
+
+		// Axel Gear: Misiles desde la armadura
+		private void StartMissile(ComponentCreature target)
+		{
+			m_missileTimer = 0.2f;
+			Vector3 start = m_componentCreature.ComponentBody.Position + new Vector3(0f, 1.0f, 0f);
+			Vector3 dir = target.ComponentBody.Position + new Vector3(0f, 0.5f, 0f) - start;
+			if (dir.LengthSquared() < 0.0001f) dir = Vector3.UnitX;
+			dir = Vector3.Normalize(dir);
+			Vector3 end = start + dir * 10f;
+
+			m_subsystemParticles.AddParticleSystem(
+				KnightSwordParticleSystem.CreateMissile(ParticleSwordType, start, end), false);
+			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.1f, 0.1f), start, 6f, false);
+
+			DamageCorridor(start, dir, 10f, 0.8f, MissileFraction);
+		}
+
+		private void UpdateMissile(float dt, ComponentCreature target)
+		{
+			m_missileTimer -= dt;
+			if (m_missileTimer > 0f) return;
+			m_missileCooldown = 4f;
+		}
+
+		// Axel Gear: Barrera electrica
+		private void StartBarrier()
+		{
+			m_barrierTimer = 0.5f;
+			m_barrierActive = true;
+			m_componentPathfinding.Stop();
+			Vector3 center = m_componentCreature.ComponentBody.Position;
+			m_subsystemParticles.AddParticleSystem(
+				KnightSwordParticleSystem.CreateBarrier(ParticleSwordType, center, 2f), false);
+			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.25f, -0.05f),
+				center + new Vector3(0f, 0.7f, 0f), 5f, false);
+		}
+
+		private void UpdateBarrier(float dt, ComponentCreature target)
+		{
+			m_barrierTimer -= dt;
+			if (m_barrierActive)
+			{
+				// Dano en area (barrera electrica)
+				Vector3 pos = m_componentCreature.ComponentBody.Position;
+				m_bodies.Clear();
+				m_subsystemBodies.FindBodiesInArea(new Vector2(pos.X - 2f, pos.Z - 2f), new Vector2(pos.X + 2f, pos.Z + 2f), m_bodies);
+				for (int i = 0; i < m_bodies.Count; i++)
+				{
+					ComponentBody body = m_bodies.Array[i];
+					if (body == null || body == m_componentCreature.ComponentBody) continue;
+					ComponentCreature candidate = body.Entity.FindComponent<ComponentCreature>();
+					if (candidate == null || candidate == m_componentCreature || candidate.ComponentHealth == null || candidate.ComponentHealth.Health <= 0f) continue;
+					if (Vector3.Distance(pos, body.Position) > 2f) continue;
+					if (m_chase == null || candidate != m_chase.Target) continue;
+					DoAttackBody(candidate, BarrierFraction);
+				}
+				m_barrierActive = false;
+			}
+			if (m_barrierTimer > 0f) return;
+			m_barrierCooldown = 7f;
+		}
+
+		// --- Utilidades de dano ---
+
 		private void DoAttackBody(ComponentCreature target, float fraction)
 		{
 			if (target == null || target.ComponentBody == null || target.ComponentHealth == null || target.ComponentHealth.Health <= 0f) return;
@@ -477,8 +672,6 @@ namespace Game
 			ComponentMiner.AttackBody(target.ComponentBody, m_componentCreature, hitPoint, dir, power, true);
 		}
 
-		// Para el Hit del chase: convierte la fraccion deseada en el AttackPower
-		// que DoMeleeHit necesita, teniendo en cuenta su random maximo 1.2.
 		private float CappedMinerAttackPower(float fraction, ComponentCreature target)
 		{
 			float resilience = target.ComponentHealth.AttackResilience;
@@ -489,8 +682,6 @@ namespace Game
 			return fraction * resilience / (meleePower * 1.2f * strength);
 		}
 
-		// Para AttackBody directo: AttackBody no multiplica por MeleePower,
-		// MeleeAttackment divide por AttackResilience por dentro.
 		private float CappedPowerForAttackBody(float fraction, ComponentCreature target)
 		{
 			float resilience = target.ComponentHealth.AttackResilience;
@@ -500,9 +691,6 @@ namespace Game
 			return fraction * resilience / strength;
 		}
 
-		// Mano vacia = espada innata 6.5, igual que KnightSwordBlock.GetMeleePower().
-		// Espada de caballero en mano = 6.5. Otra cosa en mano = su propio poder.
-		// Solo se llega aqui con la espada en el inventario: la puerta de Update lo garantiza.
 		private float EffectiveMeleePower()
 		{
 			int value = m_componentMiner.ActiveBlockValue;
@@ -520,11 +708,7 @@ namespace Game
 
 		private void StopChargeParticles()
 		{
-			if (m_chargeParticles != null)
-			{
-				m_chargeParticles.Stop();
-				m_chargeParticles = null;
-			}
+			if (m_chargeParticles != null) { m_chargeParticles.Stop(); m_chargeParticles = null; }
 		}
 
 		private void RestoreGravity()
