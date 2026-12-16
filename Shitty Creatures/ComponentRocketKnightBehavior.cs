@@ -40,7 +40,10 @@ namespace Game
 		public bool HasSword => m_hasSword;
 		public float ChargeProgress => m_isCharging && m_chargeDuration > 0f ? 1f - m_chargeTimer / m_chargeDuration : 0f;
 		private float m_goldSparksterTimer;
+		private float m_goldSparksterCooldown;
 		private const float GoldSparksterDuration = 8f;
+		private const float GoldSparksterCooldownTime = 30f;
+		private const float GoldSparksterHealthThreshold = 0.35f; // 35% de vida máxima
 		private KnightSwordParticleSystem.SwordType ParticleSwordType
 		{
 			get
@@ -147,6 +150,14 @@ namespace Game
 			if (m_vortexCooldown > 0f) m_vortexCooldown -= dt;
 			if (m_missileCooldown > 0f) m_missileCooldown -= dt;
 			if (m_barrierCooldown > 0f) m_barrierCooldown -= dt;
+			// Gold Sparkster: cooldown + duracion corren en tiempo real, no se pausan
+			// durante tecnicas activas (asi 8s son 8s reales, no 8s de no-dash).
+			if (m_goldSparksterCooldown > 0f) m_goldSparksterCooldown -= dt;
+			if (m_goldSparksterTimer > 0f)
+			{
+				m_goldSparksterTimer -= dt;
+				if (m_goldSparksterTimer <= 0f) m_isGoldSparkster = false;
+			}
 
 			ComponentCreature target = m_chase != null ? m_chase.Target : null;
 			bool hasTarget = target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f;
@@ -182,12 +193,6 @@ namespace Game
 				return;
 			}
 
-			if (m_goldSparksterTimer > 0f)
-			{
-				m_goldSparksterTimer -= dt;
-				if (m_goldSparksterTimer <= 0f) m_isGoldSparkster = false;
-			}
-
 			m_componentMiner.AttackPower = CappedMinerAttackPower(SlashFraction, target);
 
 			m_decisionTimer -= dt;
@@ -202,16 +207,32 @@ namespace Game
 		private void ActivateGoldSparkster()
 		{
 			if (Type != RocketKnightType.Sparkster) return;
-			if (!m_isGoldSparkster)
-			{
-				m_isGoldSparkster = true;
-				Vector3 center = m_componentCreature.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
-				m_subsystemParticles.AddParticleSystem(
-					KnightSwordParticleSystem.CreateSpinRing(KnightSwordParticleSystem.SwordType.GoldSparkster, center), false);
-				m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, 0.2f, center, 6f, false);
-				m_componentCreatureModel.AttackOrder = true;
-			}
+
+			// Ya esta en Gold: NO refrescar. El estado tiene una ventana fija de 8s.
+			// (Antes se refrescaba en cada golpe, por eso era abusable.)
+			if (m_isGoldSparkster) return;
+
+			// Cooldown largo entre activaciones.
+			if (m_goldSparksterCooldown > 0f) return;
+
+			// Solo se activa como ultimo aliento: Sparkster tiene que estar malherido.
+			// Si el enemigo apenas lo toca, nunca entra en Gold.
+			float health = m_componentCreature.ComponentHealth.Health;
+
+			// Activar Gold Sparkster solamente cuando tenga poca vida.
+			if (health > GoldSparksterHealthThreshold) return;
+
+			// Activar.
+			m_isGoldSparkster = true;
 			m_goldSparksterTimer = GoldSparksterDuration;
+			m_goldSparksterCooldown = GoldSparksterCooldownTime;
+
+			// Anuncio: anillo dorado + sonido agudo (el "power up" de la saga).
+			Vector3 center = m_componentCreature.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
+			m_subsystemParticles.AddParticleSystem(
+				KnightSwordParticleSystem.CreateSpinRing(KnightSwordParticleSystem.SwordType.GoldSparkster, center), false);
+			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, 0.2f, center, 6f, false);
+			m_componentCreatureModel.AttackOrder = true;
 		}
 
 		private bool HasSwordInInventory()
