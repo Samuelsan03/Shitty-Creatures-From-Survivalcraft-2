@@ -405,6 +405,101 @@ namespace Game
 		private ModelRenderingMode m_chameleonBaseRenderingMode = ModelRenderingMode.Solid;
 		private bool m_chameleonBaseRenderingModeCaptured;
 
+		// ==================== Flying / Volador ====================
+		// Vuela con el locomotion original. Este componente solo decide CUANDO
+		// picar, agarrar, tirar plumas o chillar, y escribe FlyOrder / impulsos.
+		private enum FlyingPhase
+		{
+			None,
+			Combat,
+			DiveWindup,
+			DiveDash,
+			DiveRecover,
+			GrabWindup,
+			GrabDash,
+			GrabCarry,
+			GrabRecover,
+			FeatherWindup,
+			FeatherRelease,
+			FeatherRecover,
+			ScreechWindup,
+			ScreechRelease,
+			ScreechRecover
+		}
+
+		public float FlyingDiveMinRange = 6f;
+		public float FlyingDiveMaxRange = 26f;
+		public float FlyingDiveWindupDuration = 0.55f;
+		public float FlyingDiveDashDuration = 0.9f;
+		public float FlyingDiveRecoverDuration = 0.7f;
+		public float FlyingDiveDashForce = 55f;
+		public float FlyingDiveDamage = 0.12f;
+		public float FlyingDiveForce = 16f;
+		public float FlyingDiveCooldown = 4f;
+		public float FlyingDivePredictTime = 0.35f;
+
+		public float FlyingGrabMinRange = 3f;
+		public float FlyingGrabMaxRange = 18f;
+		public float FlyingGrabWindupDuration = 0.4f;
+		public float FlyingGrabDashDuration = 1f;
+		public float FlyingGrabCarryDuration = 1.6f;
+		public float FlyingGrabRecoverDuration = 0.6f;
+		public float FlyingGrabDashForce = 45f;
+		public float FlyingGrabLiftForce = 30f;
+		public float FlyingGrabCarryHeight = 7f;
+		public float FlyingGrabDamage = 0.06f;
+		public float FlyingGrabCooldown = 7f;
+		public float FlyingGrabMaxVictimMass = 120f;
+
+		public float FlyingFeatherMinRange = 8f;
+		public float FlyingFeatherMaxRange = 28f;
+		public float FlyingFeatherWindupDuration = 0.5f;
+		public float FlyingFeatherRecoverDuration = 0.5f;
+		public float FlyingFeatherCount = 3f;
+		public float FlyingFeatherSpeed = 28f;
+		public float FlyingFeatherDamage = 0.05f;
+		public float FlyingFeatherRadius = 1.2f;
+		public float FlyingFeatherForce = 8f;
+		public float FlyingFeatherCooldownMin = 3f;
+		public float FlyingFeatherCooldownMax = 5f;
+		public float FlyingFeatherGravity = 9f;
+		public float FlyingFeatherMaxLife = 1.6f;
+
+		public float FlyingScreechRadius = 6f;
+		public float FlyingScreechDamage = 0.04f;
+		public float FlyingScreechForce = 18f;
+		public float FlyingScreechStunTime = 0.6f;
+		public float FlyingScreechMinTargets = 2f;
+		public float FlyingScreechCooldown = 8f;
+		public float FlyingScreechWindupDuration = 0.45f;
+		public float FlyingScreechRecoverDuration = 0.6f;
+
+		private FlyingPhase m_flyingPhase = FlyingPhase.None;
+		private float m_flyingPhaseTimer;
+		private float m_flyingDecisionTimer;
+		private float m_flyingDiveCooldown;
+		private float m_flyingGrabCooldown;
+		private float m_flyingFeatherCooldown;
+		private float m_flyingScreechCooldown;
+		private Vector3 m_flyingDiveDirection;
+		private ComponentCreature m_flyingDiveTarget;
+		private FlyingDiveParticleSystem m_flyingDiveSystem;
+		private ComponentCreature m_flyingGrabVictim;
+		private ComponentBody m_flyingGrabVictimBody;
+		private float m_flyingGrabStartHeight;
+		private float m_flyingSavedFallFactor = 1f;
+		private bool m_flyingFallShield;
+		private List<FlyingFeather> m_flyingFeathers = new List<FlyingFeather>();
+
+		private class FlyingFeather
+		{
+			public Vector3 Position;
+			public Vector3 Velocity;
+			public float Life;
+			public float TrailTimer;
+			public ComponentCreature Target;
+		}
+
 		// ==================== Componentes ====================
 		public ComponentCreature m_componentCreature;
 		public ComponentHealth m_componentHealth;
@@ -550,18 +645,18 @@ namespace Game
 				m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
 				m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
 
-				ChargeSpeed = valuesDictionary.GetValue<float>("ChargeSpeed", 17f);
-				ChargerMinRange = valuesDictionary.GetValue<float>("ChargerMinRange", 5f);
-				ChargerMaxRange = valuesDictionary.GetValue<float>("ChargerMaxRange", 30f);
-				WindupTime = valuesDictionary.GetValue<float>("WindupTime", 0.7f);
-				ChargeMaxDistance = valuesDictionary.GetValue<float>("ChargeMaxDistance", 35f);
-				ChargeMaxDuration = valuesDictionary.GetValue<float>("ChargeMaxDuration", 4f);
-				CaptureRadius = valuesDictionary.GetValue<float>("CaptureRadius", 1.5f);
-				ChargerSlamDamage = valuesDictionary.GetValue<float>("ChargerSlamDamage", 30f);
-				PummelInterval = valuesDictionary.GetValue<float>("PummelInterval", 0.65f);
-				PummelMaxHits = valuesDictionary.GetValue<int>("PummelMaxHits", 5);
-				RecoverDuration = valuesDictionary.GetValue<float>("RecoverDuration", 1.3f);
-				ChargerCooldown = valuesDictionary.GetValue<float>("ChargerCooldown", 8f);
+				ChargeSpeed = valuesDictionary.GetValue<float>("ChargeSpeed", ChargeSpeed);
+				ChargerMinRange = valuesDictionary.GetValue<float>("ChargerMinRange", ChargerMinRange);
+				ChargerMaxRange = valuesDictionary.GetValue<float>("ChargerMaxRange", ChargerMaxRange);
+				WindupTime = valuesDictionary.GetValue<float>("WindupTime", WindupTime);
+				ChargeMaxDistance = valuesDictionary.GetValue<float>("ChargeMaxDistance", ChargeMaxDistance);
+				ChargeMaxDuration = valuesDictionary.GetValue<float>("ChargeMaxDuration", ChargeMaxDuration);
+				CaptureRadius = valuesDictionary.GetValue<float>("CaptureRadius", CaptureRadius);
+				ChargerSlamDamage = valuesDictionary.GetValue<float>("ChargerSlamDamage", ChargerSlamDamage);
+				PummelInterval = valuesDictionary.GetValue<float>("PummelInterval", PummelInterval);
+				PummelMaxHits = valuesDictionary.GetValue<int>("PummelMaxHits", PummelMaxHits);
+				RecoverDuration = valuesDictionary.GetValue<float>("RecoverDuration", RecoverDuration);
+				ChargerCooldown = valuesDictionary.GetValue<float>("ChargerCooldown", ChargerCooldown);
 
 				ClampChargerValues();
 				m_nextChargeTime = m_random.Float(2f, 5f); // pequeña tregua tras aparecer
@@ -667,6 +762,61 @@ namespace Game
 				m_chameleonTongueCooldown = m_random.Float(1.5f, 3.5f);
 				m_chameleonAmbushCooldown = m_random.Float(2f, 4.5f);
 				m_chameleonLastHealth = (m_componentHealth != null) ? m_componentHealth.Health : 0f;
+			}
+
+			if (AbilityType == SpecialInfectedType.Flying)
+			{
+				m_subsystemTerrain = base.Project.FindSubsystem<SubsystemTerrain>(true);
+				m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
+				m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
+				m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
+
+				FlyingDiveMinRange = valuesDictionary.GetValue<float>("FlyingDiveMinRange", FlyingDiveMinRange);
+				FlyingDiveMaxRange = valuesDictionary.GetValue<float>("FlyingDiveMaxRange", FlyingDiveMaxRange);
+				FlyingDiveWindupDuration = valuesDictionary.GetValue<float>("FlyingDiveWindupDuration", FlyingDiveWindupDuration);
+				FlyingDiveDashDuration = valuesDictionary.GetValue<float>("FlyingDiveDashDuration", FlyingDiveDashDuration);
+				FlyingDiveRecoverDuration = valuesDictionary.GetValue<float>("FlyingDiveRecoverDuration", FlyingDiveRecoverDuration);
+				FlyingDiveDashForce = valuesDictionary.GetValue<float>("FlyingDiveDashForce", FlyingDiveDashForce);
+				FlyingDiveDamage = valuesDictionary.GetValue<float>("FlyingDiveDamage", FlyingDiveDamage);
+				FlyingDiveForce = valuesDictionary.GetValue<float>("FlyingDiveForce", FlyingDiveForce);
+				FlyingDiveCooldown = valuesDictionary.GetValue<float>("FlyingDiveCooldown", FlyingDiveCooldown);
+				FlyingDivePredictTime = valuesDictionary.GetValue<float>("FlyingDivePredictTime", FlyingDivePredictTime);
+
+				FlyingGrabMinRange = valuesDictionary.GetValue<float>("FlyingGrabMinRange", FlyingGrabMinRange);
+				FlyingGrabMaxRange = valuesDictionary.GetValue<float>("FlyingGrabMaxRange", FlyingGrabMaxRange);
+				FlyingGrabWindupDuration = valuesDictionary.GetValue<float>("FlyingGrabWindupDuration", FlyingGrabWindupDuration);
+				FlyingGrabDashDuration = valuesDictionary.GetValue<float>("FlyingGrabDashDuration", FlyingGrabDashDuration);
+				FlyingGrabCarryDuration = valuesDictionary.GetValue<float>("FlyingGrabCarryDuration", FlyingGrabCarryDuration);
+				FlyingGrabRecoverDuration = valuesDictionary.GetValue<float>("FlyingGrabRecoverDuration", FlyingGrabRecoverDuration);
+				FlyingGrabDashForce = valuesDictionary.GetValue<float>("FlyingGrabDashForce", FlyingGrabDashForce);
+				FlyingGrabLiftForce = valuesDictionary.GetValue<float>("FlyingGrabLiftForce", FlyingGrabLiftForce);
+				FlyingGrabCarryHeight = valuesDictionary.GetValue<float>("FlyingGrabCarryHeight", FlyingGrabCarryHeight);
+				FlyingGrabDamage = valuesDictionary.GetValue<float>("FlyingGrabDamage", FlyingGrabDamage);
+				FlyingGrabCooldown = valuesDictionary.GetValue<float>("FlyingGrabCooldown", FlyingGrabCooldown);
+				FlyingGrabMaxVictimMass = valuesDictionary.GetValue<float>("FlyingGrabMaxVictimMass", FlyingGrabMaxVictimMass);
+
+				FlyingFeatherMinRange = valuesDictionary.GetValue<float>("FlyingFeatherMinRange", FlyingFeatherMinRange);
+				FlyingFeatherMaxRange = valuesDictionary.GetValue<float>("FlyingFeatherMaxRange", FlyingFeatherMaxRange);
+				FlyingFeatherWindupDuration = valuesDictionary.GetValue<float>("FlyingFeatherWindupDuration", FlyingFeatherWindupDuration);
+				FlyingFeatherRecoverDuration = valuesDictionary.GetValue<float>("FlyingFeatherRecoverDuration", FlyingFeatherRecoverDuration);
+				FlyingFeatherCount = valuesDictionary.GetValue<float>("FlyingFeatherCount", FlyingFeatherCount);
+				FlyingFeatherSpeed = valuesDictionary.GetValue<float>("FlyingFeatherSpeed", FlyingFeatherSpeed);
+				FlyingFeatherDamage = valuesDictionary.GetValue<float>("FlyingFeatherDamage", FlyingFeatherDamage);
+				FlyingFeatherRadius = valuesDictionary.GetValue<float>("FlyingFeatherRadius", FlyingFeatherRadius);
+				FlyingFeatherForce = valuesDictionary.GetValue<float>("FlyingFeatherForce", FlyingFeatherForce);
+				FlyingFeatherCooldownMin = valuesDictionary.GetValue<float>("FlyingFeatherCooldownMin", FlyingFeatherCooldownMin);
+				FlyingFeatherCooldownMax = valuesDictionary.GetValue<float>("FlyingFeatherCooldownMax", FlyingFeatherCooldownMax);
+				FlyingFeatherGravity = valuesDictionary.GetValue<float>("FlyingFeatherGravity", FlyingFeatherGravity);
+				FlyingFeatherMaxLife = valuesDictionary.GetValue<float>("FlyingFeatherMaxLife", FlyingFeatherMaxLife);
+
+				FlyingScreechRadius = valuesDictionary.GetValue<float>("FlyingScreechRadius", FlyingScreechRadius);
+				FlyingScreechDamage = valuesDictionary.GetValue<float>("FlyingScreechDamage", FlyingScreechDamage);
+				FlyingScreechForce = valuesDictionary.GetValue<float>("FlyingScreechForce", FlyingScreechForce);
+				FlyingScreechStunTime = valuesDictionary.GetValue<float>("FlyingScreechStunTime", FlyingScreechStunTime);
+				FlyingScreechMinTargets = valuesDictionary.GetValue<float>("FlyingScreechMinTargets", FlyingScreechMinTargets);
+				FlyingScreechCooldown = valuesDictionary.GetValue<float>("FlyingScreechCooldown", FlyingScreechCooldown);
+				FlyingScreechWindupDuration = valuesDictionary.GetValue<float>("FlyingScreechWindupDuration", FlyingScreechWindupDuration);
+				FlyingScreechRecoverDuration = valuesDictionary.GetValue<float>("FlyingScreechRecoverDuration", FlyingScreechRecoverDuration);
 			}
 
 			m_stateMachine.AddState("Idle", null, null, null);
@@ -782,11 +932,538 @@ namespace Game
 				case SpecialInfectedType.Chameleon:
 					UpdateChameleon(dt);
 					break;
+				case SpecialInfectedType.Flying:
+					UpdateFlying(dt);
+					break;
 			}
 
 			// Poses de los infectados NO jefes (Chameleon / Aquatic): overlay sobre el modelo
 			// zombie. Dentro solo se acepta ComponentNewZombieModel; los humanos ni se enteran.
 			DriveSpecialInfectedAnimations();
+		}
+
+		private void UpdateFlying(float dt)
+		{
+			if (m_componentBody == null) return;
+			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
+			{
+				ReleaseFlyingGrab(false);
+				ResetFlyingCombat();
+				return;
+			}
+
+			m_flyingDiveCooldown -= dt;
+			m_flyingGrabCooldown -= dt;
+			m_flyingFeatherCooldown -= dt;
+			m_flyingScreechCooldown -= dt;
+
+			// Las plumas siguen volando aunque el volador ya este en recover.
+			UpdateFlyingFeathers(dt);
+
+			ComponentCreature target = GetTarget();
+			bool targetValid = (target != null &&
+				target.ComponentHealth != null && target.ComponentHealth.Health > 0f);
+
+			switch (m_flyingPhase)
+			{
+				case FlyingPhase.None:
+					if (targetValid) EnterFlyingPhase(FlyingPhase.Combat);
+					break;
+
+				case FlyingPhase.Combat:
+					if (!targetValid) { EnterFlyingPhase(FlyingPhase.None); break; }
+					m_flyingDecisionTimer += dt;
+					if (m_flyingDecisionTimer < 0.25f) break;
+					m_flyingDecisionTimer = 0f;
+					float dist = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
+					if (ShouldFlyingScreech(target)) EnterFlyingPhase(FlyingPhase.ScreechWindup);
+					else if (ShouldFlyingGrab(target, dist)) EnterFlyingPhase(FlyingPhase.GrabWindup);
+					else if (ShouldFlyingDive(target, dist)) EnterFlyingPhase(FlyingPhase.DiveWindup);
+					else if (ShouldFlyingFeather(target, dist)) EnterFlyingPhase(FlyingPhase.FeatherWindup);
+					break;
+
+				case FlyingPhase.DiveWindup:
+					if (!targetValid) { EnterFlyingPhase(FlyingPhase.DiveRecover); break; }
+					HoverFlying(0.25f);
+					TrackTarget(target);
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= FlyingDiveWindupDuration)
+					{
+						Vector3 aim = target.ComponentBody.Position +
+							new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.5f, 0f);
+						aim += target.ComponentBody.Velocity * FlyingDivePredictTime;
+						Vector3 toAim = aim - m_componentBody.Position;
+						if (toAim.LengthSquared() < 0.001f) { EnterFlyingPhase(FlyingPhase.DiveRecover); break; }
+						m_flyingDiveDirection = Vector3.Normalize(toAim);
+						m_flyingDiveTarget = target;
+						EnableFlyingFallShield();
+						StartFlyingDiveTrail();
+						EnterFlyingPhase(FlyingPhase.DiveDash);
+					}
+					break;
+
+				case FlyingPhase.DiveDash:
+					m_flyingPhaseTimer += dt;
+					if (m_flyingDiveTarget == null || m_flyingDiveTarget.ComponentHealth == null ||
+						m_flyingDiveTarget.ComponentHealth.Health <= 0f)
+					{ EnterFlyingPhase(FlyingPhase.DiveRecover); break; }
+					if (m_componentBody.StandingOnValue != null || m_componentBody.StandingOnBody != null)
+					{ EnterFlyingPhase(FlyingPhase.DiveRecover); break; }
+					// Correccion leve hacia el objetivo, como el torpedo acuatico.
+					if (m_flyingDiveTarget.ComponentBody != null)
+					{
+						Vector3 desired = m_flyingDiveTarget.ComponentBody.Position - m_componentBody.Position;
+						if (desired.LengthSquared() > 0.001f)
+						{
+							desired = Vector3.Normalize(desired);
+							float turn = MathUtils.Clamp(3f * dt, 0f, 1f);
+							m_flyingDiveDirection = Vector3.Normalize(m_flyingDiveDirection * (1f - turn) + desired * turn);
+						}
+					}
+					if (m_componentLocomotion != null) m_componentLocomotion.FlyOrder = m_flyingDiveDirection;
+					m_componentBody.ApplyImpulse(m_flyingDiveDirection * FlyingDiveDashForce * dt);
+					UpdateFlyingDiveTrail();
+					if (IsTargetInAttackRange(m_flyingDiveTarget.ComponentBody))
+					{
+						ComponentHealth victimHealth = m_flyingDiveTarget.ComponentHealth;
+						if (victimHealth != null && victimHealth.Health > 0f)
+							victimHealth.Injure(FlyingDiveDamage, m_componentCreature, false,
+								string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 12), m_componentCreature?.DisplayName));
+						Vector3 push = m_flyingDiveDirection;
+						push.Y -= 0.35f;
+						if (push.LengthSquared() > 0.001f) push = Vector3.Normalize(push);
+						m_flyingDiveTarget.ComponentBody.ApplyImpulse(push * FlyingDiveForce);
+						EnterFlyingPhase(FlyingPhase.DiveRecover);
+						break;
+					}
+					if (m_flyingPhaseTimer >= FlyingDiveDashDuration) EnterFlyingPhase(FlyingPhase.DiveRecover);
+					break;
+
+				case FlyingPhase.DiveRecover:
+					HoverFlying(0.3f);
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= FlyingDiveRecoverDuration)
+					{
+						DisableFlyingFallShield();
+						m_flyingDiveCooldown = FlyingDiveCooldown;
+						m_flyingDiveTarget = null;
+						EnterFlyingPhase(FlyingPhase.Combat);
+					}
+					break;
+
+				case FlyingPhase.GrabWindup:
+					if (!targetValid) { EnterFlyingPhase(FlyingPhase.GrabRecover); break; }
+					HoverFlying(0.1f);
+					TrackTarget(target);
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= FlyingGrabWindupDuration) EnterFlyingPhase(FlyingPhase.GrabDash);
+					break;
+
+				case FlyingPhase.GrabDash:
+					m_flyingPhaseTimer += dt;
+					if (!targetValid) { EnterFlyingPhase(FlyingPhase.GrabRecover); break; }
+					{
+						Vector3 toTarget = target.ComponentBody.Position - m_componentBody.Position;
+						if (toTarget.LengthSquared() > 0.001f)
+						{
+							toTarget = Vector3.Normalize(toTarget);
+							if (m_componentLocomotion != null) m_componentLocomotion.FlyOrder = toTarget;
+							m_componentBody.ApplyImpulse(toTarget * FlyingGrabDashForce * dt);
+						}
+					}
+					if (TryFlyingGrab(target)) { EnterFlyingPhase(FlyingPhase.GrabCarry); break; }
+					if (m_flyingPhaseTimer >= FlyingGrabDashDuration) EnterFlyingPhase(FlyingPhase.GrabRecover);
+					break;
+
+				case FlyingPhase.GrabCarry:
+					m_flyingPhaseTimer += dt;
+					if (m_flyingGrabVictim == null || m_flyingGrabVictimBody == null ||
+						m_flyingGrabVictim.ComponentHealth == null || m_flyingGrabVictim.ComponentHealth.Health <= 0f)
+					{ ReleaseFlyingGrab(false); EnterFlyingPhase(FlyingPhase.GrabRecover); break; }
+					if (m_componentLocomotion != null) m_componentLocomotion.FlyOrder = new Vector3(0f, 1f, 0f);
+					m_componentBody.ApplyImpulse(new Vector3(0f, 1f, 0f) * FlyingGrabLiftForce * dt);
+					float gained = m_componentBody.Position.Y - m_flyingGrabStartHeight;
+					if (gained >= FlyingGrabCarryHeight || m_flyingPhaseTimer >= FlyingGrabCarryDuration)
+					{
+						ReleaseFlyingGrab(true);
+						EnterFlyingPhase(FlyingPhase.GrabRecover);
+					}
+					break;
+
+				case FlyingPhase.GrabRecover:
+					HoverFlying(0.2f);
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= FlyingGrabRecoverDuration)
+					{
+						m_flyingGrabCooldown = FlyingGrabCooldown;
+						EnterFlyingPhase(FlyingPhase.Combat);
+					}
+					break;
+
+				case FlyingPhase.FeatherWindup:
+					if (!targetValid) { EnterFlyingPhase(FlyingPhase.FeatherRecover); break; }
+					HoverFlying(0.1f);
+					TrackTarget(target);
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= FlyingFeatherWindupDuration)
+					{
+						FireFlyingFeathers(target);
+						EnterFlyingPhase(FlyingPhase.FeatherRelease);
+					}
+					break;
+
+				case FlyingPhase.FeatherRelease:
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= 0.2f) EnterFlyingPhase(FlyingPhase.FeatherRecover);
+					break;
+
+				case FlyingPhase.FeatherRecover:
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= FlyingFeatherRecoverDuration) EnterFlyingPhase(FlyingPhase.Combat);
+					break;
+
+				case FlyingPhase.ScreechWindup:
+					HoverFlying(0.1f);
+					if (targetValid) TrackTarget(target);
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= FlyingScreechWindupDuration)
+					{
+						DoFlyingScreech();
+						EnterFlyingPhase(FlyingPhase.ScreechRelease);
+					}
+					break;
+
+				case FlyingPhase.ScreechRelease:
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= 0.25f) EnterFlyingPhase(FlyingPhase.ScreechRecover);
+					break;
+
+				case FlyingPhase.ScreechRecover:
+					m_flyingPhaseTimer += dt;
+					if (m_flyingPhaseTimer >= FlyingScreechRecoverDuration)
+					{
+						m_flyingScreechCooldown = FlyingScreechCooldown;
+						EnterFlyingPhase(FlyingPhase.Combat);
+					}
+					break;
+			}
+		}
+
+		private void EnterFlyingPhase(FlyingPhase phase)
+		{
+			m_flyingPhase = phase;
+			m_flyingPhaseTimer = 0f;
+			if (phase == FlyingPhase.Combat) m_flyingDecisionTimer = 0f;
+			if (phase == FlyingPhase.DiveRecover || phase == FlyingPhase.GrabRecover ||
+				phase == FlyingPhase.FeatherRecover || phase == FlyingPhase.ScreechRecover)
+				StopFlyingDiveTrail();
+		}
+
+		private void ResetFlyingCombat()
+		{
+			m_flyingPhase = FlyingPhase.None;
+			m_flyingPhaseTimer = 0f;
+			m_flyingDecisionTimer = 0f;
+			m_flyingDiveTarget = null;
+			m_flyingFeathers.Clear();
+			ReleaseFlyingGrab(false);
+			StopFlyingDiveTrail();
+			DisableFlyingFallShield();
+		}
+
+		private void HoverFlying(float lift)
+		{
+			if (m_componentLocomotion == null) return;
+			m_componentLocomotion.WalkOrder = null;
+			m_componentLocomotion.SwimOrder = null;
+			m_componentLocomotion.FlyOrder = new Vector3(0f, lift, 0f);
+		}
+
+		private bool IsFlyingAlly(ComponentCreature other)
+		{
+			if (other == null || m_componentCreature == null) return false;
+			return (Convert.ToInt32(other.Category) & Convert.ToInt32(m_componentCreature.Category)) != 0;
+		}
+
+		private bool ShouldFlyingScreech(ComponentCreature target)
+		{
+			if (m_flyingScreechCooldown > 0f) return false;
+			return CountFlyingHostiles(FlyingScreechRadius * 0.95f) >= FlyingScreechMinTargets;
+		}
+
+		private bool ShouldFlyingGrab(ComponentCreature target, float dist)
+		{
+			if (m_flyingGrabCooldown > 0f) return false;
+			if (target == null || target.ComponentBody == null) return false;
+			if (dist < FlyingGrabMinRange || dist > FlyingGrabMaxRange) return false;
+			float dy = m_componentBody.Position.Y - target.ComponentBody.Position.Y;
+			if (dy < 1.5f || dy > 9f) return false;
+			if (target.ComponentBody.Mass > FlyingGrabMaxVictimMass) return false;
+			if (!HasLineOfSightToTarget(m_componentBody.BoundingBox.Center(), target.ComponentBody.BoundingBox.Center())) return false;
+			return m_random.Float(0f, 1f) < 0.7f;
+		}
+
+		private bool ShouldFlyingDive(ComponentCreature target, float dist)
+		{
+			if (m_flyingDiveCooldown > 0f) return false;
+			if (dist < FlyingDiveMinRange || dist > FlyingDiveMaxRange) return false;
+			float dy = target.ComponentBody.Position.Y - m_componentBody.Position.Y;
+			if (dy > 6f) return false;
+			if (!HasLineOfSightToTarget(m_componentBody.BoundingBox.Center(), target.ComponentBody.BoundingBox.Center())) return false;
+			return m_random.Float(0f, 1f) < 0.75f;
+		}
+
+		private bool ShouldFlyingFeather(ComponentCreature target, float dist)
+		{
+			if (m_flyingFeatherCooldown > 0f) return false;
+			if (dist < FlyingFeatherMinRange || dist > FlyingFeatherMaxRange) return false;
+			if (!HasLineOfSightToTarget(m_componentBody.BoundingBox.Center(), target.ComponentBody.BoundingBox.Center())) return false;
+			return true;
+		}
+
+		private int CountFlyingHostiles(float radius)
+		{
+			int count = 0;
+			if (m_subsystemBodies == null || m_componentBody == null) return 0;
+			foreach (ComponentBody body in m_subsystemBodies.Bodies)
+			{
+				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+				ComponentCreature creature = body.Entity.FindComponent<ComponentCreature>();
+				if (creature != null && IsFlyingAlly(creature)) continue;
+				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
+				if (health != null && health.Health <= 0f) continue;
+				if (Vector3.Distance(m_componentBody.Position, body.Position) <= radius) count++;
+			}
+			return count;
+		}
+
+		private void FireFlyingFeathers(ComponentCreature target)
+		{
+			if (target == null || target.ComponentBody == null || m_componentBody == null) return;
+			Vector3 from = m_componentBody.Position + new Vector3(0f, 0.3f, 0f);
+			Vector3 aimPoint = target.ComponentBody.Position +
+				new Vector3(0f, target.ComponentBody.StanceBoxSize.Y * 0.5f, 0f);
+			Vector3 baseDir = aimPoint - from;
+			if (baseDir.LengthSquared() < 0.001f) return;
+			baseDir = Vector3.Normalize(baseDir);
+			Vector3 right = Vector3.Cross(baseDir, Vector3.UnitY);
+			if (right.LengthSquared() < 0.001f) right = Vector3.UnitX;
+			right = Vector3.Normalize(right);
+			int count = MathUtils.Max((int)FlyingFeatherCount, 1);
+			for (int i = 0; i < count; i++)
+			{
+				float t = count == 1 ? 0f : (float)i / (count - 1) * 2f - 1f;
+				Vector3 dir = Vector3.Normalize(baseDir + right * t * 0.22f + new Vector3(0f, 0.03f, 0f));
+				m_flyingFeathers.Add(new FlyingFeather
+				{
+					Position = from,
+					Velocity = dir * FlyingFeatherSpeed,
+					Life = 0f,
+					TrailTimer = 0f,
+					Target = target
+				});
+			}
+			m_flyingFeatherCooldown = m_random.Float(FlyingFeatherCooldownMin, FlyingFeatherCooldownMax);
+			if (m_componentCreature != null) m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+		}
+
+		private void UpdateFlyingFeathers(float dt)
+		{
+			for (int i = m_flyingFeathers.Count - 1; i >= 0; i--)
+			{
+				FlyingFeather feather = m_flyingFeathers[i];
+				feather.Life += dt;
+				if (feather.Life > FlyingFeatherMaxLife)
+				{
+					DoFlyingFeatherImpact(feather.Position);
+					m_flyingFeathers.RemoveAt(i);
+					continue;
+				}
+				feather.Velocity.Y -= FlyingFeatherGravity * dt;
+				feather.Position += feather.Velocity * dt;
+				feather.TrailTimer -= dt;
+				if (feather.TrailTimer <= 0f)
+				{
+					feather.TrailTimer = 0.06f;
+					SpawnFlyingFeatherBurst(feather.Position, -feather.Velocity, 1, 1f, 0.22f);
+				}
+				bool hit = false;
+				if (feather.Target != null && feather.Target.ComponentBody != null &&
+					feather.Target.ComponentHealth != null && feather.Target.ComponentHealth.Health > 0f)
+				{
+					Vector3 center = feather.Target.ComponentBody.Position +
+						new Vector3(0f, feather.Target.ComponentBody.StanceBoxSize.Y * 0.5f, 0f);
+					if (Vector3.Distance(feather.Position, center) < FlyingFeatherRadius) hit = true;
+				}
+				if (!hit && m_subsystemTerrain != null)
+				{
+					int x = Terrain.ToCell(feather.Position.X);
+					int y = Terrain.ToCell(feather.Position.Y);
+					int z = Terrain.ToCell(feather.Position.Z);
+					int cellValue = m_subsystemTerrain.Terrain.GetCellValue(x, y, z);
+					int contents = Terrain.ExtractContents(cellValue);
+					if (contents != 0 && BlocksManager.Blocks[contents].IsCollidable_(cellValue)) hit = true;
+				}
+				if (hit)
+				{
+					DoFlyingFeatherImpact(feather.Position);
+					m_flyingFeathers.RemoveAt(i);
+				}
+			}
+		}
+
+		private void DoFlyingFeatherImpact(Vector3 position)
+		{
+			SpawnFlyingFeatherBurst(position, Vector3.UnitY, 10, 5f, 0.28f);
+			if (m_subsystemBodies == null || FlyingFeatherRadius <= 0f) return;
+			float radiusSq = FlyingFeatherRadius * FlyingFeatherRadius;
+			foreach (ComponentBody body in m_subsystemBodies.Bodies)
+			{
+				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+				ComponentCreature victimCreature = body.Entity.FindComponent<ComponentCreature>();
+				if (victimCreature != null && IsFlyingAlly(victimCreature)) continue;
+				Vector3 center = body.BoundingBox.Center();
+				Vector3 offset = center - position;
+				float distSq = offset.LengthSquared();
+				if (distSq > radiusSq) continue;
+				float dist = MathUtils.Sqrt(distSq);
+				float falloff = 1f - (dist / MathUtils.Max(FlyingFeatherRadius, 0.001f));
+				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
+				if (health != null && health.Health > 0f)
+					health.Injure(FlyingFeatherDamage * (0.5f + 0.5f * falloff), m_componentCreature, false,
+						string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 14), m_componentCreature?.DisplayName));
+				if (dist > 0.001f && FlyingFeatherForce > 0f)
+				{
+					Vector3 dir = offset / dist;
+					dir.Y += 0.2f;
+					if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
+					body.ApplyImpulse(dir * FlyingFeatherForce * (0.4f + 0.6f * falloff));
+				}
+			}
+		}
+
+		private void DoFlyingScreech()
+		{
+			if (m_componentBody == null) return;
+			Vector3 center = m_componentBody.Position;
+			SpawnFlyingScreechRing(center, FlyingScreechRadius);
+			if (m_subsystemAudio != null)
+				m_subsystemAudio.PlaySound("Audio/Shapeshift", 1f, m_random.Float(-0.1f, 0.1f), center, 18f, true);
+			if (m_subsystemNoise != null) m_subsystemNoise.MakeNoise(m_componentBody, 0.8f, 18f);
+			if (m_componentCreature != null) m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			if (m_subsystemBodies == null) return;
+			foreach (ComponentBody body in m_subsystemBodies.Bodies)
+			{
+				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+				ComponentCreature victimCreature = body.Entity.FindComponent<ComponentCreature>();
+				if (victimCreature != null && IsFlyingAlly(victimCreature)) continue;
+				float dist = Vector3.Distance(center, body.Position);
+				if (dist > FlyingScreechRadius || dist < 0.001f) continue;
+				float falloff = 1f - (dist / FlyingScreechRadius);
+				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
+				if (health != null && health.Health > 0f)
+					health.Injure(FlyingScreechDamage * (0.5f + 0.5f * falloff), m_componentCreature, false,
+						string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 15), m_componentCreature?.DisplayName));
+				Vector3 dir = (body.Position - center) / dist;
+				dir.Y += 0.45f;
+				if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
+				body.ApplyImpulse(dir * FlyingScreechForce * (0.4f + 0.6f * falloff));
+				if (victimCreature != null && victimCreature.ComponentLocomotion != null)
+					victimCreature.ComponentLocomotion.StunTime =
+						MathUtils.Max(victimCreature.ComponentLocomotion.StunTime, FlyingScreechStunTime);
+			}
+		}
+
+		private bool TryFlyingGrab(ComponentCreature target)
+		{
+			if (target == null || target.ComponentBody == null) return false;
+			if (target.ComponentHealth == null || target.ComponentHealth.Health <= 0f) return false;
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > 2.2f &&
+				!IsTargetInAttackRange(target.ComponentBody)) return false;
+			GrabFlyingVictim(target);
+			return true;
+		}
+
+		private void GrabFlyingVictim(ComponentCreature victim)
+		{
+			m_flyingGrabVictim = victim;
+			m_flyingGrabVictimBody = victim.ComponentBody;
+			m_flyingGrabStartHeight = m_componentBody.Position.Y;
+			StopVictimChaseBehaviors(victim);
+			m_flyingGrabVictimBody.ParentBody = m_componentBody;
+			m_flyingGrabVictimBody.ParentBodyPositionOffset = new Vector3(0f, -1.5f, 0f);
+			if (victim.ComponentHealth != null && victim.ComponentHealth.Health > 0f)
+				victim.ComponentHealth.Injure(FlyingGrabDamage, m_componentCreature, false,
+					string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 13), m_componentCreature?.DisplayName));
+			if (m_componentCreature != null) m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+		}
+
+		private void ReleaseFlyingGrab(bool drop)
+		{
+			if (m_flyingGrabVictimBody != null && m_flyingGrabVictimBody.ParentBody == m_componentBody)
+				m_flyingGrabVictimBody.ParentBody = null;
+			if (drop && m_flyingGrabVictimBody != null)
+			{
+				// Sin dano extra: la caida la cobra el ComponentHealth original.
+				m_flyingGrabVictimBody.ApplyImpulse(new Vector3(0f, -2f, 0f));
+				SpawnFlyingFeatherBurst(m_flyingGrabVictimBody.Position, Vector3.UnitY, 8, 4f, 0.3f);
+			}
+			m_flyingGrabVictim = null;
+			m_flyingGrabVictimBody = null;
+		}
+
+		private void EnableFlyingFallShield()
+		{
+			if (m_componentHealth == null || m_flyingFallShield) return;
+			m_flyingSavedFallFactor = m_componentHealth.FallResilienceFactor;
+			m_componentHealth.FallResilienceFactor = MathUtils.Max(m_flyingSavedFallFactor, 50f);
+			m_flyingFallShield = true;
+		}
+
+		private void DisableFlyingFallShield()
+		{
+			if (!m_flyingFallShield) return;
+			if (m_componentHealth != null) m_componentHealth.FallResilienceFactor = m_flyingSavedFallFactor;
+			m_flyingFallShield = false;
+		}
+
+		private void StartFlyingDiveTrail()
+		{
+			if (m_subsystemParticles == null || m_componentBody == null) return;
+			if (m_flyingDiveSystem != null) return;
+			m_flyingDiveSystem = new FlyingDiveParticleSystem();
+			m_flyingDiveSystem.Direction = m_flyingDiveDirection;
+			m_subsystemParticles.AddParticleSystem(m_flyingDiveSystem, false);
+		}
+
+		private void UpdateFlyingDiveTrail()
+		{
+			if (m_flyingDiveSystem == null || m_componentBody == null) return;
+			Vector3 p = m_componentBody.Position;
+			m_flyingDiveSystem.BoundingBox = new BoundingBox(p - new Vector3(0.4f), p + new Vector3(0.4f, 0.6f, 0.4f));
+			m_flyingDiveSystem.Direction = m_flyingDiveDirection;
+		}
+
+		private void StopFlyingDiveTrail()
+		{
+			if (m_flyingDiveSystem != null) m_flyingDiveSystem.Stopped = true;
+			m_flyingDiveSystem = null;
+		}
+
+		private void SpawnFlyingFeatherBurst(Vector3 position, Vector3 direction, int count, float speed, float size)
+		{
+			if (m_subsystemParticles == null) return;
+			FlyingFeatherParticleSystem system = new FlyingFeatherParticleSystem();
+			system.EmitBurst(position, direction, count, speed, size);
+			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private void SpawnFlyingScreechRing(Vector3 center, float radius)
+		{
+			if (m_subsystemParticles == null) return;
+			FlyingScreechParticleSystem system = new FlyingScreechParticleSystem();
+			system.EmitRing(center, radius);
+			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
 		// ==================== Chameleon ====================
@@ -1260,12 +1937,6 @@ namespace Game
 
 			m_chameleonTongueCurrentTip += Vector3.Normalize(toStart) * (retractSpeed * dt);
 			m_chameleonTongueSystem?.SetTongueSpan(m_chameleonTongueStart, m_chameleonTongueCurrentTip, true);
-		}
-
-		private bool TrySnareCreatureAtPoint(Vector3 point, out ComponentCreature hitCreature)
-		{
-			// Compatibilidad: ahora delega en la version por segmento con un segmento de largo 0.
-			return TrySnareCreatureAlongTongue(point, point, out hitCreature);
 		}
 
 		private bool TrySnareCreatureAlongTongue(Vector3 start, Vector3 tip, out ComponentCreature hitCreature)
@@ -5019,6 +5690,13 @@ namespace Game
 			if (AbilityType == SpecialInfectedType.Chameleon)
 			{
 				ResetChameleonCombat();
+			}
+			if (AbilityType == SpecialInfectedType.Flying)
+			{
+				ReleaseFlyingGrab(false);
+				StopFlyingDiveTrail();
+				DisableFlyingFallShield();
+				m_flyingFeathers.Clear();
 			}
 		}
 
