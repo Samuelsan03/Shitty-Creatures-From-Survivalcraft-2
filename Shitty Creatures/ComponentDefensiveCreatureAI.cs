@@ -9,6 +9,11 @@ namespace Game
 {
 	public class ComponentDefensiveCreatureAI : Component, IUpdateable
 	{
+		// Seguir sin silbato
+		public bool FollowEnabled = false;
+		public float FollowDistance = 10f;
+		public ComponentBody FollowTarget;
+		private float m_followRetargetTimer;
 		public bool CanUseInventory = false;
 		public bool CanEquipClothing = false;
 		public bool CanBeMounted = false;
@@ -684,7 +689,9 @@ namespace Game
 			CanUseInventory = valuesDictionary.GetValue<bool>("CanUseInventory", false);
 			CanEquipClothing = valuesDictionary.GetValue<bool>("CanEquipClothing", false);
 			CanBeMounted = valuesDictionary.GetValue<bool>("CanBeMounted", false);
-
+			FollowEnabled = valuesDictionary.GetValue<bool>("FollowEnabled", false);
+			FollowDistance = valuesDictionary.GetValue<float>("FollowDistance", 10f);
+			FollowDistance = Math.Clamp(FollowDistance, 2f, 50f);
 			// Inicializar lista de bloques lanzables
 			InitializeThrowableIndices();
 			m_subsystemCollarBlockBehavior = Project.FindSubsystem<SubsystemCollarBlockBehavior>();
@@ -1147,6 +1154,12 @@ namespace Game
 						}
 					}
 				}
+			}
+
+			// Seguir directo, sin silbato. Si devuelve true, el silbato se ignora este frame.
+			if (UpdateFollow(dt))
+			{
+				return;
 			}
 
 			// ===== PRIORIDAD MÁXIMA: Responder al silbato (ANTES de montura/combate) =====
@@ -2792,6 +2805,8 @@ namespace Game
 		public override void Save(ValuesDictionary valuesDictionary, EntityToIdMap entityToIdMap)
 		{
 			valuesDictionary.SetValue("CanUseInventory", CanUseInventory);
+			valuesDictionary.SetValue("FollowEnabled", FollowEnabled);
+			valuesDictionary.SetValue("FollowDistance", FollowDistance);
 		}
 
 		public override void Dispose()
@@ -2943,6 +2958,83 @@ namespace Game
 					projectile.ProjectileStoppedAction = ProjectileStoppedAction.Disappear;
 				}
 			}
+		}
+
+		public void SetFollow(ComponentBody target, float distance)
+		{
+			if (target == null || target.Entity == null)
+			{
+				return;
+			}
+			FollowTarget = target;
+			FollowDistance = Math.Clamp(distance, 2f, 50f);
+			FollowEnabled = true;
+		}
+
+		public void StopFollow()
+		{
+			FollowEnabled = false;
+			FollowTarget = null;
+			m_followRetargetTimer = 0f;
+			if (m_componentPathfinding != null && m_componentPathfinding.Destination != null)
+			{
+				m_componentPathfinding.Stop();
+			}
+		}
+
+		private bool UpdateFollow(float dt)
+		{
+			if (!FollowEnabled || FollowTarget == null || FollowTarget.Entity == null)
+			{
+				if (FollowEnabled && (FollowTarget == null || FollowTarget.Entity == null))
+				{
+					FollowTarget = null;
+				}
+				return false;
+			}
+
+			ComponentCreature targetCreature = FollowTarget.Entity.FindComponent<ComponentCreature>();
+			if (targetCreature == null || targetCreature.ComponentHealth.Health <= 0f)
+			{
+				FollowTarget = null;
+				return false;
+			}
+
+			// Si está peleando, no interrumpir el combate.
+			if (m_componentChase != null && m_componentChase.Target != null && m_componentChase.Target.ComponentHealth.Health > 0f)
+			{
+				return false;
+			}
+
+			if (m_isAiming) CancelAiming();
+			if (m_isCustomAiming) StopCustomAiming();
+			m_mountedCombatActive = false;
+
+			// Montado: mismo movimiento que usa el silbato.
+			if (m_componentRider != null && m_componentRider.Mount != null)
+			{
+				HandleSummonMountedMovement(dt, FollowTarget.Position);
+				return true;
+			}
+
+			float distance = Vector3.Distance(m_componentCreature.ComponentBody.Position, FollowTarget.Position);
+			if (distance > FollowDistance)
+			{
+				m_followRetargetTimer -= dt;
+				if (m_followRetargetTimer <= 0f || m_componentPathfinding.Destination == null || m_componentPathfinding.IsStuck)
+				{
+					float speed = MathUtils.Lerp(0.6f, 1f, MathUtils.Saturate(0.25f * (distance - FollowDistance)));
+					m_componentPathfinding.SetDestination(new Vector3?(FollowTarget.Position), speed, 1f, 2000, false, true, false, null);
+					m_followRetargetTimer = 0.5f;
+				}
+				return true;
+			}
+
+			if (m_componentPathfinding.Destination != null)
+			{
+				m_componentPathfinding.Stop();
+			}
+			return true;
 		}
 	}
 }
