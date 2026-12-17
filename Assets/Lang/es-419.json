@@ -1250,8 +1250,10 @@
     },
     "CreatureInventoryWidget": {
       "0": "Inventario de la Criatura",
-      "1": "Agricultor",
-      "2": "Agricultor (N/A)"
+      "1": "Granjero",
+      "2": "Granjero (N/D)",
+      "3": "Seguir",
+      "4": "Seguir (N/D)"
     },
     "DoubleMusketWidget": {
       "0": "Cargar balas",
@@ -1265,6 +1267,12 @@
       "3": "Cargue balas de fuego o veneno para poder disparar.",
       "4": "Prepararse para rociar fuego {0}/15",
       "5": "Prepararse para rociar veneno {0}/15"
+    },
+    "FollowDialog": {
+      "0": "Seguir",
+      "1": "Activar seguimiento",
+      "2": "Desactivar seguimiento",
+      "3": "Cerrar"
     },
     "GreenNightDifficulty": {
       "Descriptions": [
