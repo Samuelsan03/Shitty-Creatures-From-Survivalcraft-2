@@ -10,12 +10,12 @@
         <BevelledRectangleWidget Style="{Styles/Area}" />
         <StackPanelWidget Direction="Vertical" Margin="14, 10, 14, 16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
           <CanvasWidget Size="Infinity, 54">
-  <LabelWidget Name="ReleaseTitle" HorizontalAlignment="Near" VerticalAlignment="Center" FontScale="2.4" Color="255, 255, 255" WordWrap="true" />
-  <CanvasWidget Name="LatestPill" Size="200, 36" HorizontalAlignment="Far" VerticalAlignment="Center">
-    <BevelledRectangleWidget Name="LatestPillBackground" />
-    <LabelWidget Name="LatestBadge" Text="[ShittyCreaturesReleasesScreen:2]" HorizontalAlignment="Center" VerticalAlignment="Center" FontScale="0.9" Color="255, 255, 255" WordWrap="false" IsHitTestVisible="false" />
-  </CanvasWidget>
-</CanvasWidget>
+            <LabelWidget Name="ReleaseTitle" HorizontalAlignment="Near" VerticalAlignment="Center" FontScale="2.4" Color="255, 255, 255" WordWrap="true" />
+            <CanvasWidget Name="LatestPill" Size="200, 36" HorizontalAlignment="Far" VerticalAlignment="Center">
+              <BevelledRectangleWidget Name="LatestPillBackground" />
+              <LabelWidget Name="LatestBadge" Text="[ShittyCreaturesReleasesScreen:2]" HorizontalAlignment="Center" VerticalAlignment="Center" FontScale="0.9" Color="255, 255, 255" WordWrap="false" IsHitTestVisible="false" />
+            </CanvasWidget>
+          </CanvasWidget>
           <LabelWidget Name="ReleaseInfo" Color="180, 180, 180" HorizontalAlignment="Near" VerticalAlignment="Center" FontScale="0.95" WordWrap="true" />
           <CanvasWidget Size="Infinity, 10" />
           <LabelWidget Name="ReleaseChangesCount" Color="160, 160, 160" HorizontalAlignment="Near" VerticalAlignment="Center" FontScale="0.85" WordWrap="true" />
@@ -25,14 +25,7 @@
         </CanvasWidget>
       </CanvasWidget>
 
-      <StackPanelWidget Direction="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-        <CanvasWidget Size="Infinity, Infinity" Margin="10, 8, 4, 10">
-          <BevelledRectangleWidget Style="{Styles/Area}" />
-          <ScrollPanelWidget Name="ScrollPanel" Direction="Vertical" Margin="4, 4" ClampToBounds="true">
-            <StackPanelWidget Name="ChangesListPanel" Direction="Vertical" Margin="12, 10" HorizontalAlignment="Stretch" />
-          </ScrollPanelWidget>
-        </CanvasWidget>
-
+      <StackPanelWidget Direction="Horizontal" IsInverted="true" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <CanvasWidget Size="260, Infinity" Margin="4, 8, 10, 10">
           <BevelledRectangleWidget Style="{Styles/Area}" />
           <StackPanelWidget Direction="Vertical" Margin="10, 8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
@@ -42,6 +35,15 @@
             </CanvasWidget>
             <ListPanelWidget Name="ReleasesList" Direction="Vertical" Margin="0, 6, 0, 0" ItemSize="52" SelectionColor="10, 70, 0, 90" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
           </StackPanelWidget>
+        </CanvasWidget>
+
+        <CanvasWidget Size="Infinity, Infinity" Margin="10, 8, 4, 10">
+          <BevelledRectangleWidget Style="{Styles/Area}" />
+          <ScrollPanelWidget Name="ScrollPanel" Direction="Vertical" Margin="4, 4" ClampToBounds="true">
+            <CanvasWidget HorizontalAlignment="Center" VerticalAlignment="Near">
+              <StackPanelWidget Name="ChangesListPanel" Direction="Vertical" HorizontalAlignment="Center" Margin="12, 10" />
+            </CanvasWidget>
+          </ScrollPanelWidget>
         </CanvasWidget>
       </StackPanelWidget>
     </StackPanelWidget>
