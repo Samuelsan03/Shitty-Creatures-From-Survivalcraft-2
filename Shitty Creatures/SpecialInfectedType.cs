@@ -9,6 +9,7 @@ namespace Game
 		Charger,
 		Boomer,
 		Aquatic,
-		Chameleon
+		Chameleon,
+		Flying
 	}
 }
