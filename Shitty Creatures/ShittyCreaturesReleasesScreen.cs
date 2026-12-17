@@ -206,18 +206,19 @@ namespace Game
 			m_changesListPanel.Children.Clear();
 			foreach (string line in changes)
 			{
-				if (string.IsNullOrWhiteSpace(line)) continue;
-				var changeLabel = new LabelWidget
+				if (string.IsNullOrWhiteSpace(line))
 				{
-					Text = line,
-					FontScale = 0.95f,
-					Color = new Color((byte)220, (byte)220, (byte)220),
+					continue;
+				}
+				var changeText = new MarkdownWidget
+				{
+					Markdown = line,
+					DefaultColor = new Color((byte)220, (byte)220, (byte)220),
 					HorizontalAlignment = WidgetAlignment.Stretch,
 					VerticalAlignment = WidgetAlignment.Center,
-					WordWrap = true,
 					Margin = new Vector2(0f, 3f)
 				};
-				m_changesListPanel.Children.Add(changeLabel);
+				m_changesListPanel.Children.Add(changeText);
 			}
 
 			m_scrollPanel.ScrollPosition = 0f;
