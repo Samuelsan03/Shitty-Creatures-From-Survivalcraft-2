@@ -6,4 +6,5 @@
   <GridPanelWidget CanvasWidget.Position="28, 76" Name="CreatureGrid" ColumnsCount="4" RowsCount="4" />
   <BevelledRectangleWidget CanvasWidget.Position="344, 64" Size="280, 340" BevelSize="3" CenterColor="70, 60, 35, 255" BevelColor="38, 32, 18, 255" />
   <BevelledButtonWidget CanvasWidget.Position="360, 204" Name="AgricultorButton" Size="248, 60" />
+  <BevelledButtonWidget CanvasWidget.Position="360, 284" Name="SeguirButton" Size="248, 60" />
 </CreatureInventoryWidget>
