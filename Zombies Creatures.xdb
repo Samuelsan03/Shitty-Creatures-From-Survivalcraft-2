@@ -2826,17 +2826,14 @@
 </EntityTemplate>
 
 <EntityTemplate Name="FlyingInfectedBoss" Guid="d73bb1db-bab9-4e99-a634-be27df70796a" InheritanceParent="0cb14482-b936-410e-9317-66d385d7d2fd">
+<MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="c0d59ffa-cb22-44de-a7a2-8316d58126e3" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
+  <Parameter Name="AbilityType" Guid="31057222-f964-4e21-9435-7680d7a35cb0" Value="Flying" Type="Game.SpecialInfectedType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="NoiseAttraction" Guid="759b8742-bbc3-4068-8601-4651cacf9a77" InheritanceParent="bab44679-20b3-426a-b178-ab6a79326f4c"/>
 <MemberComponentTemplate Name="FlyAwayBehavior" Guid="40f97640-6837-4ef8-960e-368b59bc5713" InheritanceParent="a1cca7f2-9a15-4a07-9ab7-31bda890427e"/>
     <MemberComponentTemplate Name="NewFlyAwayBehavior" Guid="586f6189-9b1b-4ea6-881d-f2b3c19f2757" InheritanceParent="a1cca7f2-9a15-4a07-9ab7-31bda890427e"/>
 <MemberComponentTemplate Name="ZombieRunAwayBehavior" Guid="2674aa8b-9d5b-4415-bc14-e3e1597c9f27" InheritanceParent="4cb713ec-4ae6-472b-b102-2d629200fe10"/>
         <MemberComponentTemplate Name="RunAwayBehavior" Guid="ee4724bd-2092-4b67-8202-012fa6324090" InheritanceParent="4cb713ec-4ae6-472b-b102-2d629200fe10"/>
-<MemberComponentTemplate Name="CreatureVomitBehavior" Guid="850e83ea-3bea-4273-aeca-0ec570fc5961" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
-  <Parameter Name="VomitFire" Guid="e6fb1e2c-c70b-4cfe-a40b-ea59a3b0e3da" Value="true" Type="bool"/>
-  <Parameter Name="VomitShit" Guid="cbe59888-c01a-4651-b2d1-f3f12c681a4d" Value="true" Type="bool"/>
-  <Parameter Name="VomitCooldown" Guid="fa7dbad5-d8cf-4c50-93f3-e630d6806e68" Value="35" Type="float"/>
-  <Parameter Name="VomitDistanceRange" Guid="f62db7c9-1039-42f1-aa9a-5a1382ed43dc" Value="5,55" Type="Vector2"/>
-</MemberComponentTemplate>
     <MemberComponentTemplate Name="BirdModel" Guid="cd1b3fb3-93a6-4b53-830c-dad9f3cfc5e6">
         <Parameter Name="ModelScale" Guid="d7c1d475-7969-40b2-a81a-fe696f5a8650" Value="4.5" Type="float"/>
         <Parameter Name="FlyAnimationSpeed" Guid="2b7ead4c-420d-41fe-b55f-6c980f414b44" Value="3" Type="float"/>
@@ -2847,13 +2844,6 @@
     <MemberComponentTemplate Name="Miner" Guid="6033bebc-6dce-4033-8b26-bf586253b58d" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
                 <Parameter Name="AttackPower" Guid="99e18d76-a15f-4a15-9767-e687c3bbdf73" Value="8" Type="float"/>
             </MemberComponentTemplate>
-    <MemberComponentTemplate Name="PoisonInfectedBehavior" Guid="681a4c22-0349-4eb9-8a06-d3d524aee20a">
-  <Parameter Name="PoisonIntensity" Value="800" Type="float"/>
-  <Parameter Name="InfectProbability" Value="0.5" Type="float"/>
-  <Parameter Name="Class" Value="Game.ComponentPoisonInfectedBehavior" Type="string"/>
-    <Parameter Name="IsOptional" Value="true" Type="bool"/>
-    <Parameter Name="LoadOrder" Value="111" Type="int"/>
-</MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="25d2c13d-cc40-494d-8a89-cd03fb1a5053">
         <Parameter Name="Class" Value="Game.ComponentPoisonInfected" Type="string"/>
         <Parameter Name="IsOptional" Value="true" Type="bool"/>
@@ -2927,6 +2917,9 @@
 </EntityTemplate>
 
 <EntityTemplate Name="FlyingInfectedBossTamed" Guid="9c02bd72-5d77-4aee-b250-550c3e2eb3ee" InheritanceParent="0cb14482-b936-410e-9317-66d385d7d2fd">
+<MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="515f4b2e-838c-4e88-bc13-abcc5f6c481c" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
+  <Parameter Name="AbilityType" Guid="0fbabff4-4fce-4dad-82ea-4ff222e17513" Value="Flying" Type="Game.SpecialInfectedType" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="FlyAwayBehavior" Guid="0442c1cb-51b3-442f-a13e-f33409c317c7" InheritanceParent="a1cca7f2-9a15-4a07-9ab7-31bda890427e"/>
     <MemberComponentTemplate Name="NewFlyAwayBehavior" Guid="3d5da363-3b46-4b6f-87a0-7fda328072f4" InheritanceParent="a1cca7f2-9a15-4a07-9ab7-31bda890427e"/>
 <MemberComponentTemplate Name="VehicleInventory" Guid="3a2e250c-b278-4f18-ab34-9b201a03f14f" InheritanceParent="87078009-8f4b-4324-9632-544521eec907">
@@ -2968,12 +2961,6 @@
         <Parameter Name="MaxHelpChaseTime" Value="30" Type="float" Guid="d92a3ab9-b9e4-413f-9900-de46c2f9a821"/>
         <Parameter Name="AvoidAttackingSameHerd" Value="true" Type="bool" Guid="c038dcd9-0576-456e-b728-dcc37174721a"/>
     </MemberComponentTemplate>
-<MemberComponentTemplate Name="CreatureVomitBehavior" Guid="79efb015-f2ac-4ce4-aa8e-cff9b6001c67" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
-  <Parameter Name="VomitFire" Guid="0e92b0ed-1cca-43ec-a0ec-3647c5b3b8c2" Value="true" Type="bool"/>
-  <Parameter Name="VomitShit" Guid="e0a083cd-25c2-46d1-a8b4-78b5d523289e" Value="true" Type="bool"/>
-  <Parameter Name="VomitCooldown" Guid="f7fc4fd3-7a20-4128-8107-5e92a977051c" Value="35" Type="float"/>
-  <Parameter Name="VomitDistanceRange" Guid="0aa20571-8770-4f41-a939-e044332f7c7e" Value="5,55" Type="Vector2"/>
-</MemberComponentTemplate>
     <MemberComponentTemplate Name="BirdModel" Guid="73a6ced5-90b8-429a-897e-e97babb3bb13">
         <Parameter Name="ModelScale" Guid="be0b8419-840e-4e3f-a7b1-b88f1737ddf3" Value="4.5" Type="float"/>
         <Parameter Name="FlyAnimationSpeed" Guid="4b8dfcd8-e997-4aac-aa3b-c61613024714" Value="3" Type="float"/>
@@ -2984,13 +2971,6 @@
     <MemberComponentTemplate Name="Miner" Guid="5558caef-4d04-4c8b-a4b6-805fdca15ca3" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
                 <Parameter Name="AttackPower" Guid="9a45114d-807c-4e6e-b2eb-0d532b950eec" Value="8" Type="float"/>
             </MemberComponentTemplate>
-    <MemberComponentTemplate Name="PoisonInfectedBehavior" Guid="e0a578be-6821-4e8e-ac74-2991ca6bee99">
-  <Parameter Name="PoisonIntensity" Value="800" Type="float"/>
-  <Parameter Name="InfectProbability" Value="0.5" Type="float"/>
-  <Parameter Name="Class" Value="Game.ComponentPoisonInfectedBehavior" Type="string"/>
-    <Parameter Name="IsOptional" Value="true" Type="bool"/>
-    <Parameter Name="LoadOrder" Value="111" Type="int"/>
-</MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="c1de82fa-1bd2-4323-817c-1e87d163d343">
         <Parameter Name="Class" Value="Game.ComponentPoisonInfected" Type="string"/>
         <Parameter Name="IsOptional" Value="true" Type="bool"/>
@@ -8125,17 +8105,7 @@
         </ParameterSet>
       </ParameterSet>
     </MemberComponentTemplate>
-<MemberComponentTemplate Name="FirearmsShooters" Guid="f2f4635b-6651-4520-a0e0-529cbc94370f" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="MaxShootingDistance" Value="5,100" Type="Vector2"/>
-    <Parameter Name="SpreadFactor" Value="0.05" Type="float"/>
-    <Parameter Name="ReloadChance" Value="0.05" Type="float"/>
-    <Parameter Name="MinReloadInterval" Value="5" Type="float"/>
-    <Parameter Name="UseRandomReloads" Value="true" Type="bool"/>
-    <Parameter Name="TargetHeightOffset" Value="0.5" Type="float"/>
-    <Parameter Name="ReloadTime" Value="1.0" Type="float"/>
-    <Parameter Name="PistolAimTime" Value="0.5" Type="float"/>
-    <Parameter Name="SniperAimTime" Value="1.0" Type="float"/>
-</MemberComponentTemplate>
+<MemberComponentTemplate Name="FirearmsShooters" Guid="f2f4635b-6651-4520-a0e0-529cbc94370f" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518"/>
             <MemberComponentTemplate Name="AvoidFireBehavior" Guid="fc1388d1-fb9e-4d57-84fa-5d62e02a91bf" InheritanceParent="885b2df5-b47b-4c53-bda0-5c1a0c988a3c"/>
             <MemberComponentTemplate Name="Locomotion" Guid="2d2e4336-228a-4537-9ff5-92c99df3230c">
                 <Parameter Name="AccelerationFactor" Guid="2b30c753-34d0-42bb-9435-73a36b222814" Value="2.0" Type="float"/>
@@ -9367,11 +9337,6 @@
                 <Parameter Name="Meat" Guid="7fd1213c-22c5-4afb-ae5a-10d05350fc58" Value="1" Type="float"/>
               </ParameterSet>
             </MemberComponentTemplate>
-            <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="14c63992-d307-404f-af2c-40992e8a2676" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
-  <Parameter Name="AbilityType" Guid="159649de-cc42-4a43-b475-33fc7de5b8b7" Value="Charger" Type="Game.SpecialInfectedType" />
-  <Parameter Name="Probability" Guid="aff63175-1023-4d01-9667-a03fc3e9910c" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="ffc1f23d-0fcd-47e2-a408-1d2dcac2aa5c" Value="35" Type="float" />
-</MemberComponentTemplate>
             <MemberComponentTemplate Name="WalkAroundBehavior" Guid="9e2197b2-1980-4e6c-8b9e-1913895b96ee" InheritanceParent="aebb86ce-4ee6-4ca0-850d-cd60051e1d71"/>
           </EntityTemplate>
 
@@ -9448,11 +9413,6 @@
                 <Parameter Name="Meat" Guid="a9824152-42d3-4108-9bf7-2e29c6cc71e1" Value="1" Type="float"/>
               </ParameterSet>
             </MemberComponentTemplate>
-            <MemberComponentTemplate Name="SpecialInfectedAbilityBehavior" Guid="cf08ac20-05a6-418a-8462-3f093758aae0" InheritanceParent="44799965-acc8-459a-9662-ccdbab55ff13">
-  <Parameter Name="AbilityType" Guid="87495ac0-9a37-48f2-a7a3-024a63261686" Value="Charger" Type="Game.SpecialInfectedType" />
-  <Parameter Name="Probability" Guid="bebe9945-d1d0-40bc-afa0-18194079442c" Value="1" Type="float" />
-  <Parameter Name="Force" Guid="f4f1076a-b284-4dc5-a939-950531b0340a" Value="35" Type="float" />
-</MemberComponentTemplate>
 <MemberComponentTemplate Name="NewChaseBehavior" Guid="de5cc85a-aa56-4485-aa0e-9e9129010679" InheritanceParent="1db20f99-32ba-4e7a-8e76-10686a2e76e5">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="b2347b4e-2061-4b30-97e1-4e133043b589" Value="1" Type="float"/>
   <Parameter Name="NightChaseTime" Guid="9a452acb-e82a-43ae-8a1e-ed2469d363ee" Value="90" Type="float"/>
