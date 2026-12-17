@@ -5078,34 +5078,6 @@ namespace Game
 			{
 				PummelMaxHits = 10;
 			}
-
-			DifficultyMode difficulty = DifficultyMode.Normal;
-			if (SubsystemGreenNightSky.Instance != null)
-			{
-				difficulty = SubsystemGreenNightSky.Instance.DifficultyMode;
-			}
-			float damageMult = 1f;
-			float speedMult = 1f;
-			float cooldownMult = 1f;
-			int extraHits = 0;
-			switch (difficulty)
-			{
-				case DifficultyMode.VeryEasy: damageMult = 0.5f; speedMult = 0.85f; cooldownMult = 1.4f; extraHits = -2; break;
-				case DifficultyMode.Easy: damageMult = 0.7f; speedMult = 0.9f; cooldownMult = 1.2f; extraHits = -1; break;
-				case DifficultyMode.Normal: damageMult = 1f; speedMult = 1f; cooldownMult = 1f; extraHits = 0; break;
-				case DifficultyMode.Medium: damageMult = 1.15f; speedMult = 1.05f; cooldownMult = 0.9f; extraHits = 1; break;
-				case DifficultyMode.Hard: damageMult = 1.3f; speedMult = 1.1f; cooldownMult = 0.8f; extraHits = 2; break;
-				case DifficultyMode.Extreme: damageMult = 1.5f; speedMult = 1.15f; cooldownMult = 0.7f; extraHits = 3; break;
-				case DifficultyMode.Impossible: damageMult = 2f; speedMult = 1.25f; cooldownMult = 0.6f; extraHits = 4; break;
-			}
-			ChargerSlamDamage *= damageMult;
-			ChargeSpeed *= speedMult;
-			ChargerCooldown *= cooldownMult;
-			PummelMaxHits += extraHits;
-			if (PummelMaxHits < 1)
-			{
-				PummelMaxHits = 1;
-			}
 		}
 
 		// ==================== Boomer ====================
