@@ -33,12 +33,12 @@ namespace Game
 			m_seguirButton = Children.Find<BevelledButtonWidget>("SeguirButton", true);
 			if (m_seguirButton != null)
 			{
-				m_seguirButton.Text = "Seguir";
+				m_seguirButton.Text = LanguageControl.GetContentWidgets("CreatureInventoryWidget", 3);
 				m_seguirButton.Color = new Color(255, 245, 220, 255);
 				if (m_defensiveAI == null || m_playerBody == null)
 				{
 					m_seguirButton.IsEnabled = false;
-					m_seguirButton.Text = "Seguir (N/A)";
+					m_seguirButton.Text = LanguageControl.GetContentWidgets("CreatureInventoryWidget", 4);
 				}
 				bool initialFollow = m_defensiveAI != null ? m_defensiveAI.FollowEnabled : false;
 				m_lastFollowState = initialFollow;
@@ -125,24 +125,35 @@ namespace Game
 					UpdateButtonColors(m_farmerBehavior.FarmerEnabled);
 				}
 			}
+			// Botón Seguir, sincronizar color con el estado real
+			if (m_seguirButton != null && m_defensiveAI != null)
+			{
+				if (m_defensiveAI.FollowEnabled != m_lastFollowState)
+				{
+					m_lastFollowState = m_defensiveAI.FollowEnabled;
+					UpdateSeguirButtonColors(m_lastFollowState);
+				}
+			}
 
-			// Botón Seguir
+			// Botón Seguir, abrir diálogo
 			if (m_seguirButton != null &&
 				m_seguirButton.IsClicked &&
 				m_defensiveAI != null &&
 				m_playerBody != null)
 			{
-				DialogsManager.ShowDialog(null, new FollowDialog(m_defensiveAI, m_playerBody));
-
-				AudioManager.PlaySound("Audio/UI/ButtonClick", 1f, 0f, 0f);
-
-				if (m_seguirButton != null && m_defensiveAI != null)
+				bool followOpen = false;
+				foreach (Dialog dialog in DialogsManager.Dialogs)
 				{
-					if (m_defensiveAI.FollowEnabled != m_lastFollowState)
+					if (dialog is FollowDialog)
 					{
-						m_lastFollowState = m_defensiveAI.FollowEnabled;
-						UpdateSeguirButtonColors(m_lastFollowState);
+						followOpen = true;
+						break;
 					}
+				}
+				if (!followOpen)
+				{
+					DialogsManager.ShowDialog(null, new FollowDialog(m_defensiveAI, m_playerBody));
+					AudioManager.PlaySound("Audio/UI/ButtonClick", 1f, 0f, 0f);
 				}
 			}
 		}
