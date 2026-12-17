@@ -74,7 +74,7 @@ namespace Game
 		{
 			if (m_toggleButton == null) return;
 			bool active = m_defensiveAI != null && m_defensiveAI.FollowEnabled;
-			m_toggleButton.Text = active ? "Desactivar seguimiento" : "Activar seguimiento";
+			m_toggleButton.Text = active ? LanguageControl.GetContentWidgets("FollowDialog", 2) : LanguageControl.GetContentWidgets("FollowDialog", 1);
 			if (active)
 			{
 				m_toggleButton.CenterColor = new Color(96, 190, 70, 255);
