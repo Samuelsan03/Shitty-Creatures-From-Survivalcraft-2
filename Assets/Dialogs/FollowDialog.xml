@@ -3,7 +3,7 @@
     <BevelledRectangleWidget Style="{Styles/DialogArea}" />
 
     <StackPanelWidget Direction="Vertical" HorizontalAlignment="Center" Margin="10, 0" IsVisible="true">
-      <LabelWidget Text="Seguir" HorizontalAlignment="Center" Margin="0, 15" />
+      <LabelWidget Text="[FollowDialog:0]" HorizontalAlignment="Center" Margin="0, 15" />
 
       <BevelledButtonWidget Name="FollowDialog.ToggleButton" Size="360, 60" HorizontalAlignment="Center" Margin="0, 10" />
 
@@ -14,7 +14,7 @@
         <SliderWidget Name="FollowDialog.DistanceSlider" Size="360, 60" VerticalAlignment="Center" />
       </StackPanelWidget>
 
-      <BevelledButtonWidget Style="{Styles/ButtonStyle_160x60}" HorizontalAlignment="Center" Name="FollowDialog.CloseButton" Text="Cerrar" Margin="0, 15" />
+      <BevelledButtonWidget Style="{Styles/ButtonStyle_160x60}" HorizontalAlignment="Center" Name="FollowDialog.CloseButton" Text="[FollowDialog:3]" Margin="0, 15" />
     </StackPanelWidget>
   </CanvasWidget>
 </CanvasWidget>
