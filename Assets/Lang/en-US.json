@@ -1253,7 +1253,9 @@
     "CreatureInventoryWidget": {
       "0": "Creature Inventory",
       "1": "Farmer",
-      "2": "Farmer (N/A)"
+      "2": "Farmer (N/A)",
+      "3": "Follow",
+      "4": "Follow (N/A)"
     },
     "DoubleMusketWidget": {
       "0": "Load bullets",
@@ -1267,6 +1269,12 @@
       "3": "Load fire or poison bullets to be able to shoot.",
       "4": "Prepare to spray fire {0}/15",
       "5": "Prepare to spray poison {0}/15"
+    },
+    "FollowDialog": {
+      "0": "Follow",
+      "1": "Activate follow",
+      "2": "Deactivate follow",
+      "3": "Close"
     },
     "GreenNightDifficulty": {
       "Descriptions": [
