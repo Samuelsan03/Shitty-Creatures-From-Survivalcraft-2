@@ -639,13 +639,11 @@ namespace Game
 				// usando DisplayLargeMessage con mensaje principal + subtítulo
 				if (m_challenger != null)
 				{
-					string failureLargeMsg = LanguageControl.Get("ComponentInfiniteChallenge", 3);
-					string failureSmallMsg = LanguageControl.Get("ComponentInfiniteChallenge", 4);
 					m_challenger.ComponentGui.DisplayLargeMessage(
-						failureLargeMsg,   // "Infinite has fallen in battle"
-						failureSmallMsg,   // "The duel ended in tragedy. You went too far, warrior."
-						6f,                // 6 segundos de duración (coincide con el audio)
-						0f);               // Sin delay
+						LanguageControl.Get("ComponentInfiniteChallenge", 3),
+						LanguageControl.Get("ComponentInfiniteChallenge", 4),
+						6f,
+						0f);
 				}
 
 				// ✅ NUEVO: Reproducir audio de Game Over (dura 6 segundos)
