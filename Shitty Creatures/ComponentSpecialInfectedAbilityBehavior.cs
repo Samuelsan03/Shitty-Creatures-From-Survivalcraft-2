@@ -464,6 +464,7 @@ namespace Game
 		public float FlyingFeatherCooldownMax = 5f;
 		public float FlyingFeatherGravity = 9f;
 		public float FlyingFeatherMaxLife = 1.6f;
+		public float FlyingFeatherExplosionPressure = 18f;
 
 		public float FlyingScreechRadius = 6f;
 		public float FlyingScreechDamage = 0.04f;
@@ -770,6 +771,7 @@ namespace Game
 				m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
 				m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
 				m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
+				m_subsystemExplosions = base.Project.FindSubsystem<SubsystemExplosions>(true);
 
 				FlyingDiveMinRange = valuesDictionary.GetValue<float>("FlyingDiveMinRange", FlyingDiveMinRange);
 				FlyingDiveMaxRange = valuesDictionary.GetValue<float>("FlyingDiveMaxRange", FlyingDiveMaxRange);
@@ -808,6 +810,7 @@ namespace Game
 				FlyingFeatherCooldownMax = valuesDictionary.GetValue<float>("FlyingFeatherCooldownMax", FlyingFeatherCooldownMax);
 				FlyingFeatherGravity = valuesDictionary.GetValue<float>("FlyingFeatherGravity", FlyingFeatherGravity);
 				FlyingFeatherMaxLife = valuesDictionary.GetValue<float>("FlyingFeatherMaxLife", FlyingFeatherMaxLife);
+				FlyingFeatherExplosionPressure = valuesDictionary.GetValue<float>("FlyingFeatherExplosionPressure", FlyingFeatherExplosionPressure);
 
 				FlyingScreechRadius = valuesDictionary.GetValue<float>("FlyingScreechRadius", FlyingScreechRadius);
 				FlyingScreechDamage = valuesDictionary.GetValue<float>("FlyingScreechDamage", FlyingScreechDamage);
@@ -1315,6 +1318,15 @@ namespace Game
 		private void DoFlyingFeatherImpact(Vector3 position)
 		{
 			SpawnFlyingFeatherBurst(position, Vector3.UnitY, 10, 5f, 0.28f);
+			// Explosion original del juego, igual que en CreateNormalExplosion del Boomer.
+			// false = no incendiaria, la descripcion no dice fuego.
+			if (m_subsystemExplosions != null && FlyingFeatherExplosionPressure > 0f)
+			{
+				int x = (int)MathUtils.Floor(position.X);
+				int y = (int)MathUtils.Floor(position.Y);
+				int z = (int)MathUtils.Floor(position.Z);
+				m_subsystemExplosions.AddExplosion(x, y, z, FlyingFeatherExplosionPressure, false, false);
+			}
 			if (m_subsystemBodies == null || FlyingFeatherRadius <= 0f) return;
 			float radiusSq = FlyingFeatherRadius * FlyingFeatherRadius;
 			foreach (ComponentBody body in m_subsystemBodies.Bodies)
@@ -2696,13 +2708,6 @@ namespace Game
 			float dy = target.ComponentBody.Position.Y - m_componentBody.Position.Y;
 			if (MathF.Abs(dy) > 6f) return false;
 			return m_random.Float(0f, 1f) < 0.6f;
-		}
-
-		private bool ShouldAquaticWhirlpool()
-		{
-			if (m_aquaticWhirlpoolCooldown > 0f) return false;
-			if (!IsAquaticInWater()) return false;
-			return CountHostilesInWaterAround(AquaticWhirlpoolRadius) >= 1;
 		}
 
 		private int CountHostilesInWaterAround(float radius)
