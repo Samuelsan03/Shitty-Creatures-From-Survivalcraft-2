@@ -8,6 +8,17 @@ namespace Game
 {
 	public class ComponentMinecraftHumanModel : ComponentHumanModel, IUpdateable
 	{
+		// Rocket Knight: el behavior dice el estado, aca se convierte en pose.
+		// Pitch del cuerpo NEGATIVO = inclinarse ADELANTE (la mano con X positivo
+		// va adelante y el modelo mira hacia -Z; la muerte usa +1.57 y cae atras).
+		private ComponentRocketKnightBehavior m_rocketKnightBehavior;
+		private float m_rkBodyPitch;
+		private float m_rkBodyPitchTarget;
+		private float m_rkBodyRoll;
+		private float m_rkBodyYawOffset;
+		private float m_rkBodyYOffset;
+		private float m_rkBodyYOffsetTarget;
+		private bool m_rkWasPosing;
 		private ComponentDigimonBehavior m_digimonBehavior;
 
 		// Factores de suavizado - valores ajustados para más fluidez
@@ -270,6 +281,12 @@ namespace Game
 				m_targetLegAngles2 = new Vector2(x2, y3);
 
 				// INFINITE: si hay pose activa, reemplaza manos/piernas/cabeza por la pose de la habilidad.
+				// Rocket Knight: reset cada frame. Si no hay tecnica, el cuerpo queda
+				// normal y la caminata no hereda pitch/yaw/roll de la tecnica anterior.
+				m_rkBodyPitchTarget = 0f;
+				m_rkBodyRoll = 0f;
+				m_rkBodyYawOffset = 0f;
+				m_rkBodyYOffsetTarget = 0f;
 				ApplyInfinitePose();
 				ApplyVeemonPose();
 				ApplyAgumonPose();
@@ -279,6 +296,13 @@ namespace Game
 				ApplyBetelGammamonPose();
 				ApplyGaomonPose();
 				ApplyImpmonPose();
+				ApplyHawkmonPose();
+				ApplyGabumonPose();
+				ApplyRocketKnightPose();
+
+				float rkBodySmooth = MathUtils.Min(18f * this.m_subsystemTime.GameTimeDelta, 1f);
+				m_rkBodyPitch = MathUtils.Lerp(m_rkBodyPitch, m_rkBodyPitchTarget, rkBodySmooth);
+				m_rkBodyYOffset = MathUtils.Lerp(m_rkBodyYOffset, m_rkBodyYOffsetTarget, rkBodySmooth);
 
 				// Aplicar factor de agacharse de forma más gradual
 				float crouchFactor = this.m_componentCreature.ComponentBody.CrouchFactor;
@@ -294,14 +318,14 @@ namespace Game
 					m_targetLegAngles2 *= crouchScale;
 				}
 
-				float f = MathUtils.Sigmoid(this.m_componentCreature.ComponentBody.CrouchFactor, 3f); // Reducido
-				Vector3 position2 = new Vector3(position.X, position.Y - MathUtils.Lerp(0f, 0.6f, f), position.Z); // Reducido
+				float f = MathUtils.Sigmoid(this.m_componentCreature.ComponentBody.CrouchFactor, 3f);
+				Vector3 position2 = new Vector3(position.X, position.Y - MathUtils.Lerp(0f, 0.6f, f) + m_rkBodyYOffset, position.Z);
 				Vector3 position3 = new Vector3(0f, MathUtils.Lerp(0f, 6f, f), MathUtils.Lerp(0f, 25f, f)); // Reducido
 				Vector3 scale = new Vector3(1f, 1f, MathUtils.Lerp(1f, 0.55f, f)); // Reducido
 
 				// Aplicar transformaciones usando los ángulos actuales (ya interpolados en Update)
 				this.SetBoneTransform(this.m_bodyBone.Index,
-					new Matrix?(Matrix.CreateRotationY(vector.X) * Matrix.CreateTranslation(position2)));
+					new Matrix?(Matrix.CreateFromYawPitchRoll(vector.X + m_rkBodyYawOffset, m_rkBodyPitch, m_rkBodyRoll) * Matrix.CreateTranslation(position2)));
 
 				this.SetBoneTransform(this.m_headBone.Index,
 					new Matrix?(Matrix.CreateRotationX(this.m_headAngles.Y) *
@@ -365,6 +389,7 @@ namespace Game
 			base.Load(valuesDictionary, idToEntityMap);
 			try { m_infiniteCombat = Entity.FindComponent<ComponentInfiniteBossCombat>(); } catch { m_infiniteCombat = null; }
 			try { m_digimonBehavior = Entity.FindComponent<ComponentDigimonBehavior>(); } catch { m_digimonBehavior = null; }
+			try { m_rocketKnightBehavior = Entity.FindComponent<ComponentRocketKnightBehavior>(); } catch { m_rocketKnightBehavior = null; }
 
 			// Cargar parámetros de suavizado desde XML
 			if (valuesDictionary.ContainsKey("SmoothFactor"))
@@ -839,6 +864,303 @@ namespace Game
 				m_targetLegAngles2 = new Vector2(-0.4f, -0.1f);
 				m_targetHeadAngles = new Vector2(-0.3f, 0f);
 			}
+		}
+
+		private void ApplyHawkmonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Hawkmon) return;
+			if (m_digimonBehavior.CurrentHawkmonMove == HawkmonHitParticleSystem.HawkmonMove.None) return;
+
+			float p = m_digimonBehavior.HawkmonMoveProgress;
+
+			if (m_digimonBehavior.CurrentHawkmonMove == HawkmonHitParticleSystem.HawkmonMove.BeakPecker)
+			{
+				// Carpintero: cabeza picoteando rapido adelante-atras, cuerpo quieto.
+				float peck = MathF.Sin(p * 25.132f);
+				m_targetHeadAngles = new Vector2(-0.4f + peck * 0.35f, 0f);
+				m_targetHandAngles1 = new Vector2(-0.3f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-0.3f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+			}
+			else if (m_digimonBehavior.CurrentHawkmonMove == HawkmonHitParticleSystem.HawkmonMove.FeatherSlash)
+			{
+				// Tira la pluma de la cabeza: mano 1 sube y la lanza, cabeza arriba.
+				float throwArm = p < 0.33f ? MathUtils.Lerp(-0.5f, 1.6f, p / 0.33f) : 1.6f;
+				m_targetHandAngles1 = new Vector2(throwArm, 0.2f);
+				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
+				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
+				m_targetHeadAngles = new Vector2(-0.4f, 0f);
+			}
+		}
+
+		private void ApplyGabumonPose()
+		{
+			if (m_digimonBehavior == null) return;
+			if (m_digimonBehavior.Type != DigimonType.Gabumon) return;
+			if (m_digimonBehavior.CurrentGabumonMove == GabumonHitParticleSystem.GabumonMove.None) return;
+
+			float p = m_digimonBehavior.GabumonMoveProgress;
+
+			if (m_digimonBehavior.CurrentGabumonMove == GabumonHitParticleSystem.GabumonMove.PetitFire)
+			{
+				// Sopla: cabeza adelante abajo, manos atras, piernas plantadas.
+				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+				m_targetHandAngles1 = new Vector2(-0.5f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-0.5f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+			}
+			else if (m_digimonBehavior.CurrentGabumonMove == GabumonHitParticleSystem.GabumonMove.HornAttack)
+			{
+				// Embestida: cabeza abajo cargando hasta p = 0.44, despues cabezazo arriba.
+				float head = p < 0.44f ? MathUtils.Lerp(0.4f, -0.5f, p / 0.44f) : -0.5f;
+				m_targetHeadAngles = new Vector2(head, 0f);
+				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
+				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
+				m_targetLegAngles1 = new Vector2(0.5f, 0.1f);
+				m_targetLegAngles2 = new Vector2(-0.4f, -0.1f);
+			}
+		}
+
+		// ===== ROCKET KNIGHT: poses por tecnica (1994 / 2010) =====
+		// Mano 2 = espada (ahi dibuja el modelo el item activo). Mano 1 = libre.
+		// Hand X positivo = adelante, X 1.57 = horizontal, X 3.14 = arriba de la cabeza,
+		// X negativo = atras. Hand1 Y positivo = hacia afuera, Hand2 Y negativo = hacia afuera.
+		// Cabeza: misma convencion que las poses Digimon, X negativo = agacha/adelante.
+		private void ApplyRocketKnightPose()
+		{
+			if (m_rocketKnightBehavior == null) return;
+			ComponentRocketKnightBehavior rk = m_rocketKnightBehavior;
+			bool axel = rk.Type == ComponentRocketKnightBehavior.RocketKnightType.AxelGear;
+			Vector3 velocity = this.m_componentCreature.ComponentBody.Velocity;
+
+			Vector2 hand1 = m_targetHandAngles1;
+			Vector2 hand2 = m_targetHandAngles2;
+			Vector2 leg1 = m_targetLegAngles1;
+			Vector2 leg2 = m_targetLegAngles2;
+			Vector2 head = m_targetHeadAngles;
+			bool snap = false;
+
+			if (rk.IsRocketDashing)
+			{
+				// Rocket Burst: cuerpo inclinado en la direccion del vuelo, espada
+				// adelante en linea con el cuerpo. Como el torso ya va inclinado,
+				// la espada va en X 2.75 (arriba respecto al torso), no en 1.57.
+				// Drill: roll continuo, el sacacorchos del 2010.
+				float p = MathUtils.Clamp(rk.DashProgress, 0f, 1f);
+				float settle = p < 0.75f ? 0f : (p - 0.75f) / 0.25f;
+				settle *= settle;
+				float dashPitch = -1.12f + MathUtils.Clamp(velocity.Y / 12f, -1f, 1f) * 0.55f;
+				if (rk.IsDrillDive) dashPitch -= 0.2f;
+				m_rkBodyPitchTarget = MathUtils.Lerp(dashPitch, rk.IsDrillDive ? -0.9f : -0.45f, settle);
+				m_rkBodyRoll = rk.IsDrillDive ? p * 12.566f : MathF.Sin(p * 3.1416f) * 0.12f;
+				m_rkBodyYOffsetTarget = 0.34f * (1f - settle * 0.5f);
+				hand2 = new Vector2(2.75f, -0.08f);
+				hand1 = new Vector2(0.15f, 0.55f);
+				leg1 = new Vector2(-0.15f, 0.12f);
+				leg2 = new Vector2(0.28f, -0.12f);
+				head = new Vector2(0.35f, 0f);
+				snap = true;
+			}
+			else if (rk.IsSpinning)
+			{
+				// Spin Attack 1994: rueda en el sitio, brazos en T, espada horizontal.
+				// El golpe pega a p = 0.5 y el brazo ya va abierto desde el inicio.
+				float p = MathUtils.Clamp(rk.SpinProgress, 0f, 1f);
+				m_rkBodyYawOffset = (axel ? -12.566f : 12.566f) * p;
+				m_rkBodyPitchTarget = -0.18f;
+				m_rkBodyYOffsetTarget = 0.08f * MathF.Sin(p * 3.1416f);
+				hand2 = new Vector2(1.57f, -1.25f);
+				hand1 = new Vector2(1.57f, 1.25f);
+				leg1 = new Vector2(0.45f, 0.1f);
+				leg2 = new Vector2(-0.45f, -0.1f);
+				head = new Vector2(-0.1f, 0f);
+				snap = true;
+			}
+			else if (rk.IsWave)
+			{
+				// Burst Shot: windup con la espada arriba atras y el torso girado,
+				// el haz sale a p = 0.4 con el corte ya cruzando el pecho.
+				float p = MathUtils.Clamp(rk.WaveProgress, 0f, 1f);
+				if (p < 0.4f)
+				{
+					float t = p / 0.4f;
+					float e = 1f - (1f - t) * (1f - t);
+					hand2 = new Vector2(MathUtils.Lerp(0.6f, -1.9f, e), MathUtils.Lerp(-0.35f, -0.95f, e));
+					hand1 = new Vector2(MathUtils.Lerp(0.2f, 0.9f, e), 0.6f);
+					m_rkBodyYawOffset = MathUtils.Lerp(0f, 0.38f, e);
+					m_rkBodyPitchTarget = MathUtils.Lerp(-0.05f, -0.12f, e);
+				}
+				else
+				{
+					float t = (p - 0.4f) / 0.6f;
+					float e = 1f - (1f - t) * (1f - t);
+					hand2 = new Vector2(MathUtils.Lerp(1.35f, 0.55f, e), MathUtils.Lerp(-0.2f, 0.75f, e));
+					hand1 = new Vector2(MathUtils.Lerp(0.9f, -0.4f, e), 0.65f);
+					m_rkBodyYawOffset = MathUtils.Lerp(0.38f, -0.32f, e);
+					m_rkBodyPitchTarget = MathUtils.Lerp(-0.12f, -0.28f, e);
+				}
+				leg1 = new Vector2(0.6f, 0.1f);
+				leg2 = new Vector2(-0.35f, -0.1f);
+				head = new Vector2(-0.2f, 0f);
+				snap = true;
+			}
+			else if (rk.IsSliding)
+			{
+				// Slide kick de Axel: bajo, inclinado atras, una pierna adelante.
+				float p = MathUtils.Clamp(rk.SlideProgress, 0f, 1f);
+				float kick = MathUtils.Min(p * 3f, 1f);
+				m_rkBodyPitchTarget = 0.52f;
+				m_rkBodyYawOffset = -0.25f;
+				m_rkBodyYOffsetTarget = -0.34f;
+				leg1 = new Vector2(MathUtils.Lerp(0.4f, 1.45f, kick), 0.08f);
+				leg2 = new Vector2(-0.55f, -0.1f);
+				hand2 = new Vector2(-0.85f, -0.7f);
+				hand1 = new Vector2(-0.35f, 0.8f);
+				head = new Vector2(0.15f, 0f);
+				snap = true;
+			}
+			else if (rk.IsTeleporting)
+			{
+				// Axel: se encoge girando y desaparece, aparece cortando.
+				float p = MathUtils.Clamp(rk.TeleportProgress, 0f, 1f);
+				if (p < 0.4f)
+				{
+					float t = p / 0.4f;
+					m_rkBodyPitchTarget = MathUtils.Lerp(-0.1f, -0.55f, t);
+					m_rkBodyYawOffset = t * 1.2f;
+					m_rkBodyYOffsetTarget = -0.22f * t;
+					hand1 = new Vector2(MathUtils.Lerp(0.6f, 1.2f, t), -0.8f);
+					hand2 = new Vector2(MathUtils.Lerp(0.6f, 1.2f, t), 0.8f);
+					leg1 = new Vector2(0.7f, 0.1f);
+					leg2 = new Vector2(0.7f, -0.1f);
+					head = new Vector2(-0.3f, 0f);
+				}
+				else
+				{
+					float t = (p - 0.4f) / 0.6f;
+					float e = 1f - (1f - t) * (1f - t);
+					m_rkBodyPitchTarget = -0.35f;
+					m_rkBodyYawOffset = MathUtils.Lerp(0.45f, -0.3f, e);
+					m_rkBodyYOffsetTarget = 0.05f;
+					hand2 = new Vector2(MathUtils.Lerp(2.0f, 0.45f, e), MathUtils.Lerp(-1.1f, 0.8f, e));
+					hand1 = new Vector2(-0.5f, 0.7f);
+					leg1 = new Vector2(0.6f, 0.1f);
+					leg2 = new Vector2(-0.35f, -0.1f);
+					head = new Vector2(-0.2f, 0f);
+				}
+				snap = true;
+			}
+			else if (rk.IsVortex)
+			{
+				// Burst Vortex 2010: remolino en el sitio, brazos diagonales arriba.
+				// Gira al reves que el Spin para que no se lean igual.
+				float p = MathUtils.Clamp(rk.VortexProgress, 0f, 1f);
+				m_rkBodyYawOffset = -9.425f * p;
+				m_rkBodyPitchTarget = -0.32f;
+				m_rkBodyYOffsetTarget = 0.12f * MathF.Sin(p * 3.1416f);
+				hand2 = new Vector2(2.2f, -0.95f);
+				hand1 = new Vector2(2.2f, 0.95f);
+				leg1 = new Vector2(0.35f, 0.08f);
+				leg2 = new Vector2(0.35f, -0.08f);
+				head = new Vector2(-0.2f, 0f);
+				snap = true;
+			}
+			else if (rk.IsBarrier)
+			{
+				// Barrera de Axel: brazos cruzados al frente, temblando.
+				float p = MathUtils.Clamp(rk.BarrierProgress, 0f, 1f);
+				float pulse = MathF.Sin(p * 18f) * 0.08f;
+				m_rkBodyPitchTarget = -0.22f;
+				m_rkBodyYOffsetTarget = -0.06f;
+				hand1 = new Vector2(1.25f + pulse, -0.75f);
+				hand2 = new Vector2(1.25f - pulse, 0.75f);
+				leg1 = new Vector2(0.35f, 0.12f);
+				leg2 = new Vector2(-0.35f, -0.12f);
+				head = new Vector2(-0.3f, 0f);
+				snap = true;
+			}
+			else if (rk.IsMissile)
+			{
+				// Misiles de Axel: salen de la armadura, el cuerpo retrocede.
+				float p = MathUtils.Clamp(rk.MissileProgress, 0f, 1f);
+				m_rkBodyPitchTarget = MathUtils.Lerp(0.38f, 0.05f, p);
+				m_rkBodyYOffsetTarget = -0.05f;
+				hand1 = new Vector2(-0.55f, 1.0f);
+				hand2 = new Vector2(-0.55f, -1.0f);
+				leg1 = new Vector2(0.4f, 0.12f);
+				leg2 = new Vector2(-0.4f, -0.12f);
+				head = new Vector2(0.25f, 0f);
+				snap = true;
+			}
+			else if (rk.IsChargingRocket)
+			{
+				// Carga del jetpack: agachado, espada atras, temblor que crece
+				// con la carga. Gold tiembla mas rapido y mas fuerte.
+				float p = MathUtils.Clamp(rk.ChargeProgress, 0f, 1f);
+				float crouch = MathUtils.Min(p * 3f, 1f);
+				float shake = MathF.Sin(m_animationTime * (rk.IsGoldSparkster ? 85f : 65f))
+						* (0.02f + 0.075f * p) * (rk.IsGoldSparkster ? 1.35f : 1f);
+				m_rkBodyPitchTarget = MathUtils.Lerp(-0.08f, axel ? -0.5f : -0.42f, crouch);
+				m_rkBodyYOffsetTarget = -0.18f * crouch;
+				hand2 = new Vector2(MathUtils.Lerp(0.55f, -1.15f, crouch) + shake, -0.55f);
+				hand1 = new Vector2(MathUtils.Lerp(0.2f, -0.55f, crouch) - shake, 0.65f);
+				leg1 = new Vector2(0.55f * crouch, 0.12f);
+				leg2 = new Vector2(-0.45f * crouch, -0.12f);
+				head = new Vector2(-0.25f, 0f);
+				snap = true;
+			}
+			else if (rk.IsRecovering)
+			{
+				// Despues del rocket queda vendido: brazos caidos, mareado.
+				float p = MathUtils.Clamp(rk.RecoverProgress, 0f, 1f);
+				float wobble = MathF.Sin(m_animationTime * 10f) * (1f - p) * 0.15f;
+				m_rkBodyPitchTarget = MathUtils.Lerp(0.42f, -0.05f, p);
+				m_rkBodyYawOffset = MathF.Sin(p * 6.283f) * (1f - p) * 0.18f;
+				m_rkBodyYOffsetTarget = MathUtils.Lerp(0.1f, -0.12f, MathF.Sin(p * 3.1416f));
+				hand1 = new Vector2(MathUtils.Lerp(-0.7f, 0.15f, p), 0.75f);
+				hand2 = new Vector2(MathUtils.Lerp(-0.7f, 0.15f, p), -0.75f);
+				leg1 = new Vector2(0.3f + wobble, 0.12f);
+				leg2 = new Vector2(-0.2f - wobble, -0.12f);
+				head = new Vector2(MathUtils.Lerp(0.4f, 0f, p), 0f);
+				snap = true;
+			}
+			else
+			{
+				// Sin tecnica del behavior: caminata, idle y punch normales.
+				// No se escribe ningun target. Solo se limpia la salida de la
+				// tecnica anterior para que no arrastre la pose caminando.
+				if (m_rkWasPosing)
+				{
+					m_rkWasPosing = false;
+					m_rkBodyPitch = 0f;
+					m_rkBodyYOffset = 0f;
+					this.m_handAngles1 = m_targetHandAngles1;
+					this.m_handAngles2 = m_targetHandAngles2;
+					this.m_legAngles1 = m_targetLegAngles1;
+					this.m_legAngles2 = m_targetLegAngles2;
+					this.m_headAngles = m_targetHeadAngles;
+				}
+				return;
+			}
+
+			m_targetHandAngles1 = hand1;
+			m_targetHandAngles2 = hand2;
+			m_targetLegAngles1 = leg1;
+			m_targetLegAngles2 = leg2;
+			m_targetHeadAngles = head;
+			if (snap)
+			{
+				this.m_handAngles1 = hand1;
+				this.m_handAngles2 = hand2;
+				this.m_legAngles1 = leg1;
+				this.m_legAngles2 = leg2;
+				this.m_headAngles = head;
+			}
+			m_rkWasPosing = true;
 		}
 	}
 }
