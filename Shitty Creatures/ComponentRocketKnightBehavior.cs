@@ -25,7 +25,23 @@ namespace Game
 			Sparkster,
 			AxelGear
 		}
-
+		public bool IsWave => m_waveWindup > 0f || m_waveRecoverTimer > 0f;
+		public bool IsRecovering => m_isRecovering;
+		public bool IsVortex => m_vortexTimer > 0f;
+		public bool IsBarrier => m_barrierTimer > 0f;
+		public bool IsMissile => m_missileTimer > 0f;
+		public float DashProgress => m_isDashing && m_dashDuration > 0f ? MathUtils.Clamp(1f - m_dashTimer / m_dashDuration, 0f, 1f) : 0f;
+		public float SpinProgress => m_isSpinning && m_spinDuration > 0f ? MathUtils.Clamp(1f - m_spinTimer / m_spinDuration, 0f, 1f) : 0f;
+		public float SlideProgress => m_slideTimer > 0f ? MathUtils.Clamp(1f - m_slideTimer / 0.35f, 0f, 1f) : 0f;
+		public float TeleportProgress => m_teleportTimer > 0f ? MathUtils.Clamp(1f - m_teleportTimer / 0.3f, 0f, 1f) : 0f;
+		public float VortexProgress => m_vortexTimer > 0f ? MathUtils.Clamp(1f - m_vortexTimer / 0.4f, 0f, 1f) : 0f;
+		public float BarrierProgress => m_barrierTimer > 0f ? MathUtils.Clamp(1f - m_barrierTimer / 0.5f, 0f, 1f) : 0f;
+		public float MissileProgress => m_missileTimer > 0f ? MathUtils.Clamp(1f - m_missileTimer / 0.2f, 0f, 1f) : 0f;
+		public float RecoverProgress => m_isRecovering ? MathUtils.Clamp(1f - m_recoverTimer / 0.6f, 0f, 1f) : 0f;
+		// 0 a 0.4 = windup, 0.4 = sale el haz, 0.4 a 1 = follow-through del corte.
+		public float WaveProgress => m_waveWindup > 0f
+				? (0.25f - m_waveWindup) / 0.25f * 0.4f
+				: (m_waveRecoverTimer > 0f ? 0.4f + (0.22f - m_waveRecoverTimer) / 0.22f * 0.6f : 0f);
 		public RocketKnightType Type { get; private set; } = RocketKnightType.Sparkster;
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
 		public override float ImportanceLevel => 0f;
@@ -90,6 +106,7 @@ namespace Game
 
 		private bool m_isDashing;
 		private float m_dashTimer;
+		private float m_dashDuration;
 		private Vector3 m_dashDirection;
 		private bool m_dashHitDone;
 
@@ -106,6 +123,7 @@ namespace Game
 
 		private float m_slideTimer;
 		private Vector3 m_slideDirection;
+		private float m_waveRecoverTimer;
 		private bool m_slideHitDone;
 
 		// Nuevas habilidades
@@ -162,12 +180,22 @@ namespace Game
 			ComponentCreature target = m_chase != null ? m_chase.Target : null;
 			bool hasTarget = target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f;
 
+			// Puerta de la espada: corre siempre, tambien sin objetivo,
+			// porque el modelo la usa para la pose idle/run.
+			m_swordCheckTimer -= dt;
+			if (m_swordCheckTimer <= 0f)
+			{
+				m_swordCheckTimer = SwordCheckInterval;
+				m_hasSword = HasSwordInInventory();
+			}
+
 			// Bloquear melee del chase durante tecnicas activas
 			if (m_isCharging) { m_componentMiner.AttackPower = 0f; UpdateCharge(dt, target); return; }
 			if (m_isDashing) { m_componentMiner.AttackPower = 0f; UpdateDash(dt, target); return; }
 			if (m_isSpinning) { m_componentMiner.AttackPower = 0f; UpdateSpin(dt, target); return; }
 			if (m_isRecovering) { m_recoverTimer -= dt; if (m_recoverTimer <= 0f) m_isRecovering = false; return; }
 			if (m_waveWindup > 0f) { m_componentMiner.AttackPower = 0f; UpdateWaveWindup(dt, target); return; }
+			if (m_waveRecoverTimer > 0f) { m_waveRecoverTimer -= dt; m_componentMiner.AttackPower = 0f; return; }
 			if (m_slideTimer > 0f) { m_componentMiner.AttackPower = 0f; UpdateSlide(dt, target); return; }
 			if (m_teleportTimer > 0f) { m_componentMiner.AttackPower = 0f; UpdateTeleport(dt, target); return; }
 			if (m_vortexTimer > 0f) { m_componentMiner.AttackPower = 0f; UpdateVortex(dt, target); return; }
@@ -180,13 +208,6 @@ namespace Game
 				return;
 			}
 
-			// Puerta de la espada
-			m_swordCheckTimer -= dt;
-			if (m_swordCheckTimer <= 0f)
-			{
-				m_swordCheckTimer = SwordCheckInterval;
-				m_hasSword = HasSwordInInventory();
-			}
 			if (!m_hasSword)
 			{
 				m_componentMiner.AttackPower = m_originalAttackPower;
@@ -232,7 +253,6 @@ namespace Game
 			m_subsystemParticles.AddParticleSystem(
 				KnightSwordParticleSystem.CreateSpinRing(KnightSwordParticleSystem.SwordType.GoldSparkster, center), false);
 			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, 0.2f, center, 6f, false);
-			m_componentCreatureModel.AttackOrder = true;
 		}
 
 		private bool HasSwordInInventory()
@@ -356,14 +376,14 @@ namespace Game
 			m_dashDirection = Vector3.Normalize(dir);
 			m_isDashing = true;
 			// Gold Sparkster: dash mas rapido
-			m_dashTimer = m_isGoldSparkster ? 0.35f : 0.45f;
+			m_dashDuration = m_isGoldSparkster ? 0.35f : 0.45f;
+			m_dashTimer = m_dashDuration;
 			m_dashHitDone = false;
 			m_componentCreature.ComponentBody.IsGravityEnabled = false;
 			m_componentPathfinding.Stop();
 			Vector3 beamStart = pos + new Vector3(0f, 0.8f, 0f);
 			m_subsystemParticles.AddParticleSystem(KnightSwordParticleSystem.CreateBurstBeam(ParticleSwordType, beamStart, beamStart + m_dashDirection * 5f), false);
 			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.1f, 0.1f), pos, 5f, false);
-			m_componentCreatureModel.AttackOrder = true;
 		}
 
 		private void UpdateDash(float dt, ComponentCreature target)
@@ -401,7 +421,6 @@ namespace Game
 			m_componentCreature.ComponentBody.Velocity *= 0.2f;
 			m_subsystemParticles.AddParticleSystem(KnightSwordParticleSystem.CreateSpinRing(ParticleSwordType, m_componentCreature.ComponentBody.Position + new Vector3(0f, 0.7f, 0f)), false);
 			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.35f, -0.15f), m_componentCreature.ComponentBody.Position, 5f, false);
-			m_componentCreatureModel.AttackOrder = true;
 		}
 
 		private void UpdateSpin(float dt, ComponentCreature target)
@@ -475,8 +494,12 @@ namespace Game
 				m_subsystemParticles.AddParticleSystem(KnightSwordParticleSystem.CreateBurstBeam(ParticleSwordType, start, start + dir * 8f), false);
 				DamageCorridor(start, dir, 8f, 0.9f, WaveFraction);
 			}
-			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.05f, 0.15f), m_componentCreature.ComponentBody.Position, 6f, false);
-			m_componentCreatureModel.AttackOrder = true;
+			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f,
+	m_random.Float(-0.05f, 0.15f),
+	m_componentCreature.ComponentBody.Position, 6f, false);
+
+			// Follow-through del corte: el haz ya salio, el brazo termina el arco.
+			m_waveRecoverTimer = 0.22f;
 		}
 
 		private void DamageCorridor(Vector3 start, Vector3 direction, float range, float width, float fraction)
@@ -558,22 +581,27 @@ namespace Game
 		private void UpdateTeleport(float dt, ComponentCreature target)
 		{
 			m_teleportTimer -= dt;
-			if (!m_teleportHitDone)
+
+			// Axel permanece desaparecido durante la primera parte
+			// de la animacion. Reaparece en el punto de corte (p = 0.4).
+			if (!m_teleportHitDone && m_teleportTimer <= 0.18f)
 			{
 				m_componentCreature.ComponentBody.Position = m_teleportTarget;
 				m_teleportHitDone = true;
 
-				// Estallido en el destino (Axel "reaparece").
+				// Estallido en el destino (Axel reaparece).
 				Vector3 dest = m_teleportTarget + new Vector3(0f, 0.8f, 0f);
 				m_subsystemParticles.AddParticleSystem(
 					KnightSwordParticleSystem.CreateTeleportOut(ParticleSwordType, dest), false);
 
-				if (target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f &&
+				if (target != null && target.ComponentHealth != null &&
+					target.ComponentHealth.Health > 0f &&
 					Vector3.Distance(m_teleportTarget, target.ComponentBody.Position) <= 3f)
 				{
 					DoAttackBody(target, TeleportFraction);
 				}
 			}
+
 			if (m_teleportTimer > 0f) return;
 			m_teleportCooldown = 6f;
 		}
@@ -588,7 +616,6 @@ namespace Game
 			m_subsystemParticles.AddParticleSystem(
 				KnightSwordParticleSystem.CreateVortex(ParticleSwordType, center), false);
 			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, m_random.Float(-0.2f, 0f), center, 5f, false);
-			m_componentCreatureModel.AttackOrder = true;
 		}
 
 		private void UpdateVortex(float dt, ComponentCreature target)
