@@ -36,7 +36,8 @@ namespace Game
 			TeleportOut,    // <-- nuevo: estallido en el destino
 			Vortex,         // <-- nuevo: espiral de energia
 			Barrier,        // <-- nuevo: perimetro electrico
-			Missile         // <-- nuevo: nucleo + estela
+			Missile,        // <-- nuevo: nucleo + estela
+			GoldAura        // <-- nuevo: aura dorada continua de Gold Sparkster
 		}
 
 		public bool Stopped { get; set; }
@@ -95,6 +96,25 @@ namespace Game
 			return system;
 		}
 
+		/// <summary>
+		/// Aura dorada continua de Gold Sparkster: llamas subiendo pegadas al cuerpo.
+		/// Position es el centro del cuerpo (pies + 0.8). Mover con MoveTo cada frame
+		/// y llamar Stop() cuando se termina el Gold.
+		/// </summary>
+		public static KnightSwordParticleSystem CreateGoldAura(Vector3 center)
+		{
+			KnightSwordParticleSystem system = new KnightSwordParticleSystem();
+			system.KnightType = SwordType.GoldSparkster;
+			system.Kind = EffectKind.GoldAura;
+			system.Position = center;
+			system.BoundingBox = new BoundingBox(center - new Vector3(0.9f, 1.2f, 0.9f), center + new Vector3(0.9f, 1.2f, 0.9f));
+			// Llama, no chispa: la textura de fuego teñida con la paleta dorada.
+			system.Texture = ContentManager.Get<Texture2D>("Textures/FireParticle");
+			system.TextureSlotsCount = 3;
+			system.Stopped = false;
+			return system;
+		}
+
 		/// <summary>Piercing energy bolt along a line (Rocket Knight 2010 Burst Shot).</summary>
 		public static KnightSwordParticleSystem CreateBurstBeam(SwordType type, Vector3 start, Vector3 end)
 		{
@@ -123,15 +143,19 @@ namespace Game
 			return system;
 		}
 
-		/// <summary>Keeps the charge emission anchored to the moving blade tip.</summary>
+		/// <summary>Keeps the charge / gold aura emission anchored to the moving body.</summary>
 		public void MoveTo(Vector3 position)
 		{
-			if (this.Kind != EffectKind.Charge)
+			if (this.Kind == EffectKind.Charge)
 			{
-				return;
+				this.Position = position;
+				this.BoundingBox = new BoundingBox(position - new Vector3(1f, 1f, 1f), position + new Vector3(1f, 1f, 1f));
 			}
-			this.Position = position;
-			this.BoundingBox = new BoundingBox(position - new Vector3(1f, 1f, 1f), position + new Vector3(1f, 1f, 1f));
+			else if (this.Kind == EffectKind.GoldAura)
+			{
+				this.Position = position;
+				this.BoundingBox = new BoundingBox(position - new Vector3(0.9f, 1.2f, 0.9f), position + new Vector3(0.9f, 1.2f, 0.9f));
+			}
 		}
 
 		public void Stop()
@@ -148,6 +172,11 @@ namespace Game
 			{
 				this.m_generationSpeed = MathUtils.Min(this.m_generationSpeed + 25f * dt, 50f);
 				this.m_toGenerate += this.m_generationSpeed * dt;
+			}
+			else if (this.Kind == EffectKind.GoldAura)
+			{
+				// Aura constante, sin rampa: se tiene que leer desde el primer frame.
+				this.m_toGenerate += 40f * dt;
 			}
 			for (int i = 0; i < base.Particles.Length; i++)
 			{
@@ -173,10 +202,18 @@ namespace Game
 						particle.IsActive = false;
 					}
 				}
-				else if (this.Kind == EffectKind.Charge && !this.Stopped && this.m_toGenerate >= 1f)
+				else if (!this.Stopped && this.m_toGenerate >= 1f
+					&& (this.Kind == EffectKind.Charge || this.Kind == EffectKind.GoldAura))
 				{
 					this.m_toGenerate -= 1f;
-					this.SpawnChargeParticle(particle);
+					if (this.Kind == EffectKind.GoldAura)
+					{
+						this.SpawnGoldAuraParticle(particle);
+					}
+					else
+					{
+						this.SpawnChargeParticle(particle);
+					}
 				}
 			}
 			this.m_toGenerate %= 1f;
@@ -499,6 +536,33 @@ namespace Game
 			particle.BaseSize = new Vector2(this.m_random.Float(0.12f, 0.24f));
 			particle.Size = particle.BaseSize;
 			particle.Duration = this.m_random.Float(0.2f, 0.35f);
+			particle.TextureSlot = (int)this.m_random.Float(0f, 2.99f);
+			particle.FlipX = this.m_random.Bool();
+			particle.FlipY = this.m_random.Bool();
+		}
+
+		private void SpawnGoldAuraParticle(Particle particle)
+		{
+			particle.IsActive = true;
+			particle.Time = 0f;
+			// Nace pegada a la silueta, en cualquier altura del cuerpo, y sube
+			// girando un poco alrededor. Las particulas ya emitidas quedan en el
+			// mundo: en el dash eso se lee como estela dorada.
+			float angle = this.m_random.Float(0f, 6.2831855f);
+			Vector3 outward = new Vector3((float)Math.Cos(angle), 0f, (float)Math.Sin(angle));
+			Vector3 tangent = new Vector3(-(float)Math.Sin(angle), 0f, (float)Math.Cos(angle));
+			float radius = this.m_random.Float(0.34f, 0.52f);
+			particle.Position = this.Position + outward * radius
+				+ Vector3.UnitY * this.m_random.Float(-0.8f, 0.65f);
+			particle.Velocity = outward * this.m_random.Float(0.2f, 0.55f)
+				+ tangent * this.m_random.Float(0.35f, 0.75f)
+				+ Vector3.UnitY * this.m_random.Float(1.2f, 2f);
+			particle.Color = this.m_random.Bool(0.55f) ? this.MainColor
+				: (this.m_random.Bool(0.75f) ? this.HighlightColor : Color.White);
+			// Llama alargada vertical, no bolita.
+			particle.BaseSize = new Vector2(this.m_random.Float(0.28f, 0.44f), this.m_random.Float(0.4f, 0.62f));
+			particle.Size = particle.BaseSize;
+			particle.Duration = this.m_random.Float(0.45f, 0.8f);
 			particle.TextureSlot = (int)this.m_random.Float(0f, 2.99f);
 			particle.FlipX = this.m_random.Bool();
 			particle.FlipY = this.m_random.Bool();
