@@ -82,6 +82,7 @@ namespace Game
 		private Random m_random = new Random();
 		private DynamicArray<ComponentBody> m_bodies = new DynamicArray<ComponentBody>();
 		private KnightSwordParticleSystem m_chargeParticles;
+		private KnightSwordParticleSystem m_goldAuraParticles;
 
 		private float m_originalAttackPower;
 		private float m_decisionTimer;
@@ -156,6 +157,7 @@ namespace Game
 				RestoreGravity();
 				RestoreAttackPower();
 				StopChargeParticles();
+				StopGoldAuraParticles();
 				return;
 			}
 			// Cooldowns
@@ -176,6 +178,9 @@ namespace Game
 				m_goldSparksterTimer -= dt;
 				if (m_goldSparksterTimer <= 0f) m_isGoldSparkster = false;
 			}
+			// Aura dorada: sigue al cuerpo tambien durante tecnicas, y se apaga
+			// sola cuando el Gold se termina.
+			UpdateGoldAura();
 
 			ComponentCreature target = m_chase != null ? m_chase.Target : null;
 			bool hasTarget = target != null && target.ComponentHealth != null && target.ComponentHealth.Health > 0f;
@@ -253,6 +258,8 @@ namespace Game
 			m_subsystemParticles.AddParticleSystem(
 				KnightSwordParticleSystem.CreateSpinRing(KnightSwordParticleSystem.SwordType.GoldSparkster, center), false);
 			m_subsystemAudio.PlaySound("Audio/Swoosh", 1f, 0.2f, center, 6f, false);
+			// Aura dorada pegada al cuerpo mientras dure el Gold.
+			UpdateGoldAura();
 		}
 
 		private bool HasSwordInInventory()
@@ -759,6 +766,31 @@ namespace Game
 			if (m_chargeParticles != null) { m_chargeParticles.Stop(); m_chargeParticles = null; }
 		}
 
+		private Vector3 GoldAuraAnchor()
+		{
+			return m_componentCreature.ComponentBody.Position + new Vector3(0f, 0.8f, 0f);
+		}
+
+		private void UpdateGoldAura()
+		{
+			if (!m_isGoldSparkster)
+			{
+				StopGoldAuraParticles();
+				return;
+			}
+			if (m_goldAuraParticles == null)
+			{
+				m_goldAuraParticles = KnightSwordParticleSystem.CreateGoldAura(GoldAuraAnchor());
+				m_subsystemParticles.AddParticleSystem(m_goldAuraParticles, false);
+			}
+			m_goldAuraParticles.MoveTo(GoldAuraAnchor());
+		}
+
+		private void StopGoldAuraParticles()
+		{
+			if (m_goldAuraParticles != null) { m_goldAuraParticles.Stop(); m_goldAuraParticles = null; }
+		}
+
 		private void RestoreGravity()
 		{
 			if (m_componentCreature != null && m_componentCreature.ComponentBody != null)
@@ -790,6 +822,7 @@ namespace Game
 		public override void Dispose()
 		{
 			StopChargeParticles();
+			StopGoldAuraParticles();
 			RestoreAttackPower();
 			RestoreGravity();
 			base.Dispose();
