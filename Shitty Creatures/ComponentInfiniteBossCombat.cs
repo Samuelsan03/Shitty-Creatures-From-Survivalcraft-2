@@ -208,6 +208,7 @@ namespace Game
 
 		// ===== COPIAS FANTASMA (entidades GhostCopy reales, no posiciones) =====
 		private List<ComponentCreature> m_phantomCopies = new List<ComponentCreature>();
+		private List<PhantomRubyParticleSystem> m_phantomAuras = new List<PhantomRubyParticleSystem>();
 		private float m_phantomTimer;
 		private float m_phantomParticleTimer;
 		private float m_phantomTeleportTimer;
@@ -876,6 +877,8 @@ namespace Game
 						copy.ComponentHealth.StackExperienceOnKill = false;
 
 					m_phantomCopies.Add(copy);
+					// Aura Ruby continua pegada al cuerpo, solo las copias.
+					m_phantomAuras.Add(PhantomRubyParticleSystem.SpawnAura(m_subsystemParticles, pos + new Vector3(0f, 1f, 0f), PhantomPink));
 					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, pos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 25, 4f, 0.45f, 0.8f);
 				}
 				catch (Exception ex)
@@ -893,7 +896,6 @@ namespace Game
 
 			if (m_phantomCopies.Count == 0) return;
 			m_phantomTimer = (!IsAllyMode && m_phase == BossPhase.Phase3) ? 9f : 7f;
-			m_phantomParticleTimer = 0f;
 			m_phantomTeleportTimer = 0.8f;
 			m_phantomTeleportDone = false;
 			PlaySoundAt("Audio/Shapeshift", playerPos);
@@ -904,7 +906,6 @@ namespace Game
 		{
 			if (m_phantomCopies.Count == 0) return;
 			m_phantomTimer -= dt;
-			m_phantomParticleTimer -= dt;
 
 			// Muerta = disuelta en el acto, sin cadaver esperando CorpseDuration.
 			for (int i = m_phantomCopies.Count - 1; i >= 0; i--)
@@ -915,15 +916,12 @@ namespace Game
 			}
 			if (m_phantomCopies.Count == 0) return;
 
-			// Estela Ruby en cada copia viva: se sabe que son proyecciones.
-			if (m_phantomParticleTimer <= 0f)
+			// El aura sigue a cada copia viva: emisor continuo tipo fuego,
+			// no pulsos de Trail. Asi se lee que son proyecciones Ruby.
+			for (int i = 0; i < m_phantomCopies.Count && i < m_phantomAuras.Count; i++)
 			{
-				m_phantomParticleTimer = 0.4f;
-				foreach (ComponentCreature copy in m_phantomCopies)
-				{
-					if (copy.ComponentBody != null)
-						PhantomRubyParticleSystem.Spawn(m_subsystemParticles, copy.ComponentBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomPink, 4, 1f, 0.3f, 0.5f);
-				}
+				if (m_phantomAuras[i] != null && m_phantomCopies[i].ComponentBody != null)
+					m_phantomAuras[i].Position = m_phantomCopies[i].ComponentBody.Position + new Vector3(0f, 1f, 0f);
 			}
 
 			// El real se mezcla: teletransporte junto a una copia al azar.
@@ -977,6 +975,13 @@ namespace Game
 		{
 			ComponentCreature copy = m_phantomCopies[index];
 			m_phantomCopies.RemoveAt(index);
+			// Apagar el chorro del aura: las particulas vivas terminan de
+			// subir y morir solas, como FireParticleSystem con IsStopped.
+			if (index < m_phantomAuras.Count)
+			{
+				if (m_phantomAuras[index] != null) m_phantomAuras[index].Stopped = true;
+				m_phantomAuras.RemoveAt(index);
+			}
 			if (copy == null) return;
 			try
 			{
