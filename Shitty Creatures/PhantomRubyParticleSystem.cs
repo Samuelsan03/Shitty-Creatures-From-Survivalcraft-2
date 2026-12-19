@@ -17,12 +17,20 @@ namespace Game
 			Ring,    // anillo horizontal, para cambio de fase
 			Pillar,  // columna que sube, para el muro de cubos
 			Vortex,  // particulas que convergen al centro, para Null Space Rift
-			Trail    // chispas cortas, para la estela de los proyectiles
+			Trail,    // chispas cortas, para la estela de los proyectiles
+			Aura     // emisor continuo tipo FireParticleSystem, SOLO para las copias
 		}
 
 		public bool Stopped { get; set; }
 
+		public Vector3 Position
+		{
+			get { return m_center; }
+			set { m_center = value; }
+		}
+
 		private Vector3 m_center;
+		private float m_toGenerate;
 		private PhantomEffect m_effect;
 		private Color m_baseColor;
 		private int m_count;
@@ -56,6 +64,37 @@ namespace Game
 		public static void SpawnBurst(SubsystemParticles particles, Vector3 center, Color color, int count)
 		{
 			Spawn(particles, center, PhantomEffect.Burst, color, count, 5f, 0.45f, 0.8f);
+		}
+
+		// Aura continua de las copias, como el fuego pero tenida Ruby.
+		// Devuelve el sistema porque hay que moverlo con la copia y
+		// apagarlo con Stopped al disolverla. En Aura, count = particulas
+		// por segundo (35, el maximo al que llega ShapeshiftParticleSystem),
+		// speed = velocidad de subida, duration = vida de cada particula.
+		public static PhantomRubyParticleSystem SpawnAura(SubsystemParticles particles, Vector3 center, Color color)
+		{
+			if (particles == null) return null;
+			PhantomRubyParticleSystem aura = new PhantomRubyParticleSystem(center, PhantomEffect.Aura, color, 35, 1.2f, 0.35f, 0.9f);
+			particles.AddParticleSystem(aura, false);
+			return aura;
+		}
+
+		private void SpawnAuraParticle(Particle p)
+		{
+			p.IsActive = true;
+			p.Time = 0f;
+			p.Duration = m_duration * m_random.Float(0.6f, 1.4f);
+			// Mezcla rosa con rojo oscuro, como el glitch de las copias en Forces.
+			p.Color = m_random.Float(0f, 1f) < 0.35f
+				? Color.Lerp(m_baseColor, new Color(180, 0, 25), 0.7f)
+				: m_baseColor;
+			p.Size = new Vector2(m_size * m_random.Float(0.7f, 1.3f));
+			// Nace pegada al cuerpo: anillo de 0.15 a 0.45 de radio y a
+			// cualquier altura del cuerpo, y sube como el fuego.
+			float angle = m_random.Float(0f, MathF.PI * 2f);
+			float radius = m_random.Float(0.15f, 0.45f);
+			p.Position = m_center + new Vector3(MathF.Cos(angle) * radius, m_random.Float(-0.9f, 0.7f), MathF.Sin(angle) * radius);
+			p.Velocity = new Vector3(m_random.Float(-0.15f, 0.15f), m_speed * m_random.Float(0.7f, 1.4f), m_random.Float(-0.15f, 0.15f));
 		}
 
 		private void SpawnAll()
@@ -123,7 +162,14 @@ namespace Game
 
 		public override bool Simulate(float dt)
 		{
-			if (!m_spawned)
+			bool isAura = m_effect == PhantomEffect.Aura;
+			if (isAura)
+			{
+				// Como FireParticleSystem: acumula y va generando de a poco,
+				// no todo de golpe. Stopped corta el chorro, no las vivas.
+				if (!Stopped) m_toGenerate += m_count * dt;
+			}
+			else if (!m_spawned)
 			{
 				SpawnAll();
 				m_spawned = true;
@@ -133,7 +179,15 @@ namespace Game
 			for (int i = 0; i < base.Particles.Length; i++)
 			{
 				Particle p = base.Particles[i];
-				if (!p.IsActive) continue;
+				if (!p.IsActive)
+				{
+					if (isAura && !Stopped && m_toGenerate >= 1f)
+					{
+						m_toGenerate -= 1f;
+						SpawnAuraParticle(p);
+					}
+					else continue;
+				}
 
 				anyActive = true;
 				p.Time += dt;
@@ -145,8 +199,10 @@ namespace Game
 
 				p.Position += p.Velocity * dt;
 				// Freno suave para que no salgan volando para siempre.
+				// Aura sin freno: sube parejo como el fuego.
 				float damping = 1f;
-				if (m_effect == PhantomEffect.Vortex) damping = 0.4f;
+				if (isAura) damping = 0f;
+				else if (m_effect == PhantomEffect.Vortex) damping = 0.4f;
 				else if (m_effect == PhantomEffect.Pillar) damping = 0.8f;
 				else damping = 2f;
 				p.Velocity *= MathUtils.Max(0f, 1f - damping * dt);
@@ -160,11 +216,20 @@ namespace Game
 				}
 
 				// Se achica al morir y anima la textura como ShapeshiftParticleSystem.
+				// Aura se achica poco, tamano casi constante como el fuego.
 				float life = 1f - (p.Time / p.Duration);
-				p.Size = new Vector2(m_size * MathUtils.Max(life, 0.1f));
+				p.Size = new Vector2(m_size * (isAura ? (0.6f + 0.4f * life) : MathUtils.Max(life, 0.1f)));
 				p.FlipX = m_random.Bool();
 				p.FlipY = m_random.Bool();
 				p.TextureSlot = (int)MathUtils.Min(9.9f * p.Time / p.Duration, 8f);
+			}
+
+			if (isAura)
+			{
+				m_toGenerate = MathUtils.Remainder(m_toGenerate, 1f);
+				// Como Fire/Shapeshift: termina cuando esta apagado Y ya
+				// murio la ultima particula. Si no, sigue emitiendo.
+				return Stopped && !anyActive;
 			}
 
 			// true = ya termino, el SubsystemParticles lo borra solo.
