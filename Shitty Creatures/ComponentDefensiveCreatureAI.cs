@@ -92,8 +92,7 @@ namespace Game
 	"Horse_Bay_Saddled",
     // Monturas nuevas
     "InfectedFlyTamed1",
-	"InfectedBearTamed",
-	"FlyingInfectedBossTamed"
+	"InfectedBearTamed"
 };
 
 		private const float MountNearDistance = 1.2f;   // Distancia para comenzar a montar
