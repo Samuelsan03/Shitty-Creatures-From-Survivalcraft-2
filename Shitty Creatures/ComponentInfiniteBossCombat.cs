@@ -160,6 +160,9 @@ namespace Game
 		private float m_duelStartHealth = 1f;
 		private float m_attackTimer = 2f;
 		private float m_phaseShiftTimer;
+		// Copias garantizadas al cambiar de fase: el mensaje 6 (Fase 2) las
+		// anuncia y el 7 (Fase 3) tambien las trae, no quedan a suerte del 15%.
+		private bool m_pendingPhantomCopies;
 		private AttackType m_lastAttack = AttackType.HomingCubes;
 		private float m_overdriveCooldown;
 
@@ -203,12 +206,13 @@ namespace Game
 		private Vector3 m_overdriveDir;
 		private float m_overdriveParticleTimer;
 
-		// ===== COPIAS FANTASMA =====
-		private List<Vector3> m_phantoms = new List<Vector3>();
+		// ===== COPIAS FANTASMA (entidades GhostCopy reales, no posiciones) =====
+		private List<ComponentCreature> m_phantomCopies = new List<ComponentCreature>();
 		private float m_phantomTimer;
 		private float m_phantomParticleTimer;
 		private float m_phantomTeleportTimer;
 		private bool m_phantomTeleportDone;
+		private bool m_orphanCleanupDone;
 
 		// Colores Phantom Ruby
 		private static readonly Color PhantomRed = new Color(255, 30, 45);
@@ -235,19 +239,23 @@ namespace Game
 		{
 			m_challenger = challenger;
 			m_isActive = true;
+
+			DissolveAllPhantomCopies(false);
 			// BUG FIX: no forzar Phase1. La fase inicial se calcula de la barra de vida REAL.
 			// Si moriste con Infinite al 40%, la revancha empieza en Fase 2, no en Fase 1.
-			// Y NO se usa la vida danada como denominador: Health en Survivalcraft es 0-1, el max es 1f.
-			// Antes: m_duelStartHealth = Health actual -> 0.4 / 0.4 = 100% y creia que estaba full.
+			// Y NO se usa la vida dañada como denominador: Health en Survivalcraft es 0-1, el max es 1f.
+			// Antes: m_duelStartHealth = Health actual -> 0.4 / 0.4 = 100% y creía que estaba full.
 			m_duelStartHealth = 1f;
 			float startFraction = (m_infiniteHealth != null) ? MathUtils.Clamp(m_infiniteHealth.Health / 1f, 0f, 1f) : 1f;
 			m_phase = PhaseForFraction(startFraction);
-			// Sin TriggerPhaseShift aqui: no queremos teletransporte ni mensaje al empezar la revancha.
-			m_attackTimer = 1.5f; // primer ataque rapido para que no se sienta pasivo
+
+			// Sin TriggerPhaseShift aquí: no queremos teletransporte ni mensaje al empezar la revancha.
+			m_attackTimer = 1.5f;
 			m_phaseShiftTimer = 0f;
+			m_pendingPhantomCopies = false;
 			m_overdriveCooldown = 8f;
+
 			m_projectiles.Clear();
-			m_phantoms.Clear();
 			m_wallTelegraphing = false;
 			m_riftActive = false;
 			m_overdriveStage = OverdriveStage.None;
@@ -262,7 +270,7 @@ namespace Game
 			m_faceLocked = false;
 			m_hoverTime = 0f;
 			m_hoverStrafeTimer = 3f;
-			m_meleeStandTimer = 0f; // sin ventana heredada del duelo anterior
+			m_meleeStandTimer = 0f;
 			m_wasInMelee = false;
 			if (m_locomotion != null) { try { m_locomotion.WalkOrder = null; m_locomotion.FlyOrder = null; } catch { } }
 			PlayPose(InfinitePose.LevitateIdle, 9999f);
@@ -271,8 +279,13 @@ namespace Game
 		public void StopCombat()
 		{
 			m_isActive = false;
+
+			m_pendingPhantomCopies = false;
+			DissolveAllPhantomCopies(false);
+
 			m_projectiles.Clear();
-			m_phantoms.Clear();
+
+			m_projectiles.Clear();
 			m_wallTelegraphing = false;
 			m_riftActive = false;
 			m_overdriveStage = OverdriveStage.None;
@@ -290,8 +303,19 @@ namespace Game
 			// Se resetea en el proximo StartCombat.
 		}
 
+		public override void Dispose()
+		{
+			DissolveAllPhantomCopies(false);
+			base.Dispose();
+		}
+
 		public void Update(float dt)
 		{
+			if (!m_orphanCleanupDone)
+			{
+				m_orphanCleanupDone = true;
+				CleanupOrphanPhantomCopies();
+			}
 			if (m_challenge == null) return;
 			if (m_challenge.IsDuelActive) { UpdateDuel(dt); return; }
 			// Derrotado (NO muerto) + sin duelo: modo aliado. NO StopCombat, si no se apagarian las habilidades.
@@ -304,7 +328,7 @@ namespace Game
 			if (m_infinite == null || m_infiniteHealth == null || m_infiniteBody == null) return;
 			if (m_infiniteHealth.Health <= 0f) return; // muerto de verdad: sin habilidades
 			ComponentCreature chaseTarget = m_newChase != null ? m_newChase.Target : null;
-			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending || (m_phantoms.Count > 0 && !m_phantomTeleportDone);
+			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending || (m_phantomCopies.Count > 0);
 			bool keepTarget = busy || m_projectiles.Count > 0;
 			if (IsValidAllyTarget(chaseTarget))
 			{
@@ -325,6 +349,7 @@ namespace Game
 				UpdatePose(dt);
 				DriveLegacyModel();
 				if (m_projectiles.Count > 0) UpdateProjectiles(dt);
+				UpdatePhantoms(dt);
 				return;
 			}
 			if (m_overdriveCooldown > 0f) m_overdriveCooldown -= dt;
@@ -433,21 +458,34 @@ namespace Game
 
 			// ===== CICLO DE ATAQUES =====
 			// Si esta en Overdrive, Rift o Muro, no lanza otro ataque encima.
-			// Fantasmas cuentan como ocupado solo hasta el teletransporte: despues el real ya esta de vuelta
-			// y el attackTimer vuelve a correr (con 1s de gracia que se pone al teletransportar).
+			// Mientras las copias vivan tampoco: ellas SON el ataque.
 			// Y mientras un cubo teledirigido siga volando no empieza otro ataque encima.
-			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending || (m_phantoms.Count > 0 && !m_phantomTeleportDone);
+			bool busy = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending || (m_phantomCopies.Count > 0);
 			if (!busy)
 			{
-				if (!AnyHomingProjectile()) m_attackTimer -= dt;
-				if (m_attackTimer <= 0f)
+				if (m_pendingPhantomCopies)
 				{
-					AttackType next = PickNextAttack();
+					// Recien salio el mensaje 6 o 7 y termino la pausa:
+					// copias garantizadas, sin esperar el attackTimer ni el dado.
+					m_pendingPhantomCopies = false;
 					LockFaceNow();
-					ExecuteAttack(next);
-					m_lastAttack = next;
-					float cooldown = m_phase == BossPhase.Phase1 ? AttackCooldownPhase1 : (m_phase == BossPhase.Phase2 ? AttackCooldownPhase2 : AttackCooldownPhase3);
+					ExecuteAttack(AttackType.PhantomCopies);
+					m_lastAttack = AttackType.PhantomCopies;
+					float cooldown = m_phase == BossPhase.Phase2 ? AttackCooldownPhase2 : AttackCooldownPhase3;
 					m_attackTimer = cooldown + m_random.Float(-0.3f, 0.4f);
+				}
+				else
+				{
+					if (!AnyHomingProjectile()) m_attackTimer -= dt;
+					if (m_attackTimer <= 0f)
+					{
+						AttackType next = PickNextAttack();
+						LockFaceNow();
+						ExecuteAttack(next);
+						m_lastAttack = next;
+						float cooldown = m_phase == BossPhase.Phase1 ? AttackCooldownPhase1 : (m_phase == BossPhase.Phase2 ? AttackCooldownPhase2 : AttackCooldownPhase3);
+						m_attackTimer = cooldown + m_random.Float(-0.3f, 0.4f);
+					}
 				}
 			}
 
@@ -461,7 +499,7 @@ namespace Game
 			UpdatePendingCubes(dt);
 			UpdateHover(dt);
 			// Cara: en idle te sigue suave, en ataque SE QUEDA mirando (no gira).
-			bool busyNow = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending || (m_phantoms.Count > 0 && !m_phantomTeleportDone);
+			bool busyNow = m_overdriveStage != OverdriveStage.None || m_riftActive || m_wallTelegraphing || m_slashPending || m_spearPending || m_cubesPending || (m_phantomCopies.Count > 0);
 			// Overdrive Recover: 0.7s vendido mirando a donde embistio, despues vuelve a mirarte.
 			// Si no, se queda quieto dandote la espalda y parece bug de giro.
 			bool recoverLate = m_overdriveStage == OverdriveStage.Recovering && m_overdriveTimer < OverdriveRecoverTime - 0.7f;
@@ -550,6 +588,7 @@ namespace Game
 			m_phaseShiftTimer = 1.4f;
 			PlayPose(InfinitePose.PowerUp, 1.4f);
 			m_projectiles.Clear();
+			DissolveAllPhantomCopies(true);
 			// Cambio de fase: se aleja para que el jugador respire.
 			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			// Teletransporte LEJOS, no encima: 11-14 bloques del jugador, a su altura.
@@ -584,6 +623,9 @@ namespace Game
 	? LanguageControl.Get("ComponentInfiniteBossCombat", 6)
 	: LanguageControl.Get("ComponentInfiniteBossCombat", 7);
 			try { if (!IsAllyMode) m_challenger.ComponentGui.DisplaySmallMessage(msg, new Color(255, 60, 60), false, true); } catch { }
+			// El mensaje promete copias: quedan en cola y salen como primer
+			// ataque al terminar la pausa de 1.4s, no cuando el dado quiera.
+			m_pendingPhantomCopies = newPhase != BossPhase.Phase1;
 		}
 
 		// ===== 1. CUBOS TELECIRIGIDOS (Metropolis) =====
@@ -752,22 +794,105 @@ namespace Game
 		private Vector3 m_slashPos;
 
 		// ===== 4. COPIAS FANTASMA (Phantom Copies) =====
-		// Infinite crea 2-3 posiciones falsas con particulas. El real se teletransporta a una.
-		// Si le pegas a una falsa, se disuelve sin danar al boss. Tienes que buscar al que se mueve.
+		// Como en Mystic Jungle: copias reales de si mismo que hay que neutralizar
+		// pegandoles, y el real se mezcla entre ellas teletransportandose a una.
+		// Fase 2 = 2 copias, Fase 3 = 3 (en Forces el ultimo tramo saca mas).
+		// Mientras vivan, Infinite NO castea otra cosa: las copias SON el ataque.
+		// Se disuelven al morir, al vencer el tiempo, al cambiar de fase o al
+		// terminar el duelo. Sin XP: son proyecciones de la Ruby, no criaturas.
 		private void StartPhantomCopies()
 		{
 			FacePlayer();
-			m_phantoms.Clear();
-			int count = m_phase == BossPhase.Phase2 ? 2 : 3;
+			DissolveAllPhantomCopies(false);
+			if (TargetCreature == null || TargetCreature.ComponentBody == null) return;
+
+			// La plantilla se busca por NOMBRE: no hay tipo EntityTemplate,
+			// DatabaseManager guarda ValuesDictionary por nombre de plantilla.
+			// Con throwIfNotFound=false devuelve null si "GhostCopy" no existe.
+			if (DatabaseManager.FindEntityValuesDictionary("GhostCopy", false) == null) return;
+
+			int count = IsAllyMode ? 2 : (m_phase == BossPhase.Phase2 ? 2 : 3);
 			Vector3 playerPos = TargetCreature.ComponentBody.Position;
 			for (int i = 0; i < count; i++)
 			{
 				float angle = (float)i / (float)count * MathF.PI * 2f + m_random.Float(0f, 1f);
-				Vector3 pos = playerPos + new Vector3(MathF.Cos(angle) * 5f, 1f, MathF.Sin(angle) * 5f);
-				m_phantoms.Add(pos);
-				PhantomRubyParticleSystem.Spawn(m_subsystemParticles, pos, PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 25, 4f, 0.45f, 0.8f);
+				Vector3 pos = playerPos + new Vector3(MathF.Cos(angle) * 5f, 0f, MathF.Sin(angle) * 5f);
+
+				Entity entity = null;
+				try
+				{
+					// Patron vanilla de SubsystemCreatureSpawn.SpawnCreature:
+					// CreateEntity solo construye la entidad en memoria.
+					// Recien AddEntity corre el Load de los componentes y la
+					// registra en los subsistemas. Sin AddEntity no aparece.
+					entity = DatabaseManager.CreateEntity(Project, "GhostCopy", false);
+					if (entity == null) return;
+
+					ComponentCreature copy = entity.FindComponent<ComponentCreature>();
+					if (copy == null || copy.ComponentBody == null)
+					{
+						entity.Dispose();
+						continue;
+					}
+
+					copy.ComponentBody.Position = pos;
+					Vector3 toPlayer = playerPos - pos;
+					toPlayer.Y = 0f;
+					if (toPlayer.LengthSquared() > 0.01f)
+					{
+						toPlayer = Vector3.Normalize(toPlayer);
+						float yaw = MathF.Atan2(-toPlayer.X, -toPlayer.Z);
+						copy.ComponentBody.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
+					}
+					copy.ComponentBody.Velocity = Vector3.Zero;
+					copy.ConstantSpawn = true;
+
+					Project.AddEntity(entity);
+
+					// DESPUES de AddEntity: recien aqui herd/chase/health
+					// estan cargados y se pueden configurar.
+					// Manada: en duelo la misma que Infinite ("duel_enemy"), asi
+					// DisableAlliesChase NO la suprime (solo frena player/guardian/
+					// contratados) y no se atacan entre ellas. En aliado, "player",
+					// para que nunca pegue al jugador ni tus aliados la ataquen.
+					ComponentNewHerdBehavior herd = entity.FindComponent<ComponentNewHerdBehavior>();
+					if (herd != null) herd.HerdName = IsAllyMode ? "player" : "duel_enemy";
+
+					ComponentNewChaseBehavior chase = entity.FindComponent<ComponentNewChaseBehavior>();
+					if (chase != null)
+					{
+						chase.Suppressed = false;
+						// Sin auto-target: el XML trae AutoChaseMask LandOther y
+						// probabilidad 1, o sea perseguiria a tus aliados y animales.
+						// El objetivo lo ponemos nosotros y UpdatePhantoms lo re-fuerza.
+						chase.AttacksPlayer = false;
+						chase.AttacksNonPlayerCreature = false;
+						chase.DestroyBlocksWhenStuck = false;
+						chase.MinHealthToAttackActively = 0f;
+						chase.Attack(TargetCreature, 60f, 30f, true, true);
+					}
+
+					if (copy.ComponentHealth != null)
+						copy.ComponentHealth.StackExperienceOnKill = false;
+
+					m_phantomCopies.Add(copy);
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, pos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 25, 4f, 0.45f, 0.8f);
+				}
+				catch (Exception ex)
+				{
+					// Como el vanilla: loguear, no tragar en silencio. Si la
+					// plantilla le falta un componente requerido, aqui se ve cual.
+					Log.Error("[InfiniteBossCombat] No se pudo spawnear GhostCopy: " + ex);
+					if (entity != null && !entity.IsAddedToProject)
+					{
+						try { entity.Dispose(); } catch { }
+					}
+					continue;
+				}
 			}
-			m_phantomTimer = 4f;
+
+			if (m_phantomCopies.Count == 0) return;
+			m_phantomTimer = (!IsAllyMode && m_phase == BossPhase.Phase3) ? 9f : 7f;
 			m_phantomParticleTimer = 0f;
 			m_phantomTeleportTimer = 0.8f;
 			m_phantomTeleportDone = false;
@@ -777,50 +902,125 @@ namespace Game
 
 		private void UpdatePhantoms(float dt)
 		{
-			if (m_phantoms.Count == 0) return;
+			if (m_phantomCopies.Count == 0) return;
 			m_phantomTimer -= dt;
 			m_phantomParticleTimer -= dt;
+
+			// Muerta = disuelta en el acto, sin cadaver esperando CorpseDuration.
+			for (int i = m_phantomCopies.Count - 1; i >= 0; i--)
+			{
+				ComponentCreature copy = m_phantomCopies[i];
+				if (copy == null || copy.Entity == null || copy.ComponentHealth == null || copy.ComponentHealth.Health <= 0f)
+					DissolvePhantomCopy(i, true);
+			}
+			if (m_phantomCopies.Count == 0) return;
+
+			// Estela Ruby en cada copia viva: se sabe que son proyecciones.
 			if (m_phantomParticleTimer <= 0f)
 			{
 				m_phantomParticleTimer = 0.4f;
-				foreach (Vector3 p in m_phantoms)
-					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, p, PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomPink, 4, 1f, 0.3f, 0.5f);
+				foreach (ComponentCreature copy in m_phantomCopies)
+				{
+					if (copy.ComponentBody != null)
+						PhantomRubyParticleSystem.Spawn(m_subsystemParticles, copy.ComponentBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Trail, PhantomPink, 4, 1f, 0.3f, 0.5f);
+				}
 			}
+
+			// El real se mezcla: teletransporte junto a una copia al azar.
+			// Offset de 1.3 para no caer encima del cuerpo de la copia.
 			if (!m_phantomTeleportDone)
 			{
 				m_phantomTeleportTimer -= dt;
-				if (m_phantomTeleportTimer <= 0f)
+				if (m_phantomTeleportTimer <= 0f && TargetCreature != null && TargetCreature.ComponentBody != null)
 				{
 					m_phantomTeleportDone = true;
-					Vector3 oldPos = m_infiniteBody.Position;
-					Vector3 target = m_phantoms[(int)m_random.Float(0f, (float)m_phantoms.Count - 0.001f)];
-					m_infiniteBody.Position = target;
-					FacePlayer();
-					m_infiniteBody.Velocity = Vector3.Zero;
-					m_attackTimer = MathUtils.Max(m_attackTimer, 1.0f); // 1s para ubicarlo antes de que castee
-					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
-					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, target + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
-					PlaySoundAt("Audio/Shapeshift", target);
-				}
-			}
-			// Si el jugador le pega a una copia, se disuelve.
-			try
-			{
-				if (!IsAllyMode && m_challenger != null && m_challenger.ComponentMiner != null && m_challenger.ComponentMiner.PokingPhase > 0f)
-				{
-					Vector3 playerPos = TargetCreature.ComponentBody.Position;
-					for (int i = m_phantoms.Count - 1; i >= 0; i--)
+					ComponentCreature chosen = m_phantomCopies[(int)m_random.Float(0f, (float)m_phantomCopies.Count - 0.001f)];
+					if (chosen.ComponentBody != null)
 					{
-						if (Vector3.Distance(playerPos, m_phantoms[i]) < 2.2f)
-						{
-							PhantomRubyParticleSystem.Spawn(m_subsystemParticles, m_phantoms[i], PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 20, 4f, 0.4f, 0.6f);
-							m_phantoms.RemoveAt(i);
-						}
+						Vector3 playerPos = TargetCreature.ComponentBody.Position;
+						Vector3 copyPos = chosen.ComponentBody.Position;
+						Vector3 away = copyPos - playerPos;
+						away.Y = 0f;
+						if (away.LengthSquared() < 0.01f) away = new Vector3(1f, 0f, 0f);
+						away = Vector3.Normalize(away);
+						Vector3 target = copyPos + away * 1.3f;
+						Vector3 oldPos = m_infiniteBody.Position;
+						m_infiniteBody.Position = target;
+						FacePlayer();
+						m_infiniteBody.Velocity = Vector3.Zero;
+						m_attackTimer = MathUtils.Max(m_attackTimer, 1.0f);
+						m_allyAttackTimer = MathUtils.Max(m_allyAttackTimer, 1.0f);
+						PhantomRubyParticleSystem.Spawn(m_subsystemParticles, oldPos + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
+						PhantomRubyParticleSystem.Spawn(m_subsystemParticles, target + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomRed, 25, 4f, 0.4f, 0.6f);
+						PlaySoundAt("Audio/Shapeshift", target);
 					}
 				}
 			}
+
+			// Objetivo clavado: si un aliado le pega a una copia, el
+			// ChaseWhenAttacked del XML la giraria contra el. No: solo
+			// persigue a quien Infinite le ordeno.
+			if (TargetCreature != null && TargetCreature.ComponentHealth != null && TargetCreature.ComponentHealth.Health > 0f)
+			{
+				foreach (ComponentCreature copy in m_phantomCopies)
+				{
+					ComponentNewChaseBehavior chase = copy.Entity.FindComponent<ComponentNewChaseBehavior>();
+					if (chase != null && chase.Target != TargetCreature)
+						chase.Attack(TargetCreature, 60f, 30f, true, true);
+				}
+			}
+
+			if (m_phantomTimer <= 0f) DissolveAllPhantomCopies(true);
+		}
+
+		private void DissolvePhantomCopy(int index, bool burst)
+		{
+			ComponentCreature copy = m_phantomCopies[index];
+			m_phantomCopies.RemoveAt(index);
+			if (copy == null) return;
+			try
+			{
+				if (burst && copy.ComponentBody != null)
+					PhantomRubyParticleSystem.Spawn(m_subsystemParticles, copy.ComponentBody.Position + new Vector3(0f, 1f, 0f), PhantomRubyParticleSystem.PhantomEffect.Burst, PhantomPink, 25, 4f, 0.45f, 0.8f);
+				// RemoveEntity directo, no Despawn(): Despawn tarda 2s en
+				// remover y la copia seguiria pegando en ese tiempo.
+				if (copy.Entity != null && copy.Entity.IsAddedToProject)
+					Project.RemoveEntity(copy.Entity, true);
+			}
 			catch { }
-			if (m_phantomTimer <= 0f) m_phantoms.Clear();
+		}
+
+		private void DissolveAllPhantomCopies(bool burst)
+		{
+			for (int i = m_phantomCopies.Count - 1; i >= 0; i--)
+				DissolvePhantomCopy(i, burst);
+			m_phantomTimer = 0f;
+			m_phantomTeleportDone = true;
+		}
+
+		// Si guardaste en medio del duelo, al cargar el Challenge resetea el
+		// duelo a Idle pero las copias quedan vivas en el mundo persiguiendote.
+		// Se reconocen por la manada "duel_enemy" y se disuelven una vez.
+		private void CleanupOrphanPhantomCopies()
+		{
+			try
+			{
+				SubsystemCreatureSpawn creatureSpawn = Project.FindSubsystem<SubsystemCreatureSpawn>(true);
+				if (creatureSpawn == null) return;
+				List<ComponentCreature> orphans = new List<ComponentCreature>();
+				foreach (ComponentCreature creature in creatureSpawn.Creatures)
+				{
+					if (creature == null || creature == m_infinite) continue;
+					ComponentNewHerdBehavior herd = creature.Entity.FindComponent<ComponentNewHerdBehavior>();
+					if (herd != null && herd.HerdName == "duel_enemy")
+						orphans.Add(creature);
+				}
+				foreach (ComponentCreature orphan in orphans)
+				{
+					try { Project.RemoveEntity(orphan.Entity, true); } catch { }
+				}
+			}
+			catch { }
 		}
 
 		// ===== 5. TELETRANSPORTE + TAJO =====
