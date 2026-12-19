@@ -1229,7 +1229,9 @@ ref int priorityPlace)
 			}
 
 			// Comprobación común: si se sostiene un objeto curativo, no se interactúa.
-			if (IsHealingItem(activeBlockIndex))
+			// El botiquín se comprueba abajo, ya con el objetivo, para dejar
+			// abrir el panel cuando su vida ya llegó al 100%.
+			if (IsHealingItem(activeBlockIndex) && !(activeBlock is FirstAidKitBlock))
 				return;
 
 			// --- CARTA DE GUERRA (LetterWarBlock) ---
@@ -1269,6 +1271,15 @@ ref int priorityPlace)
 			var health = target.FindComponent<ComponentHealth>();
 			if (health != null && (health.Health <= 0f || health.DeathTime.HasValue)) return;
 			Entity targetEntity = targetBody.Entity;
+
+			// --- Botiquín: si aún no llega al 100%, no abrir el panel,
+			// que siga su flujo y cure el OnUse. Si ya está al 100%
+			// (Health >= 1f), sigue normal y abre el panel.
+			if (activeBlock is FirstAidKitBlock
+				&& (health == null || health.Health < 1f))
+			{
+				return;
+			}
 
 			// --- DESAFÍO DE INFINITE (solo para InfiniteTheJackal) ---
 			string targetEntityName = targetEntity.ValuesDictionary?.DatabaseObject?.Name;
