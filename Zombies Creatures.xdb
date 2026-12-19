@@ -2922,24 +2922,6 @@
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FlyAwayBehavior" Guid="0442c1cb-51b3-442f-a13e-f33409c317c7" InheritanceParent="a1cca7f2-9a15-4a07-9ab7-31bda890427e"/>
     <MemberComponentTemplate Name="NewFlyAwayBehavior" Guid="3d5da363-3b46-4b6f-87a0-7fda328072f4" InheritanceParent="a1cca7f2-9a15-4a07-9ab7-31bda890427e"/>
-<MemberComponentTemplate Name="VehicleInventory" Guid="3a2e250c-b278-4f18-ab34-9b201a03f14f" InheritanceParent="87078009-8f4b-4324-9632-544521eec907">
-    <Parameter Name="SlotsCount" Guid="006cd75c-652c-4bf2-b78e-72e55d3b5dad" Value="16" Type="int" />
-</MemberComponentTemplate>
-<MemberComponentTemplate Name="NewMount" Guid="284c3a55-23b2-479a-bff5-d696e769b346" InheritanceParent="ba0e138c-fe06-4b83-a405-503e03843493">
-        <Parameter Name="DismountOffset" Guid="b2fe1977-fc0c-477c-aeea-09b0c00bc079" Value="1.5,0.3,0" Type="Vector3"/>
-        <Parameter Name="MountOffset" Guid="ec9acc23-f8d9-4e90-b526-2469aa8c28e1" Value="0.15, 2.0, 0.0" Type="Vector3"/>
-    </MemberComponentTemplate>
-    <MemberComponentTemplate Name="NewSteedBehavior" Guid="ed7217d4-16a1-4a96-9e07-849231f1e708" InheritanceParent="03268b67-f4e7-49dd-99f4-2b0301e3b2c1">
-        <Parameter Name="IsEnabled" Guid="3c841217-cc49-4226-b5ef-c1fd1646a862" Value="True" Type="bool"/>
-    </MemberComponentTemplate>
-    <MemberComponentTemplate Name="NewDumpRiderBehavior" Guid="93a5ae44-622d-4877-bda3-db8f17df0197" InheritanceParent="deb33f45-0de2-4ceb-8e1e-f2bcf0fb177e">
-        <Parameter Name="IsEnabled" Guid="dbc2529d-c547-4a08-9608-377b177736c9" Value="False" Type="bool"/>
-    </MemberComponentTemplate>
-    <MemberComponentTemplate Name="NewStubbornSteedBehavior" Guid="5af035e2-fc08-41f4-bd85-22bb0e5ba720" InheritanceParent="e131e1ac-1866-41b4-9795-2f8bd5f87112">
-        <Parameter Name="IsEnabled" Guid="a6a06f43-1039-41ba-b146-95517103a360" Value="True" Type="bool"/>
-        <Parameter Name="StubbornProbability" Guid="8ce32e2c-ce1e-4b8f-a5b3-9cb72110378e" Value="0.3" Type="float"/>
-        <Parameter Name="StubbornEndTime" Guid="7b54ed15-948d-488c-8dd8-517c3e2e9833" Value="0" Type="double"/>
-    </MemberComponentTemplate>
 <MemberComponentTemplate Name="SummonBehavior" Guid="e36ef8fd-bed1-4a0f-8567-415873b9f749" InheritanceParent="8ff32cf0-32b0-4517-a9b7-16cceba7276a">
               <Parameter Name="IsEnabled" Guid="9571295b-dd9a-4d09-91ee-c942fbe03225" Value="True" Type="bool"/>
             </MemberComponentTemplate>
