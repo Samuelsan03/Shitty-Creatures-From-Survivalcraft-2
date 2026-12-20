@@ -1433,6 +1433,9 @@
 </EntityTemplate>
 
 <EntityTemplate Name="LaMuerteX" Guid="d4e5f6a7-b8c9-4789-9012-3456789abcfa" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+<MemberComponentTemplate Name="TumbasMoradasBehavior" Guid="761c9726-4766-499b-bd29-6e88d52596db" InheritanceParent="bdbad5c1-aa91-4dae-a79f-2244c8ec9caa">
+  <Parameter Name="Type" Guid="3c6b629e-92e9-4b6e-90ef-85ee88edd812" Value="LaMuerteX" Type="Game.ComponentTumbasMoradasBehavior+Type" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="FluInfected" Guid="d78f0ba6-18f1-42af-92af-43b64cfb49a7" InheritanceParent="4301cca7-d3dd-4e09-ab45-eed3ff27e6aa">
         <Parameter Name="FluResistance" Value="10" Type="float"/>
         <Parameter Name="CoughSound" Value="Audio/Creatures/MaleCough/MaleCough1" Type="string"/>
@@ -1550,6 +1553,9 @@
 </EntityTemplate>
 
 <EntityTemplate Name="ElSenorDeLasTumbasMoradas" Guid="a1b2c3d4-e5f6-4789-9012-3456789abc99" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+<MemberComponentTemplate Name="TumbasMoradasBehavior" Guid="08d0a085-1c2c-4261-815d-d9a1633291e7" InheritanceParent="bdbad5c1-aa91-4dae-a79f-2244c8ec9caa">
+  <Parameter Name="Type" Guid="b314c23d-c1ad-4ba2-b3d9-2192d894c0da" Value="ElSenorDeLasTumbasMoradas" Type="Game.ComponentTumbasMoradasBehavior+Type" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="FluInfected" Guid="0b74bd40-28a0-4453-9fe7-67e08b49da27" InheritanceParent="4301cca7-d3dd-4e09-ab45-eed3ff27e6aa">
         <Parameter Name="FluResistance" Value="5" Type="float"/>
         <Parameter Name="CoughSound" Value="Audio/Creatures/MaleCough/MaleCough1" Type="string"/>
@@ -1667,15 +1673,14 @@
 </EntityTemplate>
 
 <EntityTemplate Name="LiderCalavericoSupremo" Guid="b2c3d4e5-f6a7-4789-9012-3456789abc88" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+<MemberComponentTemplate Name="TumbasMoradasBehavior" Guid="16f5562c-55e7-48bf-89c0-aff3cfd44e07" InheritanceParent="bdbad5c1-aa91-4dae-a79f-2244c8ec9caa">
+  <Parameter Name="Type" Guid="74e5517f-632c-4b8a-8fbc-9f3083c652aa" Value="LiderCalavericoSupremo" Type="Game.ComponentTumbasMoradasBehavior+Type" />
+</MemberComponentTemplate>
 <MemberComponentTemplate Name="FluInfected" Guid="b6b91426-5e4d-4e5e-9f6f-5b5dae1e1f61" InheritanceParent="4301cca7-d3dd-4e09-ab45-eed3ff27e6aa">
         <Parameter Name="FluResistance" Value="-5" Type="float"/>
         <Parameter Name="CoughSound" Value="Audio/Creatures/MaleCough/MaleCough1" Type="string"/>
         <Parameter Name="SneezeSound" Value="Audio/Creatures/MaleSneeze/MaleSneeze1" Type="string"/>
     </MemberComponentTemplate>
-<MemberComponentTemplate Name="DeathSpawner" Guid="cb1edbfa-8299-4814-a091-963d7c1f7df0" InheritanceParent="32905e25-1938-46fb-8659-a86ee79cfaa4">
-    <Parameter Name="DeathSpawnProbability" Value="0.5" Type="float" Guid="52f9d757-507d-4f4f-b459-9f39c7c18893"/>
-    <Parameter Name="DeathSpawnTemplates" Value="ElSenorDeLasTumbasMoradas:1.0" Type="string" Guid="0b1f8fb0-85f7-42ec-840e-4a1545dc6578"/>
-</MemberComponentTemplate>
 <MemberComponentTemplate Name="RunAwayBehavior" Guid="f8107335-b2e5-43ab-8e88-67d57ce75dd9" InheritanceParent="0a320e99-fd38-4e3f-a5cf-d3e789235213"/>
 <MemberComponentTemplate Name="NewRunAwayBehavior" Guid="3f19c95b-0f73-4319-9f62-9fc046491179" InheritanceParent="0a320e99-fd38-4e3f-a5cf-d3e789235213"/>
 <MemberComponentTemplate Name="TargetedChaseBehavior" Guid="131113f6-2e16-4184-ae88-161a93d85620" InheritanceParent="e2dbbc55-2e19-44a9-9ae5-4e3313459c6a">
@@ -1778,15 +1783,11 @@
 </EntityTemplate>
 
 <EntityTemplate Name="LiderCalavericoSupremoAlfa" Guid="c3d4e5f6-a7b8-4789-9012-3456789abc77" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
-<MemberComponentTemplate Name="DeathSpawner" Guid="7447ad55-43ad-4b21-a313-a1835bcd62ce" InheritanceParent="32905e25-1938-46fb-8659-a86ee79cfaa4">
-    <Parameter Name="DeathSpawnProbability" Value="0.5" Type="float" Guid="59ef8c4d-efa5-4985-bc49-7d6e0c883808"/>
-    <Parameter Name="DeathSpawnTemplates" Value="ElSenorDeLasTumbasMoradas:1.0" Type="string" Guid="60410b35-b9e2-4c88-b181-8d20a737396b"/>
+<MemberComponentTemplate Name="TumbasMoradasBehavior" Guid="93ba1aa0-a975-447a-8396-85f7039f304c" InheritanceParent="bdbad5c1-aa91-4dae-a79f-2244c8ec9caa">
+  <Parameter Name="Type" Guid="eb21bf3e-83c2-482a-bb39-3bcb9610bd35" Value="LiderCalavericoSupremoAlfa" Type="Game.ComponentTumbasMoradasBehavior+Type" />
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="RunAwayBehavior" Guid="b74830bc-43c2-4154-9cf1-be3fd5f316b8" InheritanceParent="0a320e99-fd38-4e3f-a5cf-d3e789235213"/>
 <MemberComponentTemplate Name="NewRunAwayBehavior" Guid="f0534c88-52f2-4661-b9b4-c5fd9eea24d4" InheritanceParent="0a320e99-fd38-4e3f-a5cf-d3e789235213"/>
-<MemberComponentTemplate Name="TankLauncherBehavior" Guid="f79960e1-dd4d-4d3c-8aa2-5f41438d9926" InheritanceParent="97d34ed1-a2db-49bb-81e4-08eb68944d63">
-  <Parameter Name="ItemsToLaunch" Guid="71438328-8375-4a5c-9065-7e06bc899f16" Value="BigStoneChunkBlock" Type="string" />
-</MemberComponentTemplate>
 <MemberComponentTemplate Name="TargetedChaseBehavior" Guid="0eb9d606-2611-4033-a9f7-018af376675f" InheritanceParent="e2dbbc55-2e19-44a9-9ae5-4e3313459c6a">
     <Parameter Name="ChaseToCreatures" Guid="10ed7f7d-f630-4c4a-819c-49b084166a4b" Value="Naomi, Ricardo, Paco, Barack, ElMarihuanero, ElMarihuaneroMamon, TommyVercetti, ClaudeSpeed, ArqueroPrisionero, BallestadoraMusculosa, CarlJohnson, BetelGammamon, Gaomon, Agumon, Veemon, Guilmon, WalterZombie, WalterZombieMamadisimo, FumadorQuimico, FumadorQuimicoBrawny, Conker, Beavis, Butt-Head, Shoutmon, Gumdramon, Bass_Sea, Seagull, Sparrow, Reindeer, Horse_White, Horse_White_Saddled, Horse_Chestnut, Horse_Chestnut_Saddled, Horse_Bay, Horse_Bay_Saddled, Horse_Palomino, Horse_Palomino_Saddled, Horse_Black, Horse_Black_Saddled, Camel, Camel_Saddled, Zebra, Wildboar, Bison, Bull_Brown, Bull_Black, Cow_Brown, Cow_Black, Bull_White, Duck, Pigeon, Raven, Giraffe, Moose, Donkey, Donkey_Saddled, Cassowary, Ostrich, Gnu, Werewolf, Ray_Yellow, Ray_Brown, Beluga,Hyena, Rhino, Orca, Wolf_Gray, Coyote, Lion, Tiger, Tiger_White, Piranha, Barracuda, Leopard, Jaguar, Bear_Black, Bear_Brown, Bear_Polar, Shark_Bull, Shark_GreatWhite, Player" Type="string"/>
     <Parameter Name="ChaseToCreatureProbability" Guid="7f720bb2-120c-4e63-b5d0-2ca734b233bc" Value="999999999" Type="float"/>
@@ -3390,12 +3391,8 @@
         <Parameter Name="CoughSound" Value="Audio/Creatures/MaleCough/MaleCough1" Type="string"/>
         <Parameter Name="SneezeSound" Value="Audio/Creatures/MaleSneeze/MaleSneeze1" Type="string"/>
     </MemberComponentTemplate>
-<MemberComponentTemplate Name="DeathSpawner" Guid="2f6ab1f6-3877-4feb-9004-27b994e2f57d" InheritanceParent="32905e25-1938-46fb-8659-a86ee79cfaa4">
-    <Parameter Name="DeathSpawnProbability" Value="0.5" Type="float" Guid="6cc5effc-4893-4b97-a1e8-46a9f672b35f"/>
-    <Parameter Name="DeathSpawnTemplates" Value="Tank1:0.1;Tank2:0.75;Tank3:0.5" Type="string" Guid="9ef6796c-0a1e-4c26-ab0a-2edbdbc599cc"/>
-</MemberComponentTemplate>
-<MemberComponentTemplate Name="RunAwayBehavior" Guid="73b4da07-3362-412c-a143-bc50e1a7e488" InheritanceParent="0a320e99-fd38-4e3f-a5cf-d3e789235213"/>
-<MemberComponentTemplate Name="NewRunAwayBehavior" Guid="f06351bc-006a-4363-b89a-2273a8bd3e99" InheritanceParent="0a320e99-fd38-4e3f-a5cf-d3e789235213"/>
+<MemberComponentTemplate Name="RunAwayBehavior" Guid="c81b4c25-c2ce-47cb-9c01-ae6a8fc1a016" InheritanceParent="fd28cb72-1c75-4a8e-920e-3cd1457ee6e1"/>
+<MemberComponentTemplate Name="DefensiveRunAwayBehavior" Guid="30508a6f-a5b5-4423-bd57-3f83fb1ae848" InheritanceParent="fd28cb72-1c75-4a8e-920e-3cd1457ee6e1"/>
     <MemberComponentTemplate Name="AvoidPlayerBehavior" Guid="1ab1e33e-baaf-4e8e-b3b8-e8135ee9497b" InheritanceParent="3942e891-6b50-467c-8da5-a15bc63e59e0">
         <Parameter Name="DayRange" Guid="34930299-e1b8-435e-af87-9482662aa619" Value="0" Type="float"/>
         <Parameter Name="NightRange" Guid="1eec9cbe-9c7d-4166-9f22-906ad566870e" Value="0" Type="float"/>
@@ -3416,7 +3413,7 @@
         <Parameter Name="AccelerationFactor" Guid="0deec3c2-1298-46fb-a3ee-d6da5c5d80aa" Value="1.5" Type="float"/>
         <Parameter Name="FlySpeed" Guid="f422a380-f8ef-4fc8-8dc3-ecf91957f4e4" Value="0" Type="float"/>
         <Parameter Name="TurnSpeed" Guid="9d8d5ddf-4a58-4899-bcef-448f1bf72f78" Value="7" Type="float"/>
-        <Parameter Name="WalkSpeed" Guid="980b1577-b0e3-4828-b407-4c877a24b605" Value="7" Type="float"/>
+        <Parameter Name="WalkSpeed" Guid="980b1577-b0e3-4828-b407-4c877a24b605" Value="5.5" Type="float"/>
         <Parameter Name="JumpSpeed" Guid="47f609aa-179a-4ae2-9636-7381121a764b" Value="7.5" Type="float"/>
         <Parameter Name="SwimSpeed" Guid="17d69efc-9786-4262-90b4-2b67a6279136" Value="6" Type="float"/>
         <Parameter Name="LadderSpeed" Guid="54eb18fd-56c6-4335-8094-dc011b4f3d7d" Value="0" Type="float"/>
@@ -3427,8 +3424,22 @@
         </ParameterSet>
         <ParameterSet Name="LootOnFire" Guid="b382c53a-8ed0-4176-848f-9fd885b559ce"/>
     </MemberComponentTemplate>
-<MemberComponentTemplate Name="TankLauncherBehavior" Guid="b8e4a946-2884-4db3-8e1d-aee688da842e" InheritanceParent="97d34ed1-a2db-49bb-81e4-08eb68944d63">
-  <Parameter Name="ItemsToLaunch" Guid="d4e220ec-faba-4bcb-9d91-2b712eb6f795" Value="SmallGunpowderKegBlock" Type="string" />
+    <MemberComponentTemplate Name="WalterMamadisimoBehavior" Guid="bc08f365-a817-4b8a-8351-4a603f926e58" InheritanceParent="6163cbeb-d50c-4a7f-a11e-2efee4a22f20">
+    <Parameter Name="MemoryDuration" Guid="e20e7259-a310-4862-aad2-92a3abfe9b7c" Value="25" Type="float" />
+    <Parameter Name="AuraRange" Guid="0f568190-c08a-41b2-9403-de8c9b8ecf4d" Value="8" Type="float" />
+    <Parameter Name="AllyHealPerSecond" Guid="64b1835a-e0b9-4a9e-b8fa-debea30dbd9f" Value="0.005" Type="float" />
+    <Parameter Name="RadiationDamagePerSecond" Guid="8f400982-e45a-4e5d-874c-6f96600f3ffb" Value="0.008" Type="float" />
+    <Parameter Name="FermentingHealth" Guid="01da387f-4553-4f4b-9e89-3a6bfc896edd" Value="0.66" Type="float" />
+    <Parameter Name="OvergrownHealth" Guid="e991f3d8-bc18-4fb3-8f53-2e71098ec33f" Value="0.33" Type="float" />
+    <Parameter Name="CoughRange" Guid="b6f401e9-f0cd-4595-86c7-fc2dd4e16ade" Value="9" Type="float" />
+    <Parameter Name="CoughDamage" Guid="6a444208-4543-406d-9169-d6a2ffbfa803" Value="0.02" Type="float" />
+    <Parameter Name="CoughCooldown" Guid="29277a38-5df3-450d-b957-e3b76345a0bd" Value="9" Type="float" />
+    <Parameter Name="GrabRange" Guid="d8b4dc19-2a69-4e7b-ac9b-7b7984b27b02" Value="2.7" Type="float" />
+    <Parameter Name="GrabDamage" Guid="dfedfd90-33e3-4a00-81d8-d8d4bfc1df1d" Value="0.03" Type="float" />
+    <Parameter Name="GrabCooldown" Guid="a3da71c9-4740-4954-9b6a-88bba3698a9e" Value="14" Type="float" />
+    <Parameter Name="LeapDamage" Guid="9340d24c-fdf6-4dbb-a529-92c8a1718720" Value="0.025" Type="float" />
+    <Parameter Name="LeapCooldown" Guid="b252aec7-e2de-4ed9-bc3c-795dfa207558" Value="12" Type="float" />
+    <Parameter Name="ExhaustedDuration" Guid="7f515feb-5eb1-4648-b53e-f186d8f26c78" Value="3" Type="float" />
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Body" Guid="c3ebdfd8-e704-4da5-a525-36c8b4a7847a">
         <Parameter Name="Mass" Guid="5d721d1a-0dd6-460a-afc6-5664c8cb9fe7" Value="1000000000" Type="float"/>
