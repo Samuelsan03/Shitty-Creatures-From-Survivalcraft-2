@@ -18,6 +18,16 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+    <ComponentTemplate Name="TumbasMoradasBehavior" Description="Comportamiento de las criaturas de Tumbas Moradas" Guid="bdbad5c1-aa91-4dae-a79f-2244c8ec9caa" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+  <Parameter Name="Class" Description="Clase del componente" Guid="dda36d53-a255-447e-aeab-984e833d86db" Value="Game.ComponentTumbasMoradasBehavior" Type="string" />
+  <Parameter Name="Type" Description="Tipo de criatura de Tumbas Moradas: LaMuerteX, ElSenorDeLasTumbasMoradas, LiderCalavericoSupremo o LiderCalavericoSupremoAlfa" Guid="edc5a3cd-0263-44da-a64f-a1d58f7f5445" Value="LaMuerteX" Type="Game.ComponentTumbasMoradasBehavior+Type" />
+</ComponentTemplate>
+
+    <ComponentTemplate Name="RocketKnightBehavior" Description="Chase and combat behavior for Sparkster and Axel Gear. The Type selects the knight, all damage, cooldowns and moves are fixed per type in code." Guid="96705010-4d30-405a-891d-4643e8d8f8ef" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+  <Parameter Name="Class" Description="The C# class that implements this behavior." Guid="4d264eed-c9f9-41fb-97ee-38134a169433" Value="Game.ComponentRocketKnightBehavior" Type="string" />
+  <Parameter Name="Type" Description="Which Rocket Knight this creature is: Sparkster or AxelGear. This is the only setting this behavior reads." Guid="ce88db9c-4bb8-4139-940e-d9136347f5cf" Value="Sparkster" Type="Game.ComponentRocketKnightBehavior+RocketKnightType" />
+</ComponentTemplate>
+
     <ComponentTemplate Name="DigimonBehavior" Description="Comportamiento de Digimon, solo maneja las mecanicas de ataque del Digimon. No sigue ni ataca por su cuenta, es aditivo y no reemplaza Chase / Summon" Guid="ab4741c0-c801-4071-8f5b-b976c77f454f" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
   <Parameter Name="Class" Description="Clase del componente que maneja las mecanicas de ataque del Digimon" Guid="893b49f6-afbc-4dbc-a773-b62dfff573bf" Value="Game.ComponentDigimonBehavior" Type="string" />
   <Parameter Name="Type" Description="Tipo de Digimon que usa este comportamiento. Define que set de movimientos usa: Veemon (BoomBoom, Headbutt, HoppingKick), Agumon (BabyFlame, SharpClaw, ClawUppercut), Shoutmon (RockDamashii, RowdyRocker, SoulCrusher), Guilmon (PyroSphere, RockBreaker, WildScratch), Gumdramon (FireVortex, JackedHammer, RanGumBreak), BetelGammamon (SolShot, SolBlow), Gaomon (GaoRush, DoubleBackhand, RollingUpper), Impmon (NightOfFire, Summon), Hawkmon (BeakPecker, FeatherSlash), Gabumon (PetitFire, HornAttack)" Guid="f87a3583-4b07-46af-acbb-c1a2ed12169e" Value="Veemon" Type="Game.DigimonType" />
@@ -38,24 +48,6 @@
 
     <ComponentTemplate Name="InfiniteBossCombat" Guid="6b3439cf-18d1-4005-be3d-bfb2ded06a88" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
     <Parameter Name="Class" Guid="3d26c2e4-5570-4474-83b0-4481bf324c20" Value="Game.ComponentInfiniteBossCombat" Type="string" />
-</ComponentTemplate>
-
-    <ComponentTemplate Name="RocketKnightBehavior" Description="Comportamiento de espada y jetpack para Sparkster y AxelGear. Slash, proyectil de espada, Rocket Dash, Spin, Parry de AxelGear y teletransporte. Sin su espada en el inventario no ataca." Guid="c9fb71ea-3b0e-4a88-bf96-d05e4972423d" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
-  <Parameter Name="Class" Description="Clase C# que ejecuta este comportamiento." Guid="8d647b9b-b923-4b97-889a-57bbeec26078" Value="Game.ComponentRocketKnightBehavior" Type="string" />
-  <Parameter Name="RocketKnightType" Description="Tipo de caballero cohete. Sparkster usa EnergySlash y AxelGear usa FireSlash." Guid="d1b02c5e-5d70-48c6-8406-0db8ec6f4988" Value="Sparkster" Type="Game.ComponentRocketKnightBehavior+RocketKnight" />
-  <Parameter Name="AutoDetectKnightType" Description="Si esta activado, detecta Sparkster o AxelGear por el nombre del EntityTemplate cuando no hay RocketKnightType explicito." Guid="20df7b7c-3cb5-44a8-9f7b-076abb37d7fb" Value="True" Type="bool" />
-  <Parameter Name="SwordSlashRange" Description="Distancia maxima para pegar con Slash de espada." Guid="0d7d406b-751d-4cf5-9dc8-b48d9b0e6296" Value="2.2" Type="float" />
-  <Parameter Name="SpinRange" Description="Distancia maxima para hacer Spin Attack." Guid="fefe22e1-5b62-4c35-898b-0de24024ec3a" Value="2" Type="float" />
-  <Parameter Name="RocketDashDuration" Description="Duracion del Rocket Dash una vez que termina la carga." Guid="f0e6c954-6b61-406f-9400-7a5d65e20035" Value="0.35" Type="float" />
-  <Parameter Name="RocketDashCooldown" Description="Tiempo de espera entre un Rocket Dash y el siguiente." Guid="926d876e-0227-497f-a59e-6d4bcd140220" Value="3" Type="float" />
-  <Parameter Name="SwordProjectileCooldown" Description="Tiempo de espera entre un proyectil de espada y el siguiente." Guid="37c1c0d3-c128-4bc9-95fe-65ee1cffdea5" Value="1.1" Type="float" />
-  <Parameter Name="SwordSlashCooldown" Description="Tiempo de espera entre un Slash de espada y el siguiente." Guid="56f0a645-71bd-4884-98e5-7c053ec0a422" Value="0.65" Type="float" />
-  <Parameter Name="SpinCooldown" Description="Tiempo de espera entre un Spin Attack y el siguiente." Guid="e13d8c93-c82b-47f3-85da-71aded726604" Value="4" Type="float" />
-  <Parameter Name="ParryCooldown" Description="Tiempo de espera entre un Parry de AxelGear y el siguiente." Guid="0461fc21-101c-4a58-893f-b1c7a4b088b9" Value="6" Type="float" />
-  <Parameter Name="ParryWindow" Description="Ventana en la que AxelGear puede bloquear y contraatacar con Dash-Slash." Guid="75b60c65-5f3c-4a0b-8178-31d2ef72c7ce" Value="0.45" Type="float" />
-  <Parameter Name="TeleportCooldown" Description="Tiempo de espera entre un teletransporte con rayo de AxelGear y el siguiente." Guid="a7780da5-deb0-4a65-8d6d-c08a87625544" Value="12" Type="float" />
-  <Parameter Name="GoldArmorDuration" Description="Duracion de la armadura dorada de Sparkster una vez activada." Guid="8423542a-6258-409c-990b-636f9cc44ad8" Value="12" Type="float" />
-  <Parameter Name="DashesForGoldArmor" Description="Cantidad de dashes buenos que necesita Sparkster para activar la armadura dorada." Guid="3efbae92-98df-466a-b294-2229a5df15df" Value="3" Type="int" />
 </ComponentTemplate>
 
     <ComponentTemplate Name="SpecialInfectedAbilityBehavior" Description="Comportamiento de habilidades de los infectados especiales." Guid="44799965-acc8-459a-9662-ccdbab55ff13" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
@@ -612,8 +604,14 @@
     </Folder>
 
     <ProjectTemplate Name="Project" Guid="85023bf8-1c90-4dd1-9442-e6c13691d078">
-    <MemberSubsystemTemplate Name="RocketKnightSword" Guid="6a2c8c26-5a4d-4700-8328-82465a191cc9" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
-  <Parameter Name="Class" Guid="0152835e-659b-4462-94dd-193877b86d0f" Value="Game.SubsystemRocketKnightSword" Type="string"/>
+    <MemberSubsystemTemplate Name="TumbaMoradaBlockBehavior" Guid="531a1ec0-ac0d-4558-9705-a157a5ba3c66" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+  <Parameter Name="Class" Guid="fb7436d9-af40-4c9d-9b73-2135a97900ab" Value="Game.SubsystemTumbaMoradaBlockBehavior" Type="string"/>
+</MemberSubsystemTemplate>
+    <MemberSubsystemTemplate Name="BreadFeeding" Guid="02f3c5b9-e406-4e1b-9b9b-2815b7fde55b" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+  <Parameter Name="Class" Guid="0cfcbb49-89fb-4636-aff1-22e6b456a3c5" Value="Game.SubsystemBreadFeeding" Type="string"/>
+</MemberSubsystemTemplate>
+    <MemberSubsystemTemplate Name="KnightSwords" Guid="6a2c8c26-5a4d-4700-8328-82465a191cc9" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+  <Parameter Name="Class" Guid="0152835e-659b-4462-94dd-193877b86d0f" Value="Game.SubsystemKnightSwords" Type="string"/>
 </MemberSubsystemTemplate>
     <MemberSubsystemTemplate Name="SlingshotBlockBehavior" Guid="cd66a5ac-e90c-4dc3-862c-d1efbe43b0c2" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
   <Parameter Name="Class" Guid="95b1dc12-4494-468b-9c53-87a9298887c6" Value="Game.SubsystemSlingshotBlockBehavior" Type="string"/>
