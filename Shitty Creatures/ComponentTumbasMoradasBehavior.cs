@@ -752,12 +752,6 @@ namespace Game
 			}
 		}
 
-		public void BurstTomb(Vector3 center)
-		{
-			SpawnParticlesAt(center, 1f);
-			DamageArea(center, 3f, 0.02f, 3f, 1f, LanguageControl.Get("TumbasMoradasDeaths", 11));
-		}
-
 		public void RemoveAllTombas()
 		{
 			if (m_subsystemTerrain == null)
