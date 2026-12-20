@@ -27,7 +27,7 @@ namespace Game
 		public ComponentCreature Owner;
 		public float Damage;
 		public float AreaRadius;
-		public string Cause = "golpeado por energía morada";
+		public string Cause = LanguageControl.Get("TumbasMoradasDeaths", 12);
 		public bool IsIncendiary;
 		public SubsystemBodies Bodies;
 		public SubsystemTerrain TerrainSubsystem;
