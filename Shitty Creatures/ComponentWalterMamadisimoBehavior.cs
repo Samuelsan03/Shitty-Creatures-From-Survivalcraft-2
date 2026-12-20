@@ -61,6 +61,7 @@ namespace Game
 			this.m_componentBody = base.Entity.FindComponent<ComponentBody>(true);
 			this.m_componentHealth = base.Entity.FindComponent<ComponentHealth>(true);
 			this.m_componentChaseBehavior = base.Entity.FindComponent<ComponentChaseBehavior>();
+			this.m_componentLocomotion = base.Entity.FindComponent<ComponentLocomotion>();
 			this.m_componentCreatureModel = base.Entity.FindComponent<ComponentCreatureModel>();
 			this.m_componentCreatureSounds = base.Entity.FindComponent<ComponentCreatureSounds>();
 			this.m_memoryDuration = valuesDictionary.GetValue<float>("MemoryDuration", 25f);
@@ -108,6 +109,7 @@ namespace Game
 
 		public virtual void Update(float dt)
 		{
+			this.m_lastDt = dt;
 			if (this.m_componentCreature == null || this.m_componentHealth.Health <= 0f)
 			{
 				if (this.m_auraParticleSystem != null)
@@ -123,6 +125,9 @@ namespace Game
 			this.m_grabCooldownTime = MathUtils.Max(0f, this.m_grabCooldownTime - dt);
 			this.m_leapCooldownTime = MathUtils.Max(0f, this.m_leapCooldownTime - dt);
 			this.m_exhaustedTime = MathUtils.Max(0f, this.m_exhaustedTime - dt);
+			this.m_coughAnimationTime = MathUtils.Max(0f, this.m_coughAnimationTime - dt);
+			this.m_landAnimationTime = MathUtils.Max(0f, this.m_landAnimationTime - dt);
+			this.m_phaseAnimationTime = MathUtils.Max(0f, this.m_phaseAnimationTime - dt);
 			this.UpdatePhase();
 			this.UpdateTarget(dt);
 			this.UpdateAura(dt);
@@ -167,6 +172,7 @@ namespace Game
 				this.m_phase = newPhase;
 				if (moreSevere)
 				{
+					this.m_phaseAnimationTime = 0.7f;
 					this.SpawnBurst(WalterMamadisimoParticleSystem.ParticleKind.Radiacion, this.GetCreatureBox(this.m_componentCreature, 0.35f), Vector3.Zero, 0.9f);
 					this.PlayAttackSound();
 				}
@@ -358,6 +364,144 @@ namespace Game
 			flatBatch2D.Flush(true);
 		}
 
+		public bool AnimateMechanics()
+		{
+			if (this.m_humanModel == null || this.m_componentHealth == null || this.m_componentHealth.Health <= 0f || this.m_humanModel.m_lieDownFactorModel > 0f)
+			{
+				this.m_animPoseActive = false;
+				this.m_animRecoverTime = 0f;
+				return false;
+			}
+			if (this.m_humanModel.m_bodyBone == null || this.m_humanModel.m_hand1Bone == null || this.m_humanModel.m_hand2Bone == null)
+			{
+				return false;
+			}
+			Vector2 targetHand1 = Vector2.Zero;
+			Vector2 targetHand2 = Vector2.Zero;
+			float targetDip = 0f;
+			bool active = true;
+			if (this.m_attack == WalterAttack.AbrazoDeCuajo && this.m_stage == WalterAttackStage.Avisando)
+			{
+				float charge = MathUtils.Saturate(1f - this.m_attackTime / 0.55f);
+				float x = MathUtils.Lerp(0.35f, 1.15f, charge);
+				float y = MathUtils.Lerp(0.25f, 0.9f, charge);
+				targetHand1 = new Vector2(x, y);
+				targetHand2 = new Vector2(x, -y);
+			}
+			else if (this.m_attack == WalterAttack.AbrazoDeCuajo && this.m_stage == WalterAttackStage.Ejecutando)
+			{
+				float squeeze = MathF.Sin(this.m_attackTime * 14f);
+				float x = 1.4f + 0.12f * squeeze;
+				float y = -0.5f - 0.18f * squeeze;
+				targetHand1 = new Vector2(x, y);
+				targetHand2 = new Vector2(x, -y);
+			}
+			else if (this.m_attack == WalterAttack.TosDeChernobil && this.m_stage == WalterAttackStage.Avisando)
+			{
+				float charge = MathUtils.Saturate(1f - this.m_attackTime / 0.85f);
+				float x = MathUtils.Lerp(0.1f, -0.7f, charge);
+				float y = MathUtils.Lerp(0.15f, 0.4f, charge);
+				targetHand1 = new Vector2(x, y);
+				targetHand2 = new Vector2(x, -y);
+				targetDip = -0.08f * charge;
+			}
+			else if (this.m_attack == WalterAttack.SaltoDeLaAlianza && this.m_stage == WalterAttackStage.Avisando)
+			{
+				float charge = MathUtils.Saturate(1f - this.m_attackTime / 0.7f);
+				float x = MathUtils.Lerp(0.1f, -0.95f, charge);
+				float y = MathUtils.Lerp(0.15f, 0.55f, charge);
+				targetHand1 = new Vector2(x, y);
+				targetHand2 = new Vector2(x, -y);
+				targetDip = -0.22f * charge;
+			}
+			else if (this.m_attack == WalterAttack.SaltoDeLaAlianza && this.m_stage == WalterAttackStage.Ejecutando)
+			{
+				targetHand1 = new Vector2(2.55f, 0.65f);
+				targetHand2 = new Vector2(2.55f, -0.65f);
+			}
+			else if (this.m_coughAnimationTime > 0f)
+			{
+				float progress = MathUtils.Saturate(1f - this.m_coughAnimationTime / 0.5f);
+				float x;
+				if (progress < 0.35f)
+				{
+					x = MathUtils.Lerp(-0.7f, 1.85f, progress / 0.35f);
+				}
+				else
+				{
+					x = MathUtils.Lerp(1.85f, 0.2f, (progress - 0.35f) / 0.65f);
+				}
+				targetHand1 = new Vector2(x, -0.25f);
+				targetHand2 = new Vector2(x, 0.25f);
+			}
+			else if (this.m_landAnimationTime > 0f)
+			{
+				float progress = MathUtils.Saturate(1f - this.m_landAnimationTime / 0.6f);
+				float x = MathUtils.Lerp(2.2f, 0.55f, progress);
+				targetHand1 = new Vector2(x, 0.8f);
+				targetHand2 = new Vector2(x, -0.8f);
+				targetDip = -0.28f * MathF.Sin(progress * 3.1415927f);
+			}
+			else if (this.m_phaseAnimationTime > 0f)
+			{
+				float progress = MathUtils.Saturate(1f - this.m_phaseAnimationTime / 0.7f);
+				float curve = MathF.Sin(progress * 3.1415927f);
+				targetHand1 = new Vector2(2.75f * curve, 1f * curve);
+				targetHand2 = new Vector2(2.75f * curve, -1f * curve);
+			}
+			else if (this.m_phase == WalterPhase.Agotado)
+			{
+				targetHand1 = new Vector2(-0.35f, 0.25f);
+				targetHand2 = new Vector2(-0.35f, -0.25f);
+				targetDip = -0.12f;
+			}
+			else
+			{
+				active = false;
+			}
+			if (!active && !this.m_animPoseActive && this.m_animRecoverTime <= 0f)
+			{
+				return false;
+			}
+			this.m_humanModel.AnimateCreatureFallback();
+			float dt = (this.m_lastDt > 0f) ? this.m_lastDt : 0.016f;
+			if (active)
+			{
+				if (!this.m_animPoseActive)
+				{
+					this.m_animHand1 = this.m_humanModel.m_handAngles1;
+					this.m_animHand2 = this.m_humanModel.m_handAngles2;
+					this.m_animBodyDip = 0f;
+				}
+				this.m_animPoseActive = true;
+				this.m_animRecoverTime = 0.25f;
+			}
+			else
+			{
+				this.m_animPoseActive = false;
+				this.m_animRecoverTime -= dt;
+				targetHand1 = this.m_humanModel.m_handAngles1;
+				targetHand2 = this.m_humanModel.m_handAngles2;
+				targetDip = 0f;
+			}
+			float blend = MathUtils.Min(14f * dt, 1f);
+			this.m_animHand1 += blend * (targetHand1 - this.m_animHand1);
+			this.m_animHand2 += blend * (targetHand2 - this.m_animHand2);
+			this.m_animBodyDip += blend * (targetDip - this.m_animBodyDip);
+			this.m_humanModel.SetBoneTransform(this.m_humanModel.m_hand1Bone.Index, new Matrix?(Matrix.CreateRotationY(this.m_animHand1.Y) * Matrix.CreateRotationX(this.m_animHand1.X)));
+			this.m_humanModel.SetBoneTransform(this.m_humanModel.m_hand2Bone.Index, new Matrix?(Matrix.CreateRotationY(this.m_animHand2.Y) * Matrix.CreateRotationX(this.m_animHand2.X)));
+			if (MathF.Abs(this.m_animBodyDip) > 0.001f)
+			{
+				Vector3 position = this.m_componentBody.Position;
+				position.Y += this.m_humanModel.Bob;
+				position.Y -= MathUtils.Lerp(0f, 0.7f, MathUtils.Sigmoid(this.m_componentBody.CrouchFactor, 4f));
+				position.Y += this.m_animBodyDip;
+				float yaw = this.m_componentBody.Rotation.ToYawPitchRoll().X + this.m_humanModel.m_headingOffset;
+				this.m_humanModel.SetBoneTransform(this.m_humanModel.m_bodyBone.Index, new Matrix?(Matrix.CreateRotationY(yaw) * Matrix.CreateTranslation(position)));
+			}
+			return true;
+		}
+
 		public void DecideAttack()
 		{
 			if (!this.IsValidCreatureTarget(this.m_target) || this.m_phase == WalterPhase.Agotado)
@@ -456,6 +600,11 @@ namespace Game
 			if (this.m_stage == WalterAttackStage.Avisando)
 			{
 				this.DampHorizontalVelocity(dt);
+				if (this.m_attack == WalterAttack.SaltoDeLaAlianza && this.m_componentLocomotion != null)
+				{
+					this.m_componentLocomotion.WalkOrder = null;
+					this.m_componentLocomotion.JumpOrder = 0f;
+				}
 				if (!this.IsValidCreatureTarget(this.m_target))
 				{
 					this.CancelAttack();
@@ -489,6 +638,7 @@ namespace Game
 			if (this.m_attack == WalterAttack.TosDeChernobil)
 			{
 				this.ExecuteCough();
+				this.m_coughAnimationTime = 0.5f;
 				this.m_coughCooldownTime = this.m_coughCooldownDuration * this.GetCooldownMultiplier() * (1f - 0.05f * (float)this.m_provocationStacks);
 				this.EndAttack();
 			}
@@ -569,9 +719,23 @@ namespace Game
 			}
 			float flightTime = MathUtils.Max(0.65f, MathUtils.Min(1.15f, horizontalDistance / 11f));
 			Vector3 velocity = new Vector3(delta.X / flightTime, delta.Y / flightTime + 5f * flightTime, delta.Z / flightTime);
+			ComponentLocomotion locomotion = this.m_componentLocomotion;
+			bool canJump = locomotion != null && locomotion.JumpSpeed > 0f && locomotion.LadderValue == null && locomotion.StunTime <= 0f && !locomotion.DisableInputMovement && (this.m_componentBody.StandingOnValue != null || this.m_componentBody.ImmersionFactor > 0.5f);
+			if (canJump)
+			{
+				float jumpSpeed = locomotion.JumpSpeed;
+				float discriminant = jumpSpeed * jumpSpeed - 20f * delta.Y;
+				if (discriminant >= 0f)
+				{
+					flightTime = (jumpSpeed + MathF.Sqrt(discriminant)) / 10f;
+					velocity = new Vector3(delta.X / flightTime, 0f, delta.Z / flightTime);
+					locomotion.WalkOrder = null;
+					locomotion.JumpOrder = 1f;
+				}
+			}
 			this.m_componentBody.Velocity = velocity;
 			this.m_stage = WalterAttackStage.Ejecutando;
-			this.m_attackTime = 1.8f;
+			this.m_attackTime = MathUtils.Max(1.8f, flightTime + 0.6f);
 			this.m_wasAirborne = false;
 			this.m_leapCooldownTime = this.m_leapCooldownDuration * this.GetCooldownMultiplier();
 			this.SpawnBurst(WalterMamadisimoParticleSystem.ParticleKind.Aterrizaje, this.GetFeetBox(1.6f), Vector3.Zero, 0.5f);
@@ -580,6 +744,11 @@ namespace Game
 
 		public void UpdateLeap()
 		{
+			if (this.m_componentLocomotion != null)
+			{
+				this.m_componentLocomotion.WalkOrder = null;
+				this.m_componentLocomotion.JumpOrder = 0f;
+			}
 			if (this.m_componentBody.StandingOnValue == null && this.m_componentBody.StandingOnBody == null)
 			{
 				this.m_wasAirborne = true;
@@ -633,6 +802,7 @@ namespace Game
 				hits[i].ComponentHealth.Injure(this.m_leapDamage * falloffs[i], this.m_componentCreature, false, LanguageControl.Get("ComponentWalterMamadisimoBehavior", 3));
 			}
 			this.m_exhaustedTime = this.m_exhaustedDuration;
+			this.m_landAnimationTime = 0.6f;
 			if (this.m_target != null)
 			{
 				this.m_memoryTime = MathUtils.Min(this.m_memoryTime, 8f);
@@ -833,6 +1003,7 @@ namespace Game
 		public ComponentBody m_componentBody;
 		public ComponentHealth m_componentHealth;
 		public ComponentChaseBehavior m_componentChaseBehavior;
+		public ComponentLocomotion m_componentLocomotion;
 		public ComponentCreatureModel m_componentCreatureModel;
 		public ComponentCreatureSounds m_componentCreatureSounds;
 		public WalterMamadisimoParticleSystem m_auraParticleSystem;
@@ -875,6 +1046,16 @@ namespace Game
 		public float m_radiationExposureFactor;
 		public float m_radiationMessageCooldownTime;
 		public bool m_wasPlayerExposed;
+		public float m_coughAnimationTime;
+		public float m_landAnimationTime;
+		public float m_phaseAnimationTime;
+		public ComponentHumanModel m_humanModel;
+		public float m_lastDt;
+		public Vector2 m_animHand1;
+		public Vector2 m_animHand2;
+		public float m_animBodyDip;
+		public float m_animRecoverTime;
+		public bool m_animPoseActive;
 		public PrimitivesRenderer2D m_primitivesRenderer2D = new PrimitivesRenderer2D();
 	}
 }
