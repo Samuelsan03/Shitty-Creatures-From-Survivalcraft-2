@@ -284,15 +284,26 @@ namespace Game
 					m_componentCreature.ComponentHealth.Heal(0.01f);
 				}
 			}
-			if (m_componentCreature.ComponentHealth.Health < 0.6f && distance < 16f && m_summonTimer <= 0f)
+			if (distance >= 5f && distance < 16f && m_summonTimer <= 0f)
 			{
-				Vector3 forward = ForwardHorizontal();
+				Vector3 forward = DirectionTo(target);
 				Vector3 right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitY));
-				PlaceTombAt(target.ComponentBody.Position + right * 2f);
-				PlaceTombAt(target.ComponentBody.Position - right * 2f);
-				PlaceTombAt(m_componentCreature.ComponentBody.Position + forward * 3f);
+				Vector3 center = target.ComponentBody.Position;
+				int placed = 0;
+				if (PlaceTombAt(center + forward * 2.5f))
+				{
+					placed++;
+				}
+				if (PlaceTombAt(center - forward * 1.25f + right * 2.2f))
+				{
+					placed++;
+				}
+				if (PlaceTombAt(center - forward * 1.25f - right * 2.2f))
+				{
+					placed++;
+				}
 				SpawnParticles(m_componentCreature.ComponentBody, 1f);
-				m_summonTimer = 12f;
+				m_summonTimer = placed > 0 ? 12f : 3f;
 				m_scytheTimer = MathUtils.Max(m_scytheTimer, 1f);
 				return;
 			}
@@ -670,7 +681,7 @@ namespace Game
 				}
 				int belowValue = m_subsystemTerrain.Terrain.GetCellValue(x, y - 1, z);
 				int belowContents = Terrain.ExtractContents(belowValue);
-				if (belowContents == 0 || belowContents == GravestoneBlock.Index)
+				if (belowContents == 0 || belowContents == TumbaMoradaBlock.Index)
 				{
 					continue;
 				}
@@ -685,17 +696,20 @@ namespace Game
 						return false;
 					}
 				}
-				int variant = 4 + (int)m_random.Float(0f, 3.999f);
+				int variant = (int)m_random.Float(0f, 3.999f);
 				int rotation = m_random.Bool(0.5f) ? 1 : 0;
-				int data = GravestoneBlock.SetRotation(GravestoneBlock.SetVariant(0, variant), rotation);
-				int value = Terrain.MakeBlockValue(GravestoneBlock.Index, 0, data);
+				int data = TumbaMoradaBlock.SetRotation(TumbaMoradaBlock.SetVariant(0, variant), rotation);
+				int value = Terrain.MakeBlockValue(TumbaMoradaBlock.Index, 0, data);
 				m_subsystemTerrain.ChangeCell(x, y, z, value);
 				PlacedTomb tomb = new PlacedTomb();
 				tomb.X = x;
 				tomb.Y = y;
 				tomb.Z = z;
-				tomb.TimeLeft = 20f;
+				tomb.TimeLeft = 12f;
 				m_tombs.Add(tomb);
+				Vector3 center = new Vector3(x + 0.5f, y, z + 0.5f);
+				SpawnParticlesAt(center, 1f);
+				DamageArea(center, 3f, 0.03f, 4f, 2f, "El Señor De Las Tumbas Moradas");
 				return true;
 			}
 			return false;
@@ -711,30 +725,43 @@ namespace Game
 			bool tick = m_tombTickTimer <= 0f;
 			if (tick)
 			{
-				m_tombTickTimer = 0.5f;
+				m_tombTickTimer = 1f;
 			}
 			for (int i = m_tombs.Count - 1; i >= 0; i--)
 			{
 				PlacedTomb tomb = m_tombs[i];
 				tomb.TimeLeft -= dt;
+				Vector3 center = new Vector3(tomb.X + 0.5f, tomb.Y, tomb.Z + 0.5f);
 				int contents = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValue(tomb.X, tomb.Y, tomb.Z));
-				if (contents != GravestoneBlock.Index)
+				if (contents != TumbaMoradaBlock.Index)
 				{
+					BurstTomb(center);
 					m_tombs.RemoveAt(i);
 					continue;
 				}
 				if (tomb.TimeLeft <= 0f)
 				{
 					m_subsystemTerrain.ChangeCell(tomb.X, tomb.Y, tomb.Z, 0);
+					BurstTomb(center);
 					m_tombs.RemoveAt(i);
 					continue;
 				}
 				if (tick)
 				{
-					Vector3 center = new Vector3(tomb.X + 0.5f, tomb.Y, tomb.Z + 0.5f);
-					DamageArea(center, 2.5f, 0.01f, -1f, 0f, "El Señor De Las Tumbas Moradas");
+					SpawnParticlesAt(center, 0.7f);
+					int hits = DamageArea(center, 3.5f, 0.02f, -2.5f, 0f, "El Señor De Las Tumbas Moradas");
+					if (hits > 0)
+					{
+						m_componentCreature.ComponentHealth.Heal(MathUtils.Min(hits, 2) * 0.003f);
+					}
 				}
 			}
+		}
+
+		public void BurstTomb(Vector3 center)
+		{
+			SpawnParticlesAt(center, 1f);
+			DamageArea(center, 4f, 0.05f, 6f, 3f, "El Señor De Las Tumbas Moradas");
 		}
 
 		public void RemoveAllTombas()
@@ -748,7 +775,7 @@ namespace Game
 			{
 				PlacedTomb tomb = m_tombs[i];
 				int contents = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValue(tomb.X, tomb.Y, tomb.Z));
-				if (contents == GravestoneBlock.Index)
+				if (contents == TumbaMoradaBlock.Index)
 				{
 					m_subsystemTerrain.ChangeCell(tomb.X, tomb.Y, tomb.Z, 0);
 				}
@@ -756,12 +783,13 @@ namespace Game
 			m_tombs.Clear();
 		}
 
-		public void DamageArea(Vector3 center, float radius, float damage, float knockback, float upImpulse, string cause)
+		public int DamageArea(Vector3 center, float radius, float damage, float knockback, float upImpulse, string cause)
 		{
 			if (m_subsystemBodies == null)
 			{
-				return;
+				return 0;
 			}
+			int hits = 0;
 			DynamicArray<ComponentBody> bodies = new DynamicArray<ComponentBody>();
 			m_subsystemBodies.FindBodiesAroundPoint(new Vector2(center.X, center.Z), radius, bodies);
 			for (int i = 0; i < bodies.Count; i++)
@@ -781,6 +809,7 @@ namespace Game
 					continue;
 				}
 				creature.ComponentHealth.Injure(damage, m_componentCreature, false, cause);
+				hits++;
 				Vector3 direction = body.Position - center;
 				direction.Y = 0f;
 				if (direction.LengthSquared() > 0.01f)
@@ -789,6 +818,7 @@ namespace Game
 					body.ApplyImpulse(direction * knockback + Vector3.UnitY * upImpulse);
 				}
 			}
+			return hits;
 		}
 
 		public void UpdateMoonForm()
@@ -1089,6 +1119,23 @@ namespace Game
 					m_markedTarget = null;
 				}
 			}
+		}
+
+		public void SpawnParticlesAt(Vector3 position, float duration)
+		{
+			if (m_subsystemParticles == null)
+			{
+				return;
+			}
+			TumbasMoradasParticleSystem system = new TumbasMoradasParticleSystem(TumbasMoradasParticleSystem.Mode.Aura);
+			system.FollowBody = null;
+			BoundingBox box = new BoundingBox();
+			box.Min = position + new Vector3(-0.5f, 0f, -0.5f);
+			box.Max = position + new Vector3(0.5f, 1.5f, 0.5f);
+			system.BoundingBox = box;
+			system.Position = position;
+			system.Duration = duration;
+			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
 		public class PlacedTomb
