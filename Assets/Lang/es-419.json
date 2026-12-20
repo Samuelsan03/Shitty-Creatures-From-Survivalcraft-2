@@ -1003,6 +1003,22 @@
       "Description": "Un material extremadamente venenoso saturado de toxinas letales. No puede fabricarse mediante crafteo. Se obtiene principalmente como botín de criaturas venenosas como Infectado Venenoso 1, Infectado Venenoso 2, Boomer 3, Infectado Volador 2, Jefe Infectado Volador, Tank 3 y Tank Fantasma 3. Alternativamente, puede adquirirse comprándolo en la tienda o mediante comercio con el Pirata Hostil Comerciante.",
       "DisplayName": "Toxina"
     },
+    "TumbaMoradaBlock:0": {
+      "DisplayName": "Tumba Morada",
+      "Description": "Una lápida teñida de morado que aparece invocada en combate. Mientras permanece, pulsa cada cierto tiempo atrayendo y drenando a quien esté cerca. Al romperse o desaparecer estalla y empuja a los que estén alrededor. No suelta nada al destruirse."
+    },
+    "TumbaMoradaBlock:1": {
+      "DisplayName": "Tumba Morada",
+      "Description": "Una lápida teñida de morado que aparece invocada en combate. Mientras permanece, pulsa cada cierto tiempo atrayendo y drenando a quien esté cerca. Al romperse o desaparecer estalla y empuja a los que estén alrededor. No suelta nada al destruirse."
+    },
+    "TumbaMoradaBlock:2": {
+      "DisplayName": "Tumba Morada",
+      "Description": "Una lápida teñida de morado que aparece invocada en combate. Mientras permanece, pulsa cada cierto tiempo atrayendo y drenando a quien esté cerca. Al romperse o desaparecer estalla y empuja a los que estén alrededor. No suelta nada al destruirse."
+    },
+    "TumbaMoradaBlock:3": {
+      "DisplayName": "Tumba Morada",
+      "Description": "Una lápida teñida de morado que aparece invocada en combate. Mientras permanece, pulsa cada cierto tiempo atrayendo y drenando a quien esté cerca. Al romperse o desaparecer estalla y empuja a los que estén alrededor. No suelta nada al destruirse."
+    },
     "TridentBlock:0": {
       "CRDescription:0": "Un arma histórica, un símbolo de Poseidón y Neptuno, que hace tanto daño?",
       "Description": "Una legendaria lanza de tres puntas históricamente asociada con deidades marinas como Poseidón en la mitología griega, simbolizando el dominio sobre los océanos. En la antigüedad, era tanto un símbolo divino como un arma formidable usada por guerreros y dioses del mar. Forjado con materiales raros encontrados en las fosas oceánicas más profundas, este Tridente canaliza el poder de las mareas. Aunque puede fabricarse usando recursos extremadamente caros que incluyen bloques de hierro y cristales marinos encantados, el método más directo para obtenerlo es derrotando a Hombre Agua en batalla. Úsalo para imponer respeto tanto en tierra como en mar.",
@@ -2019,6 +2035,21 @@
   "SubsystemSlingshotBlockBehavior": {
     "0": "Sin municion",
     "1": "No tienes municion para disparar"
+  },
+  "TumbasMoradasDeaths": {
+    "0": "Aplastado por una roca",
+    "1": "Quemado por fuego morado",
+    "2": "Quemado por llamas moradas",
+    "3": "Drenado hasta morir",
+    "4": "Cortado por una guadaña",
+    "5": "Golpeado por un cráneo",
+    "6": "Aplastado contra el suelo",
+    "7": "Golpeado por un barrido",
+    "8": "Embestido",
+    "9": "Atravesado en un dash",
+    "10": "Drenado por una tumba morada",
+    "11": "Alcanzado por el estallido de una tumba",
+    "12": "Golpeado por energía morada"
   },
   "TypesOfAchievements": {
     "Categories": [
