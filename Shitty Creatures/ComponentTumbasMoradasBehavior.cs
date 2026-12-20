@@ -737,7 +737,6 @@ namespace Game
 				if (tomb.TimeLeft <= 0f)
 				{
 					m_subsystemTerrain.ChangeCell(tomb.X, tomb.Y, tomb.Z, 0);
-					BurstTomb(center);
 					m_tombs.RemoveAt(i);
 					continue;
 				}
