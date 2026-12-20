@@ -18,6 +18,25 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+        <ComponentTemplate Name="WalterMamadisimoBehavior" Description="Mecánicas propias de Walter Zombie Mamadísimo: memoria del agresor, aura de fermentación para la Alianza, Tos de Chernóbil, Abrazo de cuajo y Salto de la Alianza." Guid="6163cbeb-d50c-4a7f-a11e-2efee4a22f20" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+          <Parameter Name="Class" Guid="6fa12944-6403-4948-9d8a-6f42b3683f78" Value="Game.ComponentWalterMamadisimoBehavior" Type="string" />
+          <Parameter Name="MemoryDuration" Description="Segundos que Walter recuerda a su agresor cuando está lejos de él." Guid="f3027e52-c54e-46ae-ba9d-06fd4269ccc8" Value="25" Type="float" />
+          <Parameter Name="AuraRange" Description="Radio base del aura de fermentación que cura a la Alianza." Guid="a72f92e9-6866-4af2-a2ce-c59b4f690bfb" Value="8" Type="float" />
+          <Parameter Name="AllyHealPerSecond" Description="Fracción de vida por segundo que cura a cada aliado de la Alianza dentro del aura." Guid="ad408856-3cb6-4fca-a6e3-acf55fef2417" Value="0.005" Type="float" />
+          <Parameter Name="RadiationDamagePerSecond" Description="Fracción de vida por segundo de radiación al agresor recordado dentro del aura cuando Walter fermenta." Guid="0dd47d6b-57bf-4e53-acc9-7bd969418d24" Value="0.008" Type="float" />
+          <Parameter Name="FermentingHealth" Description="Fracción de vida a la que Walter pasa a la fase Fermentando." Guid="c8c2d3dd-505e-4b4f-acfd-665781749136" Value="0.66" Type="float" />
+          <Parameter Name="OvergrownHealth" Description="Fracción de vida a la que Walter pasa a la fase Mamadisimo." Guid="f3872dac-ee77-493d-939a-e4ade5fb1c99" Value="0.33" Type="float" />
+          <Parameter Name="CoughRange" Description="Distancia máxima de la Tos de Chernóbil." Guid="327b9f8d-c887-436c-a29d-04a6c15ed9dd" Value="9" Type="float" />
+          <Parameter Name="CoughDamage" Description="Fracción de vida de daño de la Tos de Chernóbil antes de la caída por distancia." Guid="8fa53371-b0ae-4c5c-9d82-631b0ed42d8e" Value="0.02" Type="float" />
+          <Parameter Name="CoughCooldown" Description="Segundos entre cada Tos de Chernóbil." Guid="63ae99ad-26fb-45d9-9a53-24b457009eaa" Value="9" Type="float" />
+          <Parameter Name="GrabRange" Description="Distancia máxima para iniciar el Abrazo de cuajo." Guid="1125e7f0-b5e7-4900-8bef-2dfe305af045" Value="2.7" Type="float" />
+          <Parameter Name="GrabDamage" Description="Fracción de vida de daño al soltar el Abrazo de cuajo, sin contar los ticks durante el abrazo." Guid="f2887530-190f-4678-8336-5e31ffabf015" Value="0.03" Type="float" />
+          <Parameter Name="GrabCooldown" Description="Segundos entre cada Abrazo de cuajo." Guid="7cd1be65-774c-4356-9141-96da74a417a4" Value="14" Type="float" />
+          <Parameter Name="LeapDamage" Description="Fracción de vida de daño al aterrizar el Salto de la Alianza antes de la caída por distancia." Guid="30bcbd72-c20b-4ae6-8f2a-452c160aaf08" Value="0.025" Type="float" />
+          <Parameter Name="LeapCooldown" Description="Segundos entre cada Salto de la Alianza." Guid="641bff3e-6a57-4ed2-af28-3628e31a00d2" Value="12" Type="float" />
+          <Parameter Name="ExhaustedDuration" Description="Segundos agotado tras aterrizar, sin aura ni ataques especiales." Guid="e631f163-ebe6-4d49-9a83-be22d55029cb" Value="3" Type="float" />
+        </ComponentTemplate>
+
     <ComponentTemplate Name="TumbasMoradasBehavior" Description="Comportamiento de las criaturas de Tumbas Moradas" Guid="bdbad5c1-aa91-4dae-a79f-2244c8ec9caa" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
   <Parameter Name="Class" Description="Clase del componente" Guid="dda36d53-a255-447e-aeab-984e833d86db" Value="Game.ComponentTumbasMoradasBehavior" Type="string" />
   <Parameter Name="Type" Description="Tipo de criatura de Tumbas Moradas: LaMuerteX, ElSenorDeLasTumbasMoradas, LiderCalavericoSupremo o LiderCalavericoSupremoAlfa" Guid="edc5a3cd-0263-44da-a64f-a1d58f7f5445" Value="LaMuerteX" Type="Game.ComponentTumbasMoradasBehavior+Type" />
