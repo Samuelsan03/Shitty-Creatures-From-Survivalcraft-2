@@ -10,7 +10,8 @@ namespace Game
 		{
 			Aura,
 			Fireball,
-			Rock
+			Rock,
+			Explosion
 		}
 
 		public Mode ParticleMode { get; set; }
@@ -62,11 +63,11 @@ namespace Game
 					Position = FollowBody.Position;
 				}
 			}
-			else if (!Stopped && !m_hit)
+			else if (ParticleMode != Mode.Explosion && !Stopped && !m_hit)
 			{
 				UpdateProjectile(dt);
 			}
-			float rate = ParticleMode == Mode.Aura ? 30f : ParticleMode == Mode.Fireball ? 60f : 40f;
+			float rate = ParticleMode == Mode.Aura ? 30f : ParticleMode == Mode.Fireball ? 60f : ParticleMode == Mode.Explosion ? 180f : 40f;
 			if (!Stopped)
 			{
 				m_toGenerate = MathUtils.Min(m_toGenerate + rate * dt, 10f);
@@ -85,6 +86,11 @@ namespace Game
 					particle.Time += dt;
 					if (particle.Time <= particle.Duration)
 					{
+						if (ParticleMode == Mode.Explosion)
+						{
+							particle.Velocity.Y -= 7f * dt;
+							particle.Velocity *= MathF.Pow(0.35f, dt);
+						}
 						particle.Position += particle.Velocity * dt;
 						particle.FlipX = m_random.Bool();
 						particle.FlipY = m_random.Bool();
@@ -134,6 +140,14 @@ namespace Game
 				particle.Color = m_random.Bool(0.5f) ? new Color(255, 90, 40, 255) : new Color(190, 60, 255, 255);
 				particle.Size = new Vector2(0.45f);
 				particle.Duration = m_random.Float(0.3f, 0.6f);
+			}
+			else if (ParticleMode == Mode.Explosion)
+			{
+				particle.Position = Position + m_random.Vector3(0.3f);
+				particle.Velocity = m_random.Vector3(3.5f) + Vector3.UnitY * 2.5f;
+				particle.Color = m_random.Bool(0.5f) ? new Color(170, 80, 255, 255) : new Color(110, 40, 200, 255);
+				particle.Size = new Vector2(m_random.Float(0.7f, 1.1f));
+				particle.Duration = m_random.Float(0.6f, 1.2f);
 			}
 			else
 			{
