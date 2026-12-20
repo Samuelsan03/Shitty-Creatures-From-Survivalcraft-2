@@ -11,9 +11,12 @@ namespace Game
 			Aura,
 			Fireball,
 			Rock,
-			Explosion
+			Explosion,
+			PurpleBurn
 		}
-
+		public SubsystemParticles ParticlesSubsystem;
+		public ComponentCreature BurnTarget;
+		public float m_burnTickTimer = 0.5f;
 		public Mode ParticleMode { get; set; }
 		public bool Stopped { get; set; }
 		public Vector3 Position { get; set; }
@@ -55,7 +58,7 @@ namespace Game
 					Stopped = true;
 				}
 			}
-			if (ParticleMode == Mode.Aura)
+			if (ParticleMode == Mode.Aura || ParticleMode == Mode.PurpleBurn)
 			{
 				if (FollowBody != null)
 				{
@@ -67,7 +70,27 @@ namespace Game
 			{
 				UpdateProjectile(dt);
 			}
-			float rate = ParticleMode == Mode.Aura ? 30f : ParticleMode == Mode.Fireball ? 60f : ParticleMode == Mode.Explosion ? 180f : 40f;
+			if (ParticleMode == Mode.PurpleBurn && !Stopped)
+			{
+				if (FollowBody != null && FollowBody.ImmersionFactor > 0.5f && FollowBody.ImmersionFluidBlock is WaterBlock)
+				{
+					Stopped = true;
+				}
+				else if (BurnTarget != null && BurnTarget.ComponentHealth.Health > 0f)
+				{
+					m_burnTickTimer -= dt;
+					if (m_burnTickTimer <= 0f)
+					{
+						m_burnTickTimer = 0.5f;
+						BurnTarget.ComponentHealth.Injure(0.008f, Owner, false, Cause);
+					}
+				}
+				else
+				{
+					Stopped = true;
+				}
+			}
+			float rate = ParticleMode == Mode.Aura ? 30f : ParticleMode == Mode.Fireball ? 60f : ParticleMode == Mode.Explosion ? 180f : ParticleMode == Mode.PurpleBurn ? 50f : 40f;
 			if (!Stopped)
 			{
 				m_toGenerate = MathUtils.Min(m_toGenerate + rate * dt, 10f);
@@ -115,7 +138,7 @@ namespace Game
 		{
 			particle.IsActive = true;
 			particle.Time = 0f;
-			if (ParticleMode == Mode.Aura)
+			if (ParticleMode == Mode.Aura || ParticleMode == Mode.PurpleBurn)
 			{
 				Vector3 min = BoundingBox.Min;
 				Vector3 max = BoundingBox.Max;
@@ -129,15 +152,15 @@ namespace Game
 					m_random.Float(min.Y, max.Y),
 					m_random.Float(min.Z, max.Z));
 				particle.Velocity = new Vector3(0f, m_random.Float(0.5f, 1.5f), 0f);
-				particle.Color = new Color(150, 70, 255, 255);
-				particle.Size = new Vector2(0.4f);
+				particle.Color = ParticleMode == Mode.PurpleBurn && m_random.Bool(0.5f) ? new Color(210, 130, 255, 255) : new Color(150, 70, 255, 255);
+				particle.Size = new Vector2(ParticleMode == Mode.PurpleBurn ? 0.45f : 0.4f);
 				particle.Duration = m_random.Float(0.75f, 1.5f);
 			}
 			else if (ParticleMode == Mode.Fireball)
 			{
 				particle.Position = Position + m_random.Vector3(0.15f);
 				particle.Velocity = m_random.Vector3(0.5f) + Vector3.UnitY * 0.5f;
-				particle.Color = m_random.Bool(0.5f) ? new Color(255, 90, 40, 255) : new Color(190, 60, 255, 255);
+				particle.Color = m_random.Bool(0.5f) ? new Color(210, 130, 255, 255) : new Color(150, 60, 255, 255);
 				particle.Size = new Vector2(0.45f);
 				particle.Duration = m_random.Float(0.3f, 0.6f);
 			}
@@ -211,12 +234,30 @@ namespace Game
 			}
 			if (IsIncendiary && body != null)
 			{
-				ComponentOnFire componentOnFire = body.Entity.FindComponent<ComponentOnFire>();
-				if (componentOnFire != null)
-				{
-					componentOnFire.SetOnFire(Owner, m_random.Float(6f, 8f));
-				}
+				SpawnPurpleBurn(body);
 			}
+		}
+
+		public void SpawnPurpleBurn(ComponentBody body)
+		{
+			if (ParticlesSubsystem == null)
+			{
+				return;
+			}
+			ComponentCreature creature = body.Entity.FindComponent<ComponentCreature>();
+			if (creature == null || creature.ComponentHealth.Health <= 0f || IsFaction(creature))
+			{
+				return;
+			}
+			TumbasMoradasParticleSystem system = new TumbasMoradasParticleSystem(Mode.PurpleBurn);
+			system.FollowBody = body;
+			system.BurnTarget = creature;
+			system.Owner = Owner;
+			system.Position = body.Position;
+			system.BoundingBox = body.BoundingBox;
+			system.Duration = 3f;
+			system.Cause = LanguageControl.Get("TumbasMoradasDeaths", 2);
+			ParticlesSubsystem.AddParticleSystem(system, false);
 		}
 
 		public void HitTerrain()
