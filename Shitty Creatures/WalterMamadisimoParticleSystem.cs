@@ -144,7 +144,9 @@ namespace Game
 		public void SpawnParticle(Particle particle)
 		{
 			particle.IsActive = true;
-			particle.Position = new Vector3(this.m_random.Float(this.BoundingBox.Min.X, this.BoundingBox.Max.X), this.m_random.Float(this.BoundingBox.Min.Y, this.BoundingBox.Max.Y), this.m_random.Float(this.BoundingBox.Min.Z, this.BoundingBox.Max.Z));
+			particle.Position.X = this.m_random.Float(this.BoundingBox.Min.X, this.BoundingBox.Max.X);
+			particle.Position.Y = this.m_random.Float(this.BoundingBox.Min.Y, this.BoundingBox.Max.Y);
+			particle.Position.Z = this.m_random.Float(this.BoundingBox.Min.Z, this.BoundingBox.Max.Z);
 			particle.Time = 0f;
 			particle.StartColor = this.GetKindColor();
 			particle.Color = particle.StartColor;
