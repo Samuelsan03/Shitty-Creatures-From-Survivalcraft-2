@@ -8,6 +8,28 @@ namespace Game
 {
 	public class ComponentTumbasMoradasBehavior : ComponentBehavior, IUpdateable
 	{
+		public enum Anim
+		{
+			None,
+			RockThrow,
+			FireballCast,
+			FlamePush,
+			ScytheSlash,
+			SummonTombs,
+			Drain,
+			Combo,
+			Heavy,
+			Slam,
+			Charge,
+			Dash,
+			Strafe,
+			Dodge,
+			Transform,
+			Roar,
+			PackCall
+		}
+
+		public ComponentHumanModel m_humanModel;
 		public enum Type
 		{
 			LaMuerteX,
@@ -110,6 +132,11 @@ namespace Game
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
 			m_chaseBehavior = Entity.FindComponent<ComponentChaseBehavior>();
 			m_herdBehavior = Entity.FindComponent<ComponentHerdBehavior>();
+			m_humanModel = Entity.FindComponent<ComponentHumanModel>();
+			if (m_humanModel != null)
+			{
+				m_humanModel.OnAnimate = AnimateMechanics;
+			}
 			CreatureType = valuesDictionary.GetValue<Type>("Type", Type.LaMuerteX);
 			if (m_herdBehavior != null)
 			{
@@ -121,6 +148,236 @@ namespace Game
 			}
 			ComponentHealth health = m_componentCreature.ComponentHealth;
 			health.Injured = (Action<Injury>)Delegate.Combine(health.Injured, new Action<Injury>(OnInjured));
+		}
+
+		public bool AnimateMechanics()
+		{
+			if (m_humanModel == null || m_componentCreature == null || m_componentCreature.ComponentHealth.Health <= 0f)
+			{
+				return false;
+			}
+			if (m_humanModel.m_bodyBone == null || m_humanModel.m_headBone == null || m_humanModel.m_hand1Bone == null || m_humanModel.m_hand2Bone == null || m_humanModel.m_leg1Bone == null || m_humanModel.m_leg2Bone == null)
+			{
+				return false;
+			}
+			Anim anim = Anim.None;
+			float phase = 0f;
+			if (m_transforming)
+			{
+				anim = Anim.Transform;
+				phase = 1f - m_transformTimer / 2f;
+			}
+			else if (m_roarTimer > 14.3f)
+			{
+				anim = Anim.Roar;
+				phase = (15f - m_roarTimer) / 0.7f;
+			}
+			else if (m_slamTimer > 6.5f)
+			{
+				anim = Anim.Slam;
+				phase = (7.5f - m_slamTimer) / 0.7f;
+			}
+			else if (m_packCallTimer > 11.4f)
+			{
+				anim = Anim.PackCall;
+				phase = (12f - m_packCallTimer) / 0.6f;
+			}
+			else if (m_summonTimer > 15.3f)
+			{
+				anim = Anim.SummonTombs;
+				phase = (16f - m_summonTimer) / 0.7f;
+			}
+			else if (m_rockTimer > 7.45f)
+			{
+				anim = Anim.RockThrow;
+				phase = (8f - m_rockTimer) / 0.55f;
+			}
+			else if (m_fireballTimer > 3f)
+			{
+				anim = Anim.FireballCast;
+				phase = (3.5f - m_fireballTimer) / 0.5f;
+			}
+			else if (m_scytheTimer > 1.15f)
+			{
+				anim = Anim.ScytheSlash;
+				phase = (1.6f - m_scytheTimer) / 0.45f;
+			}
+			else if (m_flameTimer > 2.05f)
+			{
+				anim = Anim.FlamePush;
+				phase = (2.5f - m_flameTimer) / 0.45f;
+			}
+			else if (m_chargeHitTimer > 0f)
+			{
+				anim = Anim.Charge;
+				phase = 1f - m_chargeHitTimer / 0.7f;
+			}
+			else if (m_dashCount > 0)
+			{
+				anim = Anim.Dash;
+				phase = MathUtils.Saturate(m_dashStepTimer / 0.35f);
+			}
+			else if (m_heavyTimer > 1.2f)
+			{
+				anim = Anim.Heavy;
+				phase = (1.7f - m_heavyTimer) / 0.5f;
+			}
+			else if (m_comboTimer > 0.25f)
+			{
+				anim = Anim.Combo;
+				phase = (0.6f - m_comboTimer) / 0.35f;
+			}
+			else if (m_rootTimer > 0f)
+			{
+				anim = Anim.Drain;
+				phase = MathUtils.Saturate(1f - m_rootTimer / 2.5f);
+			}
+			else if (m_dodgeTimer > 3.6f)
+			{
+				anim = Anim.Dodge;
+				phase = (4f - m_dodgeTimer) / 0.4f;
+			}
+			else if (m_strafeTimer > 1f)
+			{
+				anim = Anim.Strafe;
+				phase = (1.5f - m_strafeTimer) / 0.5f;
+			}
+			if (anim == Anim.None)
+			{
+				return false;
+			}
+			phase = MathUtils.Saturate(phase);
+			float swing = MathF.Sin(3.1415927f * phase);
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.35f, 0.1f);
+			Vector2 leg2 = new Vector2(-0.35f, -0.1f);
+			float bodyPitch = 0f;
+			float bodyRoll = 0f;
+			float bodyY = 0f;
+			float headPitch = 0f;
+			if (anim == Anim.RockThrow)
+			{
+				hand1 = new Vector2(-2.6f + 1.8f * phase, 0.2f);
+				hand2 = new Vector2(0.6f * swing, -0.4f);
+				bodyPitch = 0.25f * swing;
+			}
+			else if (anim == Anim.FireballCast)
+			{
+				hand1 = new Vector2(-1.5f * swing, 0.4f * swing);
+				hand2 = new Vector2(-1.5f * swing, -0.4f * swing);
+				bodyPitch = 0.15f * swing;
+			}
+			else if (anim == Anim.FlamePush)
+			{
+				hand1 = new Vector2(-1.7f * swing, 0.15f);
+				hand2 = new Vector2(-1.7f * swing, -0.15f);
+				bodyPitch = 0.35f * swing;
+			}
+			else if (anim == Anim.ScytheSlash)
+			{
+				float sweep = MathUtils.Lerp(-1.2f, 1.2f, phase);
+				hand1 = new Vector2(-1.4f * swing, sweep);
+				hand2 = new Vector2(-1.2f * swing, sweep * 0.8f);
+				bodyRoll = 0.4f * (phase - 0.5f);
+				bodyPitch = 0.2f * swing;
+			}
+			else if (anim == Anim.SummonTombs)
+			{
+				hand1 = new Vector2(-2.8f * swing, 0.5f * swing);
+				hand2 = new Vector2(-2.8f * swing, -0.5f * swing);
+				headPitch = -0.4f * swing;
+				bodyY = 0.1f * swing;
+			}
+			else if (anim == Anim.Drain)
+			{
+				float pulse = 0.5f + 0.5f * MathF.Sin(12.566371f * phase);
+				hand1 = new Vector2(-1.6f, 0.2f * pulse);
+				hand2 = new Vector2(-0.8f, -0.2f * pulse);
+				bodyPitch = 0.1f;
+			}
+			else if (anim == Anim.Combo)
+			{
+				if ((m_comboCount & 1) == 0)
+				{
+					hand1 = new Vector2(-2f * swing, 0.2f);
+					hand2 = new Vector2(-0.7f, -0.3f);
+				}
+				else
+				{
+					hand1 = new Vector2(-0.7f, 0.3f);
+					hand2 = new Vector2(-2f * swing, -0.2f);
+				}
+				bodyPitch = 0.2f * swing;
+			}
+			else if (anim == Anim.Heavy)
+			{
+				hand1 = new Vector2(-2.7f + 1.5f * phase, 0.3f);
+				hand2 = new Vector2(-2.7f + 1.5f * phase, -0.3f);
+				bodyPitch = 0.5f * swing;
+			}
+			else if (anim == Anim.Slam)
+			{
+				hand1 = new Vector2(-2.8f * (1f - phase) - 0.2f, 0.4f);
+				hand2 = new Vector2(-2.8f * (1f - phase) - 0.2f, -0.4f);
+				bodyPitch = 0.7f * phase;
+				bodyY = -0.25f * phase;
+				leg1 = new Vector2(0.6f, 0.2f);
+				leg2 = new Vector2(-0.6f, -0.2f);
+			}
+			else if (anim == Anim.Charge || anim == Anim.Dash)
+			{
+				float run = MathF.Sin(6.2831855f * m_humanModel.MovementAnimationPhase);
+				hand1 = new Vector2(0.9f, 0.3f);
+				hand2 = new Vector2(0.9f, -0.3f);
+				leg1 = new Vector2(0.9f * run, 0f);
+				leg2 = new Vector2(-0.9f * run, 0f);
+				bodyPitch = anim == Anim.Dash ? 0.7f : 0.55f;
+			}
+			else if (anim == Anim.Strafe || anim == Anim.Dodge)
+			{
+				hand1 = new Vector2(-0.4f * swing, 0.9f * swing);
+				hand2 = new Vector2(-0.4f * swing, -0.9f * swing);
+				bodyRoll = 0.45f * m_strafeSide * swing;
+				leg1 = new Vector2(0.2f, 0.4f * swing);
+				leg2 = new Vector2(-0.2f, -0.4f * swing);
+			}
+			else if (anim == Anim.Transform)
+			{
+				hand1 = new Vector2(-2.4f * swing, 0.8f * swing);
+				hand2 = new Vector2(-2.4f * swing, -0.8f * swing);
+				bodyRoll = 0.15f * MathF.Sin(40f * phase);
+				headPitch = -0.5f * swing;
+				bodyY = 0.15f * swing;
+			}
+			else if (anim == Anim.Roar)
+			{
+				hand1 = new Vector2(0.8f * swing, 1.2f * swing);
+				hand2 = new Vector2(0.8f * swing, -1.2f * swing);
+				bodyPitch = -0.25f * swing;
+				headPitch = -0.6f * swing;
+			}
+			else if (anim == Anim.PackCall)
+			{
+				hand1 = new Vector2(-2.8f * swing, 0.3f);
+				hand2 = new Vector2(0.4f * swing, -0.4f);
+				headPitch = -0.5f * swing;
+			}
+			Vector3 position = m_componentCreature.ComponentBody.Position;
+			position.Y += m_humanModel.Bob + bodyY;
+			float yaw = m_componentCreature.ComponentBody.Rotation.ToYawPitchRoll().X + m_humanModel.m_headingOffset;
+			Vector2 look = m_componentCreature.ComponentLocomotion.LookAngles;
+			m_humanModel.m_handAngles1 = hand1;
+			m_humanModel.m_handAngles2 = hand2;
+			m_humanModel.m_legAngles1 = leg1;
+			m_humanModel.m_legAngles2 = leg2;
+			m_humanModel.SetBoneTransform(m_humanModel.m_bodyBone.Index, new Matrix?(Matrix.CreateFromYawPitchRoll(yaw, bodyPitch, bodyRoll) * Matrix.CreateTranslation(position)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_headBone.Index, new Matrix?(Matrix.CreateRotationX(look.Y + headPitch) * Matrix.CreateRotationZ(0f - look.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_hand1Bone.Index, new Matrix?(Matrix.CreateRotationY(hand1.Y) * Matrix.CreateRotationX(hand1.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_hand2Bone.Index, new Matrix?(Matrix.CreateRotationY(hand2.Y) * Matrix.CreateRotationX(hand2.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_leg1Bone.Index, new Matrix?(Matrix.CreateRotationY(leg1.Y) * Matrix.CreateRotationX(leg1.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_leg2Bone.Index, new Matrix?(Matrix.CreateRotationY(leg2.Y) * Matrix.CreateRotationX(leg2.X)));
+			return true;
 		}
 
 		public void OnInjured(Injury injury)
