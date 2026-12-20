@@ -182,6 +182,7 @@ namespace Game
 			ModsManager.RegisterHook("CraftingRecipesManagerInitialize", this);
 			ModsManager.RegisterHook("ClothingProcessSlotItems", this);
 			ModsManager.RegisterHook("UpdatePlayerInputAim", this);
+			ModsManager.RegisterHook("OnAnimateModel", this);
 			// Reemplazar overlay de captura de pantalla
 			ReplaceScreenCaptureOverlay();
 		}
@@ -189,6 +190,23 @@ namespace Game
 		// ---------------------------------------------------------------------------------
 		// Métodos auxiliares privados
 		// ---------------------------------------------------------------------------------
+
+		public override void OnAnimateModel(ComponentModel componentModel, out bool skip)
+		{
+			skip = false;
+			ComponentHumanModel humanModel = componentModel as ComponentHumanModel;
+			if (humanModel == null)
+			{
+				return;
+			}
+			ComponentTumbasMoradasBehavior behavior = humanModel.Entity.FindComponent<ComponentTumbasMoradasBehavior>();
+			if (behavior == null)
+			{
+				return;
+			}
+			behavior.m_humanModel = humanModel;
+			skip = behavior.AnimateMechanics();
+		}
 
 		public override void MenuPlayMusic(out string musicPath)
 		{
