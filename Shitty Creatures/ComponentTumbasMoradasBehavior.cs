@@ -246,25 +246,25 @@ namespace Game
 			float damageFactor = m_companionAlive ? 1.15f : 1f;
 			if (!inWater && distance > 15f && distance < 32f && m_rockTimer <= 0f)
 			{
-				LaunchParticle(TumbasMoradasParticleSystem.Mode.Rock, target, 14f, 10f, 0.99f, false, 0.16f * damageFactor, 3f, "La Muerte X");
+				LaunchParticle(TumbasMoradasParticleSystem.Mode.Rock, target, 14f, 10f, 0.99f, false, 0.16f * damageFactor, 3f, "aplastado por una roca");
 				m_rockTimer = 8f;
 				return;
 			}
 			if (!inWater && m_componentCreature.ComponentHealth.Health < 0.5f && distance > 6f && distance < 28f && m_rockTimer <= 0f)
 			{
-				LaunchParticle(TumbasMoradasParticleSystem.Mode.Rock, target, 14f, 10f, 0.99f, false, 0.16f * damageFactor, 3f, "La Muerte X");
+				LaunchParticle(TumbasMoradasParticleSystem.Mode.Rock, target, 14f, 10f, 0.99f, false, 0.16f * damageFactor, 3f, "aplastado por una roca");
 				m_rockTimer = 8f;
 				return;
 			}
 			if (!inWater && distance > 8f && distance < 28f && m_fireballTimer <= 0f)
 			{
-				LaunchParticle(TumbasMoradasParticleSystem.Mode.Fireball, target, 16f, 0f, 1f, true, 0.10f * damageFactor, 0f, "La Muerte X");
+				LaunchParticle(TumbasMoradasParticleSystem.Mode.Fireball, target, 16f, 0f, 1f, true, 0.10f * damageFactor, 0f, "quemado por fuego morado");
 				m_fireballTimer = 3.5f;
 				return;
 			}
 			if (!inWater && distance <= 2.8f && m_flameTimer <= 0f && IsFacing(target, 0.3f))
 			{
-				target.ComponentHealth.Injure(0.03f * damageFactor, m_componentCreature, false, "La Muerte X");
+				target.ComponentHealth.Injure(0.03f * damageFactor, m_componentCreature, false, "quemado por llamas moradas");
 				target.ComponentBody.ApplyImpulse(DirectionTo(target) * 2f + Vector3.UnitY * 1f);
 				SpawnParticles(target.ComponentBody, 0.6f);
 				m_flameTimer = 2.5f;
@@ -280,37 +280,33 @@ namespace Game
 				if (m_drainTimer <= 0f)
 				{
 					m_drainTimer = 0.5f;
-					m_markedTarget.ComponentHealth.Injure(0.02f, m_componentCreature, false, "El Señor De Las Tumbas Moradas");
+					m_markedTarget.ComponentHealth.Injure(0.02f, m_componentCreature, false, "drenado hasta morir");
 					m_componentCreature.ComponentHealth.Heal(0.01f);
 				}
 			}
-			if (distance >= 5f && distance < 16f && m_summonTimer <= 0f)
+			if (distance >= 6f && distance < 15f && m_summonTimer <= 0f && m_tombs.Count < 2)
 			{
 				Vector3 forward = DirectionTo(target);
 				Vector3 right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitY));
 				Vector3 center = target.ComponentBody.Position;
 				int placed = 0;
-				if (PlaceTombAt(center + forward * 2.5f))
+				if (PlaceTombAt(center + right * 3f))
 				{
 					placed++;
 				}
-				if (PlaceTombAt(center - forward * 1.25f + right * 2.2f))
-				{
-					placed++;
-				}
-				if (PlaceTombAt(center - forward * 1.25f - right * 2.2f))
+				if (PlaceTombAt(center - right * 3f))
 				{
 					placed++;
 				}
 				SpawnParticles(m_componentCreature.ComponentBody, 1f);
-				m_summonTimer = placed > 0 ? 12f : 3f;
+				m_summonTimer = placed > 0 ? 16f : 3f;
 				m_scytheTimer = MathUtils.Max(m_scytheTimer, 1f);
 				return;
 			}
 			if (distance <= 3.2f && m_scytheTimer <= 0f && IsFacing(target, 0.2f))
 			{
 				float damage = m_vengeance ? 0.084f : 0.07f;
-				target.ComponentHealth.Injure(damage, m_componentCreature, false, "El Señor De Las Tumbas Moradas");
+				target.ComponentHealth.Injure(damage, m_componentCreature, false, "cortado por una guadaña");
 				if (m_markedTarget != target)
 				{
 					m_markedTarget = target;
@@ -360,7 +356,7 @@ namespace Game
 				}
 				if (distance <= 2.2f && m_comboTimer <= 0f)
 				{
-					target.ComponentHealth.Injure(0.02f, m_componentCreature, false, "Líder Calavérico Supremo");
+					target.ComponentHealth.Injure(0.02f, m_componentCreature, false, "golpeado por un cráneo");
 					SpawnParticles(target.ComponentBody, 0.4f);
 					m_comboCount++;
 					m_comboTimer = 0.6f;
@@ -382,7 +378,7 @@ namespace Game
 			{
 				if (distance <= 4f && m_slamTimer <= 0f)
 				{
-					DamageArea(m_componentCreature.ComponentBody.Position, 4f, 0.08f, 4f, 2f, "Líder Calavérico Supremo");
+					DamageArea(m_componentCreature.ComponentBody.Position, 4f, 0.08f, 4f, 2f, "aplastado contra el suelo");
 					SpawnParticles(m_componentCreature.ComponentBody, 0.8f);
 					m_slamTimer = 7f;
 					m_recoveryTimer = MathUtils.Max(m_recoveryTimer, 1.2f);
@@ -394,7 +390,7 @@ namespace Game
 				}
 				else if (distance <= 2.6f && m_heavyTimer <= 0f)
 				{
-					target.ComponentHealth.Injure(0.08f, m_componentCreature, false, "Líder Calavérico Supremo");
+					target.ComponentHealth.Injure(0.08f, m_componentCreature, false, "golpeado por un cráneo");
 					target.ComponentBody.ApplyImpulse(DirectionTo(target) * 4f + Vector3.UnitY * 1f);
 					m_heavyTimer = 1.6f;
 				}
@@ -413,7 +409,7 @@ namespace Game
 				}
 				else if (distance <= 2.2f && m_comboTimer <= 0f)
 				{
-					target.ComponentHealth.Injure(0.03f, m_componentCreature, false, "Líder Calavérico Supremo");
+					target.ComponentHealth.Injure(0.03f, m_componentCreature, false, "golpeado por un cráneo");
 					m_comboCount++;
 					m_comboTimer = 0.35f;
 					if (m_comboCount >= 2)
@@ -464,7 +460,7 @@ namespace Game
 			if ((m_moonForm == MoonForm.FullMoon || m_phase2) && distance <= 4.5f && m_slamTimer <= 0f)
 			{
 				float slamDamage = 0.10f * (1f + 0.2f * m_furyStacks);
-				DamageArea(m_componentCreature.ComponentBody.Position, 5f, slamDamage, 6f, 3f, "Líder Calavérico Supremo Alfa");
+				DamageArea(m_componentCreature.ComponentBody.Position, 5f, slamDamage, 6f, 3f, "aplastado contra el suelo");
 				SpawnParticles(m_componentCreature.ComponentBody, 0.8f);
 				m_slamTimer = 8f;
 				m_recoveryTimer = MathUtils.Max(m_recoveryTimer, 1.2f);
@@ -505,7 +501,7 @@ namespace Game
 				damage *= 1f + 0.2f * m_furyStacks;
 				if (CountEnemiesAround(3.5f) >= 2)
 				{
-					DamageArea(m_componentCreature.ComponentBody.Position, 3.5f, damage * 0.7f, 5f + m_furyStacks, 2f, "Líder Calavérico Supremo Alfa");
+					DamageArea(m_componentCreature.ComponentBody.Position, 3.5f, damage * 0.7f, 5f + m_furyStacks, 2f, "golpeado por un barrido");
 					SpawnParticles(m_componentCreature.ComponentBody, 0.8f);
 					m_furyStacks = 0;
 					m_huntSpeed = 0f;
@@ -513,7 +509,7 @@ namespace Game
 				}
 				else if (distance <= 2.6f)
 				{
-					target.ComponentHealth.Injure(damage, m_componentCreature, false, "Líder Calavérico Supremo Alfa");
+					target.ComponentHealth.Injure(damage, m_componentCreature, false, "golpeado por un cráneo");
 					target.ComponentBody.ApplyImpulse(DirectionTo(target) * (5f + m_furyStacks) + Vector3.UnitY * 2f);
 					if (m_furyStacks > 0)
 					{
@@ -599,7 +595,7 @@ namespace Game
 			}
 			if (m_chargeHitTimer > 0f && distance <= 2.6f)
 			{
-				target.ComponentHealth.Injure(m_chargeDamage, m_componentCreature, false, "Tumbas Moradas");
+				target.ComponentHealth.Injure(m_chargeDamage, m_componentCreature, false, "embestido");
 				target.ComponentBody.ApplyImpulse(DirectionTo(target) * 4f + Vector3.UnitY * 1f);
 				m_chargeDamage = 0f;
 				m_chargeHitTimer = 0f;
@@ -628,7 +624,7 @@ namespace Game
 			m_componentCreature.ComponentBody.ApplyImpulse(DirectionTo(target) * 8f + Vector3.UnitY * 1f);
 			if (distance <= 2.5f)
 			{
-				target.ComponentHealth.Injure(damage, m_componentCreature, false, "Tumbas Moradas");
+				target.ComponentHealth.Injure(damage, m_componentCreature, false, "atravesado en un dash");
 			}
 		}
 
@@ -705,11 +701,10 @@ namespace Game
 				tomb.X = x;
 				tomb.Y = y;
 				tomb.Z = z;
-				tomb.TimeLeft = 12f;
+				tomb.TimeLeft = 10f;
 				m_tombs.Add(tomb);
 				Vector3 center = new Vector3(x + 0.5f, y, z + 0.5f);
 				SpawnParticlesAt(center, 1f);
-				DamageArea(center, 3f, 0.03f, 4f, 2f, "El Señor De Las Tumbas Moradas");
 				return true;
 			}
 			return false;
@@ -725,7 +720,7 @@ namespace Game
 			bool tick = m_tombTickTimer <= 0f;
 			if (tick)
 			{
-				m_tombTickTimer = 1f;
+				m_tombTickTimer = 1.5f;
 			}
 			for (int i = m_tombs.Count - 1; i >= 0; i--)
 			{
@@ -735,7 +730,7 @@ namespace Game
 				int contents = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValue(tomb.X, tomb.Y, tomb.Z));
 				if (contents != TumbaMoradaBlock.Index)
 				{
-					BurstTomb(center);
+					SpawnParticlesAt(center, 0.7f);
 					m_tombs.RemoveAt(i);
 					continue;
 				}
@@ -749,10 +744,10 @@ namespace Game
 				if (tick)
 				{
 					SpawnParticlesAt(center, 0.7f);
-					int hits = DamageArea(center, 3.5f, 0.02f, -2.5f, 0f, "El Señor De Las Tumbas Moradas");
+					int hits = DamageArea(center, 3f, 0.01f, -1.2f, 0f, "drenado por una tumba morada");
 					if (hits > 0)
 					{
-						m_componentCreature.ComponentHealth.Heal(MathUtils.Min(hits, 2) * 0.003f);
+						m_componentCreature.ComponentHealth.Heal(MathUtils.Min(hits, 1) * 0.002f);
 					}
 				}
 			}
@@ -761,7 +756,7 @@ namespace Game
 		public void BurstTomb(Vector3 center)
 		{
 			SpawnParticlesAt(center, 1f);
-			DamageArea(center, 4f, 0.05f, 6f, 3f, "El Señor De Las Tumbas Moradas");
+			DamageArea(center, 3f, 0.02f, 3f, 1f, "alcanzado por el estallido de una tumba");
 		}
 
 		public void RemoveAllTombas()
