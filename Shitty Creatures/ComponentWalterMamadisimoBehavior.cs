@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Engine;
+using Engine.Graphics;
 using GameEntitySystem;
 using TemplatesDatabase;
 
 namespace Game
 {
-	public class ComponentWalterMamadisimoBehavior : ComponentBehavior, IUpdateable
+	public class ComponentWalterMamadisimoBehavior : ComponentBehavior, IUpdateable, IDrawable
 	{
 		public enum WalterPhase
 		{
@@ -39,6 +40,11 @@ namespace Game
 		public UpdateOrder UpdateOrder
 		{
 			get { return UpdateOrder.Default; }
+		}
+
+		public int[] DrawOrders
+		{
+			get { return new int[] { 1100 }; }
 		}
 
 		public override string DebugInfo
@@ -109,6 +115,7 @@ namespace Game
 					this.m_auraParticleSystem.IsStopped = true;
 				}
 				this.m_target = null;
+				this.UpdateRadiationExposure(dt);
 				this.EndAttack();
 				return;
 			}
@@ -119,6 +126,7 @@ namespace Game
 			this.UpdatePhase();
 			this.UpdateTarget(dt);
 			this.UpdateAura(dt);
+			this.UpdateRadiationExposure(dt);
 			if (this.m_attack != WalterAttack.Ninguno)
 			{
 				this.UpdateAttack(dt);
@@ -275,6 +283,79 @@ namespace Game
 					this.m_target.ComponentHealth.Injure(amount, this.m_componentCreature, false, LanguageControl.Get("ComponentWalterMamadisimoBehavior", 1));
 				}
 			}
+		}
+
+		public void UpdateRadiationExposure(float dt)
+		{
+			this.m_radiationMessageCooldownTime = MathUtils.Max(0f, this.m_radiationMessageCooldownTime - dt);
+			ComponentPlayer player = null;
+			float targetFactor = 0f;
+			float range = this.GetAuraRange();
+			if ((this.m_phase == WalterPhase.Fermentando || this.m_phase == WalterPhase.Mamadisimo) && range > 0f && this.IsValidCreatureTarget(this.m_target))
+			{
+				float distance = Vector3.Distance(this.m_componentBody.Position, this.m_target.ComponentBody.Position);
+				if (distance <= range)
+				{
+					player = this.m_target.Entity.FindComponent<ComponentPlayer>();
+					if (player != null)
+					{
+						float closeness = MathUtils.Saturate(1f - distance / range);
+						float phaseFactor = (this.m_phase == WalterPhase.Mamadisimo) ? 0.34f : 0.22f;
+						targetFactor = phaseFactor * (0.5f + 0.5f * closeness);
+					}
+				}
+			}
+			if (player != null)
+			{
+				this.m_exposedPlayer = player;
+			}
+			this.m_radiationExposureFactor = MathUtils.Saturate(this.m_radiationExposureFactor + 2f * dt * (targetFactor - this.m_radiationExposureFactor));
+			if (this.m_exposedPlayer == null)
+			{
+				this.m_wasPlayerExposed = false;
+				return;
+			}
+			if (targetFactor > 0f && !this.m_wasPlayerExposed && this.m_radiationMessageCooldownTime <= 0f && this.m_exposedPlayer.ComponentGui != null)
+			{
+				this.m_exposedPlayer.ComponentGui.DisplaySmallMessage(LanguageControl.Get("ComponentWalterMamadisimoBehavior", 4), new Color(120, 255, 80), true, false);
+				this.m_radiationMessageCooldownTime = 8f;
+			}
+			this.m_wasPlayerExposed = targetFactor > 0f;
+			if (this.m_radiationExposureFactor > 0.01f && this.m_exposedPlayer.ComponentScreenOverlays != null)
+			{
+				this.m_exposedPlayer.ComponentScreenOverlays.FloatingMessage = LanguageControl.Get("ComponentWalterMamadisimoBehavior", 5);
+				this.m_exposedPlayer.ComponentScreenOverlays.FloatingMessageFactor = MathUtils.Saturate(4f * (this.m_radiationExposureFactor - 0.1f));
+			}
+			if (targetFactor <= 0f && this.m_radiationExposureFactor <= 0.01f)
+			{
+				this.m_radiationExposureFactor = 0f;
+				this.m_exposedPlayer = null;
+			}
+		}
+
+		public void Draw(Camera camera, int drawOrder)
+		{
+			if (this.m_exposedPlayer == null || this.m_radiationExposureFactor <= 0.01f || this.m_exposedPlayer.GameWidget != camera.GameWidget)
+			{
+				return;
+			}
+			Vector2 viewportSize = camera.ViewportSize;
+			Vector2 vector = new Vector2(0f, 0f);
+			Vector2 vector2 = new Vector2(viewportSize.X, 0f);
+			Vector2 vector3 = new Vector2(viewportSize.X, viewportSize.Y);
+			Vector2 vector4 = new Vector2(0f, viewportSize.Y);
+			Vector2 p = new Vector2(viewportSize.X / 2f, viewportSize.Y / 2f);
+			Color color = new Color(120, 255, 80);
+			Color outerColor = color * MathUtils.Saturate(2f * this.m_radiationExposureFactor);
+			Color innerColor = color * this.m_radiationExposureFactor;
+			FlatBatch2D flatBatch2D = this.m_primitivesRenderer2D.FlatBatch(0, DepthStencilState.None, null, BlendState.AlphaBlend);
+			int count = flatBatch2D.TriangleVertices.Count;
+			flatBatch2D.QueueTriangle(vector, vector2, p, 0f, outerColor, outerColor, innerColor);
+			flatBatch2D.QueueTriangle(vector2, vector3, p, 0f, outerColor, outerColor, innerColor);
+			flatBatch2D.QueueTriangle(vector3, vector4, p, 0f, outerColor, outerColor, innerColor);
+			flatBatch2D.QueueTriangle(vector4, vector, p, 0f, outerColor, outerColor, innerColor);
+			flatBatch2D.TransformTriangles(camera.ViewportMatrix, count, -1);
+			flatBatch2D.Flush(true);
 		}
 
 		public void DecideAttack()
@@ -790,5 +871,10 @@ namespace Game
 		public float m_exhaustedTime;
 		public int m_provocationStacks;
 		public bool m_wasAirborne;
+		public ComponentPlayer m_exposedPlayer;
+		public float m_radiationExposureFactor;
+		public float m_radiationMessageCooldownTime;
+		public bool m_wasPlayerExposed;
+		public PrimitivesRenderer2D m_primitivesRenderer2D = new PrimitivesRenderer2D();
 	}
 }
