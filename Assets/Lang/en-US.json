@@ -1005,6 +1005,22 @@
       "Description": "An extremely poisonous material saturated with lethal toxins. It cannot be crafted and is mainly obtained as loot from venomous creatures such as Infected Normal 3, Infected Normal 4, Boomer 3, Flying Infected 2, Flying Infected Boss, Tank 3, and Tank Ghost 3. Alternatively, it can be purchased from shops or traded with Pirata Hostil Comerciante",
       "DisplayName": "Toxin"
     },
+    "TumbaMoradaBlock:0": {
+      "DisplayName": "Purple Tombstone",
+      "Description": "A purple-stained tombstone that is summoned during combat. While it remains, it pulses periodically, pulling in and draining anyone nearby. When broken or when it disappears, it explodes and knocks back those around it. Drops nothing when destroyed."
+    },
+    "TumbaMoradaBlock:1": {
+      "DisplayName": "Purple Tombstone",
+      "Description": "A purple-stained tombstone that is summoned during combat. While it remains, it pulses periodically, pulling in and draining anyone nearby. When broken or when it disappears, it explodes and knocks back those around it. Drops nothing when destroyed."
+    },
+    "TumbaMoradaBlock:2": {
+      "DisplayName": "Purple Tombstone",
+      "Description": "A purple-stained tombstone that is summoned during combat. While it remains, it pulses periodically, pulling in and draining anyone nearby. When broken or when it disappears, it explodes and knocks back those around it. Drops nothing when destroyed."
+    },
+    "TumbaMoradaBlock:3": {
+      "DisplayName": "Purple Tombstone",
+      "Description": "A purple-stained tombstone that is summoned during combat. While it remains, it pulses periodically, pulling in and draining anyone nearby. When broken or when it disappears, it explodes and knocks back those around it. Drops nothing when destroyed."
+    },
     "TridentBlock:0": {
       "CRDescription:0": "A historical weapon, a symbol of Poseidon and Neptune, that does so much damage?",
       "Description": "A legendary three-pronged spear historically associated with sea deities like Poseidon in Greek mythology, symbolizing dominion over the oceans. In ancient times, it was both a divine symbol and a formidable weapon used by warriors and sea gods alike. Forged from rare materials found in the deepest ocean trenches, this Trident channels the power of the tides. While it can be crafted using extremely expensive resources including iron blocks and enchanted marine crystals, the more direct method to obtain it is by defeating Hombre Agua in battle. Wield it to command respect on both land and sea.",
@@ -2021,6 +2037,21 @@
   "SubsystemSlingshotBlockBehavior": {
     "0": "No ammunition",
     "1": "You don't have any ammunition to shoot"
+  },
+  "TumbasMoradasDeaths": {
+    "0": "Crushed by a rock",
+    "1": "Burned by purple fire",
+    "2": "Burned by purple flames",
+    "3": "Drained to death",
+    "4": "Slashed by a scythe",
+    "5": "Struck by a skull",
+    "6": "Slammed into the ground",
+    "7": "Hit by a sweep",
+    "8": "Rammed",
+    "9": "Pierced during a dash",
+    "10": "Drained by a purple grave",
+    "11": "Caught in a grave explosion",
+    "12": "Struck by purple energy"
   },
   "TypesOfAchievements": {
     "Categories": [
