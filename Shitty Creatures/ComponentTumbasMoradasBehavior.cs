@@ -204,91 +204,92 @@ namespace Game
 			float headPitch = 0f;
 			if (anim == Anim.RockThrow)
 			{
-				hand1 = new Vector2(-3f + 2.4f * phase, 0.2f);
-				hand2 = new Vector2(0.8f * swing, -0.5f);
+				hand1 = new Vector2(3f - 2.4f * phase, 0.2f);
+				hand2 = new Vector2(-0.4f * swing, -0.3f);
 			}
 			else if (anim == Anim.FireballCast)
 			{
-				hand1 = new Vector2(-2f * swing, 0.5f * swing);
-				hand2 = new Vector2(-2f * swing, -0.5f * swing);
-				headPitch = 0.15f * swing;
+				hand1 = new Vector2(2f * swing, 0.5f * swing);
+				hand2 = new Vector2(2f * swing, -0.5f * swing);
+				headPitch = -0.15f * swing;
 			}
 			else if (anim == Anim.FlamePush)
 			{
-				hand1 = new Vector2(-2.1f * swing, 0.15f);
-				hand2 = new Vector2(-2.1f * swing, -0.15f);
+				hand1 = new Vector2(2.1f * swing, 0.15f);
+				hand2 = new Vector2(2.1f * swing, -0.15f);
 			}
 			else if (anim == Anim.ScytheSlash)
 			{
-				float sweep = MathUtils.Lerp(-1.5f, 1.5f, phase);
-				hand1 = new Vector2(-1.9f * swing, sweep);
-				hand2 = new Vector2(-1.7f * swing, sweep * 0.85f);
+				float sweep = MathUtils.Lerp(-0.7f, 0.7f, phase);
+				hand1 = new Vector2(1.9f * swing, sweep);
+				hand2 = new Vector2(1.7f * swing, sweep * 0.85f);
 			}
 			else if (anim == Anim.SummonTombs)
 			{
-				hand1 = new Vector2(-3.1f * swing, 0.6f * swing);
-				hand2 = new Vector2(-3.1f * swing, -0.6f * swing);
-				headPitch = -0.5f * swing;
+				hand1 = new Vector2(3f * swing, 0.6f * swing);
+				hand2 = new Vector2(3f * swing, -0.6f * swing);
+				headPitch = 0.5f * swing;
 			}
 			else if (anim == Anim.Drain)
 			{
 				float pulse = 0.5f + 0.5f * MathF.Sin(12.566371f * phase);
-				hand1 = new Vector2(-2f, 0.3f * pulse);
-				hand2 = new Vector2(-1f, -0.3f * pulse);
+				hand1 = new Vector2(2f, 0.3f * pulse);
+				hand2 = new Vector2(1f, -0.3f * pulse);
 			}
 			else if (anim == Anim.Combo)
 			{
+				float punch = (0f - MathUtils.DegToRad(90f)) * MathF.Sin(6.2831855f * MathUtils.Sigmoid(phase, 4f));
 				if ((m_comboCount & 1) == 0)
 				{
-					hand1 = new Vector2(-2f * swing, 0.2f);
-					hand2 = new Vector2(-0.7f, -0.3f);
+					hand1 = new Vector2(punch, 0.2f);
+					hand2 = new Vector2(0.7f, -0.3f);
 				}
 				else
 				{
-					hand1 = new Vector2(-0.7f, 0.3f);
-					hand2 = new Vector2(-2f * swing, -0.2f);
+					hand1 = new Vector2(0.7f, 0.3f);
+					hand2 = new Vector2(punch, -0.2f);
 				}
 			}
 			else if (anim == Anim.Heavy)
 			{
-				hand1 = new Vector2(-2.7f + 1.5f * phase, 0.3f);
-				hand2 = new Vector2(-2.7f + 1.5f * phase, -0.3f);
+				hand1 = new Vector2(2.7f - 1.5f * phase, 0.3f);
+				hand2 = new Vector2(2.7f - 1.5f * phase, -0.3f);
 			}
 			else if (anim == Anim.Slam)
 			{
-				hand1 = new Vector2(-2.8f * (1f - phase) - 0.2f, 0.4f);
-				hand2 = new Vector2(-2.8f * (1f - phase) - 0.2f, -0.4f);
-				headPitch = 0.3f * phase;
+				hand1 = new Vector2(2.8f * (1f - phase) + 0.2f, 0.4f);
+				hand2 = new Vector2(2.8f * (1f - phase) + 0.2f, -0.4f);
+				headPitch = -0.3f * phase;
 			}
 			else if (anim == Anim.Charge || anim == Anim.Dash)
 			{
 				hand1 = new Vector2(0.9f, 0.3f);
 				hand2 = new Vector2(0.9f, -0.3f);
-				headPitch = 0.2f;
+				headPitch = -0.2f;
 			}
 			else if (anim == Anim.Roar)
 			{
-				hand1 = new Vector2(0.8f * swing, 1.2f * swing);
-				hand2 = new Vector2(0.8f * swing, -1.2f * swing);
-				headPitch = -0.6f * swing;
+				hand1 = new Vector2(0.8f * swing, 0.7f * swing);
+				hand2 = new Vector2(0.8f * swing, -0.7f * swing);
+				headPitch = 0.6f * swing;
 			}
 			else if (anim == Anim.PackCall)
 			{
-				hand1 = new Vector2(-2.8f * swing, 0.3f);
+				hand1 = new Vector2(2.8f * swing, 0.3f);
 				hand2 = new Vector2(0.4f * swing, -0.4f);
-				headPitch = -0.5f * swing;
+				headPitch = 0.5f * swing;
 			}
 			else if (anim == Anim.Transform)
 			{
-				hand1 = new Vector2(-2.4f * swing, 0.8f * swing);
-				hand2 = new Vector2(-2.4f * swing, -0.8f * swing);
-				headPitch = -0.5f * swing;
+				hand1 = new Vector2(2.4f * swing, 0.6f * swing);
+				hand2 = new Vector2(2.4f * swing, -0.6f * swing);
+				headPitch = 0.5f * swing;
 			}
 			else if (anim == Anim.Strafe || anim == Anim.Dodge)
 			{
-				hand1 = new Vector2(0.6f * swing, 0.9f * swing);
-				hand2 = new Vector2(0.6f * swing, -0.9f * swing);
-				headPitch = 0.1f * swing;
+				hand1 = new Vector2(0.6f * swing, 0.6f * swing);
+				hand2 = new Vector2(0.6f * swing, -0.6f * swing);
+				headPitch = -0.1f * swing;
 			}
 			else
 			{
