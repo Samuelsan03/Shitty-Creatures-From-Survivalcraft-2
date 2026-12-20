@@ -655,6 +655,7 @@ namespace Game
 			system.IsIncendiary = incendiary;
 			system.Bodies = m_subsystemBodies;
 			system.TerrainSubsystem = m_subsystemTerrain;
+			system.ParticlesSubsystem = m_subsystemParticles;
 			system.Duration = 4f;
 			m_subsystemParticles.AddParticleSystem(system, false);
 		}
