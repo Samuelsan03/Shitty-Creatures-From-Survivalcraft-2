@@ -1282,7 +1282,7 @@ namespace Game
 				feather.Life += dt;
 				if (feather.Life > FlyingFeatherMaxLife)
 				{
-					DoFlyingFeatherImpact(feather.Position, feather.Target);
+					DoFlyingFeatherImpact(feather.Position);
 					m_flyingFeathers.RemoveAt(i);
 					continue;
 				}
@@ -1313,29 +1313,30 @@ namespace Game
 				}
 				if (hit)
 				{
-					DoFlyingFeatherImpact(feather.Position, feather.Target);
+					DoFlyingFeatherImpact(feather.Position);
 					m_flyingFeathers.RemoveAt(i);
 				}
 			}
 		}
 
-		private void DoFlyingFeatherImpact(Vector3 position, ComponentCreature directTarget)
+		private void DoFlyingFeatherImpact(Vector3 position)
 		{
 			SpawnFlyingFeatherBurst(position, Vector3.UnitY, 10, 5f, 0.28f);
 			// Estallido PROPIO del volador: sin presion, sin fuego
 			// y sin cadena de explosiones del sistema original.
 			DoFlyingFeatherBurst(position);
 			if (m_subsystemBodies == null) return;
-			// La salud usa el radio del estallido, no solo el de la pluma.
-			float radius = MathUtils.Max(FlyingFeatherRadius, MathUtils.Clamp(FlyingFeatherExplosionRadius, 0f, 4f));
+			// La salud llega un poco mas lejos que el corte de bloques:
+			// las particulas del estallido salen mas alla de 1.45 y
+			// estar cerca a ojo quedaba fuera del radio de daño.
+			float radius = MathUtils.Max(FlyingFeatherRadius, MathUtils.Clamp(FlyingFeatherExplosionRadius, 0f, 4f)) + 1f;
 			if (radius <= 0f) return;
 			foreach (ComponentBody body in m_subsystemBodies.Bodies)
 			{
 				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
-				ComponentCreature victimCreature = body.Entity.FindComponent<ComponentCreature>();
-				// El objetivo directo recibe el impacto aunque comparta categoria;
-				// los aliados de alrededor siguen protegidos del salpique.
-				if (victimCreature != null && victimCreature != directTarget && IsFlyingAlly(victimCreature)) continue;
+				// La explosion no distingue aliados: afecta a quien este
+				// cerca, sea o no el objetivo de la pluma. Solo se excluye
+				// el propio volador, arriba.
 				// Distancia al punto mas cercano del cuerpo, no a su centro:
 				// si explota en el suelo junto a los pies, tambien afecta.
 				BoundingBox box = body.BoundingBox;
@@ -1349,12 +1350,10 @@ namespace Game
 				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
 				if (health != null && health.Health > 0f)
 				{
-					// Injure con atacante no resta el monto tal cual: queda
-					// dividido entre AttackResilience, igual que compensa
-					// el pummel del Charger en este mismo archivo. Sin esto,
-					// 0.05 se quedaba en 0.05 / AttackResilience y no se notaba.
-					float resilience = MathUtils.Max(health.AttackResilience, 1f);
-					float amount = FlyingFeatherDamage * (0.5f + 0.5f * falloff) * resilience;
+					// Injury.Process resta el monto directo de Health (0..1),
+					// sin dividir entre AttackResilience. El monto va en
+					// fraccion de vida: 0.05 en el centro, 0.025 en el borde.
+					float amount = FlyingFeatherDamage * (0.5f + 0.5f * falloff);
 					health.Injure(amount, m_componentCreature, false,
 						string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 14), m_componentCreature?.DisplayName));
 				}
