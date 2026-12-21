@@ -464,7 +464,10 @@ namespace Game
 		public float FlyingFeatherCooldownMax = 5f;
 		public float FlyingFeatherGravity = 9f;
 		public float FlyingFeatherMaxLife = 1.6f;
-		public float FlyingFeatherExplosionPressure = 18f;
+		// Estallido PROPIO de la pluma: sin depender de la explosion original.
+		public float FlyingFeatherExplosionRadius = 1.45f;
+		public float FlyingFeatherExplosionCut = 12f;
+		public bool FlyingFeatherExplosionBreaksBlocks = true;
 
 		public float FlyingScreechRadius = 6f;
 		public float FlyingScreechDamage = 0.04f;
@@ -771,7 +774,6 @@ namespace Game
 				m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
 				m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
 				m_subsystemNoise = base.Project.FindSubsystem<SubsystemNoise>(true);
-				m_subsystemExplosions = base.Project.FindSubsystem<SubsystemExplosions>(true);
 
 				FlyingDiveMinRange = valuesDictionary.GetValue<float>("FlyingDiveMinRange", FlyingDiveMinRange);
 				FlyingDiveMaxRange = valuesDictionary.GetValue<float>("FlyingDiveMaxRange", FlyingDiveMaxRange);
@@ -810,7 +812,9 @@ namespace Game
 				FlyingFeatherCooldownMax = valuesDictionary.GetValue<float>("FlyingFeatherCooldownMax", FlyingFeatherCooldownMax);
 				FlyingFeatherGravity = valuesDictionary.GetValue<float>("FlyingFeatherGravity", FlyingFeatherGravity);
 				FlyingFeatherMaxLife = valuesDictionary.GetValue<float>("FlyingFeatherMaxLife", FlyingFeatherMaxLife);
-				FlyingFeatherExplosionPressure = valuesDictionary.GetValue<float>("FlyingFeatherExplosionPressure", FlyingFeatherExplosionPressure);
+				FlyingFeatherExplosionRadius = valuesDictionary.GetValue<float>("FlyingFeatherExplosionRadius", FlyingFeatherExplosionRadius);
+				FlyingFeatherExplosionCut = valuesDictionary.GetValue<float>("FlyingFeatherExplosionCut", FlyingFeatherExplosionCut);
+				FlyingFeatherExplosionBreaksBlocks = valuesDictionary.GetValue<bool>("FlyingFeatherExplosionBreaksBlocks", FlyingFeatherExplosionBreaksBlocks);
 
 				FlyingScreechRadius = valuesDictionary.GetValue<float>("FlyingScreechRadius", FlyingScreechRadius);
 				FlyingScreechDamage = valuesDictionary.GetValue<float>("FlyingScreechDamage", FlyingScreechDamage);
@@ -1278,7 +1282,7 @@ namespace Game
 				feather.Life += dt;
 				if (feather.Life > FlyingFeatherMaxLife)
 				{
-					DoFlyingFeatherImpact(feather.Position);
+					DoFlyingFeatherImpact(feather.Position, feather.Target);
 					m_flyingFeathers.RemoveAt(i);
 					continue;
 				}
@@ -1309,47 +1313,111 @@ namespace Game
 				}
 				if (hit)
 				{
-					DoFlyingFeatherImpact(feather.Position);
+					DoFlyingFeatherImpact(feather.Position, feather.Target);
 					m_flyingFeathers.RemoveAt(i);
 				}
 			}
 		}
 
-		private void DoFlyingFeatherImpact(Vector3 position)
+		private void DoFlyingFeatherImpact(Vector3 position, ComponentCreature directTarget)
 		{
 			SpawnFlyingFeatherBurst(position, Vector3.UnitY, 10, 5f, 0.28f);
-			// Explosion original del juego, igual que en CreateNormalExplosion del Boomer.
-			// false = no incendiaria, la descripcion no dice fuego.
-			if (m_subsystemExplosions != null && FlyingFeatherExplosionPressure > 0f)
-			{
-				int x = (int)MathUtils.Floor(position.X);
-				int y = (int)MathUtils.Floor(position.Y);
-				int z = (int)MathUtils.Floor(position.Z);
-				m_subsystemExplosions.AddExplosion(x, y, z, FlyingFeatherExplosionPressure, false, false);
-			}
-			if (m_subsystemBodies == null || FlyingFeatherRadius <= 0f) return;
-			float radiusSq = FlyingFeatherRadius * FlyingFeatherRadius;
+			// Estallido PROPIO del volador: sin presion, sin fuego
+			// y sin cadena de explosiones del sistema original.
+			DoFlyingFeatherBurst(position);
+			if (m_subsystemBodies == null) return;
+			// La salud usa el radio del estallido, no solo el de la pluma.
+			float radius = MathUtils.Max(FlyingFeatherRadius, MathUtils.Clamp(FlyingFeatherExplosionRadius, 0f, 4f));
+			if (radius <= 0f) return;
 			foreach (ComponentBody body in m_subsystemBodies.Bodies)
 			{
 				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
 				ComponentCreature victimCreature = body.Entity.FindComponent<ComponentCreature>();
-				if (victimCreature != null && IsFlyingAlly(victimCreature)) continue;
-				Vector3 center = body.BoundingBox.Center();
-				Vector3 offset = center - position;
-				float distSq = offset.LengthSquared();
-				if (distSq > radiusSq) continue;
-				float dist = MathUtils.Sqrt(distSq);
-				float falloff = 1f - (dist / MathUtils.Max(FlyingFeatherRadius, 0.001f));
+				// El objetivo directo recibe el impacto aunque comparta categoria;
+				// los aliados de alrededor siguen protegidos del salpique.
+				if (victimCreature != null && victimCreature != directTarget && IsFlyingAlly(victimCreature)) continue;
+				// Distancia al punto mas cercano del cuerpo, no a su centro:
+				// si explota en el suelo junto a los pies, tambien afecta.
+				BoundingBox box = body.BoundingBox;
+				Vector3 closest = new Vector3(
+					MathUtils.Clamp(position.X, box.Min.X, box.Max.X),
+					MathUtils.Clamp(position.Y, box.Min.Y, box.Max.Y),
+					MathUtils.Clamp(position.Z, box.Min.Z, box.Max.Z));
+				float dist = Vector3.Distance(position, closest);
+				if (dist > radius) continue;
+				float falloff = 1f - (dist / radius);
 				ComponentHealth health = body.Entity.FindComponent<ComponentHealth>();
 				if (health != null && health.Health > 0f)
-					health.Injure(FlyingFeatherDamage * (0.5f + 0.5f * falloff), m_componentCreature, false,
-						string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 14), m_componentCreature?.DisplayName));
-				if (dist > 0.001f && FlyingFeatherForce > 0f)
 				{
-					Vector3 dir = offset / dist;
+					// Injure con atacante no resta el monto tal cual: queda
+					// dividido entre AttackResilience, igual que compensa
+					// el pummel del Charger en este mismo archivo. Sin esto,
+					// 0.05 se quedaba en 0.05 / AttackResilience y no se notaba.
+					float resilience = MathUtils.Max(health.AttackResilience, 1f);
+					float amount = FlyingFeatherDamage * (0.5f + 0.5f * falloff) * resilience;
+					health.Injure(amount, m_componentCreature, false,
+						string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 14), m_componentCreature?.DisplayName));
+				}
+				if (FlyingFeatherForce > 0f)
+				{
+					Vector3 dir = box.Center() - position;
 					dir.Y += 0.2f;
-					if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
+					dir = (dir.LengthSquared() > 0.001f) ? Vector3.Normalize(dir) : Vector3.UnitY;
 					body.ApplyImpulse(dir * FlyingFeatherForce * (0.4f + 0.6f * falloff));
+				}
+			}
+		}
+
+		// ---------- Estallido propio de la pluma ----------
+		// Regla nuestra, no la del juego: esfera de corte dorada.
+		// Sin propagacion de presion, sin prender fuego, sin explotar
+		// bloques explosivos en cadena y sin escombros-proyectil.
+		private void DoFlyingFeatherBurst(Vector3 position)
+		{
+			float radius = MathUtils.Clamp(FlyingFeatherExplosionRadius, 0f, 4f);
+			if (radius <= 0f) return;
+			SpawnFlyingFeatherExplosion(position, radius);
+			if (m_subsystemAudio != null)
+				m_subsystemAudio.PlaySound("Audio/Shapeshift", 1f, m_random.Float(-0.1f, 0.1f), position, 14f, true);
+			if (m_subsystemNoise != null)
+				m_subsystemNoise.MakeNoise(position, 0.55f, 16f);
+			if (FlyingFeatherExplosionBreaksBlocks)
+				BreakFlyingFeatherBlocks(position, radius);
+		}
+
+		private void BreakFlyingFeatherBlocks(Vector3 position, float radius)
+		{
+			if (m_subsystemTerrain == null || m_subsystemTerrain.Terrain == null) return;
+			float cut = MathUtils.Max(FlyingFeatherExplosionCut, 0f);
+			if (cut <= 0f) return;
+			int cx = Terrain.ToCell(position.X);
+			int cy = Terrain.ToCell(position.Y);
+			int cz = Terrain.ToCell(position.Z);
+			int r = (int)MathUtils.Ceiling(radius);
+			for (int dx = -r; dx <= r; dx++)
+			{
+				for (int dy = -r; dy <= r; dy++)
+				{
+					for (int dz = -r; dz <= r; dz++)
+					{
+						int x = cx + dx;
+						int y = cy + dy;
+						int z = cz + dz;
+						Vector3 cellCenter = new Vector3(x + 0.5f, y + 0.5f, z + 0.5f);
+						float dist = Vector3.Distance(position, cellCenter);
+						if (dist > radius) continue;
+						if (!m_subsystemTerrain.Terrain.IsCellValid(x, y, z)) continue;
+						int value = m_subsystemTerrain.Terrain.GetCellValue(x, y, z);
+						if (value == 0) continue;
+						Block block = BlocksManager.Blocks[Terrain.ExtractContents(value)];
+						// Solo solidos rompibles: no borra agua/lava ni indestructibles.
+						if (!block.IsCollidable_(value)) continue;
+						if (block.DigResilience < 0f) continue;
+						float falloff = 1f - (dist / radius);
+						float localCut = cut * (0.25f + 0.75f * falloff);
+						if (block.DigResilience > localCut) continue;
+						m_subsystemTerrain.DestroyCell(0, x, y, z, 0, false, false);
+					}
 				}
 			}
 		}
@@ -1467,6 +1535,14 @@ namespace Game
 			if (m_subsystemParticles == null) return;
 			FlyingFeatherParticleSystem system = new FlyingFeatherParticleSystem();
 			system.EmitBurst(position, direction, count, speed, size);
+			m_subsystemParticles.AddParticleSystem(system, false);
+		}
+
+		private void SpawnFlyingFeatherExplosion(Vector3 position, float radius)
+		{
+			if (m_subsystemParticles == null) return;
+			FlyingFeatherExplosionParticleSystem system = new FlyingFeatherExplosionParticleSystem();
+			system.EmitBurst(position, radius);
 			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
