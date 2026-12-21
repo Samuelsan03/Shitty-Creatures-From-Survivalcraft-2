@@ -3,10 +3,11 @@ using System.Collections.Generic;
 using Engine;
 using GameEntitySystem;
 using TemplatesDatabase;
+using Engine.Graphics;
 
 namespace Game
 {
-	public class ComponentTumbasMoradasBehavior : ComponentBehavior, IUpdateable
+	public class ComponentTumbasMoradasBehavior : ComponentBehavior, IUpdateable, IDrawable
 	{
 		public enum Anim
 		{
@@ -28,7 +29,13 @@ namespace Game
 			Roar,
 			PackCall
 		}
+		public float m_overlayFactor;
+		public ComponentPlayer m_overlayPlayer;
 
+		public int[] DrawOrders
+		{
+			get { return new int[] { 1102 }; }
+		}
 		public ComponentHumanModel m_humanModel;
 		public Anim m_anim = Anim.None;
 		public float m_animTime;
@@ -349,6 +356,8 @@ namespace Game
 			}
 			if (m_componentCreature.ComponentHealth.Health <= 0f)
 			{
+				m_overlayFactor = 0f;
+				m_overlayPlayer = null;
 				if (!m_tombsCleaned)
 				{
 					m_tombsCleaned = true;
@@ -359,6 +368,7 @@ namespace Game
 			CaptureBase();
 			EnsureAnimationHook();
 			DecrementTimers(dt);
+			UpdatePlayerOverlay(dt);
 			UpdateTombas(dt);
 			m_moonCheckTimer -= dt;
 			if (m_moonCheckTimer <= 0f)
@@ -428,28 +438,28 @@ namespace Game
 			float damageFactor = m_companionAlive ? 1.15f : 1f;
 			if (!inWater && distance > 15f && distance < 32f && m_rockTimer <= 0f)
 			{
-				LaunchParticle(TumbasMoradasParticleSystem.Mode.Rock, target, 14f, 10f, 0.99f, false, 0.16f * damageFactor, 3f, LanguageControl.Get("TumbasMoradasDeaths", 0));
+				LaunchParticle(TumbasMoradasParticleSystem.Mode.Rock, target, 14f, 10f, 0.99f, false, 0.16f * damageFactor, 3f, LanguageControl.Get("ComponentTumbasMoradasBehavior", 0));
 				PlayAnim(Anim.RockThrow, 0.8f);
 				m_rockTimer = 8f;
 				return;
 			}
 			if (!inWater && m_componentCreature.ComponentHealth.Health < 0.5f && distance > 6f && distance < 28f && m_rockTimer <= 0f)
 			{
-				LaunchParticle(TumbasMoradasParticleSystem.Mode.Rock, target, 14f, 10f, 0.99f, false, 0.16f * damageFactor, 3f, LanguageControl.Get("TumbasMoradasDeaths", 0));
+				LaunchParticle(TumbasMoradasParticleSystem.Mode.Rock, target, 14f, 10f, 0.99f, false, 0.16f * damageFactor, 3f, LanguageControl.Get("ComponentTumbasMoradasBehavior", 0));
 				PlayAnim(Anim.RockThrow, 0.8f);
 				m_rockTimer = 8f;
 				return;
 			}
 			if (!inWater && distance > 8f && distance < 28f && m_fireballTimer <= 0f)
 			{
-				LaunchParticle(TumbasMoradasParticleSystem.Mode.Fireball, target, 16f, 0f, 1f, true, 0.10f * damageFactor, 0f, LanguageControl.Get("TumbasMoradasDeaths", 1));
+				LaunchParticle(TumbasMoradasParticleSystem.Mode.Fireball, target, 16f, 0f, 1f, true, 0.10f * damageFactor, 0f, LanguageControl.Get("ComponentTumbasMoradasBehavior", 1));
 				PlayAnim(Anim.FireballCast, 0.8f);
 				m_fireballTimer = 3.5f;
 				return;
 			}
 			if (!inWater && distance <= 2.8f && m_flameTimer <= 0f && IsFacing(target, 0.3f))
 			{
-				target.ComponentHealth.Injure(0.03f * damageFactor, m_componentCreature, false, LanguageControl.Get("TumbasMoradasDeaths", 2));
+				target.ComponentHealth.Injure(0.03f * damageFactor, m_componentCreature, false, LanguageControl.Get("ComponentTumbasMoradasBehavior", 2));
 				target.ComponentBody.ApplyImpulse(DirectionTo(target) * 2f + Vector3.UnitY * 1f);
 				SpawnParticles(target.ComponentBody, 0.6f);
 				PlayAnim(Anim.FlamePush, 0.7f);
@@ -466,7 +476,7 @@ namespace Game
 				if (m_drainTimer <= 0f)
 				{
 					m_drainTimer = 0.5f;
-					m_markedTarget.ComponentHealth.Injure(0.02f, m_componentCreature, false, LanguageControl.Get("TumbasMoradasDeaths", 3));
+					m_markedTarget.ComponentHealth.Injure(0.02f, m_componentCreature, false, LanguageControl.Get("ComponentTumbasMoradasBehavior", 3));
 					m_componentCreature.ComponentHealth.Heal(0.01f);
 				}
 			}
@@ -493,7 +503,7 @@ namespace Game
 			if (distance <= 3.2f && m_scytheTimer <= 0f && IsFacing(target, 0.2f))
 			{
 				float damage = m_vengeance ? 0.084f : 0.07f;
-				target.ComponentHealth.Injure(damage, m_componentCreature, false, LanguageControl.Get("TumbasMoradasDeaths", 4));
+				target.ComponentHealth.Injure(damage, m_componentCreature, false, LanguageControl.Get("ComponentTumbasMoradasBehavior", 4));
 				PlayAnim(Anim.ScytheSlash, 0.7f);
 				if (m_markedTarget != target)
 				{
@@ -546,7 +556,7 @@ namespace Game
 				}
 				if (distance <= 2.2f && m_comboTimer <= 0f)
 				{
-					target.ComponentHealth.Injure(0.02f, m_componentCreature, false, LanguageControl.Get("TumbasMoradasDeaths", 5));
+					target.ComponentHealth.Injure(0.02f, m_componentCreature, false, LanguageControl.Get("ComponentTumbasMoradasBehavior", 5));
 					SpawnParticles(target.ComponentBody, 0.4f);
 					m_comboCount++;
 					m_comboTimer = 0.6f;
@@ -570,7 +580,7 @@ namespace Game
 			{
 				if (distance <= 4f && m_slamTimer <= 0f)
 				{
-					DamageArea(m_componentCreature.ComponentBody.Position, 4f, 0.08f, 4f, 2f, LanguageControl.Get("TumbasMoradasDeaths", 6));
+					DamageArea(m_componentCreature.ComponentBody.Position, 4f, 0.08f, 4f, 2f, LanguageControl.Get("ComponentTumbasMoradasBehavior", 6));
 					SpawnParticles(m_componentCreature.ComponentBody, 0.8f);
 					m_slamTimer = 7f;
 					PlayAnim(Anim.Slam, 0.7f);
@@ -583,7 +593,7 @@ namespace Game
 				}
 				else if (distance <= 2.6f && m_heavyTimer <= 0f)
 				{
-					target.ComponentHealth.Injure(0.08f, m_componentCreature, false, LanguageControl.Get("TumbasMoradasDeaths", 5));
+					target.ComponentHealth.Injure(0.08f, m_componentCreature, false, LanguageControl.Get("ComponentTumbasMoradasBehavior", 5));
 					target.ComponentBody.ApplyImpulse(DirectionTo(target) * 4f + Vector3.UnitY * 1f);
 					m_heavyTimer = 1.6f;
 				}
@@ -602,7 +612,7 @@ namespace Game
 				}
 				else if (distance <= 2.2f && m_comboTimer <= 0f)
 				{
-					target.ComponentHealth.Injure(0.03f, m_componentCreature, false, LanguageControl.Get("TumbasMoradasDeaths", 5));
+					target.ComponentHealth.Injure(0.03f, m_componentCreature, false, LanguageControl.Get("ComponentTumbasMoradasBehavior", 5));
 					m_comboCount++;
 					m_comboTimer = 0.35f;
 					PlayAnim(Anim.Combo, 0.35f);
@@ -655,7 +665,7 @@ namespace Game
 			if ((m_moonForm == MoonForm.FullMoon || m_phase2) && distance <= 4.5f && m_slamTimer <= 0f)
 			{
 				float slamDamage = 0.10f * (1f + 0.2f * m_furyStacks);
-				DamageArea(m_componentCreature.ComponentBody.Position, 5f, slamDamage, 6f, 3f, LanguageControl.Get("TumbasMoradasDeaths", 6));
+				DamageArea(m_componentCreature.ComponentBody.Position, 5f, slamDamage, 6f, 3f, LanguageControl.Get("ComponentTumbasMoradasBehavior", 6));
 				SpawnParticles(m_componentCreature.ComponentBody, 0.8f);
 				m_slamTimer = 8f;
 				PlayAnim(Anim.Slam, 0.7f);
@@ -698,7 +708,7 @@ namespace Game
 				damage *= 1f + 0.2f * m_furyStacks;
 				if (CountEnemiesAround(3.5f) >= 2)
 				{
-					DamageArea(m_componentCreature.ComponentBody.Position, 3.5f, damage * 0.7f, 5f + m_furyStacks, 2f, LanguageControl.Get("TumbasMoradasDeaths", 7));
+					DamageArea(m_componentCreature.ComponentBody.Position, 3.5f, damage * 0.7f, 5f + m_furyStacks, 2f, LanguageControl.Get("ComponentTumbasMoradasBehavior", 7));
 					SpawnParticles(m_componentCreature.ComponentBody, 0.8f);
 					m_furyStacks = 0;
 					m_huntSpeed = 0f;
@@ -707,7 +717,7 @@ namespace Game
 				}
 				else if (distance <= 2.6f)
 				{
-					target.ComponentHealth.Injure(damage, m_componentCreature, false, LanguageControl.Get("TumbasMoradasDeaths", 5));
+					target.ComponentHealth.Injure(damage, m_componentCreature, false, LanguageControl.Get("ComponentTumbasMoradasBehavior", 5));
 					target.ComponentBody.ApplyImpulse(DirectionTo(target) * (5f + m_furyStacks) + Vector3.UnitY * 2f);
 					if (m_furyStacks > 0)
 					{
@@ -795,7 +805,7 @@ namespace Game
 			}
 			if (m_chargeHitTimer > 0f && distance <= 2.6f)
 			{
-				target.ComponentHealth.Injure(m_chargeDamage, m_componentCreature, false, LanguageControl.Get("TumbasMoradasDeaths", 8));
+				target.ComponentHealth.Injure(m_chargeDamage, m_componentCreature, false, LanguageControl.Get("ComponentTumbasMoradasBehavior", 8));
 				target.ComponentBody.ApplyImpulse(DirectionTo(target) * 4f + Vector3.UnitY * 1f);
 				m_chargeDamage = 0f;
 				m_chargeHitTimer = 0f;
@@ -825,7 +835,7 @@ namespace Game
 			m_componentCreature.ComponentBody.ApplyImpulse(DirectionTo(target) * 8f + Vector3.UnitY * 1f);
 			if (distance <= 2.5f)
 			{
-				target.ComponentHealth.Injure(damage, m_componentCreature, false, LanguageControl.Get("TumbasMoradasDeaths", 9));
+				target.ComponentHealth.Injure(damage, m_componentCreature, false, LanguageControl.Get("ComponentTumbasMoradasBehavior", 9));
 			}
 		}
 
@@ -945,7 +955,7 @@ namespace Game
 				if (tick)
 				{
 					SpawnParticlesAt(center, 0.7f);
-					int hits = DamageArea(center, 3f, 0.01f, -1.2f, 0f, LanguageControl.Get("TumbasMoradasDeaths", 10));
+					int hits = DamageArea(center, 3f, 0.01f, -1.2f, 0f, LanguageControl.Get("ComponentTumbasMoradasBehavior", 10));
 					if (hits > 0)
 					{
 						m_componentCreature.ComponentHealth.Heal(MathUtils.Min(hits, 1) * 0.002f);
@@ -1362,6 +1372,97 @@ namespace Game
 				return m_anim;
 			}
 			return Anim.None;
+		}
+
+		public void UpdatePlayerOverlay(float dt)
+		{
+			ComponentPlayer player = m_markedTarget as ComponentPlayer;
+			if (player == null)
+			{
+				player = m_vengeanceTarget as ComponentPlayer;
+			}
+			if (player == null && m_chaseBehavior != null)
+			{
+				player = m_chaseBehavior.Target as ComponentPlayer;
+			}
+			float targetFactor = 0f;
+			if (player != null && player.ComponentHealth.Health > 0f)
+			{
+				float distance = Vector3.Distance(m_componentCreature.ComponentBody.Position, player.ComponentBody.Position);
+				float rangeFactor = 0f;
+				if (CreatureType == Type.ElSenorDeLasTumbasMoradas)
+				{
+					if (m_chaseBehavior != null && m_chaseBehavior.Target == player)
+					{
+						targetFactor = 0.25f;
+					}
+					if (m_rootTimer > 0f && m_markedTarget == player)
+					{
+						targetFactor = 0.85f + 0.15f * MathF.Sin((2.5f - m_rootTimer) * 12f);
+					}
+					else if (m_markedTarget == player && m_marks == 1)
+					{
+						targetFactor = 0.35f;
+					}
+					else if (m_markedTarget == player && m_marks >= 2)
+					{
+						targetFactor = 0.6f;
+					}
+					if (m_vengeance && m_vengeanceTarget == player)
+					{
+						targetFactor = MathUtils.Max(targetFactor, 0.45f);
+					}
+					rangeFactor = MathUtils.Saturate(1f - (distance - 8f) / 12f);
+				}
+				else if (CreatureType == Type.LaMuerteX)
+				{
+					if (m_fireballTimer > 3f || m_flameTimer > 2.05f || m_rockTimer > 7.45f)
+					{
+						targetFactor = 0.5f;
+					}
+					rangeFactor = MathUtils.Saturate(1f - (distance - 16f) / 16f);
+				}
+				targetFactor *= rangeFactor;
+			}
+			m_overlayFactor = MathUtils.Saturate(m_overlayFactor + 2f * dt * (targetFactor - m_overlayFactor));
+			if (m_overlayFactor <= 0.01f)
+			{
+				m_overlayFactor = 0f;
+				m_overlayPlayer = null;
+				return;
+			}
+			m_overlayPlayer = player;
+			if (player == null || player.ComponentScreenOverlays == null)
+			{
+				return;
+			}
+			if (CreatureType == Type.ElSenorDeLasTumbasMoradas && m_overlayFactor > 0.15f)
+			{
+				if (m_rootTimer > 0f && m_markedTarget == player)
+				{
+					ComponentScreenOverlays overlays = player.ComponentScreenOverlays;
+					overlays.FloatingMessage = LanguageControl.Get("ComponentTumbasMoradasBehavior", 13);
+					overlays.FloatingMessageFactor = MathUtils.Saturate(2f * (m_overlayFactor - 0.5f));
+				}
+			}
+		}
+
+		public void Draw(Camera camera, int drawOrder)
+		{
+			if (m_overlayPlayer == null || m_overlayFactor <= 0.01f || m_overlayPlayer.ComponentScreenOverlays == null)
+			{
+				return;
+			}
+			if (m_componentCreature == null || m_componentCreature.ComponentHealth.Health <= 0f)
+			{
+				return;
+			}
+			if (m_overlayPlayer.GameWidget != camera.GameWidget)
+			{
+				return;
+			}
+			float innerFactor = MathUtils.Saturate(2f * (m_overlayFactor - 0.5f));
+			m_overlayPlayer.ComponentScreenOverlays.DrawOverlay(camera, new Color(110, 50, 190), innerFactor, m_overlayFactor);
 		}
 
 		public class PlacedTomb
