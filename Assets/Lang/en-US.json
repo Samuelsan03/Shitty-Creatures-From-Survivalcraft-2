@@ -1203,6 +1203,22 @@
     "14": "Hit by a feather from {0}",
     "15": "Stunned by the shriek of {0}"
   },
+  "ComponentTumbasMoradasBehavior": {
+    "0": "Crushed by a rock",
+    "1": "Burned by purple fire",
+    "2": "Burned by purple flames",
+    "3": "Drained to death",
+    "4": "Slashed by a scythe",
+    "5": "Struck by a skull",
+    "6": "Slammed into the ground",
+    "7": "Hit by a sweep",
+    "8": "Rammed",
+    "9": "Pierced during a dash",
+    "10": "Drained by a purple grave",
+    "11": "Caught in a grave explosion",
+    "12": "Struck by purple energy",
+    "13": "The Muerte herd is draining you"
+  },
   "ComponentWalterMamadisimoBehavior": {
     "0": "Coughing up Chernobyl curds",
     "1": "Fermented by Walter's radioactive milk",
@@ -2045,21 +2061,6 @@
   "SubsystemSlingshotBlockBehavior": {
     "0": "No ammunition",
     "1": "You don't have any ammunition to shoot"
-  },
-  "TumbasMoradasDeaths": {
-    "0": "Crushed by a rock",
-    "1": "Burned by purple fire",
-    "2": "Burned by purple flames",
-    "3": "Drained to death",
-    "4": "Slashed by a scythe",
-    "5": "Struck by a skull",
-    "6": "Slammed into the ground",
-    "7": "Hit by a sweep",
-    "8": "Rammed",
-    "9": "Pierced during a dash",
-    "10": "Drained by a purple grave",
-    "11": "Caught in a grave explosion",
-    "12": "Struck by purple energy"
   },
   "TypesOfAchievements": {
     "Categories": [
