@@ -313,6 +313,11 @@ namespace Game
 
 		public void OnInjured(Injury injury)
 		{
+			if (m_componentCreature != null && m_componentCreature.ComponentHealth.Health <= 0f)
+			{
+				RemoveAllTombas();
+				return;
+			}
 			if (injury == null || injury.Attacker == null || injury.Attacker == m_componentCreature)
 			{
 				return;
@@ -356,13 +361,7 @@ namespace Game
 			}
 			if (m_componentCreature.ComponentHealth.Health <= 0f)
 			{
-				m_overlayFactor = 0f;
-				m_overlayPlayer = null;
-				if (!m_tombsCleaned)
-				{
-					m_tombsCleaned = true;
-					RemoveAllTombas();
-				}
+				RemoveAllTombas();
 				return;
 			}
 			CaptureBase();
@@ -966,6 +965,11 @@ namespace Game
 
 		public void RemoveAllTombas()
 		{
+			if (m_tombsCleaned)
+			{
+				return;
+			}
+			m_tombsCleaned = true;
 			if (m_subsystemTerrain == null)
 			{
 				m_tombs.Clear();
@@ -977,7 +981,7 @@ namespace Game
 				int contents = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValue(tomb.X, tomb.Y, tomb.Z));
 				if (contents == TumbaMoradaBlock.Index)
 				{
-					m_subsystemTerrain.ChangeCell(tomb.X, tomb.Y, tomb.Z, 0);
+					m_subsystemTerrain.DestroyCell(0, tomb.X, tomb.Y, tomb.Z, 0, true, false);
 				}
 			}
 			m_tombs.Clear();
