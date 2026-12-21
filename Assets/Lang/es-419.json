@@ -1201,6 +1201,22 @@
     "14": "Alcanzado por una pluma de {0}",
     "15": "Aturdido por el chillido de {0}"
   },
+  "ComponentTumbasMoradasBehavior": {
+    "0": "Aplastado por una roca",
+    "1": "Quemado por fuego morado",
+    "2": "Quemado por llamas moradas",
+    "3": "Drenado hasta morir",
+    "4": "Cortado por una guadaña",
+    "5": "Golpeado por un cráneo",
+    "6": "Aplastado contra el suelo",
+    "7": "Golpeado por un barrido",
+    "8": "Embestido",
+    "9": "Atravesado en un dash",
+    "10": "Drenado por una tumba morada",
+    "11": "Alcanzado por el estallido de una tumba",
+    "12": "Golpeado por energía morada",
+    "13": "La manada Muerte te está drenando"
+  },
   "ComponentWalterMamadisimoBehavior": {
     "0": "Tosiendo cuajo de Chernóbil",
     "1": "Fermentado por la leche radiactiva de Walter",
@@ -2043,21 +2059,6 @@
   "SubsystemSlingshotBlockBehavior": {
     "0": "Sin municion",
     "1": "No tienes municion para disparar"
-  },
-  "TumbasMoradasDeaths": {
-    "0": "Aplastado por una roca",
-    "1": "Quemado por fuego morado",
-    "2": "Quemado por llamas moradas",
-    "3": "Drenado hasta morir",
-    "4": "Cortado por una guadaña",
-    "5": "Golpeado por un cráneo",
-    "6": "Aplastado contra el suelo",
-    "7": "Golpeado por un barrido",
-    "8": "Embestido",
-    "9": "Atravesado en un dash",
-    "10": "Drenado por una tumba morada",
-    "11": "Alcanzado por el estallido de una tumba",
-    "12": "Golpeado por energía morada"
   },
   "TypesOfAchievements": {
     "Categories": [
