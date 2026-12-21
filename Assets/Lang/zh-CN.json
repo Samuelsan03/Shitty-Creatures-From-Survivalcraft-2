@@ -1203,7 +1203,7 @@
     "14": "被{0}的羽毛击中",
     "15": "被{0}的尖啸声震晕"
   },
-  "TumbasMoradasDeaths": {
+  "ComponentTumbasMoradasBehavior": {
     "0": "被岩石压碎",
     "1": "被紫色火焰烧死",
     "2": "被紫色烈焰烧死",
