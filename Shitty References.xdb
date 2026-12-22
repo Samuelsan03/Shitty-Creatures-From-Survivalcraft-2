@@ -18,6 +18,11 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+    <ComponentTemplate Name="HermanosElementalesBehavior" Description="Comportamiento elemental de los hermanos Hombre Agua y Hombre Lava: saturacion, calor, chorro, bola de magma, oleada, erupcion y vapor entre hermanos" Guid="62eaa137-7d39-4c4f-ac37-f4f4e9c3ca4c" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+  <Parameter Name="Class" Guid="9bfc3790-ce20-4124-8e12-ce142d1b9a51" Value="Game.ComponentHermanosElementalesBehavior" Type="string" />
+  <Parameter Name="Tipo" Description="Tipo elemental del hermano: Agua para el Hombre Agua y Lava para el Hombre Lava" Guid="152efc2a-72a7-41d1-b362-7fee53567188" Value="Agua" Type="Game.ComponentHermanosElementalesBehavior+Tipo" />
+</ComponentTemplate>
+
         <ComponentTemplate Name="WalterMamadisimoBehavior" Description="Mecánicas propias de Walter Zombie Mamadísimo: memoria del agresor, aura de fermentación para la Alianza, Tos de Chernóbil, Abrazo de cuajo y Salto de la Alianza." Guid="6163cbeb-d50c-4a7f-a11e-2efee4a22f20" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
           <Parameter Name="Class" Guid="6fa12944-6403-4948-9d8a-6f42b3683f78" Value="Game.ComponentWalterMamadisimoBehavior" Type="string" />
           <Parameter Name="MemoryDuration" Description="Segundos que Walter recuerda a su agresor cuando está lejos de él." Guid="f3027e52-c54e-46ae-ba9d-06fd4269ccc8" Value="25" Type="float" />
