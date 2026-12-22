@@ -1150,6 +1150,19 @@
     "1": "RELOADING!",
     "2": "LOADED!"
   },
+  "ComponentHermanosElementalesBehavior": {
+    "1": "Blasted by {0}'s pressurized jet",
+    "2": "Burst after being soaked by {0}",
+    "3": "Crushed by {0}'s wave",
+    "4": "Caught in {0}'s ambush splash",
+    "5": "Pulled in by {0}'s current",
+    "6": "Blasted by {0}'s magma ball",
+    "7": "Caught in {0}'s eruption",
+    "8": "Burned by {0}'s burning aura",
+    "9": "Burned by {0}'s embers",
+    "10": "Blasted by {0}'s vapor burst",
+    "11": "{0} was extinguished while submerged"
+  },
   "ComponentInfiniteBossCombat": {
     "0": "Hunted by the Phantom Ruby's cubes",
     "1": "Pierced by the Phantom Ruby's spear",
