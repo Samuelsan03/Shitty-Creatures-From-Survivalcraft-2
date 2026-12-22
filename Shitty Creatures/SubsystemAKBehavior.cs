@@ -88,31 +88,9 @@ namespace Game
 				aimStartTime = m_subsystemTime.GameTime;
 				m_aimStartTimes[componentMiner] = aimStartTime;
 			}
+			// aimTime queda solo para el quejido a los 10s. Ya no desvía nada:
+			// es un arma de fuego, el disparo sigue al puntero.
 			float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
-			float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-
-			// Dispersión como el mosquete, crece mientras apuntas
-			Vector3 v = ((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01f : 0.03f)
-				+ 0.2f * MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
-				{
-					X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
-					Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
-					Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
-				};
-
-			// Retroceso vertical propio del AK, tu fórmula vieja
-			if (aimTime > 1f)
-			{
-				if (0.2f * aimTime < 1.2f)
-				{
-					aim.Direction.Y += 0.1f * (aimTime - 1f);
-				}
-				else
-				{
-					aim.Direction.Y += 0.3f;
-				}
-			}
-			aim.Direction = Vector3.Normalize(aim.Direction + v * 2f);
 
 			switch (state)
 			{
@@ -125,17 +103,19 @@ namespace Game
 							m_lastFireTimes.Remove(componentMiner);
 						}
 
+						ComponentPlayer componentPlayer = componentMiner.ComponentPlayer;
+						if (componentPlayer != null)
+						{
+							WeaponCrosshair.Show(componentPlayer);
+						}
+
 						ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
 						if (firstPersonModel != null)
 						{
-							ComponentPlayer componentPlayer = componentMiner.ComponentPlayer;
-							if (componentPlayer != null)
-							{
-								componentPlayer.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
-							}
 							firstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
 							firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
 						}
+
 						componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.4f;
 						componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
 						componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = new Vector3(-1.7f, 0f, 0f);
@@ -148,28 +128,38 @@ namespace Game
 							if (GetCanFire(componentMiner, FireInterval))
 							{
 								Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
-									+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
-									- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
-								Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 10f - muzzle);
-								Vector3 right = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
-								Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
-								Vector3 spreadSize = new Vector3(0.01f, 0.01f, 0.05f);
+	+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
+	- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
+
+								// Centro real de la pantalla = tu puntero.
+								// Sin cámara (NPC) se usa el rayo de apuntado tal cual.
+								Vector3 aimPosition = aim.Position;
+								Vector3 aimDirection = Vector3.Normalize(aim.Direction);
+								Camera camera = (componentPlayer != null && componentPlayer.GameWidget != null)
+									? componentPlayer.GameWidget.ActiveCamera
+									: null;
+								if (camera != null)
+								{
+									aimPosition = camera.ViewPosition;
+									aimDirection = Vector3.Normalize(camera.ViewDirection);
+								}
+
+								// La bala nace corrida a la derecha/abajo por el modelo,
+								// así que se apunta a un punto sobre la línea del puntero
+								// para que converja al centro y no viaje paralela corrida.
+								Vector3 targetPoint = aimPosition + aimDirection * 100f;
+								Vector3 dir = Vector3.Normalize(targetPoint - muzzle);
 
 								int projectileValue = Terrain.MakeBlockValue(
 									BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
 									0,
 									FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.AK47));
 
-								Vector3 spread = m_random.Float(-spreadSize.X, spreadSize.X) * right
-									+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
-									+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
-								m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 280f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
+								m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 280f * dir, Vector3.Zero, componentMiner.ComponentCreature);
 
 								m_subsystemAudio.PlaySound("Audio/Armas/ak 47 fuego", 1f, m_random.Float(-0.0001f, 0.00001f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
-								Vector3 cameraDir = Vector3.Normalize(aim.Direction);
-								m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * cameraDir, cameraDir), false);
+								m_subsystemParticles.AddParticleSystem(new GunFireParticleSystem(m_subsystemTerrain, muzzle + 1.3f * dir, dir), false);
 								m_subsystemNoise.MakeNoise(muzzle, 1f, 40f);
-
 								int remaining = bulletNum - 1;
 								int newData = AKBlock.SetAKState(AKBlock.SetBulletNum(data, remaining), remaining > 0 ? AKBlock.AKState.Loaded : AKBlock.AKState.Empty);
 								newValue = Terrain.MakeBlockValue(m_AKBlockIndex, 0, newData);
@@ -203,11 +193,19 @@ namespace Game
 				case AimState.Cancelled:
 				case AimState.Completed:
 					{
+						ComponentPlayer componentPlayer2 = componentMiner.ComponentPlayer;
+						if (componentPlayer2 != null)
+						{
+							WeaponCrosshair.Hide(componentPlayer2);
+						}
+
 						m_aimStartTimes.Remove(componentMiner);
 						m_lastFireTimes.Remove(componentMiner);
+
 						componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
 						componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
 						componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 0f;
+
 						ComponentFirstPersonModel firstPersonModel2 = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
 						if (firstPersonModel2 != null)
 						{
