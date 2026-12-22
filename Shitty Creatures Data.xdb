@@ -6993,13 +6993,6 @@
 </EntityTemplate>
 
 <EntityTemplate Name="GhostCopy" Guid="2ce352e1-d6ec-4b93-9d77-bf3179dce0f1" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
-<ParameterSet Name="CreatureEggData" Guid="df5b4b72-9354-477e-a577-22889324d6a5">
-    <Parameter Name="Color" Guid="489966ec-347f-4c0d-849d-570ceff2904c" Value="0,0,0" Type="Color"/>
-    <Parameter Name="TextureSlot" Guid="76e1c1ea-3526-4e19-a68c-b3b5d25d1b77" Value="8" Type="int"/>
-    <Parameter Name="SwapUV" Guid="f08696fa-aa89-4e1e-b219-21b152263469" Value="False" Type="bool"/>
-    <Parameter Name="DisplayName" Guid="5cbd7d7d-cb4a-4907-910c-598086bc39d0" Value="cffff" Type="string"/>
-    <Parameter Name="EggTypeIndex" Guid="0012a4eb-8ee2-455e-b1ac-73d47d888d04" Value="261" Type="int"/>
-  </ParameterSet>
             <MemberComponentTemplate Name="Creature" Guid="ea7a0c0c-a634-486f-927b-148b94698b83">
               <Parameter Name="Category" Guid="b9a1106b-1378-40f6-9e40-bf97de0fff47" Value="LandPredator" Type="Game.CreatureCategory" />
               <Parameter Name="DisplayName" Guid="7e069b82-0850-42e9-a025-bd1ff2a2ce0e" Value="[DisplayName:GhostCopy]" Type="string" />
