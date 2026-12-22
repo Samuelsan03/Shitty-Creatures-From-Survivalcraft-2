@@ -94,31 +94,9 @@ namespace Game
 				aimStartTime = m_subsystemTime.GameTime;
 				m_aimStartTimes[componentMiner] = aimStartTime;
 			}
+			// aimTime queda solo para el quejido a los 10s. Sin temblor:
+			// es un arma de fuego, el disparo sigue al puntero.
 			float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
-			float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-
-			// Dispersión como el mosquete, crece mientras apuntas
-			Vector3 v = ((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01f : 0.03f)
-				+ 0.2f * MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
-				{
-					X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
-					Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
-					Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
-				};
-
-			// Retroceso vertical propio del AK, tu fórmula vieja
-			if (aimTime > 1f)
-			{
-				if (0.2f * aimTime < 1.2f)
-				{
-					aim.Direction.Y += 0.1f * (aimTime - 1f);
-				}
-				else
-				{
-					aim.Direction.Y += 0.3f;
-				}
-			}
-			aim.Direction = Vector3.Normalize(aim.Direction + v * 2f);
 
 			switch (state)
 			{
@@ -138,10 +116,14 @@ namespace Game
 						{
 							if (player != null)
 							{
-								player.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
+								WeaponCrosshair.Show(player, WeaponCrosshair.CrosshairType.Weapon);
 							}
-							firstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
-							firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
+
+							if (firstPersonModel != null)
+							{
+								firstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
+								firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
+							}
 						}
 						componentMiner.ComponentCreature.ComponentCreatureModel.AimHandAngleOrder = 1.4f;
 						componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = new Vector3(-0.08f, -0.08f, 0.07f);
@@ -158,26 +140,29 @@ namespace Game
 								Vector3 right = componentMiner.ComponentCreature.ComponentBody.Matrix.Right;
 								Vector3 up = componentMiner.ComponentCreature.ComponentBody.Matrix.Up;
 								Vector3 firePos = eyePos + right * 0.3f - up * 0.2f;
-								Vector3 dirNorm = Vector3.Normalize(firePos + aim.Direction * 10f - firePos);
-								Vector3 rightVec = Vector3.Normalize(Vector3.Cross(dirNorm, Vector3.UnitY));
-								Vector3 upVec = Vector3.Normalize(Vector3.Cross(dirNorm, rightVec));
+
+								Vector3 aimPosition = aim.Position;
+								Vector3 aimDirection = Vector3.Normalize(aim.Direction);
+								if (player != null && player.GameWidget != null && player.GameWidget.ActiveCamera != null)
+								{
+									aimPosition = player.GameWidget.ActiveCamera.ViewPosition;
+									aimDirection = Vector3.Normalize(player.GameWidget.ActiveCamera.ViewDirection);
+								}
+								Vector3 targetPoint = aimPosition + aimDirection * 100f;
+								Vector3 dirNorm = Vector3.Normalize(targetPoint - firePos);
 
 								int projectileValue = Terrain.MakeBlockValue(
 									BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false),
 									0,
 									FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.AK48));
 
-								Vector3 spreadRange = new Vector3(0.01f, 0.01f, 0.05f);
-								Vector3 randomSpread = m_random.Float(-spreadRange.X, spreadRange.X) * rightVec +
-									m_random.Float(-spreadRange.Y, spreadRange.Y) * upVec +
-									m_random.Float(-spreadRange.Z, spreadRange.Z) * dirNorm;
-								m_subsystemProjectiles.FireProjectile(projectileValue, firePos, 280f * (dirNorm + randomSpread), Vector3.Zero, componentMiner.ComponentCreature);
+								m_subsystemProjectiles.FireProjectile(projectileValue, firePos, 280f * dirNorm, Vector3.Zero, componentMiner.ComponentCreature);
 
 								m_subsystemAudio.PlaySound("Audio/Armas/AK48 fire", 1f,
 									m_random.Float(-0.0001f, 0.00001f),
 									componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 10f, true);
 
-								Vector3 viewDir = Vector3.Normalize(aim.Direction);
+								Vector3 viewDir = dirNorm;
 								m_subsystemParticles.AddParticleSystem(
 									new GunFireParticleSystem(m_subsystemTerrain, firePos + 1.3f * viewDir, viewDir), false);
 								m_subsystemNoise.MakeNoise(firePos, 1f, 40f);
@@ -219,6 +204,8 @@ namespace Game
 				case AimState.Cancelled:
 				case AimState.Completed:
 					{
+						WeaponCrosshair.Hide(componentMiner.ComponentPlayer);
+
 						m_aimStartTimes.Remove(componentMiner);
 						m_lastFireTimes.Remove(componentMiner);
 						componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
