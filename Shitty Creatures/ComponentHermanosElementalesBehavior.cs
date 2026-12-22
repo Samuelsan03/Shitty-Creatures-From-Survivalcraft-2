@@ -228,7 +228,7 @@ namespace Game
 						if (this.m_danoPropioTiempo <= 0f)
 						{
 							this.m_danoPropioTiempo = 1f;
-							this.m_componentCreature.ComponentHealth.Injure(0.01f, null, false, this.m_componentCreature.DisplayName);
+							this.m_componentCreature.ComponentHealth.Injure(0.01f, null, false, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 11), this.m_componentCreature.DisplayName));
 						}
 					}
 				}
@@ -273,7 +273,7 @@ namespace Game
 				{
 					this.m_tickTiempo = 0.5f;
 					this.m_recurso -= 2f;
-					this.Danar(target, 0.012f);
+					this.Danar(target, 0.008f, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 5), this.m_componentCreature.DisplayName));
 					Vector3 haciaMi = centro - centroTarget;
 					haciaMi.Y = 0f;
 					if (haciaMi.LengthSquared() > 0.01f)
@@ -294,7 +294,7 @@ namespace Game
 				direccion.Y = 0f;
 				direccion = (direccion.LengthSquared() > 0.01f) ? Vector3.Normalize(direccion) : this.m_componentCreature.ComponentBody.Matrix.Forward;
 				this.CrearParticulasAgua(HombreAguaParticleSystem.Mode.Oleada, centro, direccion, 1f, 0f);
-				this.AplicarArea(centro, radio, 0.04f, 7f, 3f, true, false);
+				this.AplicarArea(centro, radio, 0.04f, 7f, 3f, true, false, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 3), this.m_componentCreature.DisplayName));
 				return;
 			}
 
@@ -336,7 +336,7 @@ namespace Game
 			this.m_emboscadaActiva = false;
 			Vector3 centro = this.Centro();
 			this.CrearParticulasAgua(HombreAguaParticleSystem.Mode.Salpicadura, centro, Vector3.Zero, 1f, 0f);
-			this.AplicarArea(centro, 3.5f, 0.035f, 5f, 2.5f, true, false);
+			this.AplicarArea(centro, 3.5f, 0.035f, 5f, 2.5f, true, false, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 4), this.m_componentCreature.DisplayName));
 		}
 
 		// ================= LAVA =================
@@ -365,7 +365,7 @@ namespace Game
 				this.m_recurso = 20f;
 				this.m_cooldownBola = MathUtils.Max(this.m_cooldownBola, 3f);
 				this.CrearParticulasLava(HombreLavaParticleSystem.Mode.Erupcion, centro, Vector3.Zero, 1f, 0f);
-				this.AplicarArea(centro, 5f, 0.07f, 8f, 4f, false, true);
+				this.AplicarArea(centro, 5f, 0.06f, 8f, 4f, false, true, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 7), this.m_componentCreature.DisplayName));
 				this.CrearZonaBrasas(this.m_componentCreature.ComponentBody.Position, 4f);
 				return;
 			}
@@ -377,7 +377,7 @@ namespace Game
 				if (this.m_tickTiempo <= 0f)
 				{
 					this.m_tickTiempo = 0.5f;
-					this.Danar(target, 0.015f);
+					this.Danar(target, 0.01f, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 8), this.m_componentCreature.DisplayName));
 					this.CrearParticulasLava(HombreLavaParticleSystem.Mode.Brasas, centroTarget, Vector3.Zero, 0.35f, 0.5f);
 				}
 			}
@@ -428,7 +428,7 @@ namespace Game
 				if (zona.Tick <= 0f)
 				{
 					zona.Tick = 0.5f;
-					this.AplicarArea(zona.Posicion + new Vector3(0f, 0.5f, 0f), 2.2f, 0.012f, 0f, 0f, false, false);
+					this.AplicarArea(zona.Posicion + new Vector3(0f, 0.5f, 0f), 2.2f, 0.008f, 0f, 0f, false, false, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 9), this.m_componentCreature.DisplayName));
 				}
 				if (zona.TiempoRestante <= 0f)
 				{
@@ -597,13 +597,13 @@ namespace Game
 			if (proyectil.EsMagma)
 			{
 				this.CrearParticulasLava(HombreLavaParticleSystem.Mode.Erupcion, proyectil.Posicion, Vector3.Zero, 0.6f, 0f);
-				this.AplicarArea(proyectil.Posicion, 2.8f, 0.06f, 5f, 2.5f, false, true);
+				this.AplicarArea(proyectil.Posicion, 2.8f, 0.05f, 5f, 2.5f, false, true, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 6), this.m_componentCreature.DisplayName));
 				this.CrearZonaBrasas(proyectil.Posicion, 4f);
 				return;
 			}
 
 			this.CrearParticulasAgua(HombreAguaParticleSystem.Mode.Salpicadura, proyectil.Posicion, Vector3.Zero, 0.8f, 0f);
-			this.AplicarArea(proyectil.Posicion, 1.8f, 0.035f, 4f, 1.5f, true, false);
+			this.AplicarArea(proyectil.Posicion, 1.8f, 0.03f, 4f, 1.5f, true, false, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 1), this.m_componentCreature.DisplayName));
 
 			// Empapado: al tercer chorro directo revienta.
 			if (impactoDirecto != null)
@@ -625,7 +625,7 @@ namespace Game
 					this.m_empapadoTiempo = 0f;
 					Vector3 centro = impactoDirecto.ComponentBody.BoundingBox.Center();
 					this.CrearParticulasAgua(HombreAguaParticleSystem.Mode.Salpicadura, centro, Vector3.Zero, 1f, 0f);
-					this.Danar(impactoDirecto, 0.05f);
+					this.Danar(impactoDirecto, 0.04f, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 2), this.m_componentCreature.DisplayName));
 					Vector3 direccion = centro - this.Centro();
 					direccion.Y = 0f;
 					direccion = (direccion.LengthSquared() > 0.01f) ? Vector3.Normalize(direccion) : this.m_componentCreature.ComponentBody.Matrix.Forward;
@@ -672,7 +672,7 @@ namespace Game
 			hermano.m_recurso -= 10f;
 			Vector3 puntoMedio = 0.5f * (this.Centro() + hermano.Centro());
 			this.CrearParticulasAgua(HombreAguaParticleSystem.Mode.Vapor, puntoMedio, Vector3.Zero, 1f, 0f);
-			this.AplicarArea(puntoMedio, 4.5f, 0.03f, 7f, 2f, false, false);
+			this.AplicarArea(puntoMedio, 4.5f, 0.03f, 7f, 2f, false, false, string.Format(LanguageControl.Get("ComponentHermanosElementalesBehavior", 10), this.m_componentCreature.DisplayName));
 		}
 
 		// ================= AURA Y PARTICULAS =================
@@ -803,7 +803,7 @@ namespace Game
 			return false;
 		}
 
-		private void Danar(ComponentCreature creature, float fraccionVida)
+		private void Danar(ComponentCreature creature, float fraccionVida, string causa)
 		{
 			if (creature == null || this.EsAliado(creature) || creature.ComponentHealth.Health <= 0f)
 			{
@@ -812,10 +812,10 @@ namespace Game
 			// Injure quita fraccion directa de vida (la vida va de 0 a 1).
 			// NO se multiplica por AttackResilience: eso convertia un chorro
 			// de 0.035 en 0.035 * AttackResilience y mataba de un impacto.
-			creature.ComponentHealth.Injure(fraccionVida, this.m_componentCreature, false, this.m_componentCreature.DisplayName);
+			creature.ComponentHealth.Injure(fraccionVida, this.m_componentCreature, false, causa);
 		}
 
-		private void AplicarArea(Vector3 centro, float radio, float dano, float empuje, float empujeArriba, bool apagarFuego, bool encenderFuego)
+		private void AplicarArea(Vector3 centro, float radio, float dano, float empuje, float empujeArriba, bool apagarFuego, bool encenderFuego, string causa)
 		{
 			this.m_bodies.Clear();
 			this.m_subsystemBodies.FindBodiesAroundPoint(new Vector2(centro.X, centro.Z), radio, this.m_bodies);
@@ -834,7 +834,7 @@ namespace Game
 					continue;
 				}
 				float falloff = 0.45f + 0.55f * (1f - distancia / radio);
-				this.Danar(creature, dano * falloff);
+				this.Danar(creature, dano * falloff, causa);
 				if (empuje > 0f || empujeArriba > 0f)
 				{
 					Vector3 direccion = centroCreature - centro;
