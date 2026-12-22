@@ -184,7 +184,6 @@ namespace Game
 			ModsManager.RegisterHook("UpdatePlayerInputAim", this);
 			ModsManager.RegisterHook("OnAnimateModel", this);
 			ModsManager.RegisterHook("IsCrosshairVisible", this);
-			ModsManager.RegisterHook("OnAnimateModel", this);
 			// Reemplazar overlay de captura de pantalla
 			ReplaceScreenCaptureOverlay();
 		}
