@@ -62,22 +62,7 @@ namespace Game
 							aimStartTime = m_subsystemTime.GameTime;
 							m_aimStartTimes[componentMiner] = aimStartTime;
 						}
-						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
-						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.005 : 0.02)
-							+ 0.15 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
-							{
-								X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
-								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
-								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
-							};
-						if (aimTime > 1f)
-						{
-							if (aimTime < 4f) aim.Direction.Y += 0.012f * (aimTime - 1f);
-							else aim.Direction.Y += 0.036f;
-						}
-						aim.Direction = Vector3.Normalize(aim.Direction + noise * 1.5f);
-
+						// Sin temblor: es un arma de fuego, el disparo sigue al puntero.
 						int data = Terrain.ExtractData(slotValue);
 						FamasState famasState = FamasBlock.GetFamasState(data);
 						int bulletNum = FamasBlock.GetBulletNum(data);
@@ -87,10 +72,13 @@ namespace Game
 							case AimState.InProgress:
 								{
 									ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									ComponentPlayer player = componentMiner.ComponentPlayer;
+									if (player != null)
+									{
+										WeaponCrosshair.Show(player, WeaponCrosshair.CrosshairType.Weapon);
+									}
 									if (firstPersonModel != null)
 									{
-										ComponentPlayer player = componentMiner.ComponentPlayer;
-										if (player != null) player.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
 										firstPersonModel.ItemOffsetOrder = new Vector3(-0.18f, 0.12f, 0.06f);
 										firstPersonModel.ItemRotationOrder = new Vector3(-0.5f, 0f, 0f);
 									}
@@ -103,21 +91,24 @@ namespace Game
 										if (GetCanFire(componentMiner, FireInterval))
 										{
 											Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
-												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.25f
-												- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
-											Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 10f - muzzle);
-											Vector3 right = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
-											Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
+	+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.25f
+	- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
+
+											Vector3 aimPosition = aim.Position;
+											Vector3 aimDirection = Vector3.Normalize(aim.Direction);
+											if (player != null && player.GameWidget != null && player.GameWidget.ActiveCamera != null)
+											{
+												aimPosition = player.GameWidget.ActiveCamera.ViewPosition;
+												aimDirection = Vector3.Normalize(player.GameWidget.ActiveCamera.ViewDirection);
+											}
+											Vector3 targetPoint = aimPosition + aimDirection * 100f;
+											Vector3 dir = Vector3.Normalize(targetPoint - muzzle);
 
 											int projectileValue = Terrain.MakeBlockValue(
 												BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false), 0,
 												FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.FAMAS));
 
-											Vector3 spreadSize = new Vector3(0.012f, 0.012f, 0.04f);
-											Vector3 spread = m_random.Float(-spreadSize.X, spreadSize.X) * right
-												+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
-												+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
-											m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 315f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
+											m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 315f * dir, Vector3.Zero, componentMiner.ComponentCreature);
 
 											m_subsystemAudio.PlaySound("Audio/Armas/FAMAS fuego", 1.2f, m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 12f, true);
 											ComponentPlayer p2 = componentMiner.ComponentPlayer;
