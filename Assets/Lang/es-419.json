@@ -1148,6 +1148,19 @@
     "1": "¡RECARGANDO!",
     "2": "¡CARGADO!"
   },
+  "ComponentHermanosElementalesBehavior": {
+    "1": "Repelido por el chorro a presión de {0}",
+    "2": "Estalló tras ser empapado por {0}",
+    "3": "Aplastado por la ola de {0}",
+    "4": "Atrapado en la salpicadura de emboscada de {0}",
+    "5": "Arrastrado por la corriente de {0}",
+    "6": "Lanzado por los aires por la bola de magma de {0}",
+    "7": "Atrapado en la erupción de {0}",
+    "8": "Quemado por el aura ardiente de {0}",
+    "9": "Quemado por las brasas de {0}",
+    "10": "Lanzado por la explosión de vapor de {0}",
+    "11": "{0} se extinguió mientras estaba sumergido"
+  },
   "ComponentInfiniteBossCombat": {
     "0": "Cazado por los cubos del Phantom Ruby",
     "1": "Atravesado por la lanza del Phantom Ruby",
