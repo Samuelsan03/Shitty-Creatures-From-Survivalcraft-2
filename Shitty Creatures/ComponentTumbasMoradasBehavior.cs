@@ -30,6 +30,7 @@ namespace Game
 			PackCall
 		}
 		public float m_overlayFactor;
+		public float m_overlayDuration;
 		public ComponentPlayer m_overlayPlayer;
 
 		public int[] DrawOrders
@@ -362,6 +363,7 @@ namespace Game
 			if (m_componentCreature.ComponentHealth.Health <= 0f)
 			{
 				RemoveAllTombas();
+				UpdatePlayerOverlay(dt);
 				return;
 			}
 			CaptureBase();
@@ -1389,8 +1391,12 @@ namespace Game
 			{
 				player = m_chaseBehavior.Target as ComponentPlayer;
 			}
-			float targetFactor = 0f;
-			if (player != null && player.ComponentHealth.Health > 0f)
+			if (player == null)
+			{
+				player = m_overlayPlayer;
+			}
+			float exposureFactor = 0f;
+			if (player != null && player.ComponentHealth.Health > 0f && m_componentCreature.ComponentHealth.Health > 0f)
 			{
 				float distance = Vector3.Distance(m_componentCreature.ComponentBody.Position, player.ComponentBody.Position);
 				float rangeFactor = 0f;
@@ -1398,23 +1404,23 @@ namespace Game
 				{
 					if (m_chaseBehavior != null && m_chaseBehavior.Target == player)
 					{
-						targetFactor = 0.25f;
+						exposureFactor = 0.25f;
 					}
 					if (m_rootTimer > 0f && m_markedTarget == player)
 					{
-						targetFactor = 0.85f + 0.15f * MathF.Sin((2.5f - m_rootTimer) * 12f);
+						exposureFactor = 0.85f + 0.15f * MathF.Sin((2.5f - m_rootTimer) * 12f);
 					}
 					else if (m_markedTarget == player && m_marks == 1)
 					{
-						targetFactor = 0.35f;
+						exposureFactor = 0.35f;
 					}
 					else if (m_markedTarget == player && m_marks >= 2)
 					{
-						targetFactor = 0.6f;
+						exposureFactor = 0.6f;
 					}
 					if (m_vengeance && m_vengeanceTarget == player)
 					{
-						targetFactor = MathUtils.Max(targetFactor, 0.45f);
+						exposureFactor = MathUtils.Max(exposureFactor, 0.45f);
 					}
 					rangeFactor = MathUtils.Saturate(1f - (distance - 8f) / 12f);
 				}
@@ -1422,16 +1428,23 @@ namespace Game
 				{
 					if (m_fireballTimer > 3f || m_flameTimer > 2.05f || m_rockTimer > 7.45f)
 					{
-						targetFactor = 0.5f;
+						exposureFactor = 0.5f;
 					}
 					rangeFactor = MathUtils.Saturate(1f - (distance - 16f) / 16f);
 				}
-				targetFactor *= rangeFactor;
+				exposureFactor *= rangeFactor;
 			}
+			if (exposureFactor > 0f)
+			{
+				m_overlayDuration = MathUtils.Max(m_overlayDuration, 2f * exposureFactor);
+			}
+			m_overlayDuration -= dt;
+			float targetFactor = MathUtils.Saturate(0.5f * m_overlayDuration);
 			m_overlayFactor = MathUtils.Saturate(m_overlayFactor + 2f * dt * (targetFactor - m_overlayFactor));
 			if (m_overlayFactor <= 0.01f)
 			{
 				m_overlayFactor = 0f;
+				m_overlayDuration = 0f;
 				m_overlayPlayer = null;
 				return;
 			}
@@ -1454,10 +1467,6 @@ namespace Game
 		public void Draw(Camera camera, int drawOrder)
 		{
 			if (m_overlayPlayer == null || m_overlayFactor <= 0.01f || m_overlayPlayer.ComponentScreenOverlays == null)
-			{
-				return;
-			}
-			if (m_componentCreature == null || m_componentCreature.ComponentHealth.Health <= 0f)
 			{
 				return;
 			}
