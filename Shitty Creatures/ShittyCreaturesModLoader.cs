@@ -183,6 +183,8 @@ namespace Game
 			ModsManager.RegisterHook("ClothingProcessSlotItems", this);
 			ModsManager.RegisterHook("UpdatePlayerInputAim", this);
 			ModsManager.RegisterHook("OnAnimateModel", this);
+			ModsManager.RegisterHook("IsCrosshairVisible", this);
+			ModsManager.RegisterHook("OnAnimateModel", this);
 			// Reemplazar overlay de captura de pantalla
 			ReplaceScreenCaptureOverlay();
 		}
@@ -190,6 +192,15 @@ namespace Game
 		// ---------------------------------------------------------------------------------
 		// Métodos auxiliares privados
 		// ---------------------------------------------------------------------------------
+
+		public override void IsCrosshairVisible(ComponentAimingSights componentAimingSights, ref bool isCrosshairVisible)
+		{
+			if (componentAimingSights != null
+				&& WeaponCrosshair.IsVisible(componentAimingSights.m_componentPlayer))
+			{
+				isCrosshairVisible = false;
+			}
+		}
 
 		public override void OnAnimateModel(ComponentModel componentModel, out bool skip)
 		{
@@ -200,12 +211,19 @@ namespace Game
 				return;
 			}
 			ComponentTumbasMoradasBehavior behavior = humanModel.Entity.FindComponent<ComponentTumbasMoradasBehavior>();
-			if (behavior == null)
+			if (behavior != null)
+			{
+				behavior.m_humanModel = humanModel;
+				skip = behavior.AnimateMechanics();
+				return;
+			}
+			ComponentWalterMamadisimoBehavior walter = humanModel.Entity.FindComponent<ComponentWalterMamadisimoBehavior>();
+			if (walter == null)
 			{
 				return;
 			}
-			behavior.m_humanModel = humanModel;
-			skip = behavior.AnimateMechanics();
+			walter.m_humanModel = humanModel;
+			skip = walter.AnimateMechanics();
 		}
 
 		public override void MenuPlayMusic(out string musicPath)
