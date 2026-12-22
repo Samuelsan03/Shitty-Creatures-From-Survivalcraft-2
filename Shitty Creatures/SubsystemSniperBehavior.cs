@@ -97,20 +97,9 @@ namespace Game
 							m_aimStartTimes[componentMiner] = aimStartTime;
 						}
 
+						// aimTime queda solo para el scope y el quejido a los 60s.
+						// Sin ruido: es un arma de fuego, el disparo sigue al puntero.
 						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
-						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-
-						Vector3 noise = (float)(
-							(componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.005 : 0.015)
-							+ 0.1 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f))
-							* new Vector3
-							{
-								X = SimplexNoise.OctavedNoise(noiseTime, 1.5f, 2, 1.5f, 0.3f, false),
-								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 1.5f, 2, 1.5f, 0.3f, false),
-								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 1.5f, 2, 1.5f, 0.3f, false)
-							};
-
-						vector = Vector3.Normalize(vector + noise * 0.5f);
 
 						int data = Terrain.ExtractData(slotValue);
 						SniperState sniperState = SniperBlock.GetSniperState(data);
@@ -139,18 +128,16 @@ namespace Game
 										}
 									}
 
+									if (playerScopeInProgress != null && aimTime > 0.2f)
+									{
+										WeaponCrosshair.Show(playerScopeInProgress, WeaponCrosshair.CrosshairType.Sniper);
+									}
+
 									ComponentFirstPersonModel firstPersonModel =
 										componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
 
 									if (firstPersonModel != null)
 									{
-										ComponentPlayer player = componentMiner.ComponentPlayer;
-
-										if (player != null)
-										{
-											player.ComponentAimingSights.ShowAimingSights(aim.Position, vector);
-										}
-
 										firstPersonModel.ItemOffsetOrder = new Vector3(-0.25f, 0.12f, 0.1f);
 										firstPersonModel.ItemRotationOrder = new Vector3(-0.5f, 0f, 0f);
 									}
@@ -165,6 +152,11 @@ namespace Game
 							case AimState.Cancelled:
 								{
 									ComponentPlayer playerScopeCancelled = componentMiner.ComponentPlayer;
+
+									if (playerScopeCancelled != null)
+									{
+										WeaponCrosshair.Hide(playerScopeCancelled);
+									}
 
 									if (playerScopeCancelled != null && playerScopeCancelled.GameWidget != null)
 									{
@@ -205,16 +197,34 @@ namespace Game
 								{
 									m_aimStartTimes.Remove(componentMiner);
 
+									ComponentPlayer playerCompleted = componentMiner.ComponentPlayer;
+
+									if (playerCompleted != null)
+									{
+										WeaponCrosshair.Hide(playerCompleted);
+									}
+
 									// Dispara siempre si tiene munición
 									if (sniperState == SniperState.Loaded && bulletNum > 0)
 									{
-										Vector3 fireDir = vector;
+										// Centro real de la pantalla = tu puntero.
+										// Sin cámara (NPC) se usa el rayo de apuntado tal cual.
+										Vector3 aimPosition = position;
+										Vector3 aimDirection = Vector3.Normalize(vector);
 
 										ComponentPlayer playerScopeCompleted = componentMiner.ComponentPlayer;
 
 										if (playerScopeCompleted != null && playerScopeCompleted.GameWidget != null)
 										{
 											GameWidget gameWidget3 = playerScopeCompleted.GameWidget;
+
+											// Capturar ANTES de salir del scope.
+											Camera camera = gameWidget3.ActiveCamera;
+											if (camera != null)
+											{
+												aimPosition = camera.ViewPosition;
+												aimDirection = Vector3.Normalize(camera.ViewDirection);
+											}
 
 											if (gameWidget3.ActiveCamera is IScalableCamera)
 											{
@@ -234,19 +244,13 @@ namespace Game
 											+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.35f
 											- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
 
-										Vector3 dir = Vector3.Normalize(muzzle + fireDir * 10f - muzzle);
-
-										float spreadVal = 0.001f;
-
-										Vector3 spread = new Vector3(
-											m_random.Float(-spreadVal, spreadVal),
-											m_random.Float(-spreadVal, spreadVal),
-											m_random.Float(-spreadVal, spreadVal));
+										Vector3 targetPoint = aimPosition + aimDirection * 100f;
+										Vector3 dir = Vector3.Normalize(targetPoint - muzzle);
 
 										m_subsystemProjectiles.FireProjectile(
 											projectileValue,
 											muzzle,
-											450f * (dir + spread),
+											450f * dir,
 											Vector3.Zero,
 											componentMiner.ComponentCreature);
 
