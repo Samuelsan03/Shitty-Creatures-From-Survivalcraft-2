@@ -106,7 +106,7 @@ namespace Game
 						ComponentPlayer componentPlayer = componentMiner.ComponentPlayer;
 						if (componentPlayer != null)
 						{
-							WeaponCrosshair.Show(componentPlayer);
+							WeaponCrosshair.Show(componentPlayer, WeaponCrosshair.CrosshairType.Weapon);
 						}
 
 						ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
