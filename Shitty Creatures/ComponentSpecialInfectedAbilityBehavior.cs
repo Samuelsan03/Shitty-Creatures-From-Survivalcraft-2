@@ -487,7 +487,7 @@ namespace Game
 		private float m_flyingScreechCooldown;
 		private Vector3 m_flyingDiveDirection;
 		private ComponentCreature m_flyingDiveTarget;
-		private FlyingDiveParticleSystem m_flyingDiveSystem;
+		private FlyingParticleSystem m_flyingDiveSystem;
 		private ComponentCreature m_flyingGrabVictim;
 		private ComponentBody m_flyingGrabVictimBody;
 		private float m_flyingGrabStartHeight;
@@ -1510,7 +1510,7 @@ namespace Game
 		{
 			if (m_subsystemParticles == null || m_componentBody == null) return;
 			if (m_flyingDiveSystem != null) return;
-			m_flyingDiveSystem = new FlyingDiveParticleSystem();
+			m_flyingDiveSystem = new FlyingParticleSystem(FlyingParticleSystem.Effect.Dive);
 			m_flyingDiveSystem.Direction = m_flyingDiveDirection;
 			m_subsystemParticles.AddParticleSystem(m_flyingDiveSystem, false);
 		}
@@ -1532,24 +1532,24 @@ namespace Game
 		private void SpawnFlyingFeatherBurst(Vector3 position, Vector3 direction, int count, float speed, float size)
 		{
 			if (m_subsystemParticles == null) return;
-			FlyingFeatherParticleSystem system = new FlyingFeatherParticleSystem();
-			system.EmitBurst(position, direction, count, speed, size);
+			FlyingParticleSystem system = new FlyingParticleSystem(FlyingParticleSystem.Effect.Feather);
+			system.EmitFeatherBurst(position, direction, count, speed, size);
 			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
 		private void SpawnFlyingFeatherExplosion(Vector3 position, float radius)
 		{
 			if (m_subsystemParticles == null) return;
-			FlyingFeatherExplosionParticleSystem system = new FlyingFeatherExplosionParticleSystem();
-			system.EmitBurst(position, radius);
+			FlyingParticleSystem system = new FlyingParticleSystem(FlyingParticleSystem.Effect.FeatherExplosion);
+			system.EmitExplosion(position, radius);
 			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
 		private void SpawnFlyingScreechRing(Vector3 center, float radius)
 		{
 			if (m_subsystemParticles == null) return;
-			FlyingScreechParticleSystem system = new FlyingScreechParticleSystem();
-			system.EmitRing(center, radius);
+			FlyingParticleSystem system = new FlyingParticleSystem(FlyingParticleSystem.Effect.Screech);
+			system.EmitScreechRing(center, radius);
 			m_subsystemParticles.AddParticleSystem(system, false);
 		}
 
