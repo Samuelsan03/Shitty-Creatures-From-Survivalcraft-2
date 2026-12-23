@@ -21,7 +21,7 @@ namespace Game
 		}
 
 		private const int MaxBullets = 25; // F1 Original
-		private const float FireInterval = 0.052f; // 1053 rpm F1
+		private const float FireInterval = 0.052f; // 1053 rpm F1;
 
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
@@ -91,8 +91,8 @@ namespace Game
 										if (GetCanFire(componentMiner, FireInterval))
 										{
 											Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
-	+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.25f
-	- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
+												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.25f
+												- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
 
 											Vector3 aimPosition = aim.Position;
 											Vector3 aimDirection = Vector3.Normalize(aim.Direction);
@@ -141,6 +141,7 @@ namespace Game
 							case AimState.Cancelled:
 							case AimState.Completed:
 								{
+									WeaponCrosshair.Hide(componentMiner.ComponentPlayer);
 									m_aimStartTimes.Remove(componentMiner);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;

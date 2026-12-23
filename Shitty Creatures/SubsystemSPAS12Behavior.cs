@@ -23,7 +23,7 @@ namespace Game
 
 		private const int MaxBullets = 8;
 		private const int Pellets = 8;
-		private const float FireInterval = 0.25f // 240 rpm semi-auto;
+		private const float FireInterval = 0.25f; // 240 rpm semi-auto;
 
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
@@ -78,25 +78,7 @@ namespace Game
 							m_aimStartTimes[componentMiner] = aimStartTime;
 						}
 						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
-						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-						Vector3 v = ((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01f : 0.03f) + 0.2f * MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
-						{
-							X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
-							Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
-							Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
-						};
-						if (aimTime > 1f)
-						{
-							if (0.2f * aimTime < 1.2f)
-							{
-								aim.Direction.Y += 0.1f * (aimTime - 1f);
-							}
-							else
-							{
-								aim.Direction.Y += 0.3f;
-							}
-						}
-						aim.Direction = Vector3.Normalize(aim.Direction + v * 2f);
+						// Sin temblor ni subida: el disparo sigue al puntero del centro.
 						switch (state)
 						{
 				case AimState.InProgress:
@@ -107,13 +89,13 @@ namespace Game
 							return true;
 						}
 						ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+						ComponentPlayer player = componentMiner.ComponentPlayer;
+						if (player != null)
+						{
+								WeaponCrosshair.Show(player, WeaponCrosshair.CrosshairType.Weapon);
+						}
 						if (firstPersonModel != null)
 						{
-							ComponentPlayer player = componentMiner.ComponentPlayer;
-							if (player != null)
-							{
-								WeaponCrosshair.Show(player, WeaponCrosshair.CrosshairType.Weapon);
-							}
 							firstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
 							firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
 						}
@@ -130,7 +112,15 @@ namespace Game
 							Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
 								+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
 								- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
-							Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 10f - muzzle);
+							Vector3 aimPosition = aim.Position;
+							Vector3 aimDirection = Vector3.Normalize(aim.Direction);
+							if (player != null && player.GameWidget != null && player.GameWidget.ActiveCamera != null)
+							{
+								aimPosition = player.GameWidget.ActiveCamera.ViewPosition;
+								aimDirection = Vector3.Normalize(player.GameWidget.ActiveCamera.ViewDirection);
+							}
+							Vector3 targetPoint = aimPosition + aimDirection * 100f;
+							Vector3 dir = Vector3.Normalize(targetPoint - muzzle);
 							Vector3 right = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
 							Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
 							int projectileValue = Terrain.MakeBlockValue(

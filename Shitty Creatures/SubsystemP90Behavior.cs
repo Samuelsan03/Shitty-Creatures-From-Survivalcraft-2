@@ -21,7 +21,7 @@ namespace Game
 		}
 
 		private const int MaxBullets = 50;
-		private const float FireInterval = 0.067f // 900 rpm, dentro de 850-1100 real;
+		private const float FireInterval = 0.067f; // 900 rpm, dentro de 850-1100 real;
 
 		public override void Load(ValuesDictionary valuesDictionary)
 		{
