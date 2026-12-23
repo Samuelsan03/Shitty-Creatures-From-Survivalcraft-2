@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Engine;
+using Engine.Graphics;
+using Engine.Media;
 using GameEntitySystem;
 using TemplatesDatabase;
 
@@ -24,8 +26,18 @@ namespace Game
 	// Slam y bola pasan por ComponentMiner.AttackBody (respetan resiliencia/armadura).
 	// Corrosion, charco, ventilacion y sobrepresion van por Injure con causa
 	// localizada propia, como el magma/caida del ComponentHealth original.
-	public class ComponentFumadorQuimicoBrawnyBehavior : ComponentBehavior, IUpdateable
+	public class ComponentFumadorQuimicoBrawnyBehavior : ComponentBehavior, IUpdateable, IDrawable
 	{
+		public ComponentPlayer m_chemicalOverlayPlayer;
+		public float m_chemicalOverlayDuration;
+		public float m_chemicalOverlayFactor;
+		public string m_chemicalFloatingMessage;
+		public float m_chemicalFloatingMessageFactor;
+		public PrimitivesRenderer2D m_primitivesRenderer2D = new PrimitivesRenderer2D();
+		public static int[] m_drawOrders = new int[]
+		{
+	1102
+		};
 		public enum State
 		{
 			Normal,
@@ -69,6 +81,11 @@ namespace Game
 		public UpdateOrder UpdateOrder
 		{
 			get { return UpdateOrder.Default; }
+		}
+
+		public int[] DrawOrders
+		{
+			get { return ComponentFumadorQuimicoBrawnyBehavior.m_drawOrders; }
 		}
 
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
@@ -123,6 +140,7 @@ namespace Game
 
 		public void Update(float dt)
 		{
+			this.UpdateChemicalOverlay(dt);
 			if (this.m_dead)
 			{
 				this.UpdateTarBalls(dt);
@@ -558,6 +576,18 @@ namespace Game
 			{
 				return;
 			}
+
+			// Overlay químico para jugadores.
+			ComponentPlayer player = victim as ComponentPlayer;
+			if (player != null)
+			{
+				this.m_chemicalOverlayPlayer = player;
+				this.m_chemicalOverlayDuration = MathF.Max(
+						this.m_chemicalOverlayDuration,
+						1.4f
+				);
+			}
+
 			Corrosion corrosion;
 			if (this.m_corrosions.TryGetValue(victim, out corrosion))
 			{
@@ -568,7 +598,12 @@ namespace Game
 				corrosion = new Corrosion();
 				corrosion.TimeLeft = duration;
 				corrosion.TickTimer = 0.5f;
-				corrosion.Particles = this.SpawnParticles(FumadorQuimicoBrawnyParticleSystem.Kind.CorrosionDrip, victim.ComponentBody.BoundingBox.Center(), 0.5f, 0f);
+				corrosion.Particles = this.SpawnParticles(
+					FumadorQuimicoBrawnyParticleSystem.Kind.CorrosionDrip,
+					victim.ComponentBody.BoundingBox.Center(),
+					0.5f,
+					0f
+				);
 				corrosion.Particles.BoundingBox = victim.ComponentBody.BoundingBox;
 				this.m_corrosions.Add(victim, corrosion);
 			}
@@ -597,6 +632,16 @@ namespace Game
 				}
 				Vector3 velocity = victim.ComponentBody.Velocity;
 				victim.ComponentBody.ApplyImpulse(new Vector3(-velocity.X, 0f, -velocity.Z) * (0.8f * dt));
+				// Mantener activo el overlay mientras dure la corrosion.
+				ComponentPlayer player = victim as ComponentPlayer;
+				if (player != null)
+				{
+					this.m_chemicalOverlayPlayer = player;
+					this.m_chemicalOverlayDuration = MathF.Max(
+						this.m_chemicalOverlayDuration,
+						1.4f
+					);
+				}
 				corrosion.TickTimer -= dt;
 				if (corrosion.TickTimer <= 0f)
 				{
@@ -837,6 +882,66 @@ namespace Game
 				humanModel.m_handAngles2 = Vector2.Zero;
 				humanModel.m_handAngles1 = Vector2.Zero;
 			}
+		}
+
+		// ---------- Overlay quimico propio, sin tocar el original ----------
+		// Misma logica que el blackout por calor del VitalStats: una duracion que
+		// baja sola y un factor que la persigue suavizado. Solo cambia el color.
+		public void UpdateChemicalOverlay(float dt)
+		{
+			this.m_chemicalOverlayDuration -= dt;
+			float target = MathUtils.Saturate(0.5f * this.m_chemicalOverlayDuration);
+			this.m_chemicalOverlayFactor = MathUtils.Saturate(this.m_chemicalOverlayFactor + 2f * dt * (target - this.m_chemicalOverlayFactor));
+			if (this.m_chemicalOverlayFactor > 0.01f && this.m_chemicalOverlayPlayer != null && this.m_chemicalOverlayPlayer.ComponentScreenOverlays != null)
+			{
+				this.m_chemicalOverlayPlayer.ComponentScreenOverlays.FloatingMessage = string.Format(LanguageControl.Get("ComponentFumadorQuimicoBrawnyBehavior", 5), this.m_componentCreature.DisplayName);
+				this.m_chemicalOverlayPlayer.ComponentScreenOverlays.FloatingMessageFactor = MathUtils.Saturate(10f * (this.m_chemicalOverlayFactor - 0.6f));
+			}
+			if (this.m_chemicalOverlayDuration <= 0f && this.m_chemicalOverlayFactor <= 0.01f)
+			{
+				this.m_chemicalOverlayFactor = 0f;
+				this.m_chemicalOverlayPlayer = null;
+			}
+		}
+
+		public void Draw(Camera camera, int drawOrder)
+		{
+			if (this.m_chemicalOverlayPlayer == null || this.m_chemicalOverlayPlayer.PlayerData == null)
+			{
+				return;
+			}
+			if (this.m_chemicalOverlayPlayer.GameWidget != camera.GameWidget)
+			{
+				return;
+			}
+			if (this.m_chemicalOverlayFactor > 0.01f)
+			{
+				this.DrawChemicalOverlay(camera);
+			}
+		}
+
+		public void DrawChemicalOverlay(Camera camera)
+		{
+			// Verde quimico oscuro en vez del negro del blackout.
+			Color color = new Color(38, 96, 28);
+			float innerFactor = MathUtils.Saturate(2f * (this.m_chemicalOverlayFactor - 0.5f));
+			float outerFactor = this.m_chemicalOverlayFactor;
+			Vector2 viewportSize = camera.ViewportSize;
+			Vector2 vector = new Vector2(0f, 0f);
+			Vector2 vector2 = new Vector2(viewportSize.X, 0f);
+			Vector2 vector3 = new Vector2(viewportSize.X, viewportSize.Y);
+			Vector2 vector4 = new Vector2(0f, viewportSize.Y);
+			Vector2 p = new Vector2(viewportSize.X / 2f, viewportSize.Y / 2f);
+			Color color2 = color * outerFactor;
+			Color color3 = color * innerFactor;
+			FlatBatch2D flatBatch2D = this.m_primitivesRenderer2D.FlatBatch(0, DepthStencilState.None, null, BlendState.AlphaBlend);
+			int count = flatBatch2D.TriangleVertices.Count;
+			flatBatch2D.QueueTriangle(vector, vector2, p, 0f, color2, color2, color3);
+			flatBatch2D.QueueTriangle(vector2, vector3, p, 0f, color2, color2, color3);
+			flatBatch2D.QueueTriangle(vector3, vector4, p, 0f, color2, color2, color3);
+			flatBatch2D.QueueTriangle(vector4, vector, p, 0f, color2, color2, color3);
+			flatBatch2D.TransformTriangles(camera.ViewportMatrix, count, -1);
+			flatBatch2D.Flush(true);
 		}
 
 		public class TarBall
