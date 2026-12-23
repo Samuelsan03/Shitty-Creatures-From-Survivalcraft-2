@@ -1083,9 +1083,17 @@
         </ParameterSet>
         <ParameterSet Name="LootOnFire" Guid="f4a5b6c7-d8e9-7012-789a-cdef01234567"/>
     </MemberComponentTemplate>
-<MemberComponentTemplate Name="TankLauncherBehavior" Guid="bb7d1690-2736-46f3-aefd-b73c2aaee9df" InheritanceParent="97d34ed1-a2db-49bb-81e4-08eb68944d63">
-  <Parameter Name="ItemsToLaunch" Guid="953ea68a-0c92-415f-b554-5f69be369165" Value="BigStoneChunkBlock" Type="string" />
-</MemberComponentTemplate>
+    <MemberComponentTemplate Name="FumadorQuimicoBrawnyBehavior" Guid="edbe7142-9f0e-4ea9-a9e8-98dc0d5ccd34" InheritanceParent="2a616b11-61f4-41fe-ad71-89e37c4e7ad9">
+    <Parameter Name="PressureGainRate" Guid="ee911f87-1361-4211-8803-b401408a6ac7" Value="0.08" Type="float" />
+    <Parameter Name="SlamDamage" Guid="8ad0995a-ed8b-4715-b434-2ee5cdf18ee5" Value="0.09" Type="float" />
+    <Parameter Name="TarDamage" Guid="a17050dd-9321-45b3-81fd-fce7cf7bcc38" Value="0.07" Type="float" />
+    <Parameter Name="VentDamagePerTick" Guid="89d12033-1c72-47fc-84f0-9fb299fcaa31" Value="0.018" Type="float" />
+    <Parameter Name="CorrosionDamagePerSecond" Guid="e97d6600-4ff0-4e70-9256-9ae0f2063c4a" Value="0.008" Type="float" />
+    <Parameter Name="PoolDamagePerSecond" Guid="73a29bc1-5c16-49cb-939c-1417b641fc3d" Value="0.012" Type="float" />
+    <Parameter Name="SlamCooldown" Guid="0ec374b6-7ecc-4be1-b047-be39d7aee16a" Value="7" Type="float" />
+    <Parameter Name="TarCooldown" Guid="794c5625-827f-48c1-9efe-42f178f2197c" Value="5" Type="float" />
+    <Parameter Name="VentCooldown" Guid="793f6432-e626-499f-9b58-e202df4f3685" Value="9" Type="float" />
+   </MemberComponentTemplate>
 <MemberComponentTemplate Name="PoisonInfected" Guid="3ef4a974-f840-48b4-8629-95aec2aa47a8">
     <Parameter Name="Class" Value="Game.ComponentPoisonInfected" Type="string"/>
     <Parameter Name="IsOptional" Value="true" Type="bool"/>
