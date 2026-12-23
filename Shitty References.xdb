@@ -18,6 +18,19 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+   <ComponentTemplate Name="FumadorQuimicoBrawnyBehavior" Description="Comportamiento del Fumador Quimico Brawny: presion quimica, slam, bola de alquitran, ventilacion y sobrepresion." Guid="2a616b11-61f4-41fe-ad71-89e37c4e7ad9" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+    <Parameter Name="Class" Guid="ef51c31b-457b-4516-b3e8-4368b158d7a7" Value="Game.ComponentFumadorQuimicoBrawnyBehavior" Type="string" />
+    <Parameter Name="PressureGainRate" Description="Velocidad con la que sube la presion en combate, por segundo. Default 0.08." Guid="fd0c757c-552c-4145-90be-d31775ed6401" Value="0.08" Type="float" />
+    <Parameter Name="SlamDamage" Description="Dano del Slam como fraccion de vida (0.09 = 9%). Pasa por AttackBody, respeta resiliencia." Guid="f5e09383-6555-44cf-92df-8df9cbdc9ec9" Value="0.09" Type="float" />
+    <Parameter Name="TarDamage" Description="Dano directo de la bola de alquitran como fraccion de vida (0.07 = 7%). Pasa por AttackBody." Guid="c5efe1f2-e6cc-4c1e-93a4-26d9b63ad851" Value="0.07" Type="float" />
+    <Parameter Name="VentDamagePerTick" Description="Dano por tick de la ventilacion como fraccion de vida (0.018 = 1.8%). Va por Injure." Guid="e1c914fd-8791-4c5e-985a-c8a2a73ae50d" Value="0.018" Type="float" />
+    <Parameter Name="CorrosionDamagePerSecond" Description="Dano por segundo de la corrosion como fraccion de vida (0.008 = 0.8%). Va por Injure." Guid="5b3341f7-4ae4-4404-be0b-539602b054cc" Value="0.008" Type="float" />
+    <Parameter Name="PoolDamagePerSecond" Description="Dano por segundo del charco de alquitran como fraccion de vida (0.012 = 1.2%). Va por Injure." Guid="6073fb9d-687d-456b-aaf1-079a03d148df" Value="0.012" Type="float" />
+    <Parameter Name="SlamCooldown" Description="Enfriamiento del Slam en segundos. Default 7." Guid="ded2424d-651f-4d12-8d3f-0daeb5163b64" Value="7" Type="float" />
+    <Parameter Name="TarCooldown" Description="Enfriamiento de la bola de alquitran en segundos. Default 5." Guid="aa189756-88c2-4535-879e-bff2d372a820" Value="5" Type="float" />
+    <Parameter Name="VentCooldown" Description="Enfriamiento de la ventilacion en segundos. Default 9." Guid="2204f9c3-d063-49dc-9620-6c287bfaf432" Value="9" Type="float" />
+   </ComponentTemplate>
+
     <ComponentTemplate Name="HermanosElementalesBehavior" Description="Comportamiento elemental de los hermanos Hombre Agua y Hombre Lava: saturacion, calor, chorro, bola de magma, oleada, erupcion y vapor entre hermanos" Guid="62eaa137-7d39-4c4f-ac37-f4f4e9c3ca4c" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
   <Parameter Name="Class" Guid="9bfc3790-ce20-4124-8e12-ce142d1b9a51" Value="Game.ComponentHermanosElementalesBehavior" Type="string" />
   <Parameter Name="Tipo" Description="Tipo elemental del hermano: Agua para el Hombre Agua y Lava para el Hombre Lava" Guid="152efc2a-72a7-41d1-b362-7fee53567188" Value="Agua" Type="Game.ComponentHermanosElementalesBehavior+Tipo" />
