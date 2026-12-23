@@ -4382,7 +4382,7 @@
   <Parameter Name="DayChaseTime" Guid="aaefc70d-2842-4b04-af43-692ba60e3a18" Value="60" Type="float"/>
   <Parameter Name="NightChaseRange" Guid="55a34cb3-31ef-42a9-88ea-a2a5aee0ce63" Value="75" Type="float"/>
   <Parameter Name="AutoChaseMask" Guid="af566bad-3cbc-4862-bf27-f51538a760d4" Value="LandPredator" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="ef831bb5-ae7c-4618-a1e6-26dadb168f8a" Value="1" Type="float"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="ef831bb5-ae7c-4618-a1e6-26dadb168f8a" Value="0" Type="float"/>
   <Parameter Name="DestroyBlocksWhenStuck" Guid="1d209509-1ab3-4cfe-88a5-cef3fd456e52" Value="true" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="NewHerdBehavior" Guid="bfa4a491-70a5-433d-a240-39ae31531b79" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
@@ -5010,7 +5010,7 @@
   <Parameter Name="DayChaseTime" Guid="ed32e1fd-e32e-404c-9742-f17b3758db43" Value="60" Type="float"/>
   <Parameter Name="NightChaseRange" Guid="6dc7415d-07c7-4a86-9e63-957f110ff533" Value="75" Type="float"/>
   <Parameter Name="AutoChaseMask" Guid="a655f2fa-ad5d-404a-85a5-dbb3067f51f9" Value="LandPredator" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="453a1642-6753-4294-9767-efc996e3c3ef" Value="1" Type="float"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="453a1642-6753-4294-9767-efc996e3c3ef" Value="0" Type="float"/>
 </MemberComponentTemplate>
         <MemberComponentTemplate Name="NewHerdBehavior" Guid="741ef8ec-15e1-419b-b685-04124969b525" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
         <Parameter Name="HerdName" Value="player" Type="string" Guid="e00ded5c-9f37-4e34-a2a3-6d11e06ecc44"/>
@@ -5187,7 +5187,7 @@
   <Parameter Name="DayChaseTime" Guid="cb260d1c-0a5b-4536-8904-9b4fe49caaf0" Value="60" Type="float"/>
   <Parameter Name="NightChaseRange" Guid="863ba2f7-6b48-4148-932c-b8305f80fc43" Value="75" Type="float"/>
   <Parameter Name="AutoChaseMask" Guid="89e57af5-9672-4bf4-85cf-33923df31849" Value="LandPredator" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="9bae7fb0-011d-4238-bc9c-4e9b88cf10be" Value="1" Type="float"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="9bae7fb0-011d-4238-bc9c-4e9b88cf10be" Value="0" Type="float"/>
   <Parameter Name="DestroyBlocksWhenStuck" Guid="dd4ceaf5-aa49-4cde-93b9-1bdc7886e15c" Value="true" Type="bool"/>
 </MemberComponentTemplate>
             <MemberComponentTemplate Name="AvoidPlayerBehavior" Guid="e6e3f3e7-5355-43f2-8e76-3e0563eaeaba" InheritanceParent="3942e891-6b50-467c-8da5-a15bc63e59e0">
@@ -6216,7 +6216,7 @@
   <Parameter Name="DayChaseTime" Guid="62d51bcf-c489-4fb8-9d87-86bf0dcb2c49" Value="60" Type="float"/>
   <Parameter Name="NightChaseRange" Guid="e0b0e044-178e-409f-991b-a8f9d143f4a8" Value="75" Type="float"/>
   <Parameter Name="AutoChaseMask" Guid="1b739827-5703-489a-81da-043912074b19" Value="LandPredator" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="87464b30-97a8-4387-b381-b5e2187a8d18" Value="1" Type="float"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="87464b30-97a8-4387-b381-b5e2187a8d18" Value="0" Type="float"/>
   <Parameter Name="DestroyBlocksWhenStuck" Guid="0f5284fb-4c8b-4949-9811-4c457cb962fa" Value="true" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="NewHerdBehavior" Guid="cc284149-75e3-41be-a325-9ceee5af687c" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
@@ -6349,7 +6349,7 @@
   <Parameter Name="DayChaseTime" Guid="e3ca421e-0d3a-42e8-a810-43ae38a71e21" Value="60" Type="float"/>
   <Parameter Name="NightChaseRange" Guid="f139e80b-7f0a-4287-866b-725c53f0bb47" Value="75" Type="float"/>
   <Parameter Name="AutoChaseMask" Guid="b5523488-3a14-478b-b6f3-ca69a57c9e4e" Value="LandPredator" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="16a29865-7db5-4219-a80d-06514f3b4036" Value="1" Type="float"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="16a29865-7db5-4219-a80d-06514f3b4036" Value="0" Type="float"/>
   <Parameter Name="DestroyBlocksWhenStuck" Guid="8e28c397-c50a-4e95-99de-b583bb86ec9b" Value="true" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="NewHerdBehavior" Guid="64af13c9-f66f-415c-91c9-4be5e688bd0c" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
@@ -6478,7 +6478,7 @@
   <Parameter Name="DayChaseTime" Guid="90b38fb2-63cf-458a-b068-1ff7fb7ef272" Value="60" Type="float"/>
   <Parameter Name="NightChaseRange" Guid="bc94da48-1a87-412c-b0f9-2304c4e038e0" Value="75" Type="float"/>
   <Parameter Name="AutoChaseMask" Guid="d4d45091-b274-46ac-b254-290464055823" Value="LandPredator" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="b16d8944-2d9d-4b22-837d-be66503056e9" Value="1" Type="float"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="b16d8944-2d9d-4b22-837d-be66503056e9" Value="0" Type="float"/>
   <Parameter Name="DestroyBlocksWhenStuck" Guid="431e27ff-153f-40f9-ada8-cf88702d3131" Value="true" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="NewHerdBehavior" Guid="df4d0b37-9c59-4952-aa44-d890543b90f4" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
@@ -6610,7 +6610,7 @@
   <Parameter Name="DayChaseTime" Guid="710206a1-82a1-461f-8176-806901bd31b6" Value="60" Type="float"/>
   <Parameter Name="NightChaseRange" Guid="4908049f-387d-4235-bc68-3efc30025bbe" Value="75" Type="float"/>
   <Parameter Name="AutoChaseMask" Guid="f4d4d15a-870f-4f7f-8ede-dd9c9d55ea1d" Value="LandPredator" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="b1f9b80d-83f8-4186-92ba-a6e978ef3976" Value="1" Type="float"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="b1f9b80d-83f8-4186-92ba-a6e978ef3976" Value="0" Type="float"/>
   <Parameter Name="DestroyBlocksWhenStuck" Guid="e0655f3b-63b0-45d9-9620-65fb30383136" Value="true" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="NewHerdBehavior" Guid="c4d56039-7be5-4213-8457-aa5c64cbf646" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
@@ -6744,7 +6744,7 @@
   <Parameter Name="DayChaseTime" Guid="17c06bed-c08f-4de7-8846-cd0925cbc2e2" Value="60" Type="float"/>
   <Parameter Name="NightChaseRange" Guid="f5752e84-852d-4947-b2ab-d0f0d0d24f8c" Value="75" Type="float"/>
   <Parameter Name="AutoChaseMask" Guid="b57b2b61-0a96-47e2-b52d-66df3f6231af" Value="LandPredator" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="9955fe88-4f1f-435e-ac86-9d1b6febf8c7" Value="1" Type="float"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="9955fe88-4f1f-435e-ac86-9d1b6febf8c7" Value="0" Type="float"/>
   <Parameter Name="DestroyBlocksWhenStuck" Guid="20384220-c4d2-4dd0-92b8-147275cbf67f" Value="true" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="NewHerdBehavior" Guid="5f52f768-580b-4010-9811-9a091349e2c5" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
@@ -6870,7 +6870,7 @@
   <Parameter Name="DayChaseTime" Guid="808dee20-50a1-4422-bdb2-eb9e9c5901f3" Value="60" Type="float"/>
   <Parameter Name="NightChaseRange" Guid="231f15d4-543e-42e2-9bee-2ac257a5e06f" Value="75" Type="float"/>
   <Parameter Name="AutoChaseMask" Guid="1125c05d-5c17-4a12-90c9-881936e6ad68" Value="LandPredator" Type="Game.CreatureCategory"/>
-  <Parameter Name="ChaseNonPlayerProbability" Guid="c318ebda-25f8-4ca7-9bdb-bd30ae632160" Value="1" Type="float"/>
+  <Parameter Name="ChaseNonPlayerProbability" Guid="c318ebda-25f8-4ca7-9bdb-bd30ae632160" Value="0" Type="float"/>
   <Parameter Name="DestroyBlocksWhenStuck" Guid="e9c603ad-ca96-47bf-b246-1350c1d2bdf9" Value="true" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="NewHerdBehavior" Guid="99a4ae56-0647-4c24-a76d-ffd29b2f502d" InheritanceParent="24c8a629-49be-4cb4-b829-78d5a5a14204">
