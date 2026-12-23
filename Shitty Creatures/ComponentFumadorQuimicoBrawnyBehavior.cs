@@ -133,7 +133,62 @@ namespace Game
 				}
 			}));
 
+			ComponentSpawn componentSpawn = base.Entity.FindComponent<ComponentSpawn>(false);
+			if (componentSpawn != null)
+			{
+				componentSpawn.Despawned += delegate (ComponentSpawn spawn)
+				{
+					this.CleanupAllParticles();
+				};
+			}
+
 			this.IsActive = true;
+		}
+
+		public void CleanupAllParticles()
+		{
+			if (this.m_leakParticles != null)
+			{
+				this.m_leakParticles.Stopped = true;
+				this.m_leakParticles.Intensity = 0f;
+				this.m_leakParticles = null;
+			}
+			if (this.m_ventParticles != null)
+			{
+				this.m_ventParticles.Stopped = true;
+				this.m_ventParticles.Intensity = 0f;
+				this.m_ventParticles = null;
+			}
+			for (int i = 0; i < this.m_tarBalls.Count; i++)
+			{
+				if (this.m_tarBalls[i].Particles != null)
+				{
+					this.m_tarBalls[i].Particles.Stopped = true;
+					this.m_tarBalls[i].Particles.Intensity = 0f;
+				}
+			}
+			this.m_tarBalls.Clear();
+
+			for (int i = 0; i < this.m_pools.Count; i++)
+			{
+				if (this.m_pools[i].Particles != null)
+				{
+					this.m_pools[i].Particles.Stopped = true;
+					this.m_pools[i].Particles.Intensity = 0f;
+				}
+			}
+			this.m_pools.Clear();
+
+			foreach (Corrosion corrosion in this.m_corrosions.Values)
+			{
+				if (corrosion.Particles != null)
+				{
+					corrosion.Particles.Stopped = true;
+					corrosion.Particles.Intensity = 0f;
+				}
+			}
+			this.m_corrosions.Clear();
+			this.m_corrosionKeys.Clear();
 		}
 
 		public void Update(float dt)
@@ -348,6 +403,7 @@ namespace Game
 				if (this.m_ventParticles != null)
 				{
 					this.m_ventParticles.Stopped = true;
+					this.m_ventParticles.Intensity = 0f;
 					this.m_ventParticles = null;
 				}
 				this.m_state = State.Exhausted;
@@ -652,17 +708,18 @@ namespace Game
 			{
 				return;
 			}
+
 			this.m_dead = true;
-			if (this.m_leakParticles != null)
-			{
-				this.m_leakParticles.Stopped = true;
-				this.m_leakParticles = null;
-			}
+
+			this.StopLeakParticles();
+
 			if (this.m_ventParticles != null)
 			{
 				this.m_ventParticles.Stopped = true;
+				this.m_ventParticles.Intensity = 0f;
 				this.m_ventParticles = null;
 			}
+
 			Vector3 center = this.Center();
 			float radius = 2.2f + 2.6f * this.m_pressure;
 			float damage = 0.015f + 0.12f * this.m_pressure;
@@ -842,13 +899,31 @@ namespace Game
 
 		public void UpdateLeakParticles()
 		{
-			if (this.m_leakParticles == null)
+			float intensity = (this.m_state == State.Exhausted) ? 0.05f : this.m_pressure;
+			if (intensity > 0.01f)
 			{
-				this.m_leakParticles = this.SpawnParticles(FumadorQuimicoBrawnyParticleSystem.Kind.Leak, this.Center(), 1f, 0f);
+				if (this.m_leakParticles == null)
+				{
+					this.m_leakParticles = this.SpawnParticles(FumadorQuimicoBrawnyParticleSystem.Kind.Leak, this.Center(), 1f, 0f);
+				}
+				this.m_leakParticles.Position = this.Center();
+				this.m_leakParticles.BoundingBox = this.m_componentCreature.ComponentBody.BoundingBox;
+				this.m_leakParticles.Intensity = intensity;
 			}
-			this.m_leakParticles.Position = this.Center();
-			this.m_leakParticles.BoundingBox = this.m_componentCreature.ComponentBody.BoundingBox;
-			this.m_leakParticles.Intensity = (this.m_state == State.Exhausted) ? 0.05f : this.m_pressure;
+			else
+			{
+				this.StopLeakParticles();
+			}
+		}
+
+		public void StopLeakParticles()
+		{
+			if (this.m_leakParticles != null)
+			{
+				this.m_leakParticles.Stopped = true;
+				this.m_leakParticles.Intensity = 0f;
+				this.m_leakParticles = null;
+			}
 		}
 
 		public void SetHands(float duration)
