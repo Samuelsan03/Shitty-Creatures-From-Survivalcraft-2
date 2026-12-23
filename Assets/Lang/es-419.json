@@ -1148,6 +1148,13 @@
     "1": "¡RECARGANDO!",
     "2": "¡CARGADO!"
   },
+  "ComponentFumadorQuimicoBrawnyBehavior": {
+    "1": "Corroído por {0}",
+    "2": "Derretido en el alquitrán de {0}",
+    "3": "Quemado por la salida química de {0}",
+    "4": "Volado por la sobrepresión de {0}",
+    "5": "Expuesto a los productos químicos de {0}"
+  },
   "ComponentHermanosElementalesBehavior": {
     "1": "Repelido por el chorro a presión de {0}",
     "2": "Estalló tras ser empapado por {0}",
