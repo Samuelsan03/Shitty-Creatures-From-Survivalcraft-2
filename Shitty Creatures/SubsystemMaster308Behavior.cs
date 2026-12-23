@@ -11,7 +11,6 @@ namespace Game
 		private const int MaxBullets = 10; // DMR .308, 10rd mag DayZ
 		private const float FireInterval = 0.48f; // semi-auto, 125/min, se mantiene tu cadencia
 		private const float ProjectileSpeed = 340f; // .308, la más rápida
-		private const float SpreadSize = 0.004f; // DMR de precisión, casi sin dispersión
 
 		public override int[] HandledBlocks
 		{
@@ -69,27 +68,7 @@ namespace Game
 						}
 
 						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
-						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-
-						Vector3 noise = (float)(
-							(componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01 : 0.03)
-							+ 0.2 * (double)MathUtils.Saturate((aimTime - 6.5f) / 40f)
-						) * new Vector3
-						{
-							X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
-							Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
-							Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
-						};
-
-						if (aimTime > 1f)
-						{
-							if (aimTime < 6f)
-								aim.Direction.Y += 0.1f * (aimTime - 1f);
-							else
-								aim.Direction.Y += 0.3f;
-						}
-
-						aim.Direction = Vector3.Normalize(aim.Direction + noise * 2f);
+						// Sin temblor ni subida: el disparo sigue al puntero del centro.
 
 						int data = Terrain.ExtractData(slotValue);
 						Master308State masterState = Master308Block.GetMaster308State(data);
@@ -101,13 +80,10 @@ namespace Game
 								{
 									ComponentFirstPersonModel firstPersonModel =
 										componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
-
+									ComponentPlayer player = componentMiner.ComponentPlayer;
+									if (player != null) WeaponCrosshair.Show(player, WeaponCrosshair.CrosshairType.Weapon);
 									if (firstPersonModel != null)
 									{
-										ComponentPlayer player = componentMiner.ComponentPlayer;
-
-										if (player != null)
-											player.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
 
 										firstPersonModel.ItemOffsetOrder = new Vector3(-0.21f, 0.15f, 0.08f);
 										firstPersonModel.ItemRotationOrder = new Vector3(-0.7f, 0f, 0f);
@@ -141,14 +117,17 @@ namespace Game
 												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.3f
 												- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.2f;
 
-											Vector3 dir = Vector3.Normalize(
-												muzzle + aim.Direction * 10f - muzzle);
+											Vector3 aimPosition = aim.Position;
+											Vector3 aimDirection = Vector3.Normalize(aim.Direction);
+											if (player != null && player.GameWidget != null && player.GameWidget.ActiveCamera != null)
+											{
+												aimPosition = player.GameWidget.ActiveCamera.ViewPosition;
+												aimDirection = Vector3.Normalize(player.GameWidget.ActiveCamera.ViewDirection);
+											}
+											Vector3 targetPoint = aimPosition + aimDirection * 100f;
+											Vector3 dir = Vector3.Normalize(targetPoint - muzzle);
 
-											Vector3 right = Vector3.Normalize(
-												Vector3.Cross(dir, Vector3.UnitY));
 
-											Vector3 up = Vector3.Normalize(
-												Vector3.Cross(dir, right));
 
 											int projectileValue = Terrain.MakeBlockValue(
 												BlocksManager.GetBlockIndex(
@@ -160,15 +139,11 @@ namespace Game
 												)
 											);
 
-											Vector3 spread =
-												m_random.Float(-SpreadSize, SpreadSize) * right
-												+ m_random.Float(-SpreadSize, SpreadSize) * up
-												+ m_random.Float(-0.04f, 0.04f) * dir;
 
 											m_subsystemProjectiles.FireProjectile(
 												projectileValue,
 												muzzle,
-												ProjectileSpeed * (dir + spread),
+												ProjectileSpeed * dir,
 												Vector3.Zero,
 												componentMiner.ComponentCreature
 											);
@@ -265,6 +240,7 @@ namespace Game
 							case AimState.Cancelled:
 							case AimState.Completed:
 								{
+									WeaponCrosshair.Hide(componentMiner.ComponentPlayer);
 									m_aimStartTimes.Remove(componentMiner);
 
 									// DESAMARTILLAR al soltar el apuntado.
