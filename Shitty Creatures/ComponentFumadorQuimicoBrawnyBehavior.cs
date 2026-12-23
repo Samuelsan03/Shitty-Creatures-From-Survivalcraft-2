@@ -31,8 +31,6 @@ namespace Game
 		public ComponentPlayer m_chemicalOverlayPlayer;
 		public float m_chemicalOverlayDuration;
 		public float m_chemicalOverlayFactor;
-		public string m_chemicalFloatingMessage;
-		public float m_chemicalFloatingMessageFactor;
 		public PrimitivesRenderer2D m_primitivesRenderer2D = new PrimitivesRenderer2D();
 		public static int[] m_drawOrders = new int[]
 		{
@@ -632,16 +630,6 @@ namespace Game
 				}
 				Vector3 velocity = victim.ComponentBody.Velocity;
 				victim.ComponentBody.ApplyImpulse(new Vector3(-velocity.X, 0f, -velocity.Z) * (0.8f * dt));
-				// Mantener activo el overlay mientras dure la corrosion.
-				ComponentPlayer player = victim as ComponentPlayer;
-				if (player != null)
-				{
-					this.m_chemicalOverlayPlayer = player;
-					this.m_chemicalOverlayDuration = MathF.Max(
-						this.m_chemicalOverlayDuration,
-						1.4f
-					);
-				}
 				corrosion.TickTimer -= dt;
 				if (corrosion.TickTimer <= 0f)
 				{
@@ -889,6 +877,19 @@ namespace Game
 		// baja sola y un factor que la persigue suavizado. Solo cambia el color.
 		public void UpdateChemicalOverlay(float dt)
 		{
+			// Como el blackout del Vital: la duracion solo se refresca mientras
+			// el efecto sigue activo. Al morir la criatura, al quitarse la
+			// corrosion o al morir el jugador, deja de refrescarse y el factor
+			// baja solo, desvaneciendo la pantalla y el mensaje.
+			bool active = this.m_chemicalOverlayPlayer != null
+					&& !this.m_dead
+					&& this.m_chemicalOverlayPlayer.Entity.IsAddedToProject
+					&& this.m_chemicalOverlayPlayer.ComponentHealth.Health > 0f
+					&& this.m_corrosions.ContainsKey(this.m_chemicalOverlayPlayer);
+			if (active)
+			{
+				this.m_chemicalOverlayDuration = MathF.Max(this.m_chemicalOverlayDuration, 1.4f);
+			}
 			this.m_chemicalOverlayDuration -= dt;
 			float target = MathUtils.Saturate(0.5f * this.m_chemicalOverlayDuration);
 			this.m_chemicalOverlayFactor = MathUtils.Saturate(this.m_chemicalOverlayFactor + 2f * dt * (target - this.m_chemicalOverlayFactor));
