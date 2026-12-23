@@ -1150,6 +1150,13 @@
     "1": "RELOADING!",
     "2": "LOADED!"
   },
+  "ComponentFumadorQuimicoBrawnyBehavior": {
+    "1": "Corroded by {0}",
+    "2": "Melted in {0}'s tar",
+    "3": "Burned by {0}'s chemical vent",
+    "4": "Blasted by {0}'s overpressure",
+    "5": "Exposed to {0}'s chemicals"
+  },
   "ComponentHermanosElementalesBehavior": {
     "1": "Blasted by {0}'s pressurized jet",
     "2": "Burst after being soaked by {0}",
