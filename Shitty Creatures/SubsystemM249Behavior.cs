@@ -62,20 +62,7 @@ namespace Game
 							m_aimStartTimes[componentMiner] = aimStartTime;
 						}
 						float aimTime = (float)(m_subsystemTime.GameTime - aimStartTime);
-						float noiseTime = (float)MathUtils.Remainder(m_subsystemTime.GameTime, 1000.0);
-						Vector3 noise = (float)((componentMiner.ComponentCreature.ComponentBody.IsCrouching ? 0.01 : 0.04)
-							+ 0.25 * (double)MathUtils.Saturate((aimTime - 2.5f) / 6f)) * new Vector3
-							{
-								X = SimplexNoise.OctavedNoise(noiseTime, 2f, 3, 2f, 0.5f, false),
-								Y = SimplexNoise.OctavedNoise(noiseTime + 100f, 2f, 3, 2f, 0.5f, false),
-								Z = SimplexNoise.OctavedNoise(noiseTime + 200f, 2f, 3, 2f, 0.5f, false)
-							};
-						if (aimTime > 1f)
-						{
-							if (aimTime < 4f) aim.Direction.Y += 0.015f * (aimTime - 1f);
-							else aim.Direction.Y += 0.045f;
-						}
-						aim.Direction = Vector3.Normalize(aim.Direction + noise * 1.5f);
+						// Sin temblor ni subida: el disparo sigue al puntero del centro.
 
 						int data = Terrain.ExtractData(slotValue);
 						M249State m249State = M249Block.GetM249State(data);
@@ -86,10 +73,10 @@ namespace Game
 							case AimState.InProgress:
 								{
 									ComponentFirstPersonModel firstPersonModel = componentMiner.Entity.FindComponent<ComponentFirstPersonModel>();
+									ComponentPlayer player = componentMiner.ComponentPlayer;
+									if (player != null) WeaponCrosshair.Show(player, WeaponCrosshair.CrosshairType.Weapon);
 									if (firstPersonModel != null)
 									{
-										ComponentPlayer player = componentMiner.ComponentPlayer;
-										if (player != null) player.ComponentAimingSights.ShowAimingSights(aim.Position, aim.Direction);
 										firstPersonModel.ItemOffsetOrder = new Vector3(-0.18f, 0.12f, 0.06f);
 										firstPersonModel.ItemRotationOrder = new Vector3(-0.5f, 0f, 0f);
 									}
@@ -104,19 +91,21 @@ namespace Game
 											Vector3 muzzle = componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition
 												+ componentMiner.ComponentCreature.ComponentBody.Matrix.Right * 0.25f
 												- componentMiner.ComponentCreature.ComponentBody.Matrix.Up * 0.15f;
-											Vector3 dir = Vector3.Normalize(muzzle + aim.Direction * 10f - muzzle);
-											Vector3 right = Vector3.Normalize(Vector3.Cross(dir, Vector3.UnitY));
-											Vector3 up = Vector3.Normalize(Vector3.Cross(dir, right));
+											Vector3 aimPosition = aim.Position;
+											Vector3 aimDirection = Vector3.Normalize(aim.Direction);
+											if (player != null && player.GameWidget != null && player.GameWidget.ActiveCamera != null)
+											{
+												aimPosition = player.GameWidget.ActiveCamera.ViewPosition;
+												aimDirection = Vector3.Normalize(player.GameWidget.ActiveCamera.ViewDirection);
+											}
+											Vector3 targetPoint = aimPosition + aimDirection * 100f;
+											Vector3 dir = Vector3.Normalize(targetPoint - muzzle);
 
 											int projectileValue = Terrain.MakeBlockValue(
 												BlocksManager.GetBlockIndex(typeof(FirearmProjectileBlock), true, false), 0,
 												FirearmProjectileBlock.SetProjectileType(0, FirearmProjectileBlock.FirearmProjectileType.M249));
 
-											Vector3 spreadSize = new Vector3(0.015f, 0.015f, 0.04f);
-											Vector3 spread = m_random.Float(-spreadSize.X, spreadSize.X) * right
-												+ m_random.Float(-spreadSize.Y, spreadSize.Y) * up
-												+ m_random.Float(-spreadSize.Z, spreadSize.Z) * dir;
-											m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 310f * (dir + spread), Vector3.Zero, componentMiner.ComponentCreature);
+											m_subsystemProjectiles.FireProjectile(projectileValue, muzzle, 310f * dir, Vector3.Zero, componentMiner.ComponentCreature);
 
 											m_subsystemAudio.PlaySound("Audio/Armas/M249 fuego", 1.5f, m_random.Float(-0.05f, 0.05f), componentMiner.ComponentCreature.ComponentCreatureModel.EyePosition, 15f, true);
 											ComponentPlayer p2 = componentMiner.ComponentPlayer;
@@ -149,6 +138,7 @@ namespace Game
 							case AimState.Cancelled:
 							case AimState.Completed:
 								{
+									WeaponCrosshair.Hide(componentMiner.ComponentPlayer);
 									m_aimStartTimes.Remove(componentMiner);
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemOffsetOrder = Vector3.Zero;
 									componentMiner.ComponentCreature.ComponentCreatureModel.InHandItemRotationOrder = Vector3.Zero;
