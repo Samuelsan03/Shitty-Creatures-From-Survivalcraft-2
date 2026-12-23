@@ -1150,6 +1150,12 @@
     "1": "装填中！",
     "2": "已装填！"
   },
+  "ComponentFumadorQuimicoBrawnyBehavior": {
+    "1": "被{0}腐蚀",
+    "2": "在{0}的焦油中融化",
+    "3": "被{0}的化学排气口烧伤",
+    "4": "被{0}的超压冲击炸飞"
+  },
   "ComponentHermanosElementalesBehavior": {
     "1": "被{0}的高压水流击飞",
     "2": "被{0}浸湿后爆裂",
