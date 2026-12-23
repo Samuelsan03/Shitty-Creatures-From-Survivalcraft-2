@@ -320,7 +320,8 @@ namespace Game
 				for (int i = 0; i < this.m_victims.Count; i++)
 				{
 					ComponentCreature victim = this.m_victims[i];
-					victim.ComponentHealth.Injure(damage, this.m_componentCreature, false, this.Cause(3));
+					victim.ComponentHealth.Injure(damage, this.m_componentCreature, false,
+		string.Format(LanguageControl.Get("ComponentFumadorQuimicoBrawnyBehavior", 3), this.m_componentCreature.DisplayName));
 					this.ApplyCorrosion(victim, 4f);
 					this.Push(victim, this.Center(), 2.4f, 1.2f);
 				}
@@ -542,7 +543,8 @@ namespace Game
 					victim.ComponentBody.ApplyImpulse(new Vector3(-velocity.X, 0f, -velocity.Z) * (1f * dt));
 					if (tick)
 					{
-						victim.ComponentHealth.Injure(this.m_poolDamagePerSecond * 0.5f, this.m_componentCreature, false, this.Cause(2));
+						victim.ComponentHealth.Injure(this.m_poolDamagePerSecond * 0.5f, this.m_componentCreature, false,
+		string.Format(LanguageControl.Get("ComponentFumadorQuimicoBrawnyBehavior", 2), this.m_componentCreature.DisplayName));
 						this.ApplyCorrosion(victim, 2.5f);
 					}
 				}
@@ -599,7 +601,8 @@ namespace Game
 				if (corrosion.TickTimer <= 0f)
 				{
 					corrosion.TickTimer = 0.5f;
-					victim.ComponentHealth.Injure(this.m_corrosionDamagePerSecond * 0.5f, this.m_componentCreature, false, this.Cause(1));
+					victim.ComponentHealth.Injure(this.m_corrosionDamagePerSecond * 0.5f, this.m_componentCreature, false,
+		string.Format(LanguageControl.Get("ComponentFumadorQuimicoBrawnyBehavior", 1), this.m_componentCreature.DisplayName));
 				}
 				if (corrosion.Particles != null)
 				{
@@ -636,7 +639,8 @@ namespace Game
 				ComponentCreature victim = this.m_victims[i];
 				float distance = Vector3.Distance(center, victim.ComponentBody.BoundingBox.Center());
 				float falloff = MathUtils.Lerp(1f, 0.35f, MathUtils.Min(1f, distance / radius));
-				victim.ComponentHealth.Injure(damage * falloff, this.m_componentCreature, false, this.Cause(4));
+				victim.ComponentHealth.Injure(damage * falloff, this.m_componentCreature, false,
+		string.Format(LanguageControl.Get("ComponentFumadorQuimicoBrawnyBehavior", 4), this.m_componentCreature.DisplayName));
 				this.ApplyCorrosion(victim, 5f);
 				this.Push(victim, center, (4f + 5f * this.m_pressure) * falloff, 3f * falloff);
 			}
@@ -794,11 +798,6 @@ namespace Game
 			{
 				this.m_componentCreature.ComponentCreatureModel.LookAtOrder = new Vector3?(target.ComponentCreatureModel.EyePosition);
 			}
-		}
-
-		public string Cause(int key)
-		{
-			return string.Format(LanguageControl.Get("ComponentFumadorQuimicoBrawnyBehavior", key), this.m_componentCreature.DisplayName);
 		}
 
 		public FumadorQuimicoBrawnyParticleSystem SpawnParticles(FumadorQuimicoBrawnyParticleSystem.Kind kind, Vector3 position, float radius, float duration)
