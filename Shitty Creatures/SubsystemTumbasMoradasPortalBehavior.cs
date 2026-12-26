@@ -17,9 +17,9 @@ namespace Game
 
 		public const float SinkDuration = 1.6f;
 
-		// El cruce completo avisa por aqui. El mundo destino se engancha a este evento.
-		// Si nadie escucha todavia, el cuerpo vuelve a quedar sobre el centro, sin caer ni perderse.
-		public event Action<ComponentBody, int, int, int> Crossed;
+		// El otro lado vive en el mismo mundo, desplazado en X, para conservar
+		// jugador, inventario y criaturas. En un mundo separado naceria otro jugador.
+		public const int DimensionOffsetX = 100000;
 
 		public override int[] HandledBlocks
 		{
@@ -137,6 +137,7 @@ namespace Game
 			}
 
 			this.UpdateSinking(dt);
+			this.UpdatePendingArrivals();
 			this.UpdateOverlays(dt);
 
 			List<ComponentPlayer> whisperPlayers = new List<ComponentPlayer>(this.m_whisperTimers.Keys);
@@ -488,42 +489,171 @@ namespace Game
 			this.m_sinkTimers.Remove(body);
 			this.m_crossingCooldowns[body] = 3f;
 
-			ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
-			if (player != null)
+			int destinationX = x < DimensionOffsetX / 2 ? x + DimensionOffsetX : x - DimensionOffsetX;
+			this.m_pendingArrivals[body] = (destinationX, z);
+
+			// Queda suspendido sobre el destino hasta que el chunk cargue.
+			body.Position = new Vector3(destinationX + 0.5f, 200f, z + 0.5f);
+			body.Velocity = Vector3.Zero;
+		}
+
+		private void UpdatePendingArrivals()
+		{
+			if (this.m_pendingArrivals.Count == 0)
 			{
-				this.m_overlayTargets[player] = 1f;
-				if (player.ComponentGui != null)
-				{
-					if (!this.m_arrivedOnce.Contains(player))
-					{
-						this.m_arrivedOnce.Add(player);
-						player.ComponentGui.DisplayLargeMessage(
-							LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 1),
-							LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 2),
-							6f,
-							0.5f);
-						this.m_whisperTimers[player] = 7f;
-					}
-					else
-					{
-						player.ComponentGui.DisplayLargeMessage(
-							LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 1),
-							LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 5),
-							5f,
-							0.5f);
-					}
-				}
+				return;
 			}
 
-			if (this.Crossed != null)
+			List<ComponentBody> bodies = new List<ComponentBody>(this.m_pendingArrivals.Keys);
+			foreach (ComponentBody body in bodies)
 			{
-				this.Crossed(body, x, y, z);
-			}
-			else
-			{
-				// Todavia sin mundo destino enganchado: queda sobre el centro, listo para el siguiente paso.
-				body.Position = new Vector3(x + 0.5f, y + 1f, z + 0.5f);
+				(int, int) destination = this.m_pendingArrivals[body];
+				int destinationX = destination.Item1;
+				int destinationZ = destination.Item2;
+
+				if (body == null || body.Entity == null)
+				{
+					this.m_pendingArrivals.Remove(body);
+					continue;
+				}
+
+				TerrainChunk chunk = base.SubsystemTerrain.Terrain.GetChunkAtCell(destinationX, destinationZ);
+				if (chunk == null || chunk.State <= TerrainChunkState.InvalidContents4)
+				{
+					body.Position = new Vector3(destinationX + 0.5f, 200f, destinationZ + 0.5f);
+					body.Velocity = Vector3.Zero;
+					continue;
+				}
+
+				this.m_pendingArrivals.Remove(body);
+
+				int destinationY = -1;
+				for (int scanY = 250; scanY >= 2; scanY--)
+				{
+					if (this.IsRitualCenter(destinationX, scanY, destinationZ))
+					{
+						destinationY = scanY;
+						break;
+					}
+				}
+				if (destinationY < 0)
+				{
+					for (int scanY = 250; scanY >= 2; scanY--)
+					{
+						int scanContents = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(destinationX, scanY, destinationZ));
+						if (BlocksManager.Blocks[scanContents] is TumbasMoradasPoolBlock)
+						{
+							destinationY = scanY;
+							break;
+						}
+					}
+				}
+				if (destinationY < 0)
+				{
+					foreach (KeyValuePair<(int, int, int), int[]> pair in this.m_originalCenters)
+					{
+						if (pair.Key.Item1 == destinationX && pair.Key.Item3 == destinationZ)
+						{
+							destinationY = pair.Key.Item2;
+							break;
+						}
+					}
+				}
+				if (destinationY < 0)
+				{
+					destinationY = base.SubsystemTerrain.Terrain.GetTopHeight(destinationX, destinationZ) + 1;
+				}
+				if (destinationY < 2)
+				{
+					destinationY = 2;
+				}
+				if (destinationY > 250)
+				{
+					destinationY = 250;
+				}
+
+				if (!this.IsRitualCenter(destinationX, destinationY, destinationZ))
+				{
+					int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
+					int gravestoneIndex = BlocksManager.GetBlockIndex<GravestoneBlock>(false, false);
+					int poolIndex = BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false);
+
+					this.m_changingPool = true;
+					for (int dx = -2; dx <= 2; dx++)
+					{
+						for (int dz = -2; dz <= 2; dz++)
+						{
+							base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY - 1, destinationZ + dz, Terrain.MakeBlockValue(marbleIndex), true, null);
+							base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY + 2, destinationZ + dz, 0, true, null);
+							if (dx == -2 || dx == 2 || dz == -2 || dz == 2)
+							{
+								base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY, destinationZ + dz, Terrain.MakeBlockValue(marbleIndex), true, null);
+								base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY + 1, destinationZ + dz, 0, true, null);
+							}
+							else
+							{
+								base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY, destinationZ + dz, Terrain.MakeBlockValue(poolIndex), true, null);
+								base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY + 1, destinationZ + dz, 0, true, null);
+							}
+						}
+					}
+					base.SubsystemTerrain.ChangeCell(destinationX + 2, destinationY + 1, destinationZ, Terrain.MakeBlockValue(gravestoneIndex), true, null);
+					base.SubsystemTerrain.ChangeCell(destinationX - 2, destinationY + 1, destinationZ, Terrain.MakeBlockValue(gravestoneIndex), true, null);
+					base.SubsystemTerrain.ChangeCell(destinationX, destinationY + 1, destinationZ + 2, Terrain.MakeBlockValue(gravestoneIndex), true, null);
+					base.SubsystemTerrain.ChangeCell(destinationX, destinationY + 1, destinationZ - 2, Terrain.MakeBlockValue(gravestoneIndex), true, null);
+					this.m_changingPool = false;
+
+					var destinationKey = (destinationX, destinationY, destinationZ);
+					if (!this.m_originalCenters.ContainsKey(destinationKey))
+					{
+						int originX = destinationX >= DimensionOffsetX / 2 ? destinationX - DimensionOffsetX : destinationX + DimensionOffsetX;
+						int[] originalValues = null;
+						foreach (KeyValuePair<(int, int, int), int[]> pair in this.m_originalCenters)
+						{
+							if (pair.Key.Item1 == originX && pair.Key.Item3 == destinationZ)
+							{
+								originalValues = (int[])pair.Value.Clone();
+								break;
+							}
+						}
+						if (originalValues != null)
+						{
+							this.m_originalCenters[destinationKey] = originalValues;
+						}
+					}
+					this.m_activePortals.Add(destinationKey);
+				}
+
+				body.Position = new Vector3(destinationX + 2.5f, destinationY + 1f, destinationZ + 2.5f);
 				body.Velocity = Vector3.Zero;
+				this.m_crossingCooldowns[body] = 3f;
+
+				ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
+				if (player != null && destinationX >= DimensionOffsetX / 2)
+				{
+					this.m_overlayTargets[player] = 1f;
+					if (player.ComponentGui != null)
+					{
+						if (!this.m_arrivedOnce.Contains(player))
+						{
+							this.m_arrivedOnce.Add(player);
+							player.ComponentGui.DisplayLargeMessage(
+								LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 1),
+								LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 2),
+								6f,
+								0.5f);
+							this.m_whisperTimers[player] = 7f;
+						}
+						else
+						{
+							player.ComponentGui.DisplayLargeMessage(
+								LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 1),
+								LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 5),
+								5f,
+								0.5f);
+						}
+					}
+				}
 			}
 		}
 
@@ -582,6 +712,9 @@ namespace Game
 
 		private Dictionary<ComponentPlayer, float> m_whisperTimers
 			= new Dictionary<ComponentPlayer, float>();
+
+		private Dictionary<ComponentBody, (int, int)> m_pendingArrivals
+			= new Dictionary<ComponentBody, (int, int)>();
 
 		private HashSet<(int, int, int)> m_activePortals
 			= new HashSet<(int, int, int)>();
