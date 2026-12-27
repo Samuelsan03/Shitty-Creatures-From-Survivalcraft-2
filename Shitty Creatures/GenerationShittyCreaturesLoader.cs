@@ -14,10 +14,14 @@ namespace Game
 	{
 		private SubsystemBanditInvasion m_subsystemBanditInvasion;
 
+		private bool m_isTumbasMoradasWorld;
+
 		public override void __ModInitialize()
 		{
 			ModsManager.RegisterHook("InitializeCreatureTypes", this);
 			ModsManager.RegisterHook("OnProjectLoaded", this);
+			ModsManager.RegisterHook("ChangeSkyColor", this);
+			ModsManager.RegisterHook("ViewFogColor", this);
 		}
 
 		public override void OnProjectLoaded(Project project)
@@ -31,10 +35,104 @@ namespace Game
 			{
 				SubsystemGameInfo gameInfo = project.FindSubsystem<SubsystemGameInfo>(true);
 				TerrainGenerationMode mode = gameInfo.WorldSettings.TerrainGenerationMode;
+				this.m_isTumbasMoradasWorld = gameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName);
 
 				if (mode != TerrainGenerationMode.FlatContinent && mode != TerrainGenerationMode.FlatIsland)
 				{
-					terrainSubsystem.TerrainContentsGenerator = new ShittyTerrainContentsGenerator24(terrainSubsystem);
+					terrainSubsystem.TerrainContentsGenerator = this.m_isTumbasMoradasWorld
+						? (ITerrainContentsGenerator)new TumbasMoradasTerrainContentsGenerator(terrainSubsystem)
+						: new ShittyTerrainContentsGenerator24(terrainSubsystem);
+				}
+			}
+		}
+
+		public override Color ChangeSkyColor(Color color, Vector3 direction, float timeOfDay, int temperature)
+		{
+			if (this.m_isTumbasMoradasWorld)
+			{
+				return Color.Lerp(color, new Color(72, 28, 118), 0.78f);
+			}
+			return color;
+		}
+
+		public override void ViewFogColor(float viewUnderWaterDepth, float viewUnderMagmaDepth, ref Color color)
+		{
+			if (this.m_isTumbasMoradasWorld && viewUnderWaterDepth <= 0f && viewUnderMagmaDepth <= 0f)
+			{
+				color = Color.Lerp(color, new Color(58, 24, 96), 0.82f);
+			}
+		}
+
+		public static void GenerateTumbasMoradasBiome(TerrainChunk chunk)
+		{
+			int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
+			int basaltIndex = BlocksManager.GetBlockIndex<BasaltBlock>(false, false);
+			int clayIndex = BlocksManager.GetBlockIndex<ClayBlock>(false, false);
+			int gravestoneIndex = BlocksManager.GetBlockIndex<GravestoneBlock>(false, false);
+			int purpleMarble = Terrain.MakeBlockValue(marbleIndex, 0, 21);
+			int purpleBasalt = Terrain.MakeBlockValue(basaltIndex, 0, 21);
+			int purpleClay = Terrain.MakeBlockValue(clayIndex, 0, 21);
+			Random random = new Random((int)MathUtils.Hash((uint)(chunk.Coords.X + 10323 * chunk.Coords.Y + 777)));
+
+			for (int i = 0; i < 16; i++)
+			{
+				for (int j = 0; j < 16; j++)
+				{
+					chunk.SetTemperatureFast(i, j, 3);
+					chunk.SetHumidityFast(i, j, 11);
+					int topY = -1;
+					for (int y = 254; y >= 1; y--)
+					{
+						int value = chunk.GetCellValueFast(i, y, j);
+						int contents = Terrain.ExtractContents(value);
+						if (contents == 0) continue;
+						Block block = BlocksManager.Blocks[contents];
+						if (block is WaterBlock || block is MagmaBlock) continue;
+						if (block.IsCollidable)
+						{
+							topY = y;
+							break;
+						}
+						chunk.SetCellValueFast(i, y, j, 0);
+					}
+					if (topY < 1) continue;
+					if (topY + 1 < 255 && BlocksManager.Blocks[Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j))] is WaterBlock) continue;
+					int topContents = Terrain.ExtractContents(chunk.GetCellValueFast(i, topY, j));
+					bool softSurface = topContents == GrassBlock.Index || topContents == DirtBlock.Index
+						|| topContents == SandBlock.Index || topContents == GravelBlock.Index || topContents == clayIndex;
+					if (softSurface)
+					{
+						chunk.SetCellValueFast(i, topY, j, purpleMarble);
+					}
+					else if (BlocksManager.Blocks[topContents] is SnowBlock || BlocksManager.Blocks[topContents] is IceBlock)
+					{
+						chunk.SetCellValueFast(i, topY, j, purpleBasalt);
+					}
+					for (int y = topY - 1; y >= topY - 2 && y >= 1; y--)
+					{
+						int contents = Terrain.ExtractContents(chunk.GetCellValueFast(i, y, j));
+						if (contents == DirtBlock.Index || contents == SandBlock.Index || contents == GravelBlock.Index || contents == clayIndex)
+						{
+							chunk.SetCellValueFast(i, y, j, purpleClay);
+						}
+					}
+					if (softSurface && topY + 1 < 255
+						&& Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j)) == 0
+						&& random.Float(0f, 1f) < 0.018f)
+					{
+						int data = GravestoneBlock.SetVariant(GravestoneBlock.SetRotation(0, random.Int(0, 1)), random.Int(0, 7));
+						chunk.SetCellValueFast(i, topY + 1, j, Terrain.MakeBlockValue(gravestoneIndex, 0, data));
+					}
+					else if (softSurface && topY + 3 < 255
+						&& Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j)) == 0
+						&& random.Float(0f, 1f) < 0.003f)
+					{
+						int pillarHeight = random.Int(2, 3);
+						for (int y = topY + 1; y <= topY + pillarHeight; y++)
+						{
+							chunk.SetCellValueFast(i, y, j, purpleMarble);
+						}
+					}
 				}
 			}
 		}
@@ -829,6 +927,34 @@ namespace Game
 					}
 				});
 			}
+		}
+	}
+
+	// Generacion propia version tumbas: sin oceano, sin plantas ni arboles,
+	// superficie de marmol y arcilla morados, lapidas y pilares.
+	public class TumbasMoradasTerrainContentsGenerator : ShittyTerrainContentsGenerator24
+	{
+		public TumbasMoradasTerrainContentsGenerator(SubsystemTerrain subsystemTerrain)
+			: base(subsystemTerrain)
+		{
+			this.ChunkGenerationStep4.RemoveAll(step => step.GenerateOrder <= 1000 || step.GenerateOrder == 1300);
+			this.ChunkGenerationStep4.Add(new ChunkGenerationStep(1600, new Action<TerrainChunk>(GenerationShittyCreaturesLoader.GenerateTumbasMoradasBiome)));
+			this.ChunkGenerationStep4.Sort((ChunkGenerationStep a, ChunkGenerationStep b) => a.GenerateOrder.CompareTo(b.GenerateOrder));
+		}
+
+		public override float CalculateHeight(float x, float z)
+		{
+			return Math.Max(68f, base.CalculateHeight(x, z));
+		}
+
+		public override int CalculateTemperature(float x, float z)
+		{
+			return 3;
+		}
+
+		public override int CalculateHumidity(float x, float z)
+		{
+			return 11;
 		}
 	}
 }
