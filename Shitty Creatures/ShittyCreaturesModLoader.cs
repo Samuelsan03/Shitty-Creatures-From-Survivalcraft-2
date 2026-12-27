@@ -1437,7 +1437,8 @@ ref int priorityPlace)
 		public override Color ChangeSkyColor(Color oldColor, Vector3 direction, float timeOfDay, int temperature)
 		{
 			var greenNight = SubsystemGreenNightSky.Instance;
-			if (greenNight != null && greenNight.IsGreenNightActive)
+			if (greenNight != null && greenNight.IsGreenNightActive
+				&& !(greenNight.m_subsystemGameInfo != null && greenNight.m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName)))
 				return new Color(0, 50, 0);
 			return oldColor;
 		}
