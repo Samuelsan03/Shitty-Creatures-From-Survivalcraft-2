@@ -198,6 +198,11 @@ namespace Game
 				}
 			}
 
+			if (!this.m_checkedPlayerMarker)
+			{
+				this.m_checkedPlayerMarker = true;
+				this.CheckPlayerMarker();
+			}
 			this.UpdateSinking(dt);
 			this.UpdatePickables(dt);
 			this.UpdatePendingArrival(dt);
@@ -712,6 +717,53 @@ namespace Game
 			pickable.ToRemove = true;
 		}
 
+		private void CheckPlayerMarker()
+		{
+			if (this.m_subsystemGameInfo == null
+				|| this.m_subsystemGameInfo.DirectoryName.EndsWith(TumbasMoradasFolderName)
+				|| s_pendingArrival
+				|| this.m_subsystemPlayers == null || this.m_subsystemPlayers.ComponentPlayers.Count == 0)
+			{
+				return;
+			}
+			string currentDirectory = this.m_subsystemGameInfo.DirectoryName;
+			string markerPath = Storage.CombinePaths(new string[] { currentDirectory, "TumbasMoradasPlayer.txt" });
+			string destinationDirectory = Storage.CombinePaths(new string[] { currentDirectory, TumbasMoradasFolderName });
+			if (!Storage.FileExists(markerPath)
+				|| !Storage.FileExists(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" })))
+			{
+				return;
+			}
+			int x = 0;
+			int y = 70;
+			int z = 0;
+			using (Stream markerStream = Storage.OpenFile(markerPath, OpenFileMode.Read))
+			{
+				byte[] markerBytes = new byte[markerStream.Length];
+				markerStream.Read(markerBytes, 0, markerBytes.Length);
+				if (markerBytes.Length == 0)
+				{
+					return;
+				}
+				string[] parts = System.Text.Encoding.UTF8.GetString(markerBytes).Split(',');
+				if (parts.Length == 3)
+				{
+					int.TryParse(parts[0], out x);
+					int.TryParse(parts[1], out y);
+					int.TryParse(parts[2], out z);
+				}
+			}
+			WorldInfo destinationInfo = WorldsManager.GetWorldInfo(destinationDirectory);
+			if (destinationInfo == null)
+			{
+				return;
+			}
+			// Sin llegada pendiente: apareces donde te saliste,
+			// como hace el mundo original con tu ultima posicion.
+			ComponentPlayer player = this.m_subsystemPlayers.ComponentPlayers[0];
+			GameManager.LoadProject(destinationInfo, player.GameWidget.ParentWidget as GamesWidget);
+		}
+
 		private void SwitchWorld(ComponentBody body, int x, int y, int z)
 		{
 			string currentDirectory = this.m_subsystemGameInfo.DirectoryName;
@@ -797,6 +849,24 @@ namespace Game
 				XmlUtils.SaveXmlToStream(destinationNode, stream, null, true);
 			}
 
+			// Marca de donde quedaste: si te sales estando en las tumbas,
+			// al entrar al mundo se reabre en las tumbas, no en el normal.
+			string markerPath = Storage.CombinePaths(new string[] { originDirectory, "TumbasMoradasPlayer.txt" });
+			if (entering)
+			{
+				using (Stream markerStream = Storage.OpenFile(markerPath, OpenFileMode.Create))
+				{
+					byte[] markerBytes = System.Text.Encoding.UTF8.GetBytes(
+						x.ToString(CultureInfo.InvariantCulture) + "," + y.ToString(CultureInfo.InvariantCulture) + "," + z.ToString(CultureInfo.InvariantCulture));
+					markerStream.Write(markerBytes, 0, markerBytes.Length);
+				}
+			}
+			else if (Storage.FileExists(markerPath))
+			{
+				using (Stream markerStream = Storage.OpenFile(markerPath, OpenFileMode.Create))
+				{
+				}
+			}
 			s_pendingArrival = true;
 			s_pendingHoldTimer = 0.3f;
 			s_pendingX = x;
@@ -1047,6 +1117,7 @@ namespace Game
 		private string m_originWorldName;
 
 		private float m_scanTimer;
+		private bool m_checkedPlayerMarker;
 
 		private bool m_changingPool;
 
