@@ -1323,7 +1323,7 @@ namespace Game
 			{
 				"LaMuerteX",
 				"ElSenorDeLasTumbasMoradas",
-				// El Lider normal no spawnea en su casa: es el mismo que el Alfa.
+				"LiderCalavericoSupremo",
 				"LiderCalavericoSupremoAlfa"
 			};
 			foreach (string template in templates)
