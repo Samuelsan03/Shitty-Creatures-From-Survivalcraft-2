@@ -1,5 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using XmlUtilities;
 using Engine;
 using Engine.Graphics;
 using GameEntitySystem;
@@ -17,9 +22,16 @@ namespace Game
 
 		public const float SinkDuration = 1.6f;
 
-		// El otro lado vive en el mismo mundo, desplazado en X, para conservar
-		// jugador, inventario y criaturas. En un mundo separado naceria otro jugador.
-		public const int DimensionOffsetX = 100000;
+		public const string TumbasMoradasFolderName = "TumbasMoradas";
+
+		private static bool s_pendingArrival;
+		private static int s_pendingX;
+		private static int s_pendingZ;
+		private static int s_pendingY;
+		private static bool s_pendingEntering;
+		private static int[] s_pendingOriginalValues;
+		private static string s_pendingOriginWorldName;
+		private static float s_pendingHoldTimer;
 
 		public override int[] HandledBlocks
 		{
@@ -58,7 +70,14 @@ namespace Game
 			this.m_subsystemBodies = base.Project.FindSubsystem<SubsystemBodies>(true);
 			this.m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
 			this.m_subsystemPlayers = base.Project.FindSubsystem<SubsystemPlayers>(true);
+			this.m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
 
+			this.m_originWorldName = valuesDictionary.GetValue<string>("OriginWorldName", string.Empty);
+			if (!string.IsNullOrEmpty(s_pendingOriginWorldName))
+			{
+				this.m_originWorldName = s_pendingOriginWorldName;
+				s_pendingOriginWorldName = null;
+			}
 			string originalCenters = valuesDictionary.GetValue<string>("OriginalCenters", string.Empty);
 			if (!string.IsNullOrEmpty(originalCenters))
 			{
@@ -94,31 +113,57 @@ namespace Game
 				entries.Add(pair.Key.Item1 + "," + pair.Key.Item2 + "," + pair.Key.Item3 + ":" + string.Join(",", pair.Value));
 			}
 			valuesDictionary.SetValue<string>("OriginalCenters", string.Join(";", entries));
+			valuesDictionary.SetValue<string>("OriginWorldName", this.m_originWorldName ?? string.Empty);
+		}
+
+		private bool IsRelevantValue(int value)
+		{
+			int contents = Terrain.ExtractContents(value);
+			Block block = BlocksManager.Blocks[contents];
+			if (block is GravestoneBlock || block is TumbasMoradasPoolBlock)
+			{
+				return true;
+			}
+			PaintedCubeBlock painted = block as PaintedCubeBlock;
+			return painted != null && painted.GetPaintColor(value) == PurpleColor;
 		}
 
 		public override void OnBlockGenerated(int value, int x, int y, int z, bool isLoaded)
 		{
-			this.EvaluateAround(x, y, z, false);
+			int contents = Terrain.ExtractContents(value);
+			Block block = BlocksManager.Blocks[contents];
+			if (block is GravestoneBlock || block is TumbasMoradasPoolBlock)
+			{
+				this.EvaluateAround(x, y, z, false);
+			}
 		}
 
 		public override void OnBlockAdded(int value, int oldValue, int x, int y, int z)
 		{
-			this.EvaluateAround(x, y, z, true);
+			if (this.IsRelevantValue(value) || this.IsRelevantValue(oldValue))
+			{
+				this.EvaluateAround(x, y, z, true);
+			}
 		}
 
 		public override void OnBlockRemoved(int value, int newValue, int x, int y, int z)
 		{
-			this.EvaluateAround(x, y, z, true);
+			if (this.IsRelevantValue(value) || this.IsRelevantValue(newValue))
+			{
+				this.EvaluateAround(x, y, z, true);
+			}
 		}
 
 		public override void OnBlockModified(int value, int oldValue, int x, int y, int z)
 		{
-			this.EvaluateAround(x, y, z, true);
+			if (this.IsRelevantValue(value) || this.IsRelevantValue(oldValue))
+			{
+				this.EvaluateAround(x, y, z, true);
+			}
 		}
 
 		public override void OnNeighborBlockChanged(int x, int y, int z, int neighborX, int neighborY, int neighborZ)
 		{
-			this.EvaluateCenter(x, y, z, true);
 		}
 
 		public void Update(float dt)
@@ -131,13 +176,12 @@ namespace Game
 			this.m_scanTimer -= dt;
 			if (this.m_scanTimer <= 0f)
 			{
-				this.m_scanTimer = 0.5f;
-				this.ScanNearPlayers();
+				this.m_scanTimer = 2f;
 				this.ValidateActivePortals();
 			}
 
 			this.UpdateSinking(dt);
-			this.UpdatePendingArrivals();
+			this.UpdatePendingArrival(dt);
 			this.UpdateOverlays(dt);
 
 			List<ComponentPlayer> whisperPlayers = new List<ComponentPlayer>(this.m_whisperTimers.Keys);
@@ -154,7 +198,7 @@ namespace Game
 				if (whisperPlayer != null && whisperPlayer.ComponentGui != null)
 				{
 					whisperPlayer.ComponentGui.DisplaySmallMessage(
-						LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 3),
+						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "3" }),
 						new Color(190, 160, 230),
 						false,
 						true);
@@ -221,16 +265,20 @@ namespace Game
 				}
 			}
 
-			return this.IsGravestone(x + 2, y + 1, z)
-				&& this.IsGravestone(x - 2, y + 1, z)
-				&& this.IsGravestone(x, y + 1, z + 2)
-				&& this.IsGravestone(x, y + 1, z - 2);
+			return this.IsGravestone(x + 2, y, z)
+				&& this.IsGravestone(x - 2, y, z)
+				&& this.IsGravestone(x, y, z + 2)
+				&& this.IsGravestone(x, y, z - 2);
 		}
 
 		private bool IsGravestone(int x, int y, int z)
 		{
-			int value = base.SubsystemTerrain.Terrain.GetCellValue(x, y, z);
-			int contents = Terrain.ExtractContents(value);
+			int contents = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(x, y, z));
+			if (BlocksManager.Blocks[contents] is GravestoneBlock)
+			{
+				return true;
+			}
+			contents = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(x, y + 1, z));
 			return BlocksManager.Blocks[contents] is GravestoneBlock;
 		}
 
@@ -300,7 +348,7 @@ namespace Game
 						{
 							if (player != null && player.ComponentBody != null && player.ComponentGui != null && Vector3.Distance(player.ComponentBody.Position, center) <= 10f)
 							{
-								player.ComponentGui.DisplaySmallMessage(LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 0), new Color(220, 190, 255), false, true);
+								player.ComponentGui.DisplaySmallMessage(LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "0" }), new Color(220, 190, 255), false, true);
 							}
 						}
 					}
@@ -341,42 +389,7 @@ namespace Game
 						{
 							if (player != null && player.ComponentBody != null && player.ComponentGui != null && Vector3.Distance(player.ComponentBody.Position, center) <= 10f)
 							{
-								player.ComponentGui.DisplaySmallMessage(LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 4), new Color(220, 190, 255), false, true);
-							}
-						}
-					}
-				}
-			}
-		}
-
-		private void ScanNearPlayers()
-		{
-			if (this.m_subsystemPlayers == null)
-			{
-				return;
-			}
-
-			foreach (ComponentPlayer player in this.m_subsystemPlayers.ComponentPlayers)
-			{
-				if (player == null || player.ComponentBody == null)
-				{
-					continue;
-				}
-
-				Vector3 position = player.ComponentBody.Position;
-				int centerX = (int)MathF.Floor(position.X);
-				int centerY = (int)MathF.Floor(position.Y);
-				int centerZ = (int)MathF.Floor(position.Z);
-
-				for (int x = centerX - 8; x <= centerX + 8; x++)
-				{
-					for (int z = centerZ - 8; z <= centerZ + 8; z++)
-					{
-						for (int y = centerY - 3; y <= centerY + 2; y++)
-						{
-							if (this.IsRitualCenter(x, y, z))
-							{
-								this.EvaluateCenter(x, y, z, false);
+								player.ComponentGui.DisplaySmallMessage(LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "4" }), new Color(220, 190, 255), false, true);
 							}
 						}
 					}
@@ -389,7 +402,7 @@ namespace Game
 			List<(int, int, int)> keys = new List<(int, int, int)>(this.m_activePortals);
 			foreach (var key in keys)
 			{
-				this.EvaluateCenter(key.Item1, key.Item2, key.Item3, true);
+				this.EvaluateCenter(key.Item1, key.Item2, key.Item3, false);
 			}
 		}
 
@@ -447,6 +460,7 @@ namespace Game
 						if (timer >= SinkDuration)
 						{
 							this.CompleteCrossing(body, x, y, z);
+							return;
 						}
 					}
 				}
@@ -488,171 +502,253 @@ namespace Game
 		{
 			this.m_sinkTimers.Remove(body);
 			this.m_crossingCooldowns[body] = 3f;
-
-			int destinationX = x < DimensionOffsetX / 2 ? x + DimensionOffsetX : x - DimensionOffsetX;
-			this.m_pendingArrivals[body] = (destinationX, z);
-
-			// Queda suspendido sobre el destino hasta que el chunk cargue.
-			body.Position = new Vector3(destinationX + 0.5f, 200f, z + 0.5f);
-			body.Velocity = Vector3.Zero;
+			ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
+			if (player == null)
+			{
+				body.Position = new Vector3(x + 0.5f, y + 1f, z + 0.5f);
+				body.Velocity = Vector3.Zero;
+				return;
+			}
+			this.m_overlayTargets[player] = 1f;
+			this.SwitchWorld(body, x, y, z);
 		}
 
-		private void UpdatePendingArrivals()
+		private void SwitchWorld(ComponentBody body, int x, int y, int z)
 		{
-			if (this.m_pendingArrivals.Count == 0)
+			string currentDirectory = this.m_subsystemGameInfo.DirectoryName;
+			bool entering = !currentDirectory.EndsWith(TumbasMoradasFolderName);
+			string originDirectory = entering
+				? currentDirectory
+				: Storage.GetDirectoryName(currentDirectory);
+			string destinationDirectory = entering
+				? Storage.CombinePaths(new string[] { currentDirectory, TumbasMoradasFolderName })
+				: originDirectory;
+
+			if (entering && !Storage.FileExists(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" })))
+			{
+				this.CreateTumbasMoradasFolder(destinationDirectory);
+			}
+			WorldInfo originInfo = WorldsManager.GetWorldInfo(entering ? originDirectory : currentDirectory);
+			WorldInfo destinationInfo = WorldsManager.GetWorldInfo(destinationDirectory);
+			if (originInfo == null || destinationInfo == null)
+			{
+				body.Position = new Vector3(x + 0.5f, y + 1f, z + 0.5f);
+				body.Velocity = Vector3.Zero;
+				return;
+			}
+
+			GameManager.SaveProject(true, false);
+			XElement originNode = WorldsManager.GetProjectNode(originInfo);
+			XElement destinationNode = WorldsManager.GetProjectNode(destinationInfo);
+			if (originNode == null || destinationNode == null)
 			{
 				return;
 			}
 
-			List<ComponentBody> bodies = new List<ComponentBody>(this.m_pendingArrivals.Keys);
-			foreach (ComponentBody body in bodies)
+			XElement originEntities = originNode.Element("Entities");
+			XElement destinationEntities = destinationNode.Element("Entities");
+			if (destinationEntities == null)
 			{
-				(int, int) destination = this.m_pendingArrivals[body];
-				int destinationX = destination.Item1;
-				int destinationZ = destination.Item2;
-
-				if (body == null || body.Entity == null)
+				destinationEntities = new XElement("Entities");
+				destinationNode.Add(destinationEntities);
+			}
+			if (originEntities != null)
+			{
+				XElement playerNode = originEntities.Elements().FirstOrDefault(
+					e => e.Elements().Any(c => XmlUtils.GetAttributeValue<string>(c, "Name", string.Empty) == "Player"));
+				if (playerNode != null)
 				{
-					this.m_pendingArrivals.Remove(body);
-					continue;
-				}
-
-				TerrainChunk chunk = base.SubsystemTerrain.Terrain.GetChunkAtCell(destinationX, destinationZ);
-				if (chunk == null || chunk.State <= TerrainChunkState.InvalidContents4)
-				{
-					body.Position = new Vector3(destinationX + 0.5f, 200f, destinationZ + 0.5f);
-					body.Velocity = Vector3.Zero;
-					continue;
-				}
-
-				this.m_pendingArrivals.Remove(body);
-
-				int destinationY = -1;
-				for (int scanY = 250; scanY >= 2; scanY--)
-				{
-					if (this.IsRitualCenter(destinationX, scanY, destinationZ))
+					foreach (XElement oldPlayer in destinationEntities.Elements()
+						.Where(e => e.Elements().Any(c => XmlUtils.GetAttributeValue<string>(c, "Name", string.Empty) == "Player")).ToList())
 					{
-						destinationY = scanY;
-						break;
+						oldPlayer.Remove();
 					}
-				}
-				if (destinationY < 0)
-				{
-					for (int scanY = 250; scanY >= 2; scanY--)
+					XElement originPlayers = WorldsManager.GetSubsystemNode(originNode, "Players", false);
+					if (originPlayers != null)
 					{
-						int scanContents = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(destinationX, scanY, destinationZ));
-						if (BlocksManager.Blocks[scanContents] is TumbasMoradasPoolBlock)
+						XElement destinationPlayers = WorldsManager.GetSubsystemNode(destinationNode, "Players", false);
+						if (destinationPlayers != null)
 						{
-							destinationY = scanY;
-							break;
-						}
-					}
-				}
-				if (destinationY < 0)
-				{
-					foreach (KeyValuePair<(int, int, int), int[]> pair in this.m_originalCenters)
-					{
-						if (pair.Key.Item1 == destinationX && pair.Key.Item3 == destinationZ)
-						{
-							destinationY = pair.Key.Item2;
-							break;
-						}
-					}
-				}
-				if (destinationY < 0)
-				{
-					destinationY = base.SubsystemTerrain.Terrain.GetTopHeight(destinationX, destinationZ) + 1;
-				}
-				if (destinationY < 2)
-				{
-					destinationY = 2;
-				}
-				if (destinationY > 250)
-				{
-					destinationY = 250;
-				}
-
-				if (!this.IsRitualCenter(destinationX, destinationY, destinationZ))
-				{
-					int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
-					int gravestoneIndex = BlocksManager.GetBlockIndex<GravestoneBlock>(false, false);
-					int poolIndex = BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false);
-
-					this.m_changingPool = true;
-					for (int dx = -2; dx <= 2; dx++)
-					{
-						for (int dz = -2; dz <= 2; dz++)
-						{
-							base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY - 1, destinationZ + dz, Terrain.MakeBlockValue(marbleIndex), true, null);
-							base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY + 2, destinationZ + dz, 0, true, null);
-							if (dx == -2 || dx == 2 || dz == -2 || dz == 2)
-							{
-								base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY, destinationZ + dz, Terrain.MakeBlockValue(marbleIndex), true, null);
-								base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY + 1, destinationZ + dz, 0, true, null);
-							}
-							else
-							{
-								base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY, destinationZ + dz, Terrain.MakeBlockValue(poolIndex), true, null);
-								base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY + 1, destinationZ + dz, 0, true, null);
-							}
-						}
-					}
-					base.SubsystemTerrain.ChangeCell(destinationX + 2, destinationY + 1, destinationZ, Terrain.MakeBlockValue(gravestoneIndex), true, null);
-					base.SubsystemTerrain.ChangeCell(destinationX - 2, destinationY + 1, destinationZ, Terrain.MakeBlockValue(gravestoneIndex), true, null);
-					base.SubsystemTerrain.ChangeCell(destinationX, destinationY + 1, destinationZ + 2, Terrain.MakeBlockValue(gravestoneIndex), true, null);
-					base.SubsystemTerrain.ChangeCell(destinationX, destinationY + 1, destinationZ - 2, Terrain.MakeBlockValue(gravestoneIndex), true, null);
-					this.m_changingPool = false;
-
-					var destinationKey = (destinationX, destinationY, destinationZ);
-					if (!this.m_originalCenters.ContainsKey(destinationKey))
-					{
-						int originX = destinationX >= DimensionOffsetX / 2 ? destinationX - DimensionOffsetX : destinationX + DimensionOffsetX;
-						int[] originalValues = null;
-						foreach (KeyValuePair<(int, int, int), int[]> pair in this.m_originalCenters)
-						{
-							if (pair.Key.Item1 == originX && pair.Key.Item3 == destinationZ)
-							{
-								originalValues = (int[])pair.Value.Clone();
-								break;
-							}
-						}
-						if (originalValues != null)
-						{
-							this.m_originalCenters[destinationKey] = originalValues;
-						}
-					}
-					this.m_activePortals.Add(destinationKey);
-				}
-
-				body.Position = new Vector3(destinationX + 2.5f, destinationY + 1f, destinationZ + 2.5f);
-				body.Velocity = Vector3.Zero;
-				this.m_crossingCooldowns[body] = 3f;
-
-				ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
-				if (player != null && destinationX >= DimensionOffsetX / 2)
-				{
-					this.m_overlayTargets[player] = 1f;
-					if (player.ComponentGui != null)
-					{
-						if (!this.m_arrivedOnce.Contains(player))
-						{
-							this.m_arrivedOnce.Add(player);
-							player.ComponentGui.DisplayLargeMessage(
-								LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 1),
-								LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 2),
-								6f,
-								0.5f);
-							this.m_whisperTimers[player] = 7f;
+							destinationPlayers.ReplaceWith(new XElement(originPlayers));
 						}
 						else
 						{
-							player.ComponentGui.DisplayLargeMessage(
-								LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 1),
-								LanguageControl.Get("SubsystemTumbasMoradasPortalBehavior", 5),
-								5f,
-								0.5f);
+							destinationNode.Element("Subsystems").Add(new XElement(originPlayers));
 						}
 					}
+					foreach (XElement spawnPosition in destinationNode.Descendants()
+						.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "SpawnPosition").ToList())
+					{
+						XmlUtils.SetAttributeValue(spawnPosition, "Value",
+							(x + 2.5f).ToString(CultureInfo.InvariantCulture) + "," + (y + 1).ToString(CultureInfo.InvariantCulture) + "," + (z + 2.5f).ToString(CultureInfo.InvariantCulture));
+					}
+					XElement copy = new XElement(playerNode);
+					XElement copyBody = copy.Elements().FirstOrDefault(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "Body");
+					XElement copyPosition = copyBody == null ? null : copyBody.Elements().FirstOrDefault(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "Position");
+					if (copyPosition != null)
+					{
+						XmlUtils.SetAttributeValue(copyPosition, "Value",
+							(x + 2.5f).ToString(CultureInfo.InvariantCulture) + "," + (y + 1).ToString(CultureInfo.InvariantCulture) + "," + (z + 2.5f).ToString(CultureInfo.InvariantCulture));
+					}
+					destinationEntities.Add(copy);
+				}
+			}
+			using (Stream stream = Storage.OpenFile(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" }), OpenFileMode.Create))
+			{
+				XmlUtils.SaveXmlToStream(destinationNode, stream, null, true);
+			}
+
+			s_pendingArrival = true;
+			s_pendingHoldTimer = 1.5f;
+			s_pendingX = x;
+			s_pendingY = y;
+			s_pendingZ = z;
+			s_pendingEntering = entering;
+			int[] originalValues;
+			s_pendingOriginalValues = this.m_originalCenters.TryGetValue((x, y, z), out originalValues)
+				? (int[])originalValues.Clone() : null;
+			ComponentPlayer crossingPlayer = body.Entity.FindComponent<ComponentPlayer>();
+			GameManager.LoadProject(destinationInfo, crossingPlayer.GameWidget.ParentWidget as GamesWidget);
+		}
+
+		// Estructura de WorldsManager.CreateWorld, adaptada: la carpeta va dentro
+		// del mismo mundo, no es otro mundo en la lista.
+		private void CreateTumbasMoradasFolder(string directoryName)
+		{
+			Storage.CreateDirectory(directoryName);
+			ValuesDictionary settingsValues = new ValuesDictionary();
+			this.m_subsystemGameInfo.WorldSettings.Save(settingsValues, false);
+			WorldSettings settings = new WorldSettings();
+			settings.Load(settingsValues);
+			ValuesDictionary gameInfoValues = new ValuesDictionary();
+			settings.Save(gameInfoValues, false);
+			gameInfoValues.SetValue<string>("WorldDirectoryName", directoryName);
+			gameInfoValues.SetValue<int>("WorldSeed", this.m_subsystemGameInfo.WorldSeed + 777);
+			ValuesDictionary playersValues = new ValuesDictionary();
+			playersValues.SetValue<ValuesDictionary>("Players", new ValuesDictionary());
+			DatabaseObject databaseObject = DatabaseManager.GameDatabase.Database.FindDatabaseObject("GameProject", DatabaseManager.GameDatabase.ProjectTemplateType, true);
+			XElement projectNode = new XElement("Project");
+			XmlUtils.SetAttributeValue(projectNode, "Guid", databaseObject.Guid);
+			XmlUtils.SetAttributeValue(projectNode, "Name", "GameProject");
+			XmlUtils.SetAttributeValue(projectNode, "Version", VersionsManager.SerializationVersion);
+			XmlUtils.SetAttributeValue(projectNode, "APIVersion", ModsManager.APIVersionString);
+			XElement subsystemsNode = new XElement("Subsystems");
+			projectNode.Add(subsystemsNode);
+			XElement gameInfoNode = new XElement("Values");
+			XmlUtils.SetAttributeValue(gameInfoNode, "Name", "GameInfo");
+			gameInfoValues.Save(gameInfoNode);
+			subsystemsNode.Add(gameInfoNode);
+			XElement playersNode = new XElement("Values");
+			XmlUtils.SetAttributeValue(playersNode, "Name", "Players");
+			playersValues.Save(playersNode);
+			subsystemsNode.Add(playersNode);
+			using (Stream stream = Storage.OpenFile(Storage.CombinePaths(new string[] { directoryName, "Project.xml" }), OpenFileMode.Create))
+			{
+				XmlUtils.SaveXmlToStream(projectNode, stream, null, true);
+			}
+		}
+
+		private void UpdatePendingArrival(float dt)
+		{
+			if (!s_pendingArrival || this.m_subsystemPlayers == null || this.m_subsystemPlayers.ComponentPlayers.Count == 0)
+			{
+				return;
+			}
+			ComponentPlayer player = this.m_subsystemPlayers.ComponentPlayers[0];
+			if (player == null || player.ComponentBody == null)
+			{
+				return;
+			}
+			ComponentBody body = player.ComponentBody;
+			int destinationX = s_pendingX;
+			int destinationZ = s_pendingZ;
+			TerrainChunk chunk = base.SubsystemTerrain.Terrain.GetChunkAtCell(destinationX, destinationZ);
+			if (chunk == null || chunk.State <= TerrainChunkState.InvalidContents4)
+			{
+				body.Position = new Vector3(destinationX + 2.5f, s_pendingY + 1f, destinationZ + 2.5f);
+				body.Velocity = Vector3.Zero;
+				return;
+			}
+			if (s_pendingHoldTimer > 0f)
+			{
+				s_pendingHoldTimer -= dt;
+				body.Position = new Vector3(destinationX + 2.5f, s_pendingY + 1f, destinationZ + 2.5f);
+				body.Velocity = Vector3.Zero;
+				return;
+			}
+			s_pendingArrival = false;
+
+			int destinationY = -1;
+			for (int scanY = 250; scanY >= 2; scanY--)
+			{
+				if (this.IsRitualCenter(destinationX, scanY, destinationZ))
+				{
+					destinationY = scanY;
+					break;
+				}
+			}
+			if (destinationY < 0)
+			{
+				destinationY = base.SubsystemTerrain.Terrain.GetTopHeight(destinationX, destinationZ) + 1;
+			}
+			if (destinationY < 2) destinationY = 2;
+			if (destinationY > 250) destinationY = 250;
+
+			if (!this.IsRitualCenter(destinationX, destinationY, destinationZ))
+			{
+				int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
+				int gravestoneIndex = BlocksManager.GetBlockIndex<GravestoneBlock>(false, false);
+				int poolIndex = BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false);
+				this.m_changingPool = true;
+				for (int dx = -2; dx <= 2; dx++)
+				{
+					for (int dz = -2; dz <= 2; dz++)
+					{
+						base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY - 1, destinationZ + dz, Terrain.MakeBlockValue(marbleIndex), true, null);
+						base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY + 2, destinationZ + dz, 0, true, null);
+						if (dx == -2 || dx == 2 || dz == -2 || dz == 2)
+						{
+							base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY, destinationZ + dz, Terrain.MakeBlockValue(marbleIndex), true, null);
+							base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY + 1, destinationZ + dz, 0, true, null);
+						}
+						else
+						{
+							base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY, destinationZ + dz, Terrain.MakeBlockValue(poolIndex), true, null);
+							base.SubsystemTerrain.ChangeCell(destinationX + dx, destinationY + 1, destinationZ + dz, 0, true, null);
+						}
+					}
+				}
+				base.SubsystemTerrain.ChangeCell(destinationX + 2, destinationY + 1, destinationZ, Terrain.MakeBlockValue(gravestoneIndex), true, null);
+				base.SubsystemTerrain.ChangeCell(destinationX - 2, destinationY + 1, destinationZ, Terrain.MakeBlockValue(gravestoneIndex), true, null);
+				base.SubsystemTerrain.ChangeCell(destinationX, destinationY + 1, destinationZ + 2, Terrain.MakeBlockValue(gravestoneIndex), true, null);
+				base.SubsystemTerrain.ChangeCell(destinationX, destinationY + 1, destinationZ - 2, Terrain.MakeBlockValue(gravestoneIndex), true, null);
+				this.m_changingPool = false;
+				if (s_pendingOriginalValues != null)
+				{
+					this.m_originalCenters[(destinationX, destinationY, destinationZ)] = s_pendingOriginalValues;
+				}
+			}
+			this.m_activePortals.Add((destinationX, destinationY, destinationZ));
+			body.Position = new Vector3(destinationX + 2.5f, destinationY + 1f, destinationZ + 2.5f);
+			body.Velocity = Vector3.Zero;
+			this.m_crossingCooldowns[body] = 3f;
+			this.m_overlayTargets[player] = 1f;
+			if (player.ComponentGui != null)
+			{
+				if (s_pendingEntering)
+				{
+					player.ComponentGui.DisplayLargeMessage(
+						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "1" }),
+						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "2" }),
+						6f, 0.5f);
+					this.m_whisperTimers[player] = 7f;
+				}
+				else
+				{
+					player.ComponentGui.DisplayLargeMessage(
+						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "6" }),
+						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "5" }),
+						5f, 0.5f);
 				}
 			}
 		}
@@ -703,6 +799,10 @@ namespace Game
 
 		private SubsystemPlayers m_subsystemPlayers;
 
+		private SubsystemGameInfo m_subsystemGameInfo;
+
+		private string m_originWorldName;
+
 		private float m_scanTimer;
 
 		private bool m_changingPool;
@@ -712,9 +812,6 @@ namespace Game
 
 		private Dictionary<ComponentPlayer, float> m_whisperTimers
 			= new Dictionary<ComponentPlayer, float>();
-
-		private Dictionary<ComponentBody, (int, int)> m_pendingArrivals
-			= new Dictionary<ComponentBody, (int, int)>();
 
 		private HashSet<(int, int, int)> m_activePortals
 			= new HashSet<(int, int, int)>();
