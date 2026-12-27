@@ -2080,6 +2080,15 @@
     "0": "Sin municion",
     "1": "No tienes municion para disparar"
   },
+  "SubsystemTumbasMoradasPortalBehavior": {
+    "0": "El charco morado se ha abierto",
+    "1": "MUNDO DE LAS TUMBAS MORADAS",
+    "2": "Aquí, la muerte ya sabe tu nombre",
+    "3": "Cuatro lápidas te trajeron. Cuatro lápidas te dejarán volver.",
+    "4": "El charco morado se ha cerrado",
+    "5": "Las tumbas recuerdan tus pasos",
+    "6": "DE REGRESO"
+  },
   "TypesOfAchievements": {
     "Categories": [
       "Crímenes de guerra",
