@@ -81,6 +81,11 @@ namespace Game
 
 		public virtual void InitializeCreatureTypes()
 		{
+			if (m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
+			{
+				InitializeTumbasMoradasCreatureTypes();
+				return;
+			}
 			// Naomi (cualquier hora, sin día límite)
 			m_creatureTypes.Add(new CreatureType("Naomi", SpawnLocationType.Surface, false, false)
 			{
@@ -1305,6 +1310,46 @@ namespace Game
 				},
 				SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, "Aimep3", point, 1).Count)
 			});
+		}
+
+		// En su casa solo spawnea la faccion, sin restriccion de dia ni de noche,
+		// sobre el suelo de las tumbas: marmol, basalto y arcilla.
+		public virtual void InitializeTumbasMoradasCreatureTypes()
+		{
+			int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
+			int basaltIndex = BlocksManager.GetBlockIndex<BasaltBlock>(false, false);
+			int clayIndex = BlocksManager.GetBlockIndex<ClayBlock>(false, false);
+			string[] templates = new string[]
+			{
+				"LaMuerteX",
+				"ElSenorDeLasTumbasMoradas",
+				// El Lider normal no spawnea en su casa: es el mismo que el Alfa.
+				"LiderCalavericoSupremoAlfa"
+			};
+			foreach (string template in templates)
+			{
+				string templateName = template;
+				m_creatureTypes.Add(new CreatureType(templateName, SpawnLocationType.Surface, false, false)
+				{
+					SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
+					{
+						int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
+						if (ground != marbleIndex && ground != basaltIndex && ground != clayIndex) return 0f;
+						return 1f;
+					},
+					SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, templateName, point, 1).Count)
+				});
+				m_creatureTypes.Add(new CreatureType(templateName + " Constant", SpawnLocationType.Surface, false, true)
+				{
+					SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
+					{
+						int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
+						if (ground != marbleIndex && ground != basaltIndex && ground != clayIndex) return 0f;
+						return 2f;
+					},
+					SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, templateName, point, 1).Count)
+				});
+			}
 		}
 
 		public virtual void Update(float dt)
