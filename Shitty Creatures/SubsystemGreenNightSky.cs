@@ -78,6 +78,12 @@ namespace Game
 
 		public virtual void Update(float dt)
 		{
+			// Las olas de noche verde son solo del mundo normal.
+			if (m_subsystemGameInfo != null && m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
+			{
+				IsGreenNightActive = false;
+				return;
+			}
 			if (!GreenNightEnabled) return;
 
 			if (m_subsystemGameInfo.WorldSettings.TimeOfDayMode != TimeOfDayMode.Changing)
@@ -197,6 +203,10 @@ namespace Game
 				this.LastCheckedDay = currentDay;
 			}
 
+			if (this.m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
+			{
+				this.IsGreenNightActive = false;
+			}
 			SubsystemGreenNightSky.Instance = this;
 		}
 
