@@ -10,6 +10,10 @@ namespace Game
 		public TumbasMoradasTerrainContentsGenerator(SubsystemTerrain subsystemTerrain)
 			: base(subsystemTerrain)
 		{
+			// Sin agua ni lava bajo tierra y sin cuevas ni bolsas:
+			// eso es del mundo normal, no de las tumbas.
+			this.TGWater = false;
+			this.TGCavesAndPockets = false;
 			this.ChunkGenerationStep4.RemoveAll(step => step.GenerateOrder <= 1000 || step.GenerateOrder == 1300);
 			this.ChunkGenerationStep4.Add(new ChunkGenerationStep(1600, new Action<TerrainChunk>(GenerationShittyCreaturesLoader.GenerateTumbasMoradasBiome)));
 			this.ChunkGenerationStep4.Sort((ChunkGenerationStep a, ChunkGenerationStep b) => a.GenerateOrder.CompareTo(b.GenerateOrder));
