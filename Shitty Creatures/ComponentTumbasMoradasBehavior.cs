@@ -366,6 +366,14 @@ namespace Game
 
 		public void Update(float dt)
 		{
+			if (m_subsystemGameInfo != null && m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
+			{
+				ComponentShapeshifter shapeshifter = Entity.FindComponent<ComponentShapeshifter>();
+				if (shapeshifter != null)
+				{
+					shapeshifter.IsEnabled = false;
+				}
+			}
 			if (m_componentCreature == null)
 			{
 				return;
