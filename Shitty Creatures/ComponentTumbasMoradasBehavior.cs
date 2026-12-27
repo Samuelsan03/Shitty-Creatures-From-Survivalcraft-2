@@ -147,6 +147,14 @@ namespace Game
 			m_herdBehavior = Entity.FindComponent<ComponentHerdBehavior>();
 			m_humanModel = Entity.FindComponent<ComponentHumanModel>();
 			CreatureType = valuesDictionary.GetValue<Type>("Type", Type.LaMuerteX);
+			if (m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
+			{
+				ComponentShapeshifter shapeshifter = Entity.FindComponent<ComponentShapeshifter>();
+				if (shapeshifter != null)
+				{
+					shapeshifter.IsEnabled = false;
+				}
+			}
 			if (m_herdBehavior != null)
 			{
 				if (string.IsNullOrEmpty(m_herdBehavior.HerdName))
@@ -1040,10 +1048,11 @@ namespace Game
 				return;
 			}
 			MoonForm desired = m_moonForm;
-			// En su casa el Alfa no revierte: es su forma verdadera.
+			// En su casa la luna no le afecta: el normal se queda normal
+			// y el Alfa se queda Alfa, se pueden ver los dos.
 			if (m_subsystemGameInfo != null && m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
 			{
-				desired = MoonForm.FullMoon;
+				desired = m_moonForm;
 			}
 			else if (m_subsystemSky.SkyLightIntensity > 0.25f)
 			{
