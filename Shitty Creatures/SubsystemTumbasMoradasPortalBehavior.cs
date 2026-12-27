@@ -645,10 +645,9 @@ namespace Game
 					Vector3 position = pickable.Position;
 					bool inPool = position.X >= x - 1f && position.X < x + 2f
 						&& position.Z >= z - 1f && position.Z < z + 2f
-						&& position.Y >= y - 0.7f && position.Y <= y + 1.2f;
+						&& position.Y >= y - 0.7f && position.Y <= y + 1.6f;
 					if (!inPool)
 					{
-						this.m_pickableTimers.Remove(pickable);
 						continue;
 					}
 					float timer = 0f;
@@ -657,10 +656,10 @@ namespace Game
 					this.m_pickableTimers[pickable] = timer;
 					pickable.Position = new Vector3(
 						position.X + (x + 0.5f - position.X) * MathUtils.Saturate(6f * dt),
-						y + 0.9f - 1.5f * MathUtils.Saturate(timer / SinkDuration),
+						y + 0.9f - 0.7f * MathUtils.Saturate(timer / (SinkDuration * 0.5f)),
 						position.Z + (z + 0.5f - position.Z) * MathUtils.Saturate(6f * dt));
 					pickable.Velocity = Vector3.Zero;
-					if (timer >= SinkDuration)
+					if (timer >= SinkDuration * 0.5f)
 					{
 						this.m_pickableTimers.Remove(pickable);
 						this.TransferPickable(pickable, x, y, z);
@@ -799,7 +798,7 @@ namespace Game
 			}
 
 			s_pendingArrival = true;
-			s_pendingHoldTimer = 1.5f;
+			s_pendingHoldTimer = 0.3f;
 			s_pendingX = x;
 			s_pendingY = y;
 			s_pendingZ = z;
@@ -934,14 +933,22 @@ namespace Game
 			{
 				DynamicArray<ComponentBody> arrivedBodies = new DynamicArray<ComponentBody>();
 				this.m_subsystemBodies.FindBodiesAroundPoint(new Vector2(destinationX + 0.5f, destinationZ + 0.5f), 3.5f, arrivedBodies);
+				int spot = 0;
 				for (int i = 0; i < arrivedBodies.Count; i++)
 				{
 					ComponentBody arrivedBody = arrivedBodies.Array[i];
 					if (arrivedBody != null && arrivedBody != body
 						&& arrivedBody.Entity.FindComponent<ComponentPlayer>() == null)
 					{
-						arrivedBody.Position = new Vector3(destinationX + 2.5f, destinationY + 1f, destinationZ + 2.5f);
+						// Cada criatura en un lado distinto del portal: norte, sur, oeste, este.
+						float spotX = destinationX + 0.5f;
+						float spotZ = destinationZ - 2.5f;
+						if (spot % 4 == 1) { spotZ = destinationZ + 3.5f; }
+						else if (spot % 4 == 2) { spotX = destinationX - 2.5f; spotZ = destinationZ + 0.5f; }
+						else if (spot % 4 == 3) { spotX = destinationX + 3.5f; spotZ = destinationZ + 0.5f; }
+						arrivedBody.Position = new Vector3(spotX, destinationY + 1f, spotZ);
 						arrivedBody.Velocity = Vector3.Zero;
+						spot++;
 					}
 				}
 			}
@@ -952,12 +959,12 @@ namespace Game
 					if (Math.Abs(arrivedPickable.Position.X - (destinationX + 2.5f)) < 1f
 						&& Math.Abs(arrivedPickable.Position.Z - (destinationZ + 2.5f)) < 1f)
 					{
-						arrivedPickable.Position = new Vector3(destinationX + 2.5f, destinationY + 1.2f, destinationZ + 2.5f);
+						arrivedPickable.Position = new Vector3(destinationX + 2.5f, destinationY + 1.2f, destinationZ - 1.5f);
 						arrivedPickable.Velocity = Vector3.Zero;
 					}
 				}
 			}
-			body.Position = new Vector3(destinationX + 2.5f, destinationY + 1f, destinationZ + 2.5f);
+			body.Position = new Vector3(destinationX + 3.5f, destinationY + 1f, destinationZ + 2.5f);
 			body.Velocity = Vector3.Zero;
 			this.m_crossingCooldowns[body] = 3f;
 			this.m_overlayTargets[player] = 1f;
