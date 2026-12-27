@@ -71,6 +71,7 @@ namespace Game
 		public SubsystemBodies m_subsystemBodies;
 		public SubsystemTerrain m_subsystemTerrain;
 		public SubsystemSky m_subsystemSky;
+		public SubsystemGameInfo m_subsystemGameInfo;
 		public SubsystemParticles m_subsystemParticles;
 		public ComponentCreature m_componentCreature;
 		public ComponentChaseBehavior m_chaseBehavior;
@@ -139,6 +140,7 @@ namespace Game
 			m_subsystemBodies = Project.FindSubsystem<SubsystemBodies>(true);
 			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
 			m_subsystemSky = Project.FindSubsystem<SubsystemSky>(true);
+			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_subsystemParticles = Project.FindSubsystem<SubsystemParticles>(true);
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
 			m_chaseBehavior = Entity.FindComponent<ComponentChaseBehavior>();
@@ -1038,7 +1040,12 @@ namespace Game
 				return;
 			}
 			MoonForm desired = m_moonForm;
-			if (m_subsystemSky.SkyLightIntensity > 0.25f)
+			// En su casa el Alfa no revierte: es su forma verdadera.
+			if (m_subsystemGameInfo != null && m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
+			{
+				desired = MoonForm.FullMoon;
+			}
+			else if (m_subsystemSky.SkyLightIntensity > 0.25f)
 			{
 				desired = MoonForm.None;
 			}
