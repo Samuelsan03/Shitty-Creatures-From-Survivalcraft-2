@@ -71,6 +71,9 @@ namespace Game
 			this.m_subsystemAudio = base.Project.FindSubsystem<SubsystemAudio>(true);
 			this.m_subsystemPlayers = base.Project.FindSubsystem<SubsystemPlayers>(true);
 			this.m_subsystemGameInfo = base.Project.FindSubsystem<SubsystemGameInfo>(true);
+			this.m_subsystemWeather = base.Project.FindSubsystem<SubsystemWeather>(true);
+			this.m_subsystemSky = base.Project.FindSubsystem<SubsystemSky>(true);
+			this.m_subsystemPickables = base.Project.FindSubsystem<SubsystemPickables>(true);
 
 			this.m_originWorldName = valuesDictionary.GetValue<string>("OriginWorldName", string.Empty);
 			if (!string.IsNullOrEmpty(s_pendingOriginWorldName))
@@ -180,7 +183,23 @@ namespace Game
 				this.ValidateActivePortals();
 			}
 
+			if (this.m_subsystemGameInfo != null && this.m_subsystemGameInfo.DirectoryName.EndsWith(TumbasMoradasFolderName))
+			{
+				this.m_subsystemGameInfo.WorldSettings.AreWeatherEffectsEnabled = false;
+				if (this.m_subsystemWeather != null)
+				{
+					this.m_subsystemWeather.PrecipitationIntensity = 0f;
+					this.m_subsystemWeather.FogIntensity = 0f;
+					this.m_subsystemWeather.FogProgress = 0f;
+				}
+				if (this.m_subsystemSky != null)
+				{
+					this.m_subsystemSky.SkyLightIntensity = 0.3f;
+				}
+			}
+
 			this.UpdateSinking(dt);
+			this.UpdatePickables(dt);
 			this.UpdatePendingArrival(dt);
 			this.UpdateOverlays(dt);
 
@@ -505,12 +524,193 @@ namespace Game
 			ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
 			if (player == null)
 			{
-				body.Position = new Vector3(x + 0.5f, y + 1f, z + 0.5f);
-				body.Velocity = Vector3.Zero;
+				this.TransferEntity(body, x, y, z);
 				return;
 			}
 			this.m_overlayTargets[player] = 1f;
 			this.SwitchWorld(body, x, y, z);
+		}
+
+		private string DestinationDirectory(out bool entering)
+		{
+			string currentDirectory = this.m_subsystemGameInfo.DirectoryName;
+			entering = !currentDirectory.EndsWith(TumbasMoradasFolderName);
+			string destinationDirectory = entering
+				? Storage.CombinePaths(new string[] { currentDirectory, TumbasMoradasFolderName })
+				: Storage.GetDirectoryName(currentDirectory);
+			if (entering && !Storage.FileExists(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" })))
+			{
+				this.CreateTumbasMoradasFolder(destinationDirectory);
+			}
+			return destinationDirectory;
+		}
+
+		private void TransferEntity(ComponentBody body, int x, int y, int z)
+		{
+			bool entering;
+			string destinationDirectory = this.DestinationDirectory(out entering);
+			GameManager.SaveProject(true, false);
+			WorldInfo originInfo = WorldsManager.GetWorldInfo(this.m_subsystemGameInfo.DirectoryName);
+			WorldInfo destinationInfo = WorldsManager.GetWorldInfo(destinationDirectory);
+			if (originInfo == null || destinationInfo == null)
+			{
+				return;
+			}
+			XElement originNode = WorldsManager.GetProjectNode(originInfo);
+			XElement destinationNode = WorldsManager.GetProjectNode(destinationInfo);
+			if (originNode == null || destinationNode == null || originNode.Element("Entities") == null)
+			{
+				return;
+			}
+			XElement best = null;
+			float bestDistance = float.MaxValue;
+			foreach (XElement entityNode in originNode.Element("Entities").Elements())
+			{
+				if (entityNode.Elements().Any(c => XmlUtils.GetAttributeValue<string>(c, "Name", string.Empty) == "Player"))
+				{
+					continue;
+				}
+				XElement bodyNode = entityNode.Elements().FirstOrDefault(c => XmlUtils.GetAttributeValue<string>(c, "Name", string.Empty) == "Body");
+				XElement positionNode = bodyNode == null ? null : bodyNode.Elements().FirstOrDefault(c => XmlUtils.GetAttributeValue<string>(c, "Name", string.Empty) == "Position");
+				if (positionNode == null)
+				{
+					continue;
+				}
+				string[] parts = XmlUtils.GetAttributeValue<string>(positionNode, "Value", string.Empty).Split(',');
+				if (parts.Length != 3)
+				{
+					continue;
+				}
+				float px, py, pz;
+				if (!float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out px)
+					|| !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out py)
+					|| !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out pz))
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(new Vector3(px, py, pz), body.Position);
+				if (distance < bestDistance)
+				{
+					bestDistance = distance;
+					best = entityNode;
+				}
+			}
+			if (best == null || bestDistance > 3f)
+			{
+				return;
+			}
+			XElement destinationEntities = destinationNode.Element("Entities");
+			if (destinationEntities == null)
+			{
+				destinationEntities = new XElement("Entities");
+				destinationNode.Add(destinationEntities);
+			}
+			XElement copy = new XElement(best);
+			XElement copyBody = copy.Elements().FirstOrDefault(c => XmlUtils.GetAttributeValue<string>(c, "Name", string.Empty) == "Body");
+			XElement copyPosition = copyBody == null ? null : copyBody.Elements().FirstOrDefault(c => XmlUtils.GetAttributeValue<string>(c, "Name", string.Empty) == "Position");
+			if (copyPosition != null)
+			{
+				XmlUtils.SetAttributeValue(copyPosition, "Value",
+					(x + 2.5f).ToString(CultureInfo.InvariantCulture) + "," + (y + 2).ToString(CultureInfo.InvariantCulture) + "," + (z + 2.5f).ToString(CultureInfo.InvariantCulture));
+			}
+			destinationEntities.Add(copy);
+			using (Stream stream = Storage.OpenFile(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" }), OpenFileMode.Create))
+			{
+				XmlUtils.SaveXmlToStream(destinationNode, stream, null, true);
+			}
+			ComponentSpawn spawn = body.Entity.FindComponent<ComponentSpawn>();
+			if (spawn != null)
+			{
+				spawn.Despawn();
+			}
+			else
+			{
+				body.Position = new Vector3(x + 0.5f, -10f, z + 0.5f);
+			}
+		}
+
+		private void UpdatePickables(float dt)
+		{
+			if (this.m_subsystemPickables == null)
+			{
+				return;
+			}
+			foreach (var key in this.m_activePortals)
+			{
+				int x = key.Item1;
+				int y = key.Item2;
+				int z = key.Item3;
+				foreach (Pickable pickable in new List<Pickable>(this.m_subsystemPickables.Pickables))
+				{
+					Vector3 position = pickable.Position;
+					bool inPool = position.X >= x - 1f && position.X < x + 2f
+						&& position.Z >= z - 1f && position.Z < z + 2f
+						&& position.Y >= y - 0.7f && position.Y <= y + 1.2f;
+					if (!inPool)
+					{
+						this.m_pickableTimers.Remove(pickable);
+						continue;
+					}
+					float timer = 0f;
+					this.m_pickableTimers.TryGetValue(pickable, out timer);
+					timer += dt;
+					this.m_pickableTimers[pickable] = timer;
+					pickable.Position = new Vector3(
+						position.X + (x + 0.5f - position.X) * MathUtils.Saturate(6f * dt),
+						y + 0.9f - 1.5f * MathUtils.Saturate(timer / SinkDuration),
+						position.Z + (z + 0.5f - position.Z) * MathUtils.Saturate(6f * dt));
+					pickable.Velocity = Vector3.Zero;
+					if (timer >= SinkDuration)
+					{
+						this.m_pickableTimers.Remove(pickable);
+						this.TransferPickable(pickable, x, y, z);
+						return;
+					}
+				}
+			}
+		}
+
+		private void TransferPickable(Pickable pickable, int x, int y, int z)
+		{
+			bool entering;
+			string destinationDirectory = this.DestinationDirectory(out entering);
+			WorldInfo destinationInfo = WorldsManager.GetWorldInfo(destinationDirectory);
+			if (destinationInfo == null)
+			{
+				return;
+			}
+			XElement destinationNode = WorldsManager.GetProjectNode(destinationInfo);
+			if (destinationNode == null)
+			{
+				return;
+			}
+			XElement pickablesNode = WorldsManager.GetSubsystemNode(destinationNode, "Pickables", false);
+			if (pickablesNode == null)
+			{
+				pickablesNode = new XElement("Values");
+				XmlUtils.SetAttributeValue(pickablesNode, "Name", "Pickables");
+				destinationNode.Element("Subsystems").Add(pickablesNode);
+			}
+			XElement listNode = pickablesNode.Elements().FirstOrDefault(c => XmlUtils.GetAttributeValue<string>(c, "Name", string.Empty) == "Pickables");
+			if (listNode == null)
+			{
+				listNode = new XElement("Values");
+				XmlUtils.SetAttributeValue(listNode, "Name", "Pickables");
+				pickablesNode.Add(listNode);
+			}
+			ValuesDictionary pickableValues = new ValuesDictionary();
+			pickable.Save(pickableValues);
+			pickableValues.SetValue<Vector3>("Position", new Vector3(x + 2.5f, y + 2f, z + 2.5f));
+			pickableValues.SetValue<Vector3>("Velocity", Vector3.Zero);
+			XElement pickableNode = new XElement("Values");
+			XmlUtils.SetAttributeValue(pickableNode, "Name", listNode.Elements().Count().ToString(CultureInfo.InvariantCulture));
+			pickableValues.Save(pickableNode);
+			listNode.Add(pickableNode);
+			using (Stream stream = Storage.OpenFile(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" }), OpenFileMode.Create))
+			{
+				XmlUtils.SaveXmlToStream(destinationNode, stream, null, true);
+			}
+			pickable.ToRemove = true;
 		}
 
 		private void SwitchWorld(ComponentBody body, int x, int y, int z)
@@ -620,6 +820,7 @@ namespace Game
 			this.m_subsystemGameInfo.WorldSettings.Save(settingsValues, false);
 			WorldSettings settings = new WorldSettings();
 			settings.Load(settingsValues);
+			settings.AreWeatherEffectsEnabled = false;
 			ValuesDictionary gameInfoValues = new ValuesDictionary();
 			settings.Save(gameInfoValues, false);
 			gameInfoValues.SetValue<string>("WorldDirectoryName", directoryName);
@@ -729,6 +930,33 @@ namespace Game
 				}
 			}
 			this.m_activePortals.Add((destinationX, destinationY, destinationZ));
+			if (this.m_subsystemBodies != null)
+			{
+				DynamicArray<ComponentBody> arrivedBodies = new DynamicArray<ComponentBody>();
+				this.m_subsystemBodies.FindBodiesAroundPoint(new Vector2(destinationX + 0.5f, destinationZ + 0.5f), 3.5f, arrivedBodies);
+				for (int i = 0; i < arrivedBodies.Count; i++)
+				{
+					ComponentBody arrivedBody = arrivedBodies.Array[i];
+					if (arrivedBody != null && arrivedBody != body
+						&& arrivedBody.Entity.FindComponent<ComponentPlayer>() == null)
+					{
+						arrivedBody.Position = new Vector3(destinationX + 2.5f, destinationY + 1f, destinationZ + 2.5f);
+						arrivedBody.Velocity = Vector3.Zero;
+					}
+				}
+			}
+			if (this.m_subsystemPickables != null)
+			{
+				foreach (Pickable arrivedPickable in this.m_subsystemPickables.Pickables)
+				{
+					if (Math.Abs(arrivedPickable.Position.X - (destinationX + 2.5f)) < 1f
+						&& Math.Abs(arrivedPickable.Position.Z - (destinationZ + 2.5f)) < 1f)
+					{
+						arrivedPickable.Position = new Vector3(destinationX + 2.5f, destinationY + 1.2f, destinationZ + 2.5f);
+						arrivedPickable.Velocity = Vector3.Zero;
+					}
+				}
+			}
 			body.Position = new Vector3(destinationX + 2.5f, destinationY + 1f, destinationZ + 2.5f);
 			body.Velocity = Vector3.Zero;
 			this.m_crossingCooldowns[body] = 3f;
@@ -800,6 +1028,14 @@ namespace Game
 		private SubsystemPlayers m_subsystemPlayers;
 
 		private SubsystemGameInfo m_subsystemGameInfo;
+
+		private SubsystemWeather m_subsystemWeather;
+
+		private SubsystemSky m_subsystemSky;
+
+		private SubsystemPickables m_subsystemPickables;
+
+		private Dictionary<Pickable, float> m_pickableTimers = new Dictionary<Pickable, float>();
 
 		private string m_originWorldName;
 
