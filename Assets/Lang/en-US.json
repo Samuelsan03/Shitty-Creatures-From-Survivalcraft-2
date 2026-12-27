@@ -2082,6 +2082,15 @@
     "0": "No ammunition",
     "1": "You don't have any ammunition to shoot"
   },
+  "SubsystemTumbasMoradasPortalBehavior": {
+    "0": "The purple pool has opened",
+    "1": "WORLD OF THE PURPLE TOMBS",
+    "2": "Here, death already knows your name",
+    "3": "Four tombstones brought you here. Four tombstones will let you return.",
+    "4": "The purple pool has closed",
+    "5": "The tombs remember your footsteps",
+    "6": "BACK AGAIN"
+  },
   "TypesOfAchievements": {
     "Categories": [
       "War Crimes",
