@@ -1359,7 +1359,7 @@ ref int priorityPlace)
 			// --- Pan para Aimep3: no abrir inventario, lo alimenta SubsystemBreadFeeding.OnUse ---
 			// Igual que IsHealingItem: solo return, sin playerOperated, para que el Use siga su flujo.
 			// Si ya está al máximo, sí deja abrir el inventario normal.
-			ComponentAimep3Evolution aimep3Evolution = target.FindComponent<ComponentAimep3Evolution>();
+			ComponentAimep3EvolutionBehavior aimep3Evolution = target.FindComponent<ComponentAimep3EvolutionBehavior>();
 			if (aimep3Evolution != null
 				&& activeBlockIndex == BlocksManager.GetBlockIndex<BreadBlock>()
 				&& aimep3Evolution.EvolutionLevel < aimep3Evolution.MaxEvolutionLevel)
