@@ -45,8 +45,8 @@ namespace Game
 				return false;
 
 			ComponentBody targetBody = bodyResult.Value.ComponentBody;
-			ComponentAimep3Evolution evolution = targetBody.Entity
-				.FindComponent<ComponentAimep3Evolution>();
+			ComponentAimep3EvolutionBehavior evolution = targetBody.Entity
+				.FindComponent<ComponentAimep3EvolutionBehavior>();
 			if (evolution == null)
 				return false;
 
