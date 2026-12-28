@@ -827,6 +827,22 @@ namespace Game
 					destinationEntities.Add(copy);
 				}
 			}
+			// El mapa de ids de bloques tambien: si la carpeta se creo con otra
+			// version del mod, los ids quedan corridos y el inventario y la
+			// ropa se vuelven otros bloques.
+			XElement originBlocksManager = WorldsManager.GetSubsystemNode(originNode, "BlocksManager", false);
+			if (originBlocksManager != null)
+			{
+				XElement destinationBlocksManager = WorldsManager.GetSubsystemNode(destinationNode, "BlocksManager", false);
+				if (destinationBlocksManager != null)
+				{
+					destinationBlocksManager.ReplaceWith(new XElement(originBlocksManager));
+				}
+				else
+				{
+					destinationNode.Element("Subsystems").Add(new XElement(originBlocksManager));
+				}
+			}
 			// El modo de juego es del mundo, no de cada carpeta: se sincroniza
 			// en cada cruce, si no las tumbas quedan en el modo de cuando se creo.
 			XElement originGameMode = originNode.Descendants()
