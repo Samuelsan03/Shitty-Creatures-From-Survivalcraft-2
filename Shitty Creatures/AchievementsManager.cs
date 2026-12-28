@@ -394,22 +394,6 @@ namespace Game
 			}
 		}
 
-		private static void OnNaturalNightEnded()
-		{
-			if (s_subsystemAchievements == null) return;
-			var greenNight = s_currentProject?.FindSubsystem<SubsystemGreenNightSky>(true);
-			if (greenNight == null) return;
-			if (greenNight.DifficultyMode != DifficultyMode.Extreme) return;
-			if (s_subsystemAchievements.IsAchievementUnlocked(52)) return;
-			var players = s_currentProject?.FindSubsystem<SubsystemPlayers>(true);
-			if (players == null) return;
-			string title = LanguageControl.Get(AchievementsWidget.fName, 108);
-			foreach (var player in players.ComponentPlayers)
-			{
-				UnlockAchievement(player, 52, "ExtremeNightSurvived", title);
-			}
-		}
-
 		public static void OnCreatureDied(ComponentHealth health, Injury injury)
 		{
 			if (s_subsystemAchievements == null) return;
