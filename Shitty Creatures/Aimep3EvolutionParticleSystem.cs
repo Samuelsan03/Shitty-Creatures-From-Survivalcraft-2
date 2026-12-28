@@ -4,14 +4,17 @@ using Engine.Graphics;
 
 namespace Game
 {
-	// ===== PARTÍCULAS PROPIAS: ESPIRAL QUE SUBE ALREDEDOR DE ELLA =====
+	// ===== PARTÍCULAS PROPIAS DE AIMEP3 =====
 	public class Aimep3EvolutionParticleSystem : ParticleSystem<Aimep3EvolutionParticleSystem.Particle>
 	{
 		// ===== ENUM INTERNO: MODO DE PARTÍCULAS =====
 		public enum ParticleMode
 		{
 			Spiral,
-			Burst
+			Burst,
+			Aura,
+			Ring,
+			Rain
 		}
 
 		public ParticleMode Mode { get; set; } = ParticleMode.Spiral;
@@ -20,7 +23,7 @@ namespace Game
 		public Color Tint { get; set; } = Color.White;
 		public float OrbitRadius { get; set; } = 0.9f;
 
-		public Aimep3EvolutionParticleSystem() : base(64)
+		public Aimep3EvolutionParticleSystem() : base(96)
 		{
 			base.Texture = ContentManager.Get<Texture2D>("Textures/ShapeshiftParticle");
 			base.TextureSlotsCount = 3;
@@ -28,11 +31,68 @@ namespace Game
 
 		public override bool Simulate(float dt)
 		{
-			bool burst = Mode == ParticleMode.Burst;
-			float maxGenerationSpeed = burst ? 90f : 45f;
-			float generationAcceleration = burst ? 60f : 20f;
-			float angleSpeed = burst ? 7f : 4f;
-			float riseSpeed = burst ? 2.2f : 1.1f;
+			float maxGenerationSpeed;
+			float generationAcceleration;
+			float angleSpeed;
+			float riseSpeed;
+			float baseOffset;
+			float size;
+			float minDuration;
+			float maxDuration;
+
+			switch (Mode)
+			{
+				case ParticleMode.Burst:
+					maxGenerationSpeed = 90f;
+					generationAcceleration = 60f;
+					angleSpeed = 7f;
+					riseSpeed = 2.2f;
+					baseOffset = 0.2f;
+					size = 0.45f;
+					minDuration = 0.4f;
+					maxDuration = 0.8f;
+					break;
+				case ParticleMode.Aura:
+					maxGenerationSpeed = 12f;
+					generationAcceleration = 6f;
+					angleSpeed = 1.5f;
+					riseSpeed = 0.3f;
+					baseOffset = 0.3f;
+					size = 0.25f;
+					minDuration = 1.5f;
+					maxDuration = 2.5f;
+					break;
+				case ParticleMode.Ring:
+					maxGenerationSpeed = 90f;
+					generationAcceleration = 90f;
+					angleSpeed = 0f;
+					riseSpeed = 0.05f;
+					baseOffset = 0.1f;
+					size = 0.3f;
+					minDuration = 0.5f;
+					maxDuration = 0.8f;
+					break;
+				case ParticleMode.Rain:
+					maxGenerationSpeed = 60f;
+					generationAcceleration = 40f;
+					angleSpeed = 0.5f;
+					riseSpeed = -1.8f;
+					baseOffset = 2.5f;
+					size = 0.3f;
+					minDuration = 1.2f;
+					maxDuration = 1.8f;
+					break;
+				default:
+					maxGenerationSpeed = 45f;
+					generationAcceleration = 20f;
+					angleSpeed = 4f;
+					riseSpeed = 1.1f;
+					baseOffset = 0.2f;
+					size = 0.35f;
+					minDuration = 0.7f;
+					maxDuration = 1.3f;
+					break;
+			}
 
 			bool flag = false;
 			this.m_generationSpeed = MathUtils.Min(this.m_generationSpeed + generationAcceleration * dt, maxGenerationSpeed);
@@ -49,13 +109,19 @@ namespace Game
 					{
 						float f = particle.Time / particle.Duration;
 						float angle = particle.Angle + particle.Time * angleSpeed;
-						// Spiral se cierra al subir, Burst se abre como onda
-						float radius = burst
-								? particle.Radius * (1f + 0.8f * f)
-								: particle.Radius * (1f - 0.3f * f);
+						float radius;
+						if (Mode == ParticleMode.Burst)
+							radius = particle.Radius * (1f + 0.8f * f);
+						else if (Mode == ParticleMode.Ring)
+							radius = particle.Radius * (1f + 2.5f * f);
+						else if (Mode == ParticleMode.Spiral)
+							radius = particle.Radius * (1f - 0.3f * f);
+						else
+							radius = particle.Radius;
+
 						particle.Position = new Vector3(
 										this.Position.X + MathF.Cos(angle) * radius,
-										this.Position.Y + 0.2f + particle.Time * riseSpeed,
+										this.Position.Y + baseOffset + particle.Time * riseSpeed,
 										this.Position.Z + MathF.Sin(angle) * radius);
 						particle.Color = new Color(this.Tint, (byte)(255f * (1f - f)));
 						particle.FlipX = this.m_random.Bool();
@@ -73,14 +139,17 @@ namespace Game
 					{
 						particle.IsActive = true;
 						particle.Angle = this.m_random.Float(0f, 6.2831855f);
-						particle.Radius = this.OrbitRadius * this.m_random.Float(0.6f, 1.15f);
+						if (Mode == ParticleMode.Ring)
+							particle.Radius = this.OrbitRadius * this.m_random.Float(0.15f, 0.3f);
+						else if (Mode == ParticleMode.Aura)
+							particle.Radius = this.OrbitRadius * this.m_random.Float(0.85f, 1.15f);
+						else
+							particle.Radius = this.OrbitRadius * this.m_random.Float(0.6f, 1.15f);
 						particle.Position = this.Position;
 						particle.Color = this.Tint;
-						particle.Size = new Vector2(burst ? 0.45f : 0.35f);
+						particle.Size = new Vector2(size);
 						particle.Time = 0f;
-						particle.Duration = burst
-								? this.m_random.Float(0.4f, 0.8f)
-								: this.m_random.Float(0.7f, 1.3f);
+						particle.Duration = this.m_random.Float(minDuration, maxDuration);
 						this.m_toGenerate -= 1f;
 					}
 				}
