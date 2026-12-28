@@ -21,6 +21,8 @@ namespace Game
 
 		public virtual void Update(float dt)
 		{
+			bool firstUpdate = this.m_firstUpdate;
+			this.m_firstUpdate = false;
 			// En su casa la luna no le afecta: ni el normal se vuelve Alfa
 			// ni el Alfa revierte a su forma original.
 			if (this.m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
@@ -28,6 +30,15 @@ namespace Game
 				return;
 			}
 			bool areSupernaturalCreaturesEnabled = this.m_subsystemGameInfo.WorldSettings.AreSupernaturalCreaturesEnabled;
+			bool isDay = this.m_subsystemSky.SkyLightIntensity > 0.25f;
+			bool isNormalNight = this.m_subsystemSky.SkyLightIntensity < 0.1f && this.m_subsystemSky.MoonPhase != 0 && this.m_subsystemSky.MoonPhase != 4;
+			bool isMoonNight = this.m_subsystemSky.SkyLightIntensity < 0.1f && (this.m_subsystemSky.MoonPhase == 0 || this.m_subsystemSky.MoonPhase == 4);
+			if (firstUpdate && ((!string.IsNullOrEmpty(this.m_dayEntityTemplateName) && (!areSupernaturalCreaturesEnabled || isDay || isNormalNight)) || (!string.IsNullOrEmpty(this.m_nightEntityTemplateName) && areSupernaturalCreaturesEnabled && isMoonNight)))
+			{
+				// Recien aparecido, por huevo o como sea, ya nace en la forma
+				// que no toca: no espera el timer random ni el cambio de dia.
+				this.m_timeToSwitch = 0f;
+			}
 			if (!this.m_componentSpawn.IsDespawning && this.m_componentHealth.Health > 0f)
 			{
 				// Volver a la forma normal no depende de la probabilidad:
@@ -36,7 +47,7 @@ namespace Game
 				{
 					this.ShapeshiftTo(this.m_dayEntityTemplateName);
 				}
-				else if ((this.m_subsystemSky.SkyLightIntensity > 0.25f || (this.m_subsystemSky.SkyLightIntensity < 0.1f && this.m_subsystemSky.MoonPhase != 0 && this.m_subsystemSky.MoonPhase != 4)) && !string.IsNullOrEmpty(this.m_dayEntityTemplateName))
+				else if ((isDay || isNormalNight) && !string.IsNullOrEmpty(this.m_dayEntityTemplateName))
 				{
 					// Dia o noche normal: el Alfa revierte a su forma normal,
 					// no se queda Alfa esperando el amanecer.
@@ -46,9 +57,11 @@ namespace Game
 						this.ShapeshiftTo(this.m_dayEntityTemplateName);
 					}
 				}
-				else if (this.IsEnabled && areSupernaturalCreaturesEnabled && this.m_subsystemSky.SkyLightIntensity < 0.1f && (this.m_subsystemSky.MoonPhase == 0 || this.m_subsystemSky.MoonPhase == 4) && !string.IsNullOrEmpty(this.m_nightEntityTemplateName))
+				else if (areSupernaturalCreaturesEnabled && isMoonNight && !string.IsNullOrEmpty(this.m_nightEntityTemplateName))
 				{
 					// Solo luna llena (0) o luna nueva (4): el normal se vuelve Alfa.
+					// Sin depender de la probabilidad: si nace de huevo en esa
+					// noche, se transforma igual que si ya estaba en el mundo.
 					this.m_timeToSwitch -= dt;
 					if (this.m_timeToSwitch <= 0f)
 					{
@@ -148,6 +161,8 @@ namespace Game
 		public string m_dayEntityTemplateName;
 
 		public float m_timeToSwitch;
+
+		public bool m_firstUpdate = true;
 
 		public string m_spawnEntityTemplateName;
 
