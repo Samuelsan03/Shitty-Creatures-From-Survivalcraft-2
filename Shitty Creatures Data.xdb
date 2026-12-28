@@ -5849,13 +5849,9 @@
         </EntityTemplate>
 
         <EntityTemplate Name="Aimep3" Guid="b90aa099-6f90-48b5-a98d-446de69f0e6d" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
-        <MemberComponentTemplate Name="Aimep3Evolution" Guid="6603f728-9bb3-41d0-b431-0ad16ae595a3" InheritanceParent="e57be29f-3831-4d9e-86e7-967b10eaf218">
+        <MemberComponentTemplate Name="Aimep3EvolutionBehavior" Guid="6603f728-9bb3-41d0-b431-0ad16ae595a3" InheritanceParent="e57be29f-3831-4d9e-86e7-967b10eaf218">
   <Parameter Name="MaxEvolutionLevel" Guid="1712b829-96a5-4339-accb-f9643c0adc69" Value="4" Type="int" />
   <Parameter Name="EvolutionMultiplier" Guid="f3ecc3bc-6bf4-47a3-8910-c1a1b4e4f247" Value="5" Type="float" />
-  <Parameter Name="FireDuration" Guid="0f339b46-e750-429d-81be-9dc54cfacf37" Value="12" Type="float" />
-  <Parameter Name="BurnRadius" Guid="7d20e9f2-1651-47d7-ba97-91c2cf7f0ac1" Value="50" Type="float" />
-  <Parameter Name="BurnProbability" Guid="36472110-82a0-46e5-9430-44ed5ed10410" Value="0.5" Type="float" />
-  <Parameter Name="FireCooldown" Guid="b8ed32c3-d4b6-48dd-b5bf-8dc4a8f2b0af" Value="30" Type="float" />
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="FarmerBehavior" Guid="e9adbd42-b75a-42c9-9004-e55b35d69cc6" InheritanceParent="4a244fdc-71c0-4e63-9f0e-0af1170138af"/>
         <MemberComponentTemplate Name="Rider" Guid="74179e6f-3053-4273-b5c2-63e81d2cb5c8" InheritanceParent="894cdf33-9691-4320-a342-3aba1fd1c746">
@@ -5899,12 +5895,6 @@
         <Parameter Name="MaxHelpChaseTime" Value="30" Type="float" Guid="4a73aa08-a94f-4b4c-ac18-5d3cd208423f"/>
         <Parameter Name="AvoidAttackingSameHerd" Value="true" Type="bool" Guid="ae47ce4b-7023-4212-acff-ac8506426410"/>
     </MemberComponentTemplate>
-    <MemberComponentTemplate Name="Healing" Guid="cdd29b21-a486-48a7-a838-d0bd52469d3a" InheritanceParent="70bc630d-3fd9-4ced-ae74-27ac1da95fba">
-  <Parameter Name="SelfHealing" Guid="e95d8339-c427-4941-8240-4584353d553b" Value="true" Type="bool"/>
-  <Parameter Name="HealCreatures" Guid="81b12897-5cd3-4a9f-a4e5-e0a35911a5ab" Value="true" Type="bool"/>
-  <Parameter Name="CureDiseases" Guid="f35d96c0-b2f8-4c5a-96de-fb812e4a82dd" Value="true" Type="bool"/>
-  <Parameter Name="Probability" Guid="abbee3b2-f50b-46d8-9bdd-74c45bb97b4d" Value="1.0" Type="float"/>
-</MemberComponentTemplate>
         <MemberComponentTemplate Name="DeathSpawner" Guid="5c9406f3-1d80-457b-abba-922f0b2909f5" InheritanceParent="32905e25-1938-46fb-8659-a86ee79cfaa4">
     <Parameter Name="DeathSpawnProbability" Value="0.5" Type="float" Guid="3881f9c3-9687-4ff0-a184-9eb25362f009"/>
     <Parameter Name="DeathSpawnTemplates" Value="InfectedNormal1:0.5;GhostNormal:0.01" Type="string" Guid="a288b067-dcd0-4ed5-8586-87cafd7e1f19"/>
@@ -5951,13 +5941,7 @@
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="AutoJump" Guid="87850c4c-5b80-4b01-a5c8-e2aaef3baf15" InheritanceParent="ef94c9db-75b0-4e0f-9971-f575ac88661b">
               <Parameter Name="JumpStrength" Guid="194d169e-50d0-4c12-9dd2-71ef16910d9d" Value="0.7" Type="float"/>
-            </MemberComponentTemplate>
-            <MemberComponentTemplate Name="Teleport" Guid="b3ba7c44-4f73-4adb-9050-332607944f2b" InheritanceParent="e37b81d3-464f-4ec5-9462-14392c30450f">
-  <Parameter Name="TeleportationDistance" Guid="837b0b8b-bd05-49e1-a64c-dbafd98e848e" Value="15" Type="float" />
-  <Parameter Name="TeleportationCooldown" Guid="97171c7a-9cf6-43c7-b615-dd306e56a368" Value="15" Type="float" />
-  <Parameter Name="DisappearanceTime" Guid="21f7ed1f-7c9b-4c59-b8f3-bd222f8f7cbc" Value="3" Type="float" />
-</MemberComponentTemplate>
-            <MemberComponentTemplate Name="Loot" Guid="1d665fa7-105c-4acf-b485-92e3ed3d0145">
+            </MemberComponentTemplate>            <MemberComponentTemplate Name="Loot" Guid="1d665fa7-105c-4acf-b485-92e3ed3d0145">
                 <ParameterSet Name="Loot" Guid="cc3a3343-d443-40e6-91d7-dd7247fdb58e">
                     <Parameter Name="1" Guid="ccc42ecc-bf63-4213-83fa-75c555ac5381" Value="RottenMeatBlock;5;10;0.5" Type="string"/>
                     <Parameter Name="2" Guid="43482080-2b35-4f92-8540-85d8bab962d7" Value="NuclearCoinBlock;5;10;0.5" Type="string"/>
@@ -5969,14 +5953,6 @@
 				<Parameter Name="Mass" Guid="1572bb71-d5df-428f-83e1-d25588f3fa3a" Value="666" Type="float"/>
 				<Parameter Name="Density" Guid="c6f6ca75-046d-4b7e-b4a3-d0633c95706e" Value="0.66" Type="float"/>
 			</MemberComponentTemplate>
-            <MemberComponentTemplate Name="CreatureVomitBehavior" Guid="4f7d3907-2f28-4619-818b-f1e36677eade" InheritanceParent="a91f3c5e-8c2d-4c1e-b7f4-6e2a9d3b7c11">
-  <Parameter Name="VomitShit" Guid="0d44f5c5-f89c-4184-a1d2-7c9c88a2dc53" Value="true" Type="bool"/>
-<Parameter Name="VomitFire" Guid="e8101cda-8c82-4847-bd6b-19bc0770efc2" Value="true" Type="bool"/>
-<Parameter Name="VomitFrozen" Guid="c1569a76-a5f3-4239-8549-e3212eac3cb1" Value="true" Type="bool"/>
-<Parameter Name="VomitBlood" Guid="306b5f11-fb44-4e7f-80b7-131b01b0dac4" Value="true" Type="bool"/>
-  <Parameter Name="VomitCooldown" Guid="d05796d0-b4ed-4a72-81dc-ca6d76fd0544" Value="35" Type="float"/>
-  <Parameter Name="VomitDistanceRange" Guid="3d754deb-c9cf-4662-b653-17b6feae42f0" Value="5,55" Type="Vector2"/>
-</MemberComponentTemplate>
             <MemberComponentTemplate Name="Creature" Guid="08cb3f39-7b21-4c52-a3b8-4059c95c18bd">
 				<Parameter Name="Category" Guid="d7ca3476-2b19-4544-861d-27c55517c1cd" Value="LandOther" Type="Game.CreatureCategory"/>
 				<Parameter Name="DisplayName" Guid="73c3a49c-e6e3-4234-b22b-69fa50245a48" Value="[DisplayName:Aimep3]" Type="string"/>
