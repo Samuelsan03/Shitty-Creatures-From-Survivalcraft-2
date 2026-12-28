@@ -1879,7 +1879,7 @@
         <Parameter Name="NightChaseTime" Guid="b5c6d7e8-f9a0-0234-9012-211345678901" Value="18" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="TumbasMoradasShapeshifter" Guid="f3ff9905-cff0-4296-affb-7242d3983a3d" InheritanceParent="4f1ebf38-11cc-4968-88a2-8db874ab22d5">
-        <Parameter Name="NightEntityTemplateName" Guid="d2f55b09-b8d0-4215-a42b-01a9abcf1989" Value="LiderCalavericoSupremo" Type="string"/>
+        <Parameter Name="DayEntityTemplateName" Guid="d2f55b09-b8d0-4215-a42b-01a9abcf1989" Value="LiderCalavericoSupremo" Type="string"/>
         <Parameter Name="Probability" Guid="520338ba-2306-4149-b884-30ce1970c92a" Value="1.0" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="FluInfected" Guid="3f98f8d1-2fef-4ca9-8bf5-22bf528ef65a" InheritanceParent="4301cca7-d3dd-4e09-ab45-eed3ff27e6aa">
