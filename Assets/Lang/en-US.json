@@ -1115,7 +1115,12 @@
   ],
   "ComponentAimep3Evolution": {
     "0": "{0} evolved to level {1}. The pandemic only makes things worse.",
-    "1": "{0} evolved to level {1}. There is no turning back now; it's a killing machine."
+    "1": "{0} evolved to level {1}. There is no turning back now; it's a killing machine.",
+    "2": "Consumed by {0}'s pandemic",
+    "3": "Destroyed by {0}'s scandal",
+    "4": "{0} healed you",
+    "5": "{0} cured your flu",
+    "6": "{0} cured your poisoning"
   },
   "ComponentDigimonBehavior": {
     "1": "Pummeled by Veemon's Boom Boom Punch",
@@ -1814,11 +1819,6 @@
     "4": "Do you really want to continue, or would you rather live to tell the tale?",
     "5": "Continue",
     "6": "Cancel"
-  },
-  "Healing": {
-    "0": "You have been healed by {0}.",
-    "1": "{0} has cured you of the flu.",
-    "2": "{0} has cured you of poison."
   },
   "InfectedSpawnEggBlock": [
     "Common Infected Egg",
