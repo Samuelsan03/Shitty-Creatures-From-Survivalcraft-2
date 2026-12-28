@@ -117,6 +117,7 @@ namespace Game
 			return 0f;
 		}
 
+
 		public static void GenerateTumbasMoradasBiome(TerrainChunk chunk)
 		{
 			int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
@@ -126,14 +127,24 @@ namespace Game
 			int sandstoneIndex = BlocksManager.GetBlockIndex<SandstoneBlock>(false, false);
 			int cobblestoneIndex = BlocksManager.GetBlockIndex<CobblestoneBlock>(false, false);
 			int gravestoneIndex = BlocksManager.GetBlockIndex<GravestoneBlock>(false, false);
+
 			int purpleMarble = Terrain.MakeBlockValue(marbleIndex, 0, 21);
 			int purpleBasalt = Terrain.MakeBlockValue(basaltIndex, 0, 21);
 			int purpleClay = Terrain.MakeBlockValue(clayIndex, 0, 21);
-			// La semilla manda tambien en la decoracion: carpeta recreada,
-			// patron de lapidas y pilares nuevo.
-			Random random = new Random((int)MathUtils.Hash((uint)(s_tumbasMoradasSeed + 10323 * chunk.Coords.X + 104729 * chunk.Coords.Y + 777)));
+
+			// Semilla de decoracion por chunk.
+			Random random = new Random(
+				(int)MathUtils.Hash(
+					(uint)(s_tumbasMoradasSeed
+					+ 10323 * chunk.Coords.X
+					+ 104729 * chunk.Coords.Y
+					+ 777)
+				)
+			);
 
 			int[,] topHeights = new int[16, 16];
+
+			// PRIMERA PASADA: SUPERFICIES Y DECORACION
 
 			for (int i = 0; i < 16; i++)
 			{
@@ -141,74 +152,278 @@ namespace Game
 				{
 					chunk.SetTemperatureFast(i, j, 3);
 					chunk.SetHumidityFast(i, j, 11);
+
 					topHeights[i, j] = -1;
+
 					int topY = -1;
+
 					for (int y = 254; y >= 1; y--)
 					{
 						int value = chunk.GetCellValueFast(i, y, j);
 						int contents = Terrain.ExtractContents(value);
-						if (contents == 0) continue;
+
+						if (contents == 0)
+							continue;
+
 						Block block = BlocksManager.Blocks[contents];
-						if (block is WaterBlock || block is MagmaBlock) continue;
-						if (block.IsCollidable)
+
+						if (block is WaterBlock || block is MagmaBlock)
+						{
+							chunk.SetCellValueFast(i, y, j, 0);
+							continue;
+						}
+
+						bool ground =
+							contents == 1 ||
+							contents == 4 ||
+							contents == GrassBlock.Index ||
+							contents == DirtBlock.Index ||
+							contents == SandBlock.Index ||
+							contents == GravelBlock.Index ||
+							contents == clayIndex ||
+							contents == graniteIndex ||
+							contents == sandstoneIndex ||
+							contents == cobblestoneIndex ||
+							contents == marbleIndex ||
+							contents == basaltIndex ||
+							block is SnowBlock ||
+							block is IceBlock;
+
+						if (ground)
 						{
 							topY = y;
 							break;
 						}
+
 						chunk.SetCellValueFast(i, y, j, 0);
 					}
-					if (topY < 1) continue;
-					if (topY + 1 < 255 && BlocksManager.Blocks[Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j))] is WaterBlock) continue;
+
+					if (topY < 1)
+						continue;
 
 					topHeights[i, j] = topY;
 
 					int worldX = chunk.Origin.X + i;
 					int worldZ = chunk.Origin.Y + j;
-					int topContents = Terrain.ExtractContents(chunk.GetCellValueFast(i, topY, j));
-					bool softSurface = topContents == GrassBlock.Index || topContents == DirtBlock.Index
-						|| topContents == SandBlock.Index || topContents == GravelBlock.Index || topContents == clayIndex;
-					bool hardSurface = topContents == cobblestoneIndex || topContents == graniteIndex
-	|| topContents == sandstoneIndex || topContents == marbleIndex || topContents == basaltIndex;
-					bool snowOrIce = BlocksManager.Blocks[topContents] is SnowBlock || BlocksManager.Blocks[topContents] is IceBlock;
+
+					int topContents = Terrain.ExtractContents(
+						chunk.GetCellValueFast(i, topY, j)
+					);
+
+					bool softSurface =
+						topContents == GrassBlock.Index ||
+						topContents == DirtBlock.Index ||
+						topContents == SandBlock.Index ||
+						topContents == GravelBlock.Index ||
+						topContents == clayIndex ||
+						topContents == 4;
+
+					bool hardSurface =
+						topContents == cobblestoneIndex ||
+						topContents == graniteIndex ||
+						topContents == sandstoneIndex ||
+						topContents == marbleIndex ||
+						topContents == basaltIndex;
+
+					bool snowOrIce =
+						BlocksManager.Blocks[topContents] is SnowBlock ||
+						BlocksManager.Blocks[topContents] is IceBlock;
+
 					int zone = GetTumbasMoradasZone(worldX, worldZ);
-					int zoneSurface = zone == 1 ? purpleClay : zone == 2 ? purpleBasalt : purpleMarble;
-					// Vetas sin pintar solo en superficie dura, para que la
-					// montana no sea una plancha morada uniforme.
-					bool vein = hardSurface && SimplexNoise.OctavedNoise(worldX - s_tumbasMoradasZoneOffsetZ, worldZ + s_tumbasMoradasZoneOffsetX, 0.08f, 2, 2f, 0.5f, false) > 0.74f;
+
+					int zoneSurface = zone == 1
+						? purpleClay
+						: zone == 2
+							? purpleBasalt
+							: purpleMarble;
+
+					// Vetas naturales en superficies duras.
+					bool vein = hardSurface &&
+						SimplexNoise.OctavedNoise(
+							worldX - s_tumbasMoradasZoneOffsetZ,
+							worldZ + s_tumbasMoradasZoneOffsetX,
+							0.08f,
+							2,
+							2f,
+							0.5f,
+							false
+						) > 0.74f;
+
 					if (softSurface || snowOrIce || (hardSurface && !vein))
 					{
 						chunk.SetCellValueFast(i, topY, j, zoneSurface);
 					}
-					bool canDecorate = softSurface || snowOrIce || hardSurface;
+
+					bool canDecorate =
+						softSurface || snowOrIce || hardSurface;
+
+					// Pintar las capas inferiores de tierra.
 					for (int y = topY - 1; y >= topY - 2 && y >= 1; y--)
 					{
-						int contents = Terrain.ExtractContents(chunk.GetCellValueFast(i, y, j));
-						if (contents == DirtBlock.Index || contents == SandBlock.Index || contents == GravelBlock.Index || contents == clayIndex)
+						int contents = Terrain.ExtractContents(
+							chunk.GetCellValueFast(i, y, j)
+						);
+
+						if (
+							contents == DirtBlock.Index ||
+							contents == SandBlock.Index ||
+							contents == GravelBlock.Index ||
+							contents == clayIndex
+						)
 						{
 							chunk.SetCellValueFast(i, y, j, zoneSurface);
 						}
 					}
-					if (canDecorate && topY + 1 < 255
-						&& Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j)) == 0
-						&& random.Float(0f, 1f) < (zone == 1 ? 0.045f : 0.018f))
+
+					// Generacion de lapidas.
+					if (
+						canDecorate &&
+						topY + 1 < 255 &&
+						Terrain.ExtractContents(
+							chunk.GetCellValueFast(i, topY + 1, j)
+						) == 0 &&
+						random.Float(0f, 1f) < (zone == 1 ? 0.045f : 0.018f)
+					)
 					{
-						int data = GravestoneBlock.SetVariant(GravestoneBlock.SetRotation(0, random.Int(0, 1)), random.Int(0, 7));
-						chunk.SetCellValueFast(i, topY + 1, j, Terrain.MakeBlockValue(gravestoneIndex, 0, data));
+						int data = GravestoneBlock.SetVariant(
+							GravestoneBlock.SetRotation(0, random.Int(0, 1)),
+							random.Int(0, 7)
+						);
+
+						chunk.SetCellValueFast(
+							i,
+							topY + 1,
+							j,
+							Terrain.MakeBlockValue(gravestoneIndex, 0, data)
+						);
 					}
-					else if (canDecorate && topY + 3 < 255
-						&& Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j)) == 0
-						&& random.Float(0f, 1f) < (zone == 2 ? 0.008f : 0.003f))
+					// Generacion de pilares.
+					else if (
+						canDecorate &&
+						topY + 3 < 255 &&
+						Terrain.ExtractContents(
+							chunk.GetCellValueFast(i, topY + 1, j)
+						) == 0 &&
+						random.Float(0f, 1f) < (zone == 2 ? 0.008f : 0.003f)
+					)
 					{
-						int pillarHeight = zone == 2 ? random.Int(3, 5) : random.Int(2, 3);
+						int pillarHeight = zone == 2
+							? random.Int(3, 5)
+							: random.Int(2, 3);
+
 						for (int y = topY + 1; y <= topY + pillarHeight; y++)
 						{
 							chunk.SetCellValueFast(i, y, j, zoneSurface);
 						}
 					}
 				}
-				GenerateTumbasMoradasStructure(chunk, topHeights);
 			}
+
+			// SEGUNDA PASADA: PAREDES DE ACANTILADOS
+
+			for (int i = 0; i < 16; i++)
+			{
+				for (int j = 0; j < 16; j++)
+				{
+					int topY = topHeights[i, j];
+
+					if (topY < 2)
+						continue;
+
+					int neighborMin = topY;
+
+					if (i > 0 && topHeights[i - 1, j] >= 0)
+						neighborMin = Math.Min(
+							neighborMin,
+							topHeights[i - 1, j]
+						);
+
+					if (i < 15 && topHeights[i + 1, j] >= 0)
+						neighborMin = Math.Min(
+							neighborMin,
+							topHeights[i + 1, j]
+						);
+
+					if (j > 0 && topHeights[i, j - 1] >= 0)
+						neighborMin = Math.Min(
+							neighborMin,
+							topHeights[i, j - 1]
+						);
+
+					if (j < 15 && topHeights[i, j + 1] >= 0)
+						neighborMin = Math.Min(
+							neighborMin,
+							topHeights[i, j + 1]
+						);
+
+					// Margen provisional en los bordes del chunk.
+					if (i == 0 || i == 15 || j == 0 || j == 15)
+					{
+						neighborMin = Math.Min(neighborMin, topY - 24);
+					}
+
+					int zone = GetTumbasMoradasZone(
+						chunk.Origin.X + i,
+						chunk.Origin.Y + j
+					);
+
+					int zoneSurface = zone == 1
+						? purpleClay
+						: zone == 2
+							? purpleBasalt
+							: purpleMarble;
+
+					// Pintado vertical de las paredes expuestas.
+					for (int y = topY - 1; y > neighborMin && y >= 1; y--)
+					{
+						int contents = Terrain.ExtractContents(
+							chunk.GetCellValueFast(i, y, j)
+						);
+
+						if (contents == 0 || contents == 1)
+							continue;
+
+						Block block = BlocksManager.Blocks[contents];
+
+						if (block is WaterBlock || block is MagmaBlock)
+						{
+							chunk.SetCellValueFast(i, y, j, 0);
+							continue;
+						}
+
+						bool hard =
+							contents == graniteIndex ||
+							contents == sandstoneIndex ||
+							contents == cobblestoneIndex ||
+							contents == marbleIndex ||
+							contents == basaltIndex;
+
+						// Ruido 3D para las vetas de las paredes.
+						bool vein = hard &&
+							SimplexNoise.OctavedNoise(
+								chunk.Origin.X + i - s_tumbasMoradasZoneOffsetZ,
+								y,
+								chunk.Origin.Y + j + s_tumbasMoradasZoneOffsetX,
+								0.08f,
+								2,
+								2f,
+								0.5f,
+								false
+							) > 0.74f;
+
+						if (!vein)
+						{
+							chunk.SetCellValueFast(i, y, j, zoneSurface);
+						}
+					}
+				}
+			}
+
+			// ESTRUCTURA: UNA SOLA LLAMADA POR CHUNK
+
+			GenerateTumbasMoradasStructure(chunk, topHeights);
 		}
+
 
 		public override void InitializeCreatureTypes(SubsystemCreatureSpawn subsystemCreatureSpawn, List<SubsystemCreatureSpawn.CreatureType> creatureTypes)
 		{
