@@ -38,8 +38,6 @@ namespace Game
 		{
 			if (m_componentHealth != null && m_componentHealth.Health <= 0f)
 			{
-				string message = LanguageControl.GetContentWidgets("HireWidget", "DeadMessage");
-				buyer.ComponentGui.DisplaySmallMessage(message, Color.Red, true, false);
 				m_subsystemAudio.PlaySound("Audio/UI/warning", 1f, 0f, 0f, 0f);
 				return false;
 			}
@@ -59,9 +57,6 @@ namespace Game
 
 			if (totalCoins < HirePrice)
 			{
-				string format = LanguageControl.GetContentWidgets("HireWidget", "NeedCoinsMessage");
-				string message = string.Format(format, HirePrice);
-				buyer.ComponentGui.DisplaySmallMessage(message, Color.Red, true, false);
 				m_subsystemAudio.PlaySound("Audio/UI/warning", 1f, 0f, 0f, 0f);
 				return false;
 			}
