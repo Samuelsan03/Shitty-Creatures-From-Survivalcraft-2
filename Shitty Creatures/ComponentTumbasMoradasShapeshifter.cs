@@ -28,22 +28,27 @@ namespace Game
 				return;
 			}
 			bool areSupernaturalCreaturesEnabled = this.m_subsystemGameInfo.WorldSettings.AreSupernaturalCreaturesEnabled;
-			if (this.IsEnabled && !this.m_componentSpawn.IsDespawning && this.m_componentHealth.Health > 0f)
+			if (!this.m_componentSpawn.IsDespawning && this.m_componentHealth.Health > 0f)
 			{
+				// Volver a la forma normal no depende de la probabilidad:
+				// si salio de su casa como Alfa, en el mundo normal revierte.
 				if (!areSupernaturalCreaturesEnabled && !string.IsNullOrEmpty(this.m_dayEntityTemplateName))
 				{
 					this.ShapeshiftTo(this.m_dayEntityTemplateName);
 				}
-				else if (this.m_subsystemSky.SkyLightIntensity > 0.25f && !string.IsNullOrEmpty(this.m_dayEntityTemplateName))
+				else if ((this.m_subsystemSky.SkyLightIntensity > 0.25f || (this.m_subsystemSky.SkyLightIntensity < 0.1f && this.m_subsystemSky.MoonPhase != 0 && this.m_subsystemSky.MoonPhase != 4)) && !string.IsNullOrEmpty(this.m_dayEntityTemplateName))
 				{
+					// Dia o noche normal: el Alfa revierte a su forma normal,
+					// no se queda Alfa esperando el amanecer.
 					this.m_timeToSwitch -= 2f * dt;
 					if (this.m_timeToSwitch <= 0f)
 					{
 						this.ShapeshiftTo(this.m_dayEntityTemplateName);
 					}
 				}
-				else if (areSupernaturalCreaturesEnabled && this.m_subsystemSky.SkyLightIntensity < 0.1f && (this.m_subsystemSky.MoonPhase == 0 || this.m_subsystemSky.MoonPhase == 4) && !string.IsNullOrEmpty(this.m_nightEntityTemplateName))
+				else if (this.IsEnabled && areSupernaturalCreaturesEnabled && this.m_subsystemSky.SkyLightIntensity < 0.1f && (this.m_subsystemSky.MoonPhase == 0 || this.m_subsystemSky.MoonPhase == 4) && !string.IsNullOrEmpty(this.m_nightEntityTemplateName))
 				{
+					// Solo luna llena (0) o luna nueva (4): el normal se vuelve Alfa.
 					this.m_timeToSwitch -= dt;
 					if (this.m_timeToSwitch <= 0f)
 					{
