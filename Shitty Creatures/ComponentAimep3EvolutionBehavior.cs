@@ -26,9 +26,24 @@ namespace Game
 			Viral
 		}
 
+		// ===== ENUMS PROPIOS: TELETRANSPORTE =====
+		public enum TeleportState
+		{
+			Inactive,
+			Disappearing,
+			Appearing
+		}
+
+		public enum TeleportReason
+		{
+			Chase,
+			Rescue,
+			Escape
+		}
+
 		// ===== COMPORTAMIENTO =====
 		// Solo manda mientras evoluciona, el resto del tiempo no interrumpe a nadie
-		public override float ImportanceLevel => m_isEvolving ? 100f : 0f;
+		public override float ImportanceLevel => m_isEvolving ? 100f : (m_isHealing ? 50f : 0f);
 
 		public override string DebugInfo =>
 				$"Evolution {EvolutionLevel}/{MaxEvolutionLevel} ({Stage}) Attention {Attention:0} ({CurrentAttentionState})" +
@@ -75,10 +90,19 @@ namespace Game
 		public float ViralRange { get; set; } = 32f;
 		public float ViralCooldown { get; set; } = 18f;
 		public float ViralShieldDuration { get; set; } = 6f;
+		// Teletransporte propio: Corte de cámara
+		public float TeleportationDistance { get; set; } = 15f;
+		public float TeleportationCooldown { get; set; } = 15f;
+		public float DisappearanceTime { get; set; } = 0.75f;
+		public float AppearanceTime { get; set; } = 0.75f;
+		// Curación propia: Directo de sanación
+		public float HealRadius { get; set; } = 16f;
+		public float HealCooldown { get; set; } = 20f;
 
 		private bool IsMaxLevel => EvolutionLevel >= MaxEvolutionLevel;
 		private bool IsShieldActive => m_subsystemTime != null && m_subsystemTime.GameTime < m_shieldEndTime;
-		private bool IsTeleporting => m_teleport != null && m_teleport.State != Teleport.TeleportState.Inactive;
+		private bool IsTeleporting => m_teleportState != TeleportState.Inactive;
+		private bool IsHealing => m_isHealing;
 		private bool IsExhausted => m_subsystemTime != null && m_subsystemTime.GameTime < m_exhaustedEndTime;
 		private int MaxSnackCharges => HasStage(EvolutionStage.EmergencySnack) ? 2 : 0;
 		private float PandemicRadius => m_killingMachineActive ? 10f : 7f;
@@ -87,31 +111,6 @@ namespace Game
 				CommunityRange * (HasStage(EvolutionStage.ViralPresence) ? 1.5f : 1f);
 		private float EffectiveScandalRadius =>
 				ScandalRadius + Math.Max(0, EvolutionLevel - (int)EvolutionStage.ScandalWave) * 1.5f;
-
-		// ===== MÉTODOS ESTÁTICOS DE NUEVABALA =====
-		public static bool IsNuevaBalaBlock(int blockValue)
-		{
-			int contents = Terrain.ExtractContents(blockValue);
-			if (contents <= 0) return false;
-
-			string typeName = BlocksManager.Blocks[contents].GetType().Name;
-
-			return typeName == "NuevaBala" ||
-					   typeName == "NuevaBala2" ||
-					   typeName == "NuevaBala3" ||
-					   typeName == "NuevaBala4" ||
-					   typeName == "NuevaBala5" ||
-					   typeName == "NuevaBala6";
-		}
-
-		public float GetNuevaBalaDamageReduction()
-		{
-			if (HasStage(EvolutionStage.ViralPresence) && IsShieldActive)
-				return 0.7f;
-			if (HasStage(EvolutionStage.ViralPresence))
-				return 0.45f;
-			return EvolutionLevel * 0.08f;
-		}
 
 		// ===== CAMPOS PRIVADOS =====
 		private SubsystemParticles m_subsystemParticles;
@@ -125,10 +124,14 @@ namespace Game
 		private ComponentMiner m_componentMiner;
 		private ComponentNewHerdBehavior m_componentHerd;
 		private ComponentNewChaseBehavior m_componentChase;
-		private Teleport m_teleport;
+		private SubsystemTerrain m_subsystemTerrain;
+		private ComponentPathfinding m_componentPathfinding;
+		private ComponentCreatureModel m_componentCreatureModel;
+		private ComponentRider m_componentRider;
+		private ComponentMount m_componentMount;
+		private ComponentNewMount m_componentNewMount;
 
 		private float m_baseAttackPower;
-		private float m_baseTeleportCooldown;
 		private bool m_hasSavedBaseValues = false;
 		private bool m_statsInitialized = false;
 
@@ -160,7 +163,6 @@ namespace Game
 		private double m_lastViralTime;
 		private double m_shieldEndTime;
 		private bool m_wasShieldActive;
-		private bool m_wasTeleporting;
 		private double m_nextPandemicTickTime;
 		private double m_nextPandemicRingTime;
 		private bool m_killingMachineActive;
@@ -169,10 +171,28 @@ namespace Game
 		private ComponentCreature m_hitTarget;
 		private int m_combo;
 		private double m_lastHitTime;
+		// Teletransporte propio
+		private TeleportState m_teleportState = TeleportState.Inactive;
+		private TeleportReason m_teleportReason;
+		private ComponentCreature m_teleportDestination;
+		private Vector3 m_teleportDestinationPosition;
+		private Vector3 m_teleportOriginalPosition;
+		private bool m_teleportOriginalCollidable;
+		private bool m_teleportOriginalRaycastTransparent;
+		private float m_teleportStateTimer;
+		private float m_teleportCooldownRemaining;
+		// Curación propia
+		private bool m_isHealing;
+		private bool m_healWithAudience;
+		private double m_healStartTime;
+		private double m_nextHealCheckTime;
+		private double m_nextHealTime;
+		private Aimep3EvolutionParticleSystem m_healParticleSystem;
 
 		private DynamicArray<ComponentBody> m_componentBodies = new DynamicArray<ComponentBody>();
 		private List<ComponentCreature> m_pandemicTargets = new List<ComponentCreature>();
 		private List<ComponentCreature> m_pushWaveTargets = new List<ComponentCreature>();
+		private List<ComponentCreature> m_healTargets = new List<ComponentCreature>();
 
 		// ===== MÉTODOS PÚBLICOS =====
 		public bool TryEvolve()
@@ -284,6 +304,7 @@ namespace Game
 		// ===== EVOLUCIÓN =====
 		private void StartEvolution()
 		{
+			CancelHealingChannel();
 			m_isEvolving = true;
 			m_pendingEvolution = true;
 			StartEvolutionParticles();
@@ -427,8 +448,7 @@ namespace Game
 
 			// Al evolucionar aparta a los enemigos que tenga encima
 			DoPushWave(m_componentCreature.ComponentBody.Position, 5f, 40f, Stage);
-			if (m_teleport != null)
-				m_teleport.SuppressTeleport(2f);
+			SuppressTeleport(2f);
 
 			if (EvolutionLevel == (int)EvolutionStage.EmergencySnack)
 				m_snackCharges = MaxSnackCharges;
@@ -492,14 +512,6 @@ namespace Game
 				resilienceFactor *= 1.5f;
 			m_componentHealth.AttackResilienceFactor = resilienceFactor;
 
-			// Cada nivel el teletransporte recarga 10% más rápido
-			if (m_teleport != null && m_baseTeleportCooldown > 0f)
-			{
-				float cooldown = m_baseTeleportCooldown * (1f - 0.1f * EvolutionLevel);
-				if (m_killingMachineActive)
-					cooldown *= 0.5f;
-				m_teleport.TeleportationCooldown = Math.Max(m_killingMachineActive ? 1f : 2f, cooldown);
-			}
 		}
 
 		// ===== ALIADOS Y ENEMIGOS =====
@@ -598,8 +610,7 @@ namespace Game
 				}
 
 				// Que corra a defender, no que se teletransporte encima al instante
-				if (m_teleport != null)
-					m_teleport.SuppressTeleport(4f);
+				SuppressTeleport(4f);
 			}
 		}
 
@@ -626,6 +637,14 @@ namespace Game
 			if (attacker == null || IsAlly(attacker)) return;
 
 			AddAttention(8f);
+
+			// Le interrumpen el directo de sanación, salvo que el escudo viral la cubra
+			if (m_isHealing && !IsShieldActive)
+			{
+				CancelHealingChannel();
+				m_nextHealTime = m_subsystemTime.GameTime + 8.0;
+			}
+
 			if (!HasStage(EvolutionStage.ScandalWave)) return;
 
 			m_lastInjuryTime = m_subsystemTime.GameTime;
@@ -742,8 +761,7 @@ namespace Game
 			m_scandalStacks = HasStage(EvolutionStage.ViralPresence) ? 2 : 0;
 			RecalculateStats();
 
-			if (m_teleport != null)
-				m_teleport.SuppressTeleport(3f);
+			SuppressTeleport(3f);
 
 			if (m_subsystemAudio != null)
 			{
@@ -855,31 +873,568 @@ namespace Game
 			}
 		}
 
-		private void OnTeleportFinished()
+		private void OnTeleportFinished(TeleportReason reason)
 		{
 			if (m_isEvolving || m_componentHealth.Health <= 0f) return;
+
+			Vector3 position = m_componentCreature.ComponentBody.Position;
+
+			// Llegada de rescate: cura a los de alrededor y deja el directo listo
+			if (reason == TeleportReason.Rescue)
+			{
+				HealNearbyAllies(8f, 0.05f, true);
+				StartBurstParticles(position, EvolutionStage.CommunityWatch, 1.4f);
+				AddAttention(10f);
+				m_nextHealTime = m_subsystemTime.GameTime;
+			}
+
+			// Salida del directo: deja el anillo y la controversia sube
+			if (reason == TeleportReason.Escape)
+			{
+				StartRingParticles(position, EvolutionStage.ScandalWave, 3f);
+				AddAttention(5f);
+				if (HasStage(EvolutionStage.ScandalWave) && m_scandalStacks < 6)
+				{
+					m_scandalStacks++;
+					m_lastInjuryTime = m_subsystemTime.GameTime;
+					RecalculateStats();
+				}
+				return;
+			}
 
 			if (HasStage(EvolutionStage.ViralPresence))
 			{
 				// Llegada viral: empuja y daña a los que tenga encima
-				List<ComponentCreature> pushed = DoPushWave(
-		m_componentCreature.ComponentBody.Position,
-		4.5f,
-		35f,
-		EvolutionStage.ViralPresence);
+				List<ComponentCreature> pushed = DoPushWave(position, 4.5f, 35f, EvolutionStage.ViralPresence);
 				for (int i = 0; i < pushed.Count; i++)
 				{
 					if (pushed[i].ComponentHealth.Health <= 0f) continue;
 					pushed[i].ComponentHealth.Injure(0.04f, m_componentCreature, false,
-							string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "2" }), m_componentCreature.DisplayName));
+						string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "2" }), m_componentCreature.DisplayName));
 				}
+			}
+			else if (HasStage(EvolutionStage.EmergencySnack))
+			{
+				// Llegada con merienda: los aliados cercanos comen algo
+				HealNearbyAllies(8f, 0.03f, true);
+				StartBurstParticles(position, EvolutionStage.EmergencySnack, 1.2f);
 			}
 			else if (HasStage(EvolutionStage.ScandalWave))
 			{
-				StartBurstParticles(m_componentCreature.ComponentBody.Position, Stage, 1.2f);
+				StartBurstParticles(position, Stage, 1.2f);
+			}
+		}
+		// ===== TELETRANSPORTE PROPIO: CORTE DE CÁMARA =====
+		private float EffectiveTeleportCooldown
+		{
+			get
+			{
+				float cooldown = TeleportationCooldown * (1f - 0.1f * EvolutionLevel);
+				if (m_killingMachineActive)
+					cooldown *= 0.5f;
+				return Math.Max(m_killingMachineActive ? 1f : 2f, cooldown);
 			}
 		}
 
+		private void SuppressTeleport(float seconds)
+		{
+			if (m_teleportState != TeleportState.Inactive) return;
+			if (seconds > m_teleportCooldownRemaining)
+				m_teleportCooldownRemaining = seconds;
+		}
+
+		private bool IsMountedOrMounting()
+		{
+			if (m_componentRider != null && m_componentRider.Mount != null) return true;
+			if (m_componentMount != null && m_componentMount.Rider != null) return true;
+			if (m_componentNewMount != null && m_componentNewMount.Rider != null) return true;
+			return false;
+		}
+
+		private void UpdateTeleportTriggers()
+		{
+			if (m_teleportCooldownRemaining > 0f || m_isEvolving || m_isHealing) return;
+			if (IsMountedOrMounting()) return;
+			if (m_subsystemCreatureSpawn == null) return;
+
+			Vector3 position = m_componentCreature.ComponentBody.Position;
+
+			// Salir del directo: poca salud y un enemigo encima, se va con la comunidad
+			if (HasStage(EvolutionStage.ScandalWave) && m_componentHealth.Health < 0.25f)
+			{
+				ComponentCreature nearestEnemy = null;
+				float nearestEnemyDistSq = 25f;
+				ComponentCreature nearestAlly = null;
+				float nearestAllyDistSq = 1600f;
+
+				foreach (ComponentCreature creature in m_subsystemCreatureSpawn.Creatures)
+				{
+					if (creature == m_componentCreature) continue;
+					if (creature.ComponentHealth.Health <= 0f) continue;
+					float distSq = Vector3.DistanceSquared(position, creature.ComponentBody.Position);
+
+					if (IsEnemy(creature) && distSq < nearestEnemyDistSq)
+					{
+						nearestEnemyDistSq = distSq;
+						nearestEnemy = creature;
+					}
+					else if (IsAlly(creature) && distSq > 64f && distSq < nearestAllyDistSq)
+					{
+						nearestAllyDistSq = distSq;
+						nearestAlly = creature;
+					}
+				}
+
+				if (nearestEnemy != null)
+				{
+					if (nearestAlly != null)
+					{
+						StartTeleport(TeleportReason.Escape, nearestAlly, Vector3.Zero);
+					}
+					else
+					{
+						Vector3 away = position - nearestEnemy.ComponentBody.Position;
+						away.Y = 0f;
+						if (away.LengthSquared() > 0.001f)
+							away = Vector3.Normalize(away);
+						else
+							away = m_componentCreature.ComponentBody.Matrix.Forward;
+						StartTeleport(TeleportReason.Escape, null, position + away * 12f);
+					}
+					return;
+				}
+			}
+
+			// Rescate: un aliado lejos está mal y ella no está peleando de cerca
+			if (HasStage(EvolutionStage.CommunityWatch))
+			{
+				bool fightingClose = m_componentChase != null && m_componentChase.Target != null &&
+					m_componentChase.Target.ComponentHealth.Health > 0f &&
+					Vector3.DistanceSquared(position, m_componentChase.Target.ComponentBody.Position) < 64f;
+
+				if (!fightingClose)
+				{
+					ComponentCreature worstAlly = null;
+					float worstHealth = 0.4f;
+
+					foreach (ComponentCreature creature in m_subsystemCreatureSpawn.Creatures)
+					{
+						if (creature == m_componentCreature) continue;
+						if (!IsAlly(creature)) continue;
+						if (creature.ComponentHealth.Health <= 0f || creature.ComponentHealth.Health >= worstHealth) continue;
+						float distSq = Vector3.DistanceSquared(position, creature.ComponentBody.Position);
+						if (distSq < 324f || distSq > 3600f) continue;
+
+						worstHealth = creature.ComponentHealth.Health;
+						worstAlly = creature;
+					}
+
+					if (worstAlly != null)
+					{
+						StartTeleport(TeleportReason.Rescue, worstAlly, Vector3.Zero);
+						return;
+					}
+				}
+			}
+
+			// Persecución: el objetivo se le escapó lejos
+			if (m_componentChase != null && m_componentChase.IsActive && m_componentChase.Target != null &&
+				m_componentChase.Target.ComponentHealth.Health > 0f)
+			{
+				float distance = Vector3.Distance(position, m_componentChase.Target.ComponentBody.Position);
+				if (distance >= TeleportationDistance)
+					StartTeleport(TeleportReason.Chase, m_componentChase.Target, Vector3.Zero);
+			}
+		}
+
+		private void StartTeleport(TeleportReason reason, ComponentCreature destination, Vector3 destinationPosition)
+		{
+			if (m_teleportState != TeleportState.Inactive || m_isEvolving) return;
+			if (IsMountedOrMounting()) return;
+
+			CancelHealingChannel();
+
+			m_teleportReason = reason;
+			m_teleportDestination = destination;
+			m_teleportDestinationPosition = destinationPosition;
+			m_teleportOriginalPosition = m_componentCreature.ComponentBody.Position;
+			m_teleportOriginalCollidable = m_componentCreature.ComponentBody.BodyCollidable;
+			m_teleportOriginalRaycastTransparent = m_componentCreature.ComponentBody.IsRaycastTransparent;
+
+			StartBurstParticles(m_teleportOriginalPosition, Stage, 1.1f);
+			StartRingParticles(m_teleportOriginalPosition, Stage, 1.6f);
+			if (m_subsystemAudio != null)
+				m_subsystemAudio.PlaySound("Audio/teleport 1", 1f, 0f, m_teleportOriginalPosition, 4f, false);
+
+			m_componentCreature.ComponentBody.BodyCollidable = false;
+			m_componentCreature.ComponentBody.IsRaycastTransparent = true;
+			if (m_componentPathfinding != null)
+				m_componentPathfinding.Stop();
+
+			m_teleportState = TeleportState.Disappearing;
+			m_teleportStateTimer = DisappearanceTime;
+		}
+
+		private void UpdateTeleport(float dt)
+		{
+			if (m_teleportCooldownRemaining > 0f)
+				m_teleportCooldownRemaining -= dt;
+
+			if (m_teleportState == TeleportState.Disappearing)
+			{
+				m_teleportStateTimer -= dt;
+				if (m_componentPathfinding != null)
+					m_componentPathfinding.Stop();
+				if (m_componentCreatureModel != null && DisappearanceTime > 0f)
+					m_componentCreatureModel.Opacity = MathUtils.Saturate(m_teleportStateTimer / DisappearanceTime);
+
+				if (m_teleportStateTimer <= 0f)
+					BeginAppearing();
+			}
+			else if (m_teleportState == TeleportState.Appearing)
+			{
+				m_teleportStateTimer -= dt;
+				if (m_componentCreatureModel != null && AppearanceTime > 0f)
+					m_componentCreatureModel.Opacity = MathUtils.Saturate(1f - m_teleportStateTimer / AppearanceTime);
+
+				if (m_teleportStateTimer <= 0f)
+				{
+					RestoreTeleportState();
+					m_teleportCooldownRemaining = EffectiveTeleportCooldown;
+					m_teleportState = TeleportState.Inactive;
+					m_teleportDestination = null;
+					OnTeleportFinished(m_teleportReason);
+				}
+			}
+		}
+
+		private void BeginAppearing()
+		{
+			Vector3 targetPosition;
+			if (m_teleportDestination != null && m_teleportDestination.ComponentHealth.Health > 0f)
+				targetPosition = m_teleportDestination.ComponentBody.Position;
+			else if (m_teleportReason == TeleportReason.Escape)
+				targetPosition = m_teleportDestinationPosition;
+			else
+				targetPosition = m_teleportOriginalPosition;
+
+			Vector3 finalPosition = FindTeleportPositionNear(targetPosition);
+			m_componentCreature.ComponentBody.Position = finalPosition;
+			m_componentCreature.ComponentBody.MoveToFreeSpace();
+
+			StartBurstParticles(finalPosition, Stage, 1.1f);
+			if (m_subsystemAudio != null)
+				m_subsystemAudio.PlaySound("Audio/teleport 2", 1f, 0f, finalPosition, 4f, false);
+			if (m_componentCreatureModel != null)
+				m_componentCreatureModel.Opacity = 0f;
+
+			m_teleportState = TeleportState.Appearing;
+			m_teleportStateTimer = AppearanceTime;
+		}
+
+		private void RestoreTeleportState()
+		{
+			m_componentCreature.ComponentBody.BodyCollidable = m_teleportOriginalCollidable;
+			m_componentCreature.ComponentBody.IsRaycastTransparent = m_teleportOriginalRaycastTransparent;
+			if (m_componentCreatureModel != null)
+				m_componentCreatureModel.Opacity = null;
+		}
+
+		private Vector3 FindTeleportPositionNear(Vector3 targetPosition)
+		{
+			if (m_subsystemTerrain == null)
+				return targetPosition + new Vector3(2f, 0f, 0f);
+
+			Vector3 boxSize = m_componentCreature.ComponentBody.StanceBoxSize;
+			float bestScore = float.MaxValue;
+			Vector3 bestPosition = m_teleportOriginalPosition;
+
+			int cx = Terrain.ToCell(targetPosition.X);
+			int cy = Terrain.ToCell(targetPosition.Y);
+			int cz = Terrain.ToCell(targetPosition.Z);
+
+			for (int dx = -3; dx <= 3; dx++)
+			{
+				for (int dz = -3; dz <= 3; dz++)
+				{
+					for (int dy = -2; dy <= 3; dy++)
+					{
+						int y = cy + dy;
+						if (y < 0 || y > 255) continue;
+
+						Vector3 candidate = new Vector3(cx + dx + 0.5f, y, cz + dz + 0.5f);
+						if (!IsTeleportPositionFree(candidate, boxSize)) continue;
+
+						// Ni encima del objetivo ni lejos: a unos dos bloques y medio
+						float distance = Vector3.Distance(candidate, targetPosition);
+						float score = Math.Abs(distance - 2.5f) + Math.Abs(dy) * 0.5f;
+						if (score < bestScore)
+						{
+							bestScore = score;
+							bestPosition = candidate;
+						}
+					}
+				}
+			}
+
+			return bestPosition;
+		}
+
+		private bool IsTeleportPositionFree(Vector3 position, Vector3 boxSize)
+		{
+			BoundingBox box = new BoundingBox(
+				position - new Vector3(boxSize.X / 2f, 0f, boxSize.Z / 2f),
+				position + new Vector3(boxSize.X / 2f, boxSize.Y, boxSize.Z / 2f));
+			box.Min += new Vector3(0.05f, 0.05f, 0.05f);
+			box.Max -= new Vector3(0.05f, 0.05f, 0.05f);
+
+			Point3 minCell = Terrain.ToCell(box.Min);
+			Point3 maxCell = Terrain.ToCell(box.Max);
+			minCell.Y = MathUtils.Max(minCell.Y, 0);
+			maxCell.Y = MathUtils.Min(maxCell.Y, 255);
+			if (minCell.Y > maxCell.Y) return false;
+
+			for (int x = minCell.X; x <= maxCell.X; x++)
+			{
+				for (int y = minCell.Y; y <= maxCell.Y; y++)
+				{
+					for (int z = minCell.Z; z <= maxCell.Z; z++)
+					{
+						int cellValue = m_subsystemTerrain.Terrain.GetCellValue(x, y, z);
+						int contents = Terrain.ExtractContents(cellValue);
+						if (contents == 0) continue;
+
+						Block block = BlocksManager.Blocks[contents];
+						if (!block.IsCollidable_(cellValue)) continue;
+
+						BoundingBox[] customBoxes = block.GetCustomCollisionBoxes(m_subsystemTerrain, cellValue);
+						Vector3 cellPosition = new Vector3(x, y, z);
+						for (int i = 0; i < customBoxes.Length; i++)
+						{
+							BoundingBox blockBox = new BoundingBox(cellPosition + customBoxes[i].Min, cellPosition + customBoxes[i].Max);
+							if (box.Intersection(blockBox))
+								return false;
+						}
+					}
+				}
+			}
+
+			return true;
+		}
+		// ===== CURACIÓN PROPIA: DIRECTO DE SANACIÓN =====
+		private bool IsDiseased(ComponentCreature creature)
+		{
+			if (creature == null) return false;
+			return (creature.Entity.FindComponent<ComponentFluInfected>()?.IsInfected == true)
+				|| (creature.Entity.FindComponent<ComponentPoisonInfected>()?.IsInfected == true)
+				|| (creature.Entity.FindComponent<ComponentFlu>()?.HasFlu == true)
+				|| (creature.Entity.FindComponent<ComponentSickness>()?.IsSick == true);
+		}
+
+		private void UpdateHealing()
+		{
+			double now = m_subsystemTime.GameTime;
+			if (now < m_nextHealCheckTime || now < m_nextHealTime) return;
+			m_nextHealCheckTime = now + 1.0;
+			if (IsMountedOrMounting() || m_subsystemCreatureSpawn == null) return;
+
+			Vector3 position = m_componentCreature.ComponentBody.Position;
+			float radius = HealRadius + 2f * EvolutionLevel;
+			float radiusSq = radius * radius;
+			bool cureDiseases = HasStage(EvolutionStage.EmergencySnack);
+
+			m_healTargets.Clear();
+			foreach (ComponentCreature creature in m_subsystemCreatureSpawn.Creatures)
+			{
+				if (creature == m_componentCreature) continue;
+				if (!IsAlly(creature)) continue;
+				if (creature.ComponentHealth.Health <= 0f) continue;
+				if (Vector3.DistanceSquared(position, creature.ComponentBody.Position) > radiusSq) continue;
+
+				ComponentInfiniteChallenge infiniteChallenge = creature.Entity.FindComponent<ComponentInfiniteChallenge>();
+				if (infiniteChallenge != null && !infiniteChallenge.HasBeenDefeated) continue;
+
+				if (creature.ComponentHealth.Health < 0.4f || (cureDiseases && IsDiseased(creature)))
+					m_healTargets.Add(creature);
+			}
+
+			// Si nadie más lo necesita y ella está mal, se cura a sí misma
+			if (m_healTargets.Count == 0 && m_componentHealth.Health < 0.2f)
+				m_healTargets.Add(m_componentCreature);
+			if (m_healTargets.Count == 0) return;
+
+			// No canalizar con un enemigo encima, salvo que un aliado esté crítico
+			bool critical = false;
+			for (int i = 0; i < m_healTargets.Count; i++)
+			{
+				if (m_healTargets[i].ComponentHealth.Health < 0.15f)
+					critical = true;
+			}
+			if (!critical && m_componentChase != null && m_componentChase.Target != null &&
+				m_componentChase.Target.ComponentHealth.Health > 0f &&
+				Vector3.DistanceSquared(position, m_componentChase.Target.ComponentBody.Position) < 36f)
+				return;
+
+			// Primero el que peor está, y solo los que alcanza a atender
+			m_healTargets.Sort((a, b) => a.ComponentHealth.Health.CompareTo(b.ComponentHealth.Health));
+			int maxTargets = 3 + EvolutionLevel;
+			if (m_healTargets.Count > maxTargets)
+				m_healTargets.RemoveRange(maxTargets, m_healTargets.Count - maxTargets);
+
+			StartHealingChannel();
+		}
+
+		private void StartHealingChannel()
+		{
+			m_isHealing = true;
+			m_healStartTime = m_subsystemTime.GameTime;
+
+			// Con audiencia cura más fuerte, pero gasta Atención
+			m_healWithAudience = Attention >= 15f;
+			if (m_healWithAudience)
+				AddAttention(-15f);
+
+			if (m_componentChase != null)
+				m_componentChase.Suppressed = true;
+			if (m_componentPathfinding != null)
+				m_componentPathfinding.Stop();
+			if (m_componentCreatureModel != null)
+				m_componentCreatureModel.AimHandAngleOrder = 3.2f;
+
+			if (m_healParticleSystem != null)
+				m_healParticleSystem.Stopped = true;
+			m_healParticleSystem = new Aimep3EvolutionParticleSystem();
+			m_healParticleSystem.Mode = Aimep3EvolutionParticleSystem.ParticleMode.Spiral;
+			m_healParticleSystem.Position = m_componentCreature.ComponentBody.Position;
+			m_healParticleSystem.Tint = new Color(120, 255, 190);
+			m_healParticleSystem.OrbitRadius = 0.9f;
+			m_healParticleSystem.Stopped = false;
+			m_subsystemParticles.AddParticleSystem(m_healParticleSystem, false);
+
+			if (m_subsystemAudio != null)
+				m_subsystemAudio.PlaySound("Audio/Creatures/aime", 1f, 0.2f,
+					m_componentCreature.ComponentBody.Position, 4f, false);
+		}
+
+		private void UpdateHealingChannel()
+		{
+			if (m_healParticleSystem != null)
+				m_healParticleSystem.Position = m_componentCreature.ComponentBody.Position;
+			if (m_componentPathfinding != null)
+				m_componentPathfinding.Stop();
+			if (m_componentCreatureModel != null)
+				m_componentCreatureModel.AimHandAngleOrder = 3.2f;
+
+			if (m_subsystemTime.GameTime - m_healStartTime < 1.5)
+				return;
+
+			Vector3 position = m_componentCreature.ComponentBody.Position;
+			float radius = HealRadius + 2f * EvolutionLevel + 5f;
+			float amount = (0.25f + 0.08f * EvolutionLevel) * (m_healWithAudience ? 1.5f : 1f);
+			bool cureDiseases = HasStage(EvolutionStage.EmergencySnack);
+			bool healedAny = false;
+
+			for (int i = 0; i < m_healTargets.Count; i++)
+			{
+				ComponentCreature target = m_healTargets[i];
+				if (target == null || target.ComponentHealth.Health <= 0f) continue;
+				if (Vector3.DistanceSquared(position, target.ComponentBody.Position) > radius * radius) continue;
+
+				bool curedFlu = false;
+				bool curedPoison = false;
+
+				// Desde la merienda también cura enfermedades, antes solo heridas
+				if (cureDiseases)
+				{
+					ComponentFluInfected fluInfected = target.Entity.FindComponent<ComponentFluInfected>();
+					if (fluInfected != null && fluInfected.IsInfected)
+					{
+						fluInfected.m_fluDuration = 0f;
+						curedFlu = true;
+					}
+
+					ComponentPoisonInfected poisonInfected = target.Entity.FindComponent<ComponentPoisonInfected>();
+					if (poisonInfected != null && poisonInfected.IsInfected)
+					{
+						poisonInfected.m_InfectDuration = 0f;
+						curedPoison = true;
+					}
+
+					ComponentFlu playerFlu = target.Entity.FindComponent<ComponentFlu>();
+					if (playerFlu != null && playerFlu.HasFlu)
+					{
+						playerFlu.m_fluDuration = 0f;
+						curedFlu = true;
+						ComponentVitalStats vitalStats = target.Entity.FindComponent<ComponentVitalStats>();
+						if (vitalStats != null)
+							vitalStats.Temperature = 12f;
+					}
+
+					ComponentSickness playerSickness = target.Entity.FindComponent<ComponentSickness>();
+					if (playerSickness != null && playerSickness.IsSick)
+					{
+						playerSickness.m_sicknessDuration = 0f;
+						curedPoison = true;
+					}
+				}
+
+				bool healed = false;
+				if (target.ComponentHealth.Health < 1f)
+				{
+					float targetAmount = target == m_componentCreature ? amount * 0.8f : amount;
+					target.ComponentHealth.Health = MathUtils.Saturate(target.ComponentHealth.Health + targetAmount);
+					healed = true;
+					healedAny = true;
+				}
+				if (curedFlu || curedPoison)
+					healedAny = true;
+
+				if (target is ComponentPlayer player)
+				{
+					if (curedFlu)
+						player.ComponentGui.DisplaySmallMessage(
+							string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "5" }), m_componentCreature.DisplayName),
+							new Color(100, 150, 255), false, false);
+					else if (curedPoison)
+						player.ComponentGui.DisplaySmallMessage(
+							string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "6" }), m_componentCreature.DisplayName),
+							new Color(200, 100, 255), false, false);
+					else if (healed)
+						player.ComponentGui.DisplaySmallMessage(
+							string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "4" }), m_componentCreature.DisplayName),
+							new Color(50, 200, 50), false, false);
+				}
+			}
+
+			StartRingParticles(position, EvolutionStage.EmergencySnack, 3f);
+			if (healedAny)
+				AddAttention(10f);
+
+			float cooldown = HealCooldown * (1f - 0.1f * EvolutionLevel) * (m_healWithAudience ? 0.7f : 1f);
+			m_nextHealTime = m_subsystemTime.GameTime + cooldown;
+			EndHealingChannel();
+		}
+
+		private void EndHealingChannel()
+		{
+			m_isHealing = false;
+			m_healTargets.Clear();
+			if (m_componentChase != null)
+				m_componentChase.Suppressed = false;
+			if (m_componentCreatureModel != null)
+				m_componentCreatureModel.AimHandAngleOrder = 0f;
+			if (m_healParticleSystem != null)
+			{
+				m_healParticleSystem.Stopped = true;
+				m_healParticleSystem = null;
+			}
+		}
+
+		private void CancelHealingChannel()
+		{
+			if (!m_isHealing) return;
+			EndHealingChannel();
+		}
 		// ===== GOLPES: COMBO DE LA COMUNIDAD =====
 		private void UpdateHitTracking()
 		{
@@ -925,6 +1480,8 @@ namespace Game
 				m_combo = 0;
 			m_combo++;
 			m_lastHitTime = now;
+			m_nextHealCheckTime = now + 2.0;
+			m_nextHealTime = now;
 			AddAttention(2f);
 
 			Vector3 targetPosition = m_hitTarget.ComponentBody.Position;
@@ -1026,8 +1583,6 @@ namespace Game
 					m_baseAttackPower = m_componentMiner.AttackPower;
 					m_hasSavedBaseValues = m_baseAttackPower > 0f;
 				}
-				if (m_teleport != null)
-					m_baseTeleportCooldown = m_teleport.TeleportationCooldown;
 				m_lastAttentionState = CurrentAttentionState;
 				RecalculateStats();
 			}
@@ -1049,6 +1604,15 @@ namespace Game
 				m_queuedEvolutions = 0;
 				m_killingMachineActive = false;
 				m_funado = null;
+				CancelHealingChannel();
+				if (IsTeleporting)
+				{
+					if (m_teleportState == TeleportState.Disappearing)
+						m_componentCreature.ComponentBody.Position = m_teleportOriginalPosition;
+					RestoreTeleportState();
+					m_teleportState = TeleportState.Inactive;
+					m_teleportDestination = null;
+				}
 				return;
 			}
 
@@ -1060,10 +1624,8 @@ namespace Game
 			if (m_killingMachineActive && m_subsystemTime.GameTime >= m_killingMachineEndTime)
 				EndKillingMachine();
 
-			bool teleporting = IsTeleporting;
-			if (m_wasTeleporting && !teleporting)
-				OnTeleportFinished();
-			m_wasTeleporting = teleporting;
+			UpdateTeleport(dt);
+
 
 			if (m_isEvolving && m_particleSystem != null)
 			{
@@ -1102,17 +1664,27 @@ namespace Game
 			// Mecánicas pasivas: nunca evolucionando ni desaparecida
 			if (!m_isEvolving && !IsTeleporting)
 			{
-				if (m_scandalPending)
-					DoScandalWave();
-
 				UpdateAttention();
 				UpdateHitTracking();
-				UpdateCommunityWatch();
-				UpdateCommunityAura();
-				UpdateFunado();
-				UpdateEmergencySnack();
-				UpdateViralPresence();
-				UpdatePandemic();
+
+				if (m_isHealing)
+				{
+					UpdateHealingChannel();
+				}
+				else
+				{
+					if (m_scandalPending)
+						DoScandalWave();
+
+					UpdateCommunityWatch();
+					UpdateCommunityAura();
+					UpdateFunado();
+					UpdateEmergencySnack();
+					UpdateViralPresence();
+					UpdatePandemic();
+					UpdateHealing();
+					UpdateTeleportTriggers();
+				}
 			}
 
 			UpdateAttentionAuraParticles();
@@ -1127,13 +1699,18 @@ namespace Game
 			m_subsystemCreatureSpawn = Project.FindSubsystem<SubsystemCreatureSpawn>(true);
 			m_subsystemBodies = Project.FindSubsystem<SubsystemBodies>(true);
 			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
+			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
 
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
 			m_componentHealth = Entity.FindComponent<ComponentHealth>(true);
 			m_componentMiner = Entity.FindComponent<ComponentMiner>(true);
 			m_componentHerd = Entity.FindComponent<ComponentNewHerdBehavior>();
 			m_componentChase = Entity.FindComponent<ComponentNewChaseBehavior>();
-			m_teleport = Entity.FindComponent<Teleport>();
+			m_componentPathfinding = Entity.FindComponent<ComponentPathfinding>();
+			m_componentCreatureModel = Entity.FindComponent<ComponentCreatureModel>();
+			m_componentRider = Entity.FindComponent<ComponentRider>();
+			m_componentMount = Entity.FindComponent<ComponentMount>();
+			m_componentNewMount = Entity.FindComponent<ComponentNewMount>();
 
 			EvolutionLevel = valuesDictionary.GetValue<int>("EvolutionLevel", 0);
 			MaxEvolutionLevel = valuesDictionary.GetValue<int>("MaxEvolutionLevel", 4);
@@ -1149,6 +1726,12 @@ namespace Game
 			ViralRange = valuesDictionary.GetValue<float>("ViralRange", 32f);
 			ViralCooldown = valuesDictionary.GetValue<float>("ViralCooldown", 18f);
 			ViralShieldDuration = valuesDictionary.GetValue<float>("ViralShieldDuration", 6f);
+			TeleportationDistance = valuesDictionary.GetValue<float>("TeleportationDistance", 15f);
+			TeleportationCooldown = valuesDictionary.GetValue<float>("TeleportationCooldown", 15f);
+			DisappearanceTime = valuesDictionary.GetValue<float>("DisappearanceTime", 0.75f);
+			AppearanceTime = valuesDictionary.GetValue<float>("AppearanceTime", 0.75f);
+			HealRadius = valuesDictionary.GetValue<float>("HealRadius", 16f);
+			HealCooldown = valuesDictionary.GetValue<float>("HealCooldown", 20f);
 
 			m_hasSavedBaseValues = valuesDictionary.GetValue<bool>("HasSavedBaseValues", false);
 			if (m_hasSavedBaseValues)
@@ -1225,6 +1808,12 @@ namespace Game
 			{
 				m_auraParticleSystem.Stopped = true;
 				m_auraParticleSystem = null;
+			}
+			CancelHealingChannel();
+			if (IsTeleporting)
+			{
+				RestoreTeleportState();
+				m_teleportState = TeleportState.Inactive;
 			}
 			base.Dispose();
 		}
