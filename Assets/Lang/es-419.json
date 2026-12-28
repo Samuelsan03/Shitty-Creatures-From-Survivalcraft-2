@@ -1399,11 +1399,9 @@
       "Title": "Comerciante de armas"
     },
     "HireWidget": {
-      "DeadMessage": "Esta persona está muerta y no puede ser contratada.",
       "HireButton": "CONTRATAR",
-      "InfoText": "¿Contratar por {0} Monedas Nucleares?",
-      "LoreText": "Antes de que me mates o huyas, debes saber que no soy como esos bandidos que matan todo. Yo solía ser uno de ellos, pero me rebelé contra sus métodos. Si quieres pruebas de que soy diferente, la única forma es pagarme {0} Monedas Nucleares. Entonces podrás darme armas, distancia y fuego. Te juro que seré tu compañero leal. Si no quieres, no hay problema – seguiré aquí hasta que cambies de opinión.",
-      "NeedCoinsMessage": "Necesitas {0} Monedas Nucleares para contratar a esta persona.",
+      "InfoText": "¿Contratar por {0} monedas nucleares?",
+      "LoreText": "Antes de que me mates o salgas huyendo, debes saber que no soy como esos bandidos que matan a todo el mundo. Antes era uno de ellos, pero me rebelé contra sus métodos. Si quieres una prueba de que soy diferente, la única forma es pagarme {0} monedas nucleares. Entonces podrás proporcionarme armas, munición y fuego. Juro que seré tu compañero más leal. Si no quieres hacerlo, no hay problema: seguiré aquí hasta que cambies de opinión.",
       "SuccessMessage": "¡Has contratado a esta persona! Ahora te seguirá.",
       "Title": "CONTRATAR MERCENARIO"
     },
