@@ -30,6 +30,7 @@ namespace Game
 		public int EvolutionLevel { get; private set; } = 0;
 		public int MaxEvolutionLevel { get; private set; } = 4;
 		public bool HasEvolved => EvolutionLevel > 0;
+		public bool IsEvolving => m_isEvolving;
 		public float EvolutionMultiplier { get; set; } = 1.4f;
 
 		public EvolutionStage Stage =>
@@ -54,37 +55,13 @@ namespace Game
 
 		private bool IsMaxLevel => EvolutionLevel >= MaxEvolutionLevel;
 		private bool IsShieldActive => m_subsystemTime != null && m_subsystemTime.GameTime < m_shieldEndTime;
+		private bool IsTeleporting => m_teleport != null && m_teleport.State != Teleport.TeleportState.Inactive;
 
 		// El territorio y la onda crecen con la etapa, sin parámetros extra
 		private float EffectiveCommunityRange =>
 				CommunityRange * (HasStage(EvolutionStage.ViralPresence) ? 1.5f : 1f);
 		private float EffectiveScandalRadius =>
 				ScandalRadius + Math.Max(0, EvolutionLevel - (int)EvolutionStage.ScandalWave) * 1.5f;
-
-		// ===== MÉTODOS ESTÁTICOS DE NUEVABALA =====
-		public static bool IsNuevaBalaBlock(int blockValue)
-		{
-			int contents = Terrain.ExtractContents(blockValue);
-			if (contents <= 0) return false;
-
-			string typeName = BlocksManager.Blocks[contents].GetType().Name;
-
-			return typeName == "NuevaBala" ||
-					   typeName == "NuevaBala2" ||
-					   typeName == "NuevaBala3" ||
-					   typeName == "NuevaBala4" ||
-					   typeName == "NuevaBala5" ||
-					   typeName == "NuevaBala6";
-		}
-
-		public float GetNuevaBalaDamageReduction()
-		{
-			if (HasStage(EvolutionStage.ViralPresence) && IsShieldActive)
-				return 0.7f;
-			if (HasStage(EvolutionStage.ViralPresence))
-				return 0.45f;
-			return EvolutionLevel * 0.08f;
-		}
 
 		// ===== CAMPOS PRIVADOS =====
 		private SubsystemParticles m_subsystemParticles;
@@ -98,8 +75,10 @@ namespace Game
 		private ComponentMiner m_componentMiner;
 		private ComponentNewHerdBehavior m_componentHerd;
 		private ComponentNewChaseBehavior m_componentChase;
+		private Teleport m_teleport;
 
 		private float m_baseAttackPower;
+		private float m_baseTeleportCooldown;
 		private bool m_hasSavedBaseValues = false;
 		private bool m_statsInitialized = false;
 
@@ -112,6 +91,7 @@ namespace Game
 		private const float EvolutionParticleDuration = 2.5f;
 
 		private double m_nextCommunityCheckTime;
+		private double m_nextCommunityAuraTime;
 		private int m_scandalStacks;
 		private bool m_scandalPending;
 		private double m_lastInjuryTime;
@@ -120,6 +100,7 @@ namespace Game
 		private double m_lastViralTime;
 		private double m_shieldEndTime;
 		private bool m_wasShieldActive;
+		private bool m_wasTeleporting;
 
 		private DynamicArray<ComponentBody> m_componentBodies = new DynamicArray<ComponentBody>();
 
@@ -133,8 +114,8 @@ namespace Game
 			if (reserved >= MaxEvolutionLevel)
 				return false;
 
-			// Si ya está evolucionando, el pan queda en cola, no se pierde
-			if (m_isEvolving)
+			// Si está evolucionando o teletransportándose, el pan queda en cola
+			if (m_isEvolving || IsTeleporting)
 			{
 				m_queuedEvolutions++;
 				return true;
@@ -254,7 +235,7 @@ namespace Game
 			AchievementsManager.OnAimep3Evolution(Project, EvolutionLevel, MaxEvolutionLevel);
 			NotifyPlayers();
 
-			if (m_queuedEvolutions > 0 && EvolutionLevel < MaxEvolutionLevel)
+			if (m_queuedEvolutions > 0 && EvolutionLevel < MaxEvolutionLevel && !IsTeleporting)
 			{
 				m_queuedEvolutions--;
 				StartEvolution();
@@ -276,6 +257,13 @@ namespace Game
 			if (IsShieldActive)
 				resilienceFactor *= 2.5f;
 			m_componentHealth.AttackResilienceFactor = resilienceFactor;
+
+			// Cada nivel el teletransporte recarga 10% más rápido, mínimo 2s
+			if (m_teleport != null && m_baseTeleportCooldown > 0f)
+			{
+				m_teleport.TeleportationCooldown =
+						Math.Max(2f, m_baseTeleportCooldown * (1f - 0.1f * EvolutionLevel));
+			}
 		}
 
 		private void NotifyPlayers()
@@ -318,7 +306,27 @@ namespace Game
 			return true;
 		}
 
-		// ===== COMMUNITY WATCH: VIGILANCIA DE LA COMUNIDAD =====
+		private void HealNearbyAllies(float radius, float amount, bool includePlayer)
+		{
+			if (m_subsystemCreatureSpawn == null) return;
+
+			Vector3 position = m_componentCreature.ComponentBody.Position;
+			float radiusSq = radius * radius;
+
+			foreach (ComponentCreature creature in m_subsystemCreatureSpawn.Creatures)
+			{
+				if (creature == m_componentCreature) continue;
+				if (!IsAlly(creature)) continue;
+				if (!includePlayer && creature.Entity.FindComponent<ComponentPlayer>() != null) continue;
+				if (creature.ComponentHealth.Health <= 0f || creature.ComponentHealth.Health >= 1f) continue;
+				if (Vector3.DistanceSquared(position, creature.ComponentBody.Position) > radiusSq) continue;
+
+				creature.ComponentHealth.Health =
+						MathUtils.Saturate(creature.ComponentHealth.Health + amount);
+			}
+		}
+
+		// ===== COMMUNITY WATCH: VIGILANCIA + AURA DE COMUNIDAD =====
 		private void UpdateCommunityWatch()
 		{
 			if (!HasStage(EvolutionStage.CommunityWatch)) return;
@@ -371,7 +379,20 @@ namespace Game
 				m_componentChase.Attack(bestEnemy, range, 30f, false, true);
 				if (m_componentHerd != null)
 					m_componentHerd.CallNearbyCreaturesHelp(bestEnemy, 16f, 30f, false, true);
+
+				// Que corra a defender, no que se teletransporte encima al instante
+				if (m_teleport != null)
+					m_teleport.SuppressTeleport(4f);
 			}
+		}
+
+		private void UpdateCommunityAura()
+		{
+			if (!HasStage(EvolutionStage.CommunityWatch)) return;
+			if (m_subsystemTime.GameTime < m_nextCommunityAuraTime) return;
+			m_nextCommunityAuraTime = m_subsystemTime.GameTime + 2.0;
+
+			HealNearbyAllies(10f, 0.01f, false);
 		}
 
 		// ===== SCANDAL WAVE: ONDA DE ESCÁNDALO =====
@@ -379,6 +400,7 @@ namespace Game
 		{
 			if (!HasStage(EvolutionStage.ScandalWave)) return;
 			if (m_componentHealth.Health <= 0f) return;
+			if (IsTeleporting) return;
 
 			ComponentCreature attacker = injury.Attacker;
 			if (attacker == null || IsAlly(attacker)) return;
@@ -394,14 +416,9 @@ namespace Game
 			}
 		}
 
-		private void DoScandalWave()
+		private void DoPushWave(float radius, float pushForce, EvolutionStage stage)
 		{
-			m_scandalPending = false;
-			m_scandalStacks = 0;
-			m_lastScandalTime = m_subsystemTime.GameTime;
-
 			Vector3 position = m_componentCreature.ComponentBody.Position;
-			float radius = EffectiveScandalRadius;
 
 			m_componentBodies.Clear();
 			m_subsystemBodies.FindBodiesAroundPoint(new Vector2(position.X, position.Z), radius, m_componentBodies);
@@ -426,16 +443,30 @@ namespace Game
 				float falloff = 1f - 0.5f * (distance / radius);
 				float originalMaxSpeed = body.MaxSpeed;
 				body.MaxSpeed = 1e9f;
-				body.ApplyImpulse(direction * ScandalPushForce * falloff);
+				body.ApplyImpulse(direction * pushForce * falloff);
 				body.MaxSpeed = originalMaxSpeed;
 			}
 
+			StartBurstParticles(position, stage, radius * 0.7f);
+		}
+
+		private void DoScandalWave()
+		{
+			m_scandalPending = false;
+			m_scandalStacks = 0;
+			m_lastScandalTime = m_subsystemTime.GameTime;
+
+			DoPushWave(EffectiveScandalRadius, ScandalPushForce, EvolutionStage.ScandalWave);
 			m_componentHealth.Health = MathUtils.Saturate(m_componentHealth.Health + 0.04f);
-			StartBurstParticles(position, EvolutionStage.ScandalWave, radius * 0.7f);
+
+			// Que no se teletransporte detrás del enemigo que acaba de empujar
+			if (m_teleport != null)
+				m_teleport.SuppressTeleport(3f);
 
 			if (m_subsystemAudio != null)
 			{
-				m_subsystemAudio.PlaySound("Audio/Creatures/aime", 1f, -0.2f, position, 5f, false);
+				m_subsystemAudio.PlaySound("Audio/Creatures/aime", 1f, -0.2f,
+						m_componentCreature.ComponentBody.Position, 5f, false);
 			}
 		}
 
@@ -448,6 +479,10 @@ namespace Game
 
 			m_lastSnackTime = m_subsystemTime.GameTime;
 			m_componentHealth.Health = MathUtils.Saturate(m_componentHealth.Health + SnackHeal);
+
+			// Comparte la merienda con la comunidad cercana, jugador incluido
+			HealNearbyAllies(8f, 0.1f, true);
+
 			StartBurstParticles(m_componentCreature.ComponentBody.Position, EvolutionStage.EmergencySnack, 1.1f);
 
 			if (m_subsystemAudio != null)
@@ -457,7 +492,7 @@ namespace Game
 			}
 		}
 
-		// ===== VIRAL PRESENCE: PRESENCIA VIRAL =====
+		// ===== VIRAL PRESENCE: PRESENCIA VIRAL + LLEGADA VIRAL =====
 		private void UpdateViralPresence()
 		{
 			if (!HasStage(EvolutionStage.ViralPresence)) return;
@@ -487,6 +522,15 @@ namespace Game
 			}
 		}
 
+		private void OnTeleportFinished()
+		{
+			// Llegada viral: al aparecer empuja a los enemigos que tenga encima
+			if (!HasStage(EvolutionStage.ViralPresence)) return;
+			if (m_isEvolving || m_componentHealth.Health <= 0f) return;
+
+			DoPushWave(4.5f, 35f, EvolutionStage.ViralPresence);
+		}
+
 		// ===== UPDATE =====
 		public void Update(float dt)
 		{
@@ -499,6 +543,8 @@ namespace Game
 					m_baseAttackPower = m_componentMiner.AttackPower;
 					m_hasSavedBaseValues = m_baseAttackPower > 0f;
 				}
+				if (m_teleport != null)
+					m_baseTeleportCooldown = m_teleport.TeleportationCooldown;
 				RecalculateStats();
 			}
 
@@ -521,6 +567,12 @@ namespace Game
 				RecalculateStats();
 			m_wasShieldActive = shieldActive;
 
+			// Fin del teletransporte: llegada viral
+			bool teleporting = IsTeleporting;
+			if (m_wasTeleporting && !teleporting)
+				OnTeleportFinished();
+			m_wasTeleporting = teleporting;
+
 			if (m_isEvolving && m_particleSystem != null)
 			{
 				double elapsed = m_subsystemTime.GameTime - m_evolutionParticleStartTime;
@@ -537,16 +589,28 @@ namespace Game
 				}
 			}
 
+			// Evolución en cola que esperaba a que apareciera del teletransporte
+			if (m_queuedEvolutions > 0 && !m_isEvolving && !IsTeleporting && EvolutionLevel < MaxEvolutionLevel)
+			{
+				m_queuedEvolutions--;
+				StartEvolution();
+			}
+
 			// El escándalo se enfría si nadie la toca
 			if (m_scandalStacks > 0 && m_subsystemTime.GameTime - m_lastInjuryTime > 10.0)
 				m_scandalStacks = 0;
 
-			if (m_scandalPending)
-				DoScandalWave();
+			// Mecánicas pasivas: nunca evolucionando ni desaparecida
+			if (!m_isEvolving && !IsTeleporting)
+			{
+				if (m_scandalPending)
+					DoScandalWave();
 
-			UpdateCommunityWatch();
-			UpdateEmergencySnack();
-			UpdateViralPresence();
+				UpdateCommunityWatch();
+				UpdateCommunityAura();
+				UpdateEmergencySnack();
+				UpdateViralPresence();
+			}
 		}
 
 		// ===== LOAD =====
@@ -564,6 +628,7 @@ namespace Game
 			m_componentMiner = Entity.FindComponent<ComponentMiner>(true);
 			m_componentHerd = Entity.FindComponent<ComponentNewHerdBehavior>();
 			m_componentChase = Entity.FindComponent<ComponentNewChaseBehavior>();
+			m_teleport = Entity.FindComponent<Teleport>();
 
 			EvolutionLevel = valuesDictionary.GetValue<int>("EvolutionLevel", 0);
 			MaxEvolutionLevel = valuesDictionary.GetValue<int>("MaxEvolutionLevel", 4);
@@ -594,6 +659,7 @@ namespace Game
 
 			double now = m_subsystemTime.GameTime;
 			m_nextCommunityCheckTime = now;
+			m_nextCommunityAuraTime = now + 2.0;
 			m_lastScandalTime = now - ScandalCooldown;
 			m_lastSnackTime = now;
 			m_lastViralTime = now - ViralCooldown + 5.0;
