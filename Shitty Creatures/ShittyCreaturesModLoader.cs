@@ -216,6 +216,13 @@ namespace Game
 				skip = behavior.AnimateMechanics();
 				return;
 			}
+			ComponentAimep3EvolutionBehavior aimep3 = humanModel.Entity.FindComponent<ComponentAimep3EvolutionBehavior>();
+			if (aimep3 != null)
+			{
+				aimep3.m_humanModel = humanModel;
+				skip = aimep3.AnimateMechanics();
+				return;
+			}
 			ComponentWalterMamadisimoBehavior walter = humanModel.Entity.FindComponent<ComponentWalterMamadisimoBehavior>();
 			if (walter == null)
 			{
