@@ -21,7 +21,7 @@ namespace Game
 
 		public override float CalculateHeight(float x, float z)
 		{
-			return Math.Max(68f, base.CalculateHeight(x, z));
+			return Math.Max(68f, base.CalculateHeight(x, z) + GenerationShittyCreaturesLoader.GetTumbasMoradasHeightOffset(x, z));
 		}
 
 		public override int CalculateTemperature(float x, float z)
