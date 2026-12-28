@@ -16,6 +16,10 @@ namespace Game
 
 		private bool m_isTumbasMoradasWorld;
 
+		private static int s_tumbasMoradasSeed;
+		private static float s_tumbasMoradasZoneOffsetX;
+		private static float s_tumbasMoradasZoneOffsetZ;
+
 		public override void __ModInitialize()
 		{
 			ModsManager.RegisterHook("InitializeCreatureTypes", this);
@@ -36,6 +40,13 @@ namespace Game
 				SubsystemGameInfo gameInfo = project.FindSubsystem<SubsystemGameInfo>(true);
 				TerrainGenerationMode mode = gameInfo.WorldSettings.TerrainGenerationMode;
 				this.m_isTumbasMoradasWorld = gameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName);
+
+				// La semilla guardada en el Project.xml de esta carpeta manda:
+				// carpeta existente, mismas zonas; carpeta recreada, zonas nuevas.
+				s_tumbasMoradasSeed = gameInfo.WorldSeed;
+				Random zoneRandom = new Random(s_tumbasMoradasSeed + 777);
+				s_tumbasMoradasZoneOffsetX = zoneRandom.Float(-3000f, 3000f);
+				s_tumbasMoradasZoneOffsetZ = zoneRandom.Float(-3000f, 3000f);
 
 				if (mode != TerrainGenerationMode.FlatContinent && mode != TerrainGenerationMode.FlatIsland)
 				{
@@ -64,10 +75,11 @@ namespace Game
 		}
 
 		// Zonas por manchas: 0 marmol (entrada), 1 arcilla (cementerio),
-		// 2 basalto (zona dura). El ruido decide la mancha segun la posicion.
+		// 2 basalto (zona dura). El ruido decide la mancha segun la posicion
+		// y la semilla de esta carpeta de tumbas.
 		public static int GetTumbasMoradasZone(int x, int z)
 		{
-			float noise = SimplexNoise.OctavedNoise(x + 7777, z - 3333, 0.004f, 3, 2f, 0.5f, false);
+			float noise = SimplexNoise.OctavedNoise(x + s_tumbasMoradasZoneOffsetX, z + s_tumbasMoradasZoneOffsetZ, 0.004f, 3, 2f, 0.5f, false);
 			if (noise < 0.38f)
 			{
 				return 1;
