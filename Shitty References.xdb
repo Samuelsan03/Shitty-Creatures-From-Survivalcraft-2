@@ -18,6 +18,13 @@
 
     <Folder Name="Gameplay" Guid="d509e5e2-2c10-49f1-8223-85cd892c63b0">
 
+    <ComponentTemplate Name="TumbasMoradasShapeshifter" Description="Cambia entre la forma de dia y la forma de noche segun la luna. En el mundo de las tumbas moradas no le afecta, se queda en la forma en la que esta." Guid="4f1ebf38-11cc-4968-88a2-8db874ab22d5" InheritanceParent="b05700ed-7e4e-4679-98f5-b597f421496b">
+          <Parameter Name="NightEntityTemplateName" Description="Nombre de la plantilla de la forma de noche, la que toma con luna llena o luna nueva." Guid="26521892-6dc1-42f8-8d96-b8c5af3379e9" Value="" Type="string" />
+          <Parameter Name="Class" Guid="4f66c26f-62b1-48d1-b952-ee133663abb6" Value="Game.ComponentTumbasMoradasShapeshifter" Type="string" />
+          <Parameter Name="DayEntityTemplateName" Description="Nombre de la plantilla de la forma de dia, la forma original a la que vuelve con luz." Guid="d373b02e-74c4-4d05-b26e-d10fbcbb1fda" Value="" Type="string" />
+          <Parameter Name="Probability" Description="Probabilidad de que esta criatura pueda cambiar de forma, de 0 a 1." Guid="85e9e51e-328f-4261-bb5d-3735c2760b9c" Value="0" Type="float" />
+        </ComponentTemplate>
+
    <ComponentTemplate Name="FumadorQuimicoBrawnyBehavior" Description="Comportamiento del Fumador Quimico Brawny: presion quimica, slam, bola de alquitran, ventilacion y sobrepresion." Guid="2a616b11-61f4-41fe-ad71-89e37c4e7ad9" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
     <Parameter Name="Class" Guid="ef51c31b-457b-4516-b3e8-4368b158d7a7" Value="Game.ComponentFumadorQuimicoBrawnyBehavior" Type="string" />
     <Parameter Name="PressureGainRate" Description="Velocidad con la que sube la presion en combate, por segundo. Default 0.08." Guid="fd0c757c-552c-4145-90be-d31775ed6401" Value="0.08" Type="float" />
@@ -641,6 +648,9 @@
     </Folder>
 
     <ProjectTemplate Name="Project" Guid="85023bf8-1c90-4dd1-9442-e6c13691d078">
+    <MemberSubsystemTemplate Name="TumbasMoradasPortalBehavior" Guid="e8b95fb2-b494-48a4-beb9-e9d782c8e19c" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+  <Parameter Name="Class" Guid="13395801-28c8-45a3-a4b9-156863c54581" Value="Game.SubsystemTumbasMoradasPortalBehavior" Type="string"/>
+</MemberSubsystemTemplate>
     <MemberSubsystemTemplate Name="TumbaMoradaBlockBehavior" Guid="531a1ec0-ac0d-4558-9705-a157a5ba3c66" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
   <Parameter Name="Class" Guid="fb7436d9-af40-4c9d-9b73-2135a97900ab" Value="Game.SubsystemTumbaMoradaBlockBehavior" Type="string"/>
 </MemberSubsystemTemplate>
