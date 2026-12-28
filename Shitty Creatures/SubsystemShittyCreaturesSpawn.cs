@@ -1313,7 +1313,8 @@ namespace Game
 		}
 
 		// En su casa solo spawnea la faccion, sin restriccion de dia ni de noche,
-		// sobre el suelo de las tumbas: marmol, basalto y arcilla.
+		// cada quien en su zona: Lider en marmol, La Muerte X en arcilla,
+		// El Senor en basalto y el Alfa en marmol y basalto.
 		public virtual void InitializeTumbasMoradasCreatureTypes()
 		{
 			int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
@@ -1334,7 +1335,12 @@ namespace Game
 					SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
 					{
 						int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-						if (ground != marbleIndex && ground != basaltIndex && ground != clayIndex) return 0f;
+						int zone = GenerationShittyCreaturesLoader.GetTumbasMoradasZone(point.X, point.Z);
+						bool inZone = templateName == "LaMuerteX" ? zone == 1 && ground == clayIndex
+							: templateName == "ElSenorDeLasTumbasMoradas" ? zone == 2 && ground == basaltIndex
+							: templateName == "LiderCalavericoSupremoAlfa" ? (zone == 0 && ground == marbleIndex) || (zone == 2 && ground == basaltIndex)
+							: zone == 0 && ground == marbleIndex;
+						if (!inZone) return 0f;
 						return 1f;
 					},
 					SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, templateName, point, 1).Count)
@@ -1344,7 +1350,12 @@ namespace Game
 					SpawnSuitabilityFunction = delegate (CreatureType _, Point3 point)
 					{
 						int ground = Terrain.ExtractContents(m_subsystemTerrain.Terrain.GetCellValueFast(point.X, point.Y - 1, point.Z));
-						if (ground != marbleIndex && ground != basaltIndex && ground != clayIndex) return 0f;
+						int zone = GenerationShittyCreaturesLoader.GetTumbasMoradasZone(point.X, point.Z);
+						bool inZone = templateName == "LaMuerteX" ? zone == 1 && ground == clayIndex
+							: templateName == "ElSenorDeLasTumbasMoradas" ? zone == 2 && ground == basaltIndex
+							: templateName == "LiderCalavericoSupremoAlfa" ? (zone == 0 && ground == marbleIndex) || (zone == 2 && ground == basaltIndex)
+							: zone == 0 && ground == marbleIndex;
+						if (!inZone) return 0f;
 						return 2f;
 					},
 					SpawnFunction = ((CreatureType creatureType, Point3 point) => SpawnCreatures(creatureType, templateName, point, 1).Count)
