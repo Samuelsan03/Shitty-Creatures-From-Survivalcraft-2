@@ -1112,8 +1112,13 @@
     "¡Has domesticado a un infectado acuático!\n¡Sus ataques acuáticos arrastrarán a tus enemigos hacia las profundidades!"
   ],
   "ComponentAimep3Evolution": {
-    "0": "{0} evolucionó al nivel {1}. La pandemia solo empeora.",
-    "1": "{0} evolucionó al nivel {1}. Ya no hay vuelta atrás, es una máquina de matar."
+    "0": "{0} evolucionó al nivel {1}. La pandemia solo empeora las cosas.",
+    "1": "{0} evolucionó al nivel {1}. Ya no hay vuelta atrás; es una máquina de matar.",
+    "2": "Consumido por la pandemia de {0}",
+    "3": "Destruido por el escándalo de {0}",
+    "4": "{0} te curó",
+    "5": "{0} te curó la gripe",
+    "6": "{0} te curó el veneno"
   },
   "ComponentDigimonBehavior": {
     "1": "Golpeado brutalmente por el Puño Boom Boom de Veemon",
@@ -1812,11 +1817,6 @@
     "4": "¿Realmente quieres continuar o prefieres vivir para contarlo?",
     "5": "Continuar",
     "6": "Cancelar"
-  },
-  "Healing": {
-    "0": "Has sido curado por {0}.",
-    "1": "{0} te ha curado de la gripe.",
-    "2": "{0} te ha curado del veneno."
   },
   "InfectedSpawnEggBlock": [
     "Huevo de Infectado Común",
