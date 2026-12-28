@@ -1401,11 +1401,9 @@
       "Title": "Guns Trader"
     },
     "HireWidget": {
-      "DeadMessage": "This person is dead and cannot be hired.",
       "HireButton": "HIRE",
       "InfoText": "Hire for {0} Nuclear Coins?",
       "LoreText": "Before you kill me or run away, know that I am not like those bandits who kill everything. I used to be one of them, but I rebelled against their ways. If you want proof that I'm different, the only way is to pay me {0} Nuclear Coins. Then you can give me weapons, distance, and fire. I swear I will be your loyal companion. If you don't want to, no problem – I'll still be here until you change your mind.",
-      "NeedCoinsMessage": "You need {0} Nuclear Coins to hire this person.",
       "SuccessMessage": "You have hired this person! They will now follow you.",
       "Title": "HIRE MERCENARY"
     },
