@@ -61,7 +61,20 @@ namespace Game
 		{
 			if (this.m_isTumbasMoradasWorld)
 			{
-				return new Color(72, 28, 118);
+				// Degradado: horizonte violeta claro, cenit morado oscuro.
+				// En la hora del susurro todo baja un tono.
+				float t = MathUtils.Saturate(direction.Y * 0.5f + 0.5f);
+				bool whisper = SubsystemTumbasMoradasPortalBehavior.WhisperActive;
+				int horizonR = whisper ? 52 : 96;
+				int horizonG = whisper ? 22 : 44;
+				int horizonB = whisper ? 84 : 140;
+				int zenithR = whisper ? 18 : 38;
+				int zenithG = whisper ? 6 : 14;
+				int zenithB = whisper ? 38 : 72;
+				return new Color(
+					(int)MathUtils.Lerp(horizonR, zenithR, t),
+					(int)MathUtils.Lerp(horizonG, zenithG, t),
+					(int)MathUtils.Lerp(horizonB, zenithB, t));
 			}
 			return color;
 		}
@@ -70,7 +83,9 @@ namespace Game
 		{
 			if (this.m_isTumbasMoradasWorld && viewUnderWaterDepth <= 0f && viewUnderMagmaDepth <= 0f)
 			{
-				color = new Color(58, 24, 96);
+				color = SubsystemTumbasMoradasPortalBehavior.WhisperActive
+					? new Color(34, 14, 58)
+					: new Color(58, 24, 96);
 			}
 		}
 
