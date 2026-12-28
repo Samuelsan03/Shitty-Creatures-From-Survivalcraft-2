@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Engine;
+using Engine.Serialization;
 using GameEntitySystem;
 using TemplatesDatabase;
 
@@ -39,6 +40,24 @@ namespace Game
 			Chase,
 			Rescue,
 			Escape
+		}
+
+		// Animaciones de una sola vez para las mecánicas, enum dentro de la clase
+		public enum MechanicAnimation
+		{
+			None,
+			EvolutionFinish,
+			ScandalWave,
+			Snack,
+			ViralShield,
+			KillingMachine,
+			Exhausted,
+			Point,
+			ChargedHit,
+			ComboWave,
+			HealPulse,
+			HealRelease,
+			TeleportArrive
 		}
 
 		// ===== COMPORTAMIENTO =====
@@ -127,6 +146,7 @@ namespace Game
 		private SubsystemTerrain m_subsystemTerrain;
 		private ComponentPathfinding m_componentPathfinding;
 		private ComponentCreatureModel m_componentCreatureModel;
+		public ComponentHumanModel m_humanModel;
 		private ComponentRider m_componentRider;
 		private ComponentMount m_componentMount;
 		private ComponentNewMount m_componentNewMount;
@@ -188,6 +208,10 @@ namespace Game
 		private double m_nextHealCheckTime;
 		private double m_nextHealTime;
 		private Aimep3EvolutionParticleSystem m_healParticleSystem;
+		// Animación de mecánicas en curso
+		private MechanicAnimation m_mechanicAnimation = MechanicAnimation.None;
+		private double m_mechanicAnimationStartTime;
+		private float m_mechanicAnimationDuration;
 
 		private DynamicArray<ComponentBody> m_componentBodies = new DynamicArray<ComponentBody>();
 		private List<ComponentCreature> m_pandemicTargets = new List<ComponentCreature>();
@@ -281,6 +305,7 @@ namespace Game
 		private void StartKillingMachine()
 		{
 			m_killingMachineActive = true;
+			PlayMechanicAnimation(MechanicAnimation.KillingMachine, 1f);
 			m_killingMachineEndTime = m_subsystemTime.GameTime + 12.0;
 			RecalculateStats();
 			StartBurstParticles(m_componentCreature.ComponentBody.Position, EvolutionStage.ViralPresence, 1.8f);
@@ -298,6 +323,7 @@ namespace Game
 			Attention = 0f;
 			m_lastAttentionState = AttentionState.Ignored;
 			m_exhaustedEndTime = m_subsystemTime.GameTime + 20.0;
+			PlayMechanicAnimation(MechanicAnimation.Exhausted, 1.2f);
 			RecalculateStats();
 		}
 
@@ -440,6 +466,7 @@ namespace Game
 			}
 
 			EvolutionLevel++;
+			PlayMechanicAnimation(MechanicAnimation.EvolutionFinish, 0.6f);
 			RecalculateStats();
 			AddAttention(25f);
 
@@ -657,6 +684,7 @@ namespace Game
 			// Funa: al tercer golpe la comunidad va por él
 			if (m_scandalStacks == 3)
 			{
+				PlayMechanicAnimation(MechanicAnimation.Point, 0.6f);
 				m_funado = attacker;
 				m_funadoEndTime = m_subsystemTime.GameTime + 20.0;
 				m_nextFunadoCallTime = m_subsystemTime.GameTime + 5.0;
@@ -685,6 +713,7 @@ namespace Game
 			if (m_subsystemTime.GameTime < m_nextFunadoCallTime) return;
 			m_nextFunadoCallTime = m_subsystemTime.GameTime + 5.0;
 
+			PlayMechanicAnimation(MechanicAnimation.Point, 0.6f);
 			if (m_componentHerd != null)
 				m_componentHerd.CallNearbyCreaturesHelp(m_funado, 24f, 10f, false, true);
 		}
@@ -727,6 +756,7 @@ namespace Game
 
 		private void DoScandalWave()
 		{
+			PlayMechanicAnimation(MechanicAnimation.ScandalWave, 0.65f);
 			m_scandalPending = false;
 			m_lastScandalTime = m_subsystemTime.GameTime;
 
@@ -795,6 +825,7 @@ namespace Game
 			m_snackBuffEndTime = m_subsystemTime.GameTime + 10.0;
 			m_sweetRevenge = true;
 			AddAttention(15f);
+			PlayMechanicAnimation(MechanicAnimation.Snack, 0.8f);
 
 			StartBurstParticles(m_componentCreature.ComponentBody.Position, EvolutionStage.EmergencySnack, 1.1f);
 
@@ -821,6 +852,7 @@ namespace Game
 
 			m_lastViralTime = m_subsystemTime.GameTime;
 			m_shieldEndTime = m_subsystemTime.GameTime + ViralShieldDuration;
+			PlayMechanicAnimation(MechanicAnimation.ViralShield, 0.7f);
 			RecalculateStats();
 			AddAttention(10f);
 
@@ -876,6 +908,7 @@ namespace Game
 		private void OnTeleportFinished(TeleportReason reason)
 		{
 			if (m_isEvolving || m_componentHealth.Health <= 0f) return;
+			PlayMechanicAnimation(MechanicAnimation.TeleportArrive, 0.5f);
 
 			Vector3 position = m_componentCreature.ComponentBody.Position;
 
@@ -1298,8 +1331,6 @@ namespace Game
 				m_componentChase.Suppressed = true;
 			if (m_componentPathfinding != null)
 				m_componentPathfinding.Stop();
-			if (m_componentCreatureModel != null)
-				m_componentCreatureModel.AimHandAngleOrder = 3.2f;
 
 			if (m_healParticleSystem != null)
 				m_healParticleSystem.Stopped = true;
@@ -1322,8 +1353,6 @@ namespace Game
 				m_healParticleSystem.Position = m_componentCreature.ComponentBody.Position;
 			if (m_componentPathfinding != null)
 				m_componentPathfinding.Stop();
-			if (m_componentCreatureModel != null)
-				m_componentCreatureModel.AimHandAngleOrder = 3.2f;
 
 			if (m_subsystemTime.GameTime - m_healStartTime < 1.5)
 				return;
@@ -1410,6 +1439,7 @@ namespace Game
 			if (healedAny)
 				AddAttention(10f);
 
+			PlayMechanicAnimation(MechanicAnimation.HealRelease, 0.45f);
 			float cooldown = HealCooldown * (1f - 0.1f * EvolutionLevel) * (m_healWithAudience ? 0.7f : 1f);
 			m_nextHealTime = m_subsystemTime.GameTime + cooldown;
 			EndHealingChannel();
@@ -1421,8 +1451,6 @@ namespace Game
 			m_healTargets.Clear();
 			if (m_componentChase != null)
 				m_componentChase.Suppressed = false;
-			if (m_componentCreatureModel != null)
-				m_componentCreatureModel.AimHandAngleOrder = 0f;
 			if (m_healParticleSystem != null)
 			{
 				m_healParticleSystem.Stopped = true;
@@ -1489,6 +1517,7 @@ namespace Game
 			// Golpe de entrada: llevaba rato sin pegar, sale cargado
 			if (chargedHit)
 			{
+				PlayMechanicAnimation(MechanicAnimation.ChargedHit, 0.5f);
 				ComponentBody body = m_hitTarget.ComponentBody;
 				Vector3 direction = body.Position - m_componentCreature.ComponentBody.Position;
 				direction.Y = 0f;
@@ -1528,6 +1557,7 @@ namespace Game
 			// Tercer golpe: onda alrededor del objetivo
 			if (m_combo % 3 == 0)
 			{
+				PlayMechanicAnimation(MechanicAnimation.ComboWave, 0.45f);
 				if (HasStage(EvolutionStage.ViralPresence))
 				{
 					List<ComponentCreature> pushed = DoPushWave(targetPosition, 4.5f, 45f, EvolutionStage.ViralPresence);
@@ -1557,6 +1587,7 @@ namespace Game
 			// Golpe que alimenta: pega y reparte merienda
 			if (m_combo % 5 == 0 && HasStage(EvolutionStage.EmergencySnack))
 			{
+				PlayMechanicAnimation(MechanicAnimation.HealPulse, 0.5f);
 				HealNearbyAllies(8f, 0.03f, true);
 				StartBurstParticles(m_componentCreature.ComponentBody.Position, EvolutionStage.EmergencySnack, 1.1f);
 				AddAttention(5f);
@@ -1571,7 +1602,332 @@ namespace Game
 			}
 		}
 
-		// ===== UPDATE =====
+		// ===== ANIMACIONES DE MECÁNICAS =====
+		// Animación manual por el hook OnAnimateModel del loader, igual que
+		// Walter y Tumbas Moradas. Sin AimHand ni órdenes del modelo:
+		// AnimateMechanics pone los huesos a mano solo durante la mecánica
+		// y el resto del tiempo devuelve false para que anime lo normal.
+		// Convenciones leídas del modelo: mano X positivo sube hacia adelante,
+		// mano Y hacia afuera es positivo en la 1 y negativo en la 2,
+		// cabeza Y positivo mira hacia arriba, pitch negativo inclina adelante.
+		private void PlayMechanicAnimation(MechanicAnimation animation, float duration)
+		{
+			m_mechanicAnimation = animation;
+			m_mechanicAnimationStartTime = m_subsystemTime != null ? m_subsystemTime.GameTime : 0.0;
+			m_mechanicAnimationDuration = duration;
+		}
+
+		private void ClearMechanicAnimation()
+		{
+			m_mechanicAnimation = MechanicAnimation.None;
+		}
+
+		private bool ComputeMechanicPose(out Vector2 head, out Vector2 hand1, out Vector2 hand2,
+			out Vector2 leg1, out Vector2 leg2, out float height, out float pitch)
+		{
+			head = Vector2.Zero;
+			hand1 = Vector2.Zero;
+			hand2 = Vector2.Zero;
+			leg1 = Vector2.Zero;
+			leg2 = Vector2.Zero;
+			height = 0f;
+			pitch = 0f;
+			double now = m_subsystemTime.GameTime;
+			bool active = false;
+
+			if (m_isEvolving)
+			{
+				active = true;
+				// Evolución: brazos al cielo, se eleva un poco y mira arriba
+				float p = MathUtils.Saturate((float)((now - m_evolutionParticleStartTime) / EvolutionParticleDuration));
+				float rise = MathUtils.Saturate(p * 2f);
+				hand1 = new Vector2(2.7f * rise, 0.45f * rise);
+				hand2 = new Vector2(2.7f * rise, -0.45f * rise);
+				head = new Vector2(0f, 0.35f * rise);
+				leg1 = new Vector2(0.25f * rise, -0.1f * rise);
+				leg2 = new Vector2(0.25f * rise, 0.1f * rise);
+				height = 0.18f * MathF.Sin(3.1415927f * p);
+				pitch = 0.08f * rise;
+			}
+			else if (m_teleportState == TeleportState.Disappearing)
+			{
+				active = true;
+				// Corte de cámara: se encoge y cruza los brazos
+				float p = DisappearanceTime > 0f ? MathUtils.Saturate(1f - m_teleportStateTimer / DisappearanceTime) : 1f;
+				hand1 = new Vector2(1.3f * p, -0.85f * p);
+				hand2 = new Vector2(1.3f * p, 0.85f * p);
+				head = new Vector2(0f, -0.35f * p);
+				leg1 = new Vector2(0.5f * p, 0f);
+				leg2 = new Vector2(0.5f * p, 0f);
+				height = -0.28f * p;
+				pitch = -0.18f * p;
+			}
+			else if (m_teleportState == TeleportState.Appearing)
+			{
+				active = true;
+				// Aparece con los brazos abiertos y se acomoda
+				float p = AppearanceTime > 0f ? MathUtils.Saturate(1f - m_teleportStateTimer / AppearanceTime) : 1f;
+				float q = 1f - p;
+				hand1 = new Vector2(2f * q, 0.8f * q);
+				hand2 = new Vector2(2f * q, -0.8f * q);
+				head = new Vector2(0f, 0.25f * q);
+				height = 0.12f * q;
+			}
+			else if (m_isHealing)
+			{
+				active = true;
+				// Directo de sanación: ambas manos arriba meciéndose,
+				// con audiencia el gesto es más amplio
+				float sway = MathF.Sin((float)now * 4f) * 0.12f;
+				float amp = m_healWithAudience ? 1.2f : 1f;
+				hand1 = new Vector2((1.7f + sway) * amp, 0.35f * amp);
+				hand2 = new Vector2((2f + sway) * amp, -0.35f * amp);
+				head = new Vector2(0f, -0.25f);
+				height = -0.04f + MathF.Sin((float)now * 4f) * 0.02f;
+				pitch = -0.08f;
+			}
+			else if (m_mechanicAnimation != MechanicAnimation.None)
+			{
+				active = true;
+				float p = m_mechanicAnimationDuration > 0f
+					? MathUtils.Saturate((float)((now - m_mechanicAnimationStartTime) / m_mechanicAnimationDuration))
+					: 1f;
+				float pulse = MathF.Sin(3.1415927f * p);
+
+				switch (m_mechanicAnimation)
+				{
+					case MechanicAnimation.EvolutionFinish:
+						// Baja los brazos de golpe al terminar de evolucionar
+						float drop = MathUtils.Lerp(2.4f, -0.4f, p);
+						hand1 = new Vector2(drop, 0.9f * pulse);
+						hand2 = new Vector2(drop, -0.9f * pulse);
+						head = new Vector2(0f, 0.3f * pulse);
+						leg1 = new Vector2(0f, 0.25f * pulse);
+						leg2 = new Vector2(0f, -0.25f * pulse);
+						height = 0.1f * pulse;
+						break;
+					case MechanicAnimation.ScandalWave:
+						// Grita la onda con los brazos abiertos, echada atrás
+						hand1 = new Vector2(2.3f * pulse, 1f * pulse);
+						hand2 = new Vector2(2.3f * pulse, -1f * pulse);
+						head = new Vector2(0f, 0.35f * pulse);
+						leg1 = new Vector2(0f, 0.3f * pulse);
+						leg2 = new Vector2(0f, -0.3f * pulse);
+						height = 0.09f * pulse;
+						pitch = 0.12f * pulse;
+						break;
+					case MechanicAnimation.Snack:
+						// Mano a la boca, cabecea comiendo
+						hand2 = new Vector2(2.1f * pulse, -0.25f * pulse);
+						hand1 = new Vector2(0.7f * pulse, 0.2f * pulse);
+						head = new Vector2(0f, -0.35f * pulse);
+						height = 0.05f * MathF.Abs(MathF.Sin(6.2831855f * p));
+						break;
+					case MechanicAnimation.ViralShield:
+						// Se presenta: brazos arriba y abiertos
+						hand1 = new Vector2(2.5f * pulse, 0.7f * pulse);
+						hand2 = new Vector2(2.5f * pulse, -0.7f * pulse);
+						head = new Vector2(0f, 0.3f * pulse);
+						height = 0.12f * pulse;
+						break;
+					case MechanicAnimation.KillingMachine:
+						// Sube los brazos y los baja de un tajo
+						float slash = p < 0.4f
+							? MathUtils.Lerp(0f, 2.8f, p / 0.4f)
+							: MathUtils.Lerp(2.8f, -0.6f, (p - 0.4f) / 0.6f);
+						hand1 = new Vector2(slash, 0.5f * pulse);
+						hand2 = new Vector2(slash, -0.5f * pulse);
+						head = new Vector2(0f, -0.2f * pulse);
+						leg1 = new Vector2(0.3f * pulse, 0.25f * pulse);
+						leg2 = new Vector2(-0.3f * pulse, -0.25f * pulse);
+						pitch = -0.2f * pulse;
+						break;
+					case MechanicAnimation.Exhausted:
+						// Se le cae todo al terminar la máquina de matar
+						hand1 = new Vector2(-0.7f * pulse, 0.15f * pulse);
+						hand2 = new Vector2(-0.7f * pulse, -0.15f * pulse);
+						head = new Vector2(0f, -0.45f * pulse);
+						height = -0.12f * pulse;
+						pitch = -0.15f * pulse;
+						break;
+					case MechanicAnimation.Point:
+						// Señala al funado con la mano 2
+						hand2 = new Vector2(1.7f * pulse, -0.1f * pulse);
+						hand1 = new Vector2(-0.3f * pulse, 0.2f * pulse);
+						pitch = -0.06f * pulse;
+						break;
+					case MechanicAnimation.ChargedHit:
+						// Embiste: cuerpo adelante, una pierna de apoyo
+						hand1 = new Vector2(-1f * pulse, 0.3f * pulse);
+						hand2 = new Vector2(0.8f * pulse, -0.3f * pulse);
+						leg1 = new Vector2(0.5f * pulse, 0f);
+						leg2 = new Vector2(-0.4f * pulse, 0f);
+						height = -0.06f * pulse;
+						pitch = -0.22f * pulse;
+						break;
+					case MechanicAnimation.ComboWave:
+						// Empuja la onda del tercer golpe con ambas manos
+						hand1 = new Vector2(1.5f * pulse, -0.2f * pulse);
+						hand2 = new Vector2(1.5f * pulse, 0.2f * pulse);
+						height = -0.04f * pulse;
+						pitch = -0.15f * pulse;
+						break;
+					case MechanicAnimation.HealPulse:
+						// Reparte merienda al quinto golpe
+						hand1 = new Vector2(1.9f * pulse, 0.4f * pulse);
+						hand2 = new Vector2(1.9f * pulse, -0.4f * pulse);
+						head = new Vector2(0f, 0.2f * pulse);
+						height = 0.06f * pulse;
+						break;
+					case MechanicAnimation.HealRelease:
+						// Suelta la curación empujando hacia adelante
+						hand1 = new Vector2(1.2f * pulse, 0.25f * pulse);
+						hand2 = new Vector2(1.2f * pulse, -0.25f * pulse);
+						head = new Vector2(0f, -0.15f * pulse);
+						pitch = -0.12f * pulse;
+						break;
+					case MechanicAnimation.TeleportArrive:
+						hand1 = new Vector2(1.4f * pulse, 0.6f * pulse);
+						hand2 = new Vector2(1.4f * pulse, -0.6f * pulse);
+						height = 0.05f * pulse;
+						break;
+				}
+
+				if (p >= 1f)
+					m_mechanicAnimation = MechanicAnimation.None;
+			}
+			else if (m_killingMachineActive)
+			{
+				active = true;
+				// Postura de máquina de matar: inclinada, manos listas
+				hand1 = new Vector2(0.4f, 0.2f);
+				hand2 = new Vector2(0.4f, -0.2f);
+				head = new Vector2(0f, -0.15f);
+				height = -0.03f;
+				pitch = -0.12f;
+			}
+			else if (IsExhausted)
+			{
+				active = true;
+				// Agotada después de la máquina de matar
+				hand1 = new Vector2(-0.3f, 0.1f);
+				hand2 = new Vector2(-0.3f, -0.1f);
+				head = new Vector2(0f, -0.3f);
+				height = -0.06f;
+				pitch = -0.1f;
+			}
+
+			return active;
+		}
+		// Lo llama el loader desde OnAnimateModel. True solo mientras hay
+		// mecánica animándose: ahí pone los huesos a mano replicando las
+		// básicas (caminar, golpe alternado, cabeza, agacharse) y sumando
+		// la pose de la mecánica. False deja la animación normal intacta.
+		public bool AnimateMechanics()
+		{
+			if (m_humanModel == null || m_componentCreature == null || m_subsystemTime == null)
+				return false;
+			if (m_componentHealth == null || m_componentHealth.Health <= 0f)
+				return false;
+			if (m_humanModel.m_bodyBone == null || m_humanModel.m_headBone == null ||
+				m_humanModel.m_hand1Bone == null || m_humanModel.m_hand2Bone == null ||
+				m_humanModel.m_leg1Bone == null || m_humanModel.m_leg2Bone == null)
+				return false;
+			// Acostada o montada anima lo normal, no se toca
+			if (m_humanModel.m_lieDownFactorModel != 0f)
+				return false;
+			if (m_componentRider != null && m_componentRider.Mount != null)
+				return false;
+
+			Vector2 headOffset, hand1Offset, hand2Offset, leg1Offset, leg2Offset;
+			float heightOffset, pitchOffset;
+			if (!ComputeMechanicPose(out headOffset, out hand1Offset, out hand2Offset,
+					out leg1Offset, out leg2Offset, out heightOffset, out pitchOffset))
+				return false;
+
+			ComponentBody body = m_componentCreature.ComponentBody;
+			ComponentLocomotion locomotion = m_componentCreature.ComponentLocomotion;
+			Vector3 position = body.Position;
+			Vector3 yawPitchRoll = body.Rotation.ToYawPitchRoll();
+			position.Y += m_humanModel.Bob + heightOffset;
+			yawPitchRoll.X += m_humanModel.m_headingOffset;
+
+			// Cabeza: ruido idle + mirada, igual que la básica
+			float noiseTime = (float)MathUtils.Remainder(0.75 * m_subsystemTime.GameTime + (double)(GetHashCode() & 65535), 10000.0);
+			float headX = Math.Clamp(MathUtils.Lerp(-0.3f, 0.3f, SimplexNoise.Noise(1.02f * noiseTime - 100f)) + locomotion.LookAngles.X + locomotion.LastTurnOrder.X + m_humanModel.m_headingOffset, -MathUtils.DegToRad(80f), MathUtils.DegToRad(80f));
+			float headY = Math.Clamp(MathUtils.Lerp(-0.3f, 0.3f, SimplexNoise.Noise(0.96f * noiseTime - 200f)) + locomotion.LookAngles.Y, -MathUtils.DegToRad(45f), MathUtils.DegToRad(45f));
+
+			// Caminar: manos y piernas opuestas con la fase de movimiento
+			float walk = MathF.Sin(6.2831855f * m_humanModel.MovementAnimationPhase);
+			float hand1X = 0f, hand1Y = 0f, hand2X = 0f, hand2Y = 0f;
+			float leg1X = 0f, leg1Y = 0f, leg2X = 0f, leg2Y = 0f;
+			if (locomotion.IsCreativeFlyEnabled)
+			{
+				float fly = locomotion.LastWalkOrder != null
+					? MathUtils.Min(0.03f * body.Velocity.XZ.LengthSquared(), 0.5f) : 0f;
+				leg1X = -0.1f - fly;
+				leg2X = leg1X;
+				leg1Y = MathUtils.Lerp(0f, 0.25f, SimplexNoise.Noise(1.07f * noiseTime + 400f));
+				leg2Y = -MathUtils.Lerp(0f, 0.25f, SimplexNoise.Noise(0.93f * noiseTime + 500f));
+			}
+			else if (m_humanModel.MovementAnimationPhase != 0f)
+			{
+				hand1X = -0.5f * walk;
+				hand2X = 0.5f * walk;
+				leg1X = m_humanModel.m_walkLegsAngle * walk;
+				leg2X = -leg1X;
+			}
+
+			// Picado con la mano 2 si trae algo en la mano
+			if (m_componentMiner != null)
+			{
+				float poke = MathF.Sin(MathF.Sqrt(m_componentMiner.PokingPhase) * 3.1415927f);
+				hand2X += m_componentMiner.ActiveBlockValue == 0 ? poke : 0.3f + poke;
+			}
+
+			// Golpe alternado, igual que la básica
+			float punch = m_humanModel.m_punchPhase != 0f
+				? -MathUtils.DegToRad(90f) * MathF.Sin(6.2831855f * MathUtils.Sigmoid(m_humanModel.m_punchPhase, 4f))
+				: 0f;
+			if ((m_humanModel.m_punchCounter & 1) == 0)
+				hand1X += punch;
+			else
+				hand2X += punch;
+
+			// Ruido idle de manos
+			hand1X += MathUtils.Lerp(-0.1f, 0.1f, SimplexNoise.Noise(noiseTime));
+			hand1Y += MathUtils.Lerp(0f, 0.15f, SimplexNoise.Noise(1.1f * noiseTime + 100f));
+			hand2X += MathUtils.Lerp(-0.1f, 0.1f, SimplexNoise.Noise(0.9f * noiseTime + 200f));
+			hand2Y += -MathUtils.Lerp(0f, 0.15f, SimplexNoise.Noise(1.05f * noiseTime + 300f));
+
+			// Suavizado igual que la básica, con la pose de la mecánica sumada
+			float s = MathUtils.Min(12f * m_subsystemTime.GameTimeDelta, 1f);
+			m_humanModel.m_headAngles += s * (new Vector2(headX, headY) + headOffset - m_humanModel.m_headAngles);
+			m_humanModel.m_handAngles1 += s * (new Vector2(hand1X, hand1Y) + hand1Offset - m_humanModel.m_handAngles1);
+			m_humanModel.m_handAngles2 += s * (new Vector2(hand2X, hand2Y) + hand2Offset - m_humanModel.m_handAngles2);
+			m_humanModel.m_legAngles1 += s * (new Vector2(leg1X, leg1Y) + leg1Offset - m_humanModel.m_legAngles1);
+			m_humanModel.m_legAngles2 += s * (new Vector2(leg2X, leg2Y) + leg2Offset - m_humanModel.m_legAngles2);
+
+			// Agacharse, igual que la básica
+			if (body.CrouchFactor == 1f)
+			{
+				m_humanModel.m_legAngles1 *= 0.5f;
+				m_humanModel.m_legAngles2 *= 0.5f;
+			}
+			float crouch = MathUtils.Sigmoid(body.CrouchFactor, 4f);
+			Vector3 bodyPosition = new Vector3(position.X, position.Y - MathUtils.Lerp(0f, 0.7f, crouch), position.Z);
+			Vector3 boneScale = m_humanModel.m_bodyBone.Transform.Scale;
+			Vector3 legPosition = new Vector3(0f, MathUtils.Lerp(0f, 0.16891f / boneScale.Y, crouch), MathUtils.Lerp(0f, 0.67564f / boneScale.Z, crouch));
+			Vector3 legScale = new Vector3(1f, 1f, MathUtils.Lerp(1f, 0.5f, crouch));
+
+			m_humanModel.SetBoneTransform(m_humanModel.m_bodyBone.Index, new Matrix?(Matrix.CreateRotationX(pitchOffset) * Matrix.CreateRotationY(yawPitchRoll.X) * Matrix.CreateTranslation(bodyPosition)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_headBone.Index, new Matrix?(Matrix.CreateRotationX(m_humanModel.m_headAngles.Y) * Matrix.CreateRotationZ(-m_humanModel.m_headAngles.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_hand1Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_handAngles1.Y) * Matrix.CreateRotationX(m_humanModel.m_handAngles1.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_hand2Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_handAngles2.Y) * Matrix.CreateRotationX(m_humanModel.m_handAngles2.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_leg1Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_legAngles1.Y) * Matrix.CreateRotationX(m_humanModel.m_legAngles1.X) * Matrix.CreateTranslation(legPosition) * Matrix.CreateScale(legScale)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_leg2Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_legAngles2.Y) * Matrix.CreateRotationX(m_humanModel.m_legAngles2.X) * Matrix.CreateTranslation(legPosition) * Matrix.CreateScale(legScale)));
+			return true;
+		}       // ===== UPDATE =====
 		public void Update(float dt)
 		{
 			// Primer frame: todos los Load ya corrieron, aquí sí se captura la base real
@@ -1604,6 +1960,7 @@ namespace Game
 				m_queuedEvolutions = 0;
 				m_killingMachineActive = false;
 				m_funado = null;
+				ClearMechanicAnimation();
 				CancelHealingChannel();
 				if (IsTeleporting)
 				{
@@ -1809,6 +2166,7 @@ namespace Game
 				m_auraParticleSystem.Stopped = true;
 				m_auraParticleSystem = null;
 			}
+			ClearMechanicAnimation();
 			CancelHealingChannel();
 			if (IsTeleporting)
 			{
