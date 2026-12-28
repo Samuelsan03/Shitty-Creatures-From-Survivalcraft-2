@@ -133,12 +133,15 @@ namespace Game
 			// patron de lapidas y pilares nuevo.
 			Random random = new Random((int)MathUtils.Hash((uint)(s_tumbasMoradasSeed + 10323 * chunk.Coords.X + 104729 * chunk.Coords.Y + 777)));
 
+			int[,] topHeights = new int[16, 16];
+
 			for (int i = 0; i < 16; i++)
 			{
 				for (int j = 0; j < 16; j++)
 				{
 					chunk.SetTemperatureFast(i, j, 3);
 					chunk.SetHumidityFast(i, j, 11);
+					topHeights[i, j] = -1;
 					int topY = -1;
 					for (int y = 254; y >= 1; y--)
 					{
@@ -156,6 +159,9 @@ namespace Game
 					}
 					if (topY < 1) continue;
 					if (topY + 1 < 255 && BlocksManager.Blocks[Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j))] is WaterBlock) continue;
+
+					topHeights[i, j] = topY;
+
 					int worldX = chunk.Origin.X + i;
 					int worldZ = chunk.Origin.Y + j;
 					int topContents = Terrain.ExtractContents(chunk.GetCellValueFast(i, topY, j));
@@ -200,6 +206,7 @@ namespace Game
 						}
 					}
 				}
+				GenerateTumbasMoradasStructure(chunk, topHeights);
 			}
 		}
 
@@ -997,6 +1004,240 @@ namespace Game
 						return subsystemCreatureSpawn.SpawnCreatures(ct, creatureName, point, 1).Count;
 					}
 				});
+			}
+		}
+
+		private static void SetTumbasMoradasStructureCell(TerrainChunk chunk, int x, int y, int z, int value)
+		{
+			if (x < 0 || x > 15 || z < 0 || z > 15 || y < 1 || y > 254)
+			{
+				return;
+			}
+			chunk.SetCellValueFast(x, y, z, value);
+		}
+
+		private static int MakeTumbasMoradasGravestone(int gravestoneIndex, Random random)
+		{
+			int data = GravestoneBlock.SetVariant(GravestoneBlock.SetRotation(0, random.Int(0, 1)), random.Int(0, 7));
+			return Terrain.MakeBlockValue(gravestoneIndex, 0, data);
+		}
+
+		// Estructura de la zona, contenida en el chunk: mausoleo en marmol,
+		// cripta en arcilla, altar en basalto. Se cancela en pendiente
+		// fuerte, con agua o cruzando a otra zona.
+		private static void GenerateTumbasMoradasStructure(TerrainChunk chunk, int[,] topHeights)
+		{
+			Random structureRandom = new Random((int)MathUtils.Hash((uint)(s_tumbasMoradasSeed + 31337 * chunk.Coords.X + 65599 * chunk.Coords.Y + 4242)));
+			if (structureRandom.Float(0f, 1f) >= 0.09f)
+			{
+				return;
+			}
+			int centerI = structureRandom.Int(4, 11);
+			int centerJ = structureRandom.Int(4, 11);
+			int baseY = topHeights[centerI, centerJ];
+			if (baseY < 12 || baseY > 242)
+			{
+				return;
+			}
+			int zone = GetTumbasMoradasZone(chunk.Origin.X + centerI, chunk.Origin.Y + centerJ);
+			int minY = baseY;
+			int maxY = baseY;
+			for (int dx = -3; dx <= 3; dx++)
+			{
+				for (int dz = -3; dz <= 3; dz++)
+				{
+					int height = topHeights[centerI + dx, centerJ + dz];
+					if (height < 0)
+					{
+						return;
+					}
+					if (height < minY)
+					{
+						minY = height;
+					}
+					if (height > maxY)
+					{
+						maxY = height;
+					}
+					if (GetTumbasMoradasZone(chunk.Origin.X + centerI + dx, chunk.Origin.Y + centerJ + dz) != zone)
+					{
+						return;
+					}
+				}
+			}
+			if (maxY - minY > 6)
+			{
+				return;
+			}
+
+			int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
+			int basaltIndex = BlocksManager.GetBlockIndex<BasaltBlock>(false, false);
+			int clayIndex = BlocksManager.GetBlockIndex<ClayBlock>(false, false);
+			int gravestoneIndex = BlocksManager.GetBlockIndex<GravestoneBlock>(false, false);
+			int poolIndex = BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false);
+			int purpleMarble = Terrain.MakeBlockValue(marbleIndex, 0, 21);
+			int purpleBasalt = Terrain.MakeBlockValue(basaltIndex, 0, 21);
+			int purpleClay = Terrain.MakeBlockValue(clayIndex, 0, 21);
+			int zoneSurface = zone == 1 ? purpleClay : zone == 2 ? purpleBasalt : purpleMarble;
+
+			// Piso plano a la altura del centro, aire libre encima y
+			// cimiento hacia abajo donde el terreno cae.
+			for (int dx = -3; dx <= 3; dx++)
+			{
+				for (int dz = -3; dz <= 3; dz++)
+				{
+					int x = centerI + dx;
+					int z = centerJ + dz;
+					SetTumbasMoradasStructureCell(chunk, x, baseY, z, zoneSurface);
+					for (int y = baseY + 1; y <= baseY + 7; y++)
+					{
+						SetTumbasMoradasStructureCell(chunk, x, y, z, 0);
+					}
+					for (int y = baseY - 1; y >= baseY - 6; y--)
+					{
+						if (Terrain.ExtractContents(chunk.GetCellValueFast(x, y, z)) == 0)
+						{
+							SetTumbasMoradasStructureCell(chunk, x, y, z, zoneSurface);
+						}
+					}
+				}
+			}
+
+			if (zone == 1)
+			{
+				// Cripta: camara bajo el piso, entrada por escalera en +Z.
+				for (int dx = -3; dx <= 3; dx++)
+				{
+					for (int dz = -3; dz <= 1; dz++)
+					{
+						SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY - 4, centerJ + dz, purpleMarble);
+						for (int y = baseY - 3; y <= baseY - 1; y++)
+						{
+							bool wall = dx == -3 || dx == 3 || dz == -3 || dz == 1;
+							bool door = dx == 0 && dz == 1 && y <= baseY - 2;
+							SetTumbasMoradasStructureCell(chunk, centerI + dx, y, centerJ + dz, wall && !door ? purpleClay : 0);
+						}
+					}
+				}
+				// Escalones de bajada y umbral de la puerta.
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY, centerJ + 3, 0);
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY - 1, centerJ + 3, purpleMarble);
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY, centerJ + 2, 0);
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY - 1, centerJ + 2, 0);
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY - 2, centerJ + 2, purpleMarble);
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY - 3, centerJ + 1, purpleMarble);
+				for (int dz = 2; dz <= 3; dz++)
+				{
+					for (int dx = -1; dx <= 1; dx += 2)
+					{
+						for (int y = baseY - 3; y <= baseY - 1; y++)
+						{
+							SetTumbasMoradasStructureCell(chunk, centerI + dx, y, centerJ + dz, purpleClay);
+						}
+					}
+				}
+				// Filas de lapidas en la superficie.
+				for (int dx = -2; dx <= 2; dx += 4)
+				{
+					for (int dz = -2; dz <= 2; dz += 2)
+					{
+						SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 1, centerJ + dz, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
+					}
+				}
+				// Lapidas al fondo de la camara y charco al centro.
+				for (int dx = -2; dx <= 2; dx += 2)
+				{
+					SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY - 3, centerJ - 2, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
+				}
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY - 3, centerJ, Terrain.MakeBlockValue(poolIndex));
+			}
+			else if (zone == 2)
+			{
+				// Altar: obeliscos en las esquinas, anillo bajo roto y
+				// plataforma central. Entrada libre en +Z.
+				int[] cornerX = new int[] { -3, 3, -3, 3 };
+				int[] cornerZ = new int[] { -3, -3, 3, 3 };
+				for (int c = 0; c < 4; c++)
+				{
+					int obeliskHeight = structureRandom.Int(4, 6);
+					for (int y = 1; y <= obeliskHeight; y++)
+					{
+						SetTumbasMoradasStructureCell(chunk, centerI + cornerX[c], baseY + y, centerJ + cornerZ[c], y == obeliskHeight ? purpleMarble : purpleBasalt);
+					}
+				}
+				for (int dx = -3; dx <= 3; dx++)
+				{
+					for (int dz = -3; dz <= 3; dz++)
+					{
+						bool edge = dx == -3 || dx == 3 || dz == -3 || dz == 3;
+						bool corner = Math.Abs(dx) == 3 && Math.Abs(dz) == 3;
+						bool entrance = dx == 0 && dz == 3;
+						if (edge && !corner && !entrance && (dx + dz) % 2 == 0)
+						{
+							SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 1, centerJ + dz, purpleBasalt);
+						}
+					}
+				}
+				for (int dx = -1; dx <= 1; dx++)
+				{
+					for (int dz = -1; dz <= 1; dz++)
+					{
+						SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 1, centerJ + dz, purpleBasalt);
+					}
+				}
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY + 2, centerJ, purpleMarble);
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY + 3, centerJ, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
+				for (int dx = -2; dx <= 2; dx += 4)
+				{
+					for (int dz = -2; dz <= 2; dz += 4)
+					{
+						SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 1, centerJ + dz, purpleMarble);
+						SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 2, centerJ + dz, purpleMarble);
+					}
+				}
+			}
+			else
+			{
+				// Mausoleo: pilares, anillo de techo con una esquina rota
+				// y lapida central. Lado +Z abierto.
+				int[] cornerX = new int[] { -3, 3, -3, 3 };
+				int[] cornerZ = new int[] { -3, -3, 3, 3 };
+				int brokenCorner = structureRandom.Int(0, 3);
+				for (int c = 0; c < 4; c++)
+				{
+					int pillarHeight = c == brokenCorner ? 2 : 5;
+					for (int y = 1; y <= pillarHeight; y++)
+					{
+						SetTumbasMoradasStructureCell(chunk, centerI + cornerX[c], baseY + y, centerJ + cornerZ[c], purpleMarble);
+					}
+				}
+				int[] sideX = new int[] { 0, -3, 3 };
+				int[] sideZ = new int[] { -3, 0, 0 };
+				for (int s = 0; s < 3; s++)
+				{
+					for (int y = 1; y <= 5; y++)
+					{
+						SetTumbasMoradasStructureCell(chunk, centerI + sideX[s], baseY + y, centerJ + sideZ[s], purpleMarble);
+					}
+				}
+				for (int dx = -3; dx <= 3; dx++)
+				{
+					for (int dz = -3; dz <= 3; dz++)
+					{
+						bool edge = dx == -3 || dx == 3 || dz == -3 || dz == 3;
+						bool broken = dx == cornerX[brokenCorner] && dz == cornerZ[brokenCorner];
+						if (edge && !broken)
+						{
+							SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 5, centerJ + dz, purpleBasalt);
+						}
+					}
+				}
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY + 1, centerJ, purpleBasalt);
+				SetTumbasMoradasStructureCell(chunk, centerI, baseY + 2, centerJ, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
+				for (int dx = -2; dx <= 2; dx += 4)
+				{
+					SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 1, centerJ, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
+				}
 			}
 		}
 	}
