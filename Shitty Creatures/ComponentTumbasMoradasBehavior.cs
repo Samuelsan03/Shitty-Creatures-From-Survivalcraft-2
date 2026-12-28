@@ -389,6 +389,7 @@ namespace Game
 			DecrementTimers(dt);
 			UpdatePlayerOverlay(dt);
 			UpdateTombas(dt);
+			UpdateTransform(dt);
 			m_moonCheckTimer -= dt;
 			if (m_moonCheckTimer <= 0f)
 			{
