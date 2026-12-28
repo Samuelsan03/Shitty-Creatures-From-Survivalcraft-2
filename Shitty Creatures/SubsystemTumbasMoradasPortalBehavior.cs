@@ -761,7 +761,7 @@ namespace Game
 			{
 				this.CreateTumbasMoradasFolder(destinationDirectory);
 			}
-			WorldInfo originInfo = WorldsManager.GetWorldInfo(entering ? originDirectory : currentDirectory);
+			WorldInfo originInfo = WorldsManager.GetWorldInfo(currentDirectory);
 			WorldInfo destinationInfo = WorldsManager.GetWorldInfo(destinationDirectory);
 			if (originInfo == null || destinationInfo == null)
 			{
@@ -827,16 +827,23 @@ namespace Game
 					destinationEntities.Add(copy);
 				}
 			}
-			using (Stream stream = Storage.OpenFile(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" }), OpenFileMode.Create))
+			// El modo de juego es del mundo, no de cada carpeta: se sincroniza
+			// en cada cruce, si no las tumbas quedan en el modo de cuando se creo.
+			foreach (XElement gameMode in destinationNode.Descendants()
+				.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "GameMode").ToList())
 			{
-				XmlUtils.SaveXmlToStream(destinationNode, stream, null, true);
+				XmlUtils.SetAttributeValue(gameMode, "Value", this.m_subsystemGameInfo.WorldSettings.GameMode.ToString());
 			}
-
 			foreach (XElement marker in destinationNode.Descendants()
 				.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "PlayerInTumbasMoradas").ToList())
 			{
 				XmlUtils.SetAttributeValue(marker, "Value", entering ? "true" : "false");
 			}
+			using (Stream stream = Storage.OpenFile(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" }), OpenFileMode.Create))
+			{
+				XmlUtils.SaveXmlToStream(destinationNode, stream, null, true);
+			}
+
 			s_pendingArrival = true;
 			s_pendingHoldTimer = 0.3f;
 			s_pendingX = x;
