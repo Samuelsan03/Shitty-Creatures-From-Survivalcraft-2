@@ -41,6 +41,7 @@ namespace Game
 		private ComponentPathfinding m_componentPathfinding;
 		private ComponentCreatureModel m_componentCreatureModel;
 		private ComponentNewChaseBehavior m_chaseBehavior;
+		private ComponentAimep3EvolutionBehavior m_evolution;
 
 		// Componentes de montura (caché)
 		private ComponentRider m_componentRider;
@@ -110,6 +111,7 @@ namespace Game
 			m_componentPathfinding = Entity.FindComponent<ComponentPathfinding>();
 			m_componentCreatureModel = Entity.FindComponent<ComponentCreatureModel>();
 			m_chaseBehavior = Entity.FindComponent<ComponentNewChaseBehavior>();
+			m_evolution = Entity.FindComponent<ComponentAimep3EvolutionBehavior>();
 
 			m_componentRider = Entity.FindComponent<ComponentRider>();
 			m_componentMount = Entity.FindComponent<ComponentMount>();
@@ -124,7 +126,16 @@ namespace Game
 		}
 
 		public override void Save(ValuesDictionary valuesDictionary, EntityToIdMap entityToIdMap) { }
-
+		/// <summary>
+		/// Impide que se teletransporte durante unos segundos, sin cancelar uno en curso.
+		/// </summary>
+		public void SuppressTeleport(float seconds)
+		{
+			if (m_state != TeleportState.Inactive)
+				return;
+			if (seconds > m_cooldownRemaining)
+				m_cooldownRemaining = seconds;
+		}
 		public virtual void Update(float dt)
 		{
 			if (m_cooldownRemaining > 0f)
@@ -202,6 +213,8 @@ namespace Game
 			if (m_targetCreature == null || m_state != TeleportState.Inactive)
 				return;
 			if (IsMountedOrMounting())
+				return;
+			if (m_evolution != null && m_evolution.IsEvolving)
 				return;
 
 			m_originalPosition = m_componentBody.Position;
