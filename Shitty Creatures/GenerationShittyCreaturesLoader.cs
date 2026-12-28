@@ -77,9 +77,14 @@ namespace Game
 		// Zonas por manchas: 0 marmol (entrada), 1 arcilla (cementerio),
 		// 2 basalto (zona dura). El ruido decide la mancha segun la posicion
 		// y la semilla de esta carpeta de tumbas.
+		public static float GetTumbasMoradasZoneNoise(float x, float z)
+		{
+			return SimplexNoise.OctavedNoise(x + s_tumbasMoradasZoneOffsetX, z + s_tumbasMoradasZoneOffsetZ, 0.004f, 3, 2f, 0.5f, false);
+		}
+
 		public static int GetTumbasMoradasZone(int x, int z)
 		{
-			float noise = SimplexNoise.OctavedNoise(x + s_tumbasMoradasZoneOffsetX, z + s_tumbasMoradasZoneOffsetZ, 0.004f, 3, 2f, 0.5f, false);
+			float noise = GetTumbasMoradasZoneNoise(x, z);
 			if (noise < 0.38f)
 			{
 				return 1;
@@ -91,16 +96,42 @@ namespace Game
 			return 0;
 		}
 
+		// Relieve segun la mancha: arcilla hundida, marmol neutro,
+		// basalto elevado. La transicion sigue al ruido, sin acantilado
+		// justo en el borde de la zona.
+		public static float GetTumbasMoradasHeightOffset(float x, float z)
+		{
+			float noise = GetTumbasMoradasZoneNoise(x, z);
+			if (noise < 0.38f)
+			{
+				float t = MathUtils.Saturate((0.38f - noise) / 0.14f);
+				t = t * t * (3f - 2f * t);
+				return -3.5f * t;
+			}
+			if (noise > 0.62f)
+			{
+				float t = MathUtils.Saturate((noise - 0.62f) / 0.14f);
+				t = t * t * (3f - 2f * t);
+				return 7f * t;
+			}
+			return 0f;
+		}
+
 		public static void GenerateTumbasMoradasBiome(TerrainChunk chunk)
 		{
 			int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
 			int basaltIndex = BlocksManager.GetBlockIndex<BasaltBlock>(false, false);
 			int clayIndex = BlocksManager.GetBlockIndex<ClayBlock>(false, false);
+			int graniteIndex = BlocksManager.GetBlockIndex<GraniteBlock>(false, false);
+			int sandstoneIndex = BlocksManager.GetBlockIndex<SandstoneBlock>(false, false);
+			int cobblestoneIndex = BlocksManager.GetBlockIndex<CobblestoneBlock>(false, false);
 			int gravestoneIndex = BlocksManager.GetBlockIndex<GravestoneBlock>(false, false);
 			int purpleMarble = Terrain.MakeBlockValue(marbleIndex, 0, 21);
 			int purpleBasalt = Terrain.MakeBlockValue(basaltIndex, 0, 21);
 			int purpleClay = Terrain.MakeBlockValue(clayIndex, 0, 21);
-			Random random = new Random((int)MathUtils.Hash((uint)(chunk.Coords.X + 10323 * chunk.Coords.Y + 777)));
+			// La semilla manda tambien en la decoracion: carpeta recreada,
+			// patron de lapidas y pilares nuevo.
+			Random random = new Random((int)MathUtils.Hash((uint)(s_tumbasMoradasSeed + 10323 * chunk.Coords.X + 104729 * chunk.Coords.Y + 777)));
 
 			for (int i = 0; i < 16; i++)
 			{
@@ -125,32 +156,40 @@ namespace Game
 					}
 					if (topY < 1) continue;
 					if (topY + 1 < 255 && BlocksManager.Blocks[Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j))] is WaterBlock) continue;
+					int worldX = chunk.Origin.X + i;
+					int worldZ = chunk.Origin.Y + j;
 					int topContents = Terrain.ExtractContents(chunk.GetCellValueFast(i, topY, j));
 					bool softSurface = topContents == GrassBlock.Index || topContents == DirtBlock.Index
 						|| topContents == SandBlock.Index || topContents == GravelBlock.Index || topContents == clayIndex;
-					int zone = GetTumbasMoradasZone(chunk.Origin.X + i, chunk.Origin.Y + j);
+					bool hardSurface = topContents == cobblestoneIndex || topContents == graniteIndex
+	|| topContents == sandstoneIndex || topContents == marbleIndex || topContents == basaltIndex;
+					bool snowOrIce = BlocksManager.Blocks[topContents] is SnowBlock || BlocksManager.Blocks[topContents] is IceBlock;
+					int zone = GetTumbasMoradasZone(worldX, worldZ);
 					int zoneSurface = zone == 1 ? purpleClay : zone == 2 ? purpleBasalt : purpleMarble;
-					if (softSurface || BlocksManager.Blocks[topContents] is SnowBlock || BlocksManager.Blocks[topContents] is IceBlock)
+					// Vetas sin pintar solo en superficie dura, para que la
+					// montana no sea una plancha morada uniforme.
+					bool vein = hardSurface && SimplexNoise.OctavedNoise(worldX - s_tumbasMoradasZoneOffsetZ, worldZ + s_tumbasMoradasZoneOffsetX, 0.08f, 2, 2f, 0.5f, false) > 0.74f;
+					if (softSurface || snowOrIce || (hardSurface && !vein))
 					{
 						chunk.SetCellValueFast(i, topY, j, zoneSurface);
-						softSurface = true;
 					}
+					bool canDecorate = softSurface || snowOrIce || hardSurface;
 					for (int y = topY - 1; y >= topY - 2 && y >= 1; y--)
 					{
 						int contents = Terrain.ExtractContents(chunk.GetCellValueFast(i, y, j));
 						if (contents == DirtBlock.Index || contents == SandBlock.Index || contents == GravelBlock.Index || contents == clayIndex)
 						{
-							chunk.SetCellValueFast(i, y, j, purpleClay);
+							chunk.SetCellValueFast(i, y, j, zoneSurface);
 						}
 					}
-					if (softSurface && topY + 1 < 255
+					if (canDecorate && topY + 1 < 255
 						&& Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j)) == 0
 						&& random.Float(0f, 1f) < (zone == 1 ? 0.045f : 0.018f))
 					{
 						int data = GravestoneBlock.SetVariant(GravestoneBlock.SetRotation(0, random.Int(0, 1)), random.Int(0, 7));
 						chunk.SetCellValueFast(i, topY + 1, j, Terrain.MakeBlockValue(gravestoneIndex, 0, data));
 					}
-					else if (softSurface && topY + 3 < 255
+					else if (canDecorate && topY + 3 < 255
 						&& Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j)) == 0
 						&& random.Float(0f, 1f) < (zone == 2 ? 0.008f : 0.003f))
 					{
