@@ -18,6 +18,7 @@ namespace Game
 	// No se modifica ningun original: ni PaintedCubeBlock, ni GravestoneBlock, ni la cubeta.
 	public class SubsystemTumbasMoradasPortalBehavior : SubsystemBlockBehavior, IUpdateable, IDrawable
 	{
+		public static bool WhisperActive;
 		public const int PurpleColor = 10;
 
 		public const float SinkDuration = 1.6f;
@@ -74,7 +75,7 @@ namespace Game
 			this.m_subsystemWeather = base.Project.FindSubsystem<SubsystemWeather>(true);
 			this.m_subsystemSky = base.Project.FindSubsystem<SubsystemSky>(true);
 			this.m_subsystemPickables = base.Project.FindSubsystem<SubsystemPickables>(true);
-
+			this.m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
 			this.m_originWorldName = valuesDictionary.GetValue<string>("OriginWorldName", string.Empty);
 			this.m_playerInTumbasMoradas = valuesDictionary.GetValue<bool>("PlayerInTumbasMoradas", false);
 			if (!string.IsNullOrEmpty(s_pendingOriginWorldName))
@@ -191,14 +192,13 @@ namespace Game
 				if (this.m_subsystemWeather != null)
 				{
 					this.m_subsystemWeather.PrecipitationIntensity = 0f;
-					this.m_subsystemWeather.FogIntensity = 0f;
-					this.m_subsystemWeather.FogProgress = 0f;
 				}
-				if (this.m_subsystemSky != null)
-				{
-					this.m_subsystemSky.SkyLightIntensity = 0.3f;
-				}
+				this.UpdateWhisperEvent(dt);
 				this.UpdateZoneMessages(dt);
+			}
+			else
+			{
+				WhisperActive = false;
 			}
 
 			if (!this.m_checkedPlayerMarker)
@@ -1161,6 +1161,98 @@ namespace Game
 			}
 		}
 
+		// Hora del susurro: cada 5 a 7 minutos, un minuto de oscuridad
+		// y niebla cerrada, con particulas de aura alrededor del jugador.
+		// Fuera del evento queda niebla suave permanente.
+		private void UpdateWhisperEvent(float dt)
+		{
+			this.m_whisperEventTimer -= dt;
+			if (this.m_whisperEventTimer <= 0f)
+			{
+				this.m_whisperEventActive = !this.m_whisperEventActive;
+				WhisperActive = this.m_whisperEventActive;
+				if (this.m_whisperEventActive)
+				{
+					this.m_whisperEventTimer = 60f;
+					this.DisplayWhisperMessage("10", new Color(190, 160, 230), -0.8f);
+				}
+				else
+				{
+					this.m_whisperEventTimer = this.m_random.Float(300f, 420f);
+					this.DisplayWhisperMessage("11", new Color(220, 190, 255), -0.4f);
+				}
+			}
+
+			float fogTarget = this.m_whisperEventActive ? 0.85f : 0.25f;
+			float skyTarget = this.m_whisperEventActive ? 0.12f : 0.3f;
+			if (this.m_subsystemWeather != null)
+			{
+				float fog = this.m_subsystemWeather.FogIntensity;
+				fog += MathUtils.Saturate(0.5f * dt) * (fogTarget - fog);
+				this.m_subsystemWeather.FogIntensity = fog;
+				this.m_subsystemWeather.FogProgress = fog;
+			}
+			if (this.m_subsystemSky != null)
+			{
+				float sky = this.m_subsystemSky.SkyLightIntensity;
+				sky += MathUtils.Saturate(0.5f * dt) * (skyTarget - sky);
+				this.m_subsystemSky.SkyLightIntensity = sky;
+			}
+
+			if (this.m_whisperEventActive && this.m_subsystemParticles != null && this.m_subsystemBodies != null)
+			{
+				this.m_whisperParticleTimer -= dt;
+				if (this.m_whisperParticleTimer <= 0f)
+				{
+					this.m_whisperParticleTimer = 1.5f;
+					foreach (ComponentBody body in this.m_subsystemBodies.Bodies)
+					{
+						ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
+						if (player == null)
+						{
+							continue;
+						}
+						TumbasMoradasParticleSystem system = new TumbasMoradasParticleSystem(TumbasMoradasParticleSystem.Mode.Aura);
+						system.FollowBody = body;
+						system.BoundingBox = body.BoundingBox;
+						system.Position = body.Position;
+						system.Duration = 1.5f;
+						this.m_subsystemParticles.AddParticleSystem(system, false);
+					}
+				}
+			}
+		}
+
+		private void DisplayWhisperMessage(string key, Color color, float pitch)
+		{
+			if (this.m_subsystemBodies == null)
+			{
+				return;
+			}
+			foreach (ComponentBody body in this.m_subsystemBodies.Bodies)
+			{
+				ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
+				if (player == null || player.ComponentGui == null)
+				{
+					continue;
+				}
+				player.ComponentGui.DisplaySmallMessage(
+					LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", key }),
+					color,
+					false,
+					true);
+				this.PlayPortalSound(body.Position, pitch);
+			}
+		}
+		private SubsystemParticles m_subsystemParticles;
+
+		private Random m_random = new Random();
+
+		private bool m_whisperEventActive;
+
+		private float m_whisperEventTimer = 240f;
+
+		private float m_whisperParticleTimer;
 		private SubsystemBodies m_subsystemBodies;
 
 		private SubsystemAudio m_subsystemAudio;
