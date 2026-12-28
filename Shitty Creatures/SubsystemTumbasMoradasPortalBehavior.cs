@@ -829,10 +829,16 @@ namespace Game
 			}
 			// El modo de juego es del mundo, no de cada carpeta: se sincroniza
 			// en cada cruce, si no las tumbas quedan en el modo de cuando se creo.
-			foreach (XElement gameMode in destinationNode.Descendants()
-				.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "GameMode").ToList())
+			XElement originGameMode = originNode.Descendants()
+				.FirstOrDefault(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "GameMode");
+			if (originGameMode != null)
 			{
-				XmlUtils.SetAttributeValue(gameMode, "Value", this.m_subsystemGameInfo.WorldSettings.GameMode.ToString());
+				string gameModeValue = XmlUtils.GetAttributeValue<string>(originGameMode, "Value", string.Empty);
+				foreach (XElement gameMode in destinationNode.Descendants()
+					.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "GameMode").ToList())
+				{
+					XmlUtils.SetAttributeValue(gameMode, "Value", gameModeValue);
+				}
 			}
 			foreach (XElement marker in destinationNode.Descendants()
 				.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "PlayerInTumbasMoradas").ToList())
