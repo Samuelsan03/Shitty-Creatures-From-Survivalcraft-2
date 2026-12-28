@@ -63,6 +63,22 @@ namespace Game
 			}
 		}
 
+		// Zonas por manchas: 0 marmol (entrada), 1 arcilla (cementerio),
+		// 2 basalto (zona dura). El ruido decide la mancha segun la posicion.
+		public static int GetTumbasMoradasZone(int x, int z)
+		{
+			float noise = SimplexNoise.OctavedNoise(x + 7777, z - 3333, 0.004f, 3, 2f, 0.5f, false);
+			if (noise < 0.38f)
+			{
+				return 1;
+			}
+			if (noise > 0.62f)
+			{
+				return 2;
+			}
+			return 0;
+		}
+
 		public static void GenerateTumbasMoradasBiome(TerrainChunk chunk)
 		{
 			int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
@@ -100,13 +116,12 @@ namespace Game
 					int topContents = Terrain.ExtractContents(chunk.GetCellValueFast(i, topY, j));
 					bool softSurface = topContents == GrassBlock.Index || topContents == DirtBlock.Index
 						|| topContents == SandBlock.Index || topContents == GravelBlock.Index || topContents == clayIndex;
-					if (softSurface)
+					int zone = GetTumbasMoradasZone(chunk.Origin.X + i, chunk.Origin.Y + j);
+					int zoneSurface = zone == 1 ? purpleClay : zone == 2 ? purpleBasalt : purpleMarble;
+					if (softSurface || BlocksManager.Blocks[topContents] is SnowBlock || BlocksManager.Blocks[topContents] is IceBlock)
 					{
-						chunk.SetCellValueFast(i, topY, j, purpleMarble);
-					}
-					else if (BlocksManager.Blocks[topContents] is SnowBlock || BlocksManager.Blocks[topContents] is IceBlock)
-					{
-						chunk.SetCellValueFast(i, topY, j, purpleBasalt);
+						chunk.SetCellValueFast(i, topY, j, zoneSurface);
+						softSurface = true;
 					}
 					for (int y = topY - 1; y >= topY - 2 && y >= 1; y--)
 					{
@@ -118,19 +133,19 @@ namespace Game
 					}
 					if (softSurface && topY + 1 < 255
 						&& Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j)) == 0
-						&& random.Float(0f, 1f) < 0.018f)
+						&& random.Float(0f, 1f) < (zone == 1 ? 0.045f : 0.018f))
 					{
 						int data = GravestoneBlock.SetVariant(GravestoneBlock.SetRotation(0, random.Int(0, 1)), random.Int(0, 7));
 						chunk.SetCellValueFast(i, topY + 1, j, Terrain.MakeBlockValue(gravestoneIndex, 0, data));
 					}
 					else if (softSurface && topY + 3 < 255
 						&& Terrain.ExtractContents(chunk.GetCellValueFast(i, topY + 1, j)) == 0
-						&& random.Float(0f, 1f) < 0.003f)
+						&& random.Float(0f, 1f) < (zone == 2 ? 0.008f : 0.003f))
 					{
-						int pillarHeight = random.Int(2, 3);
+						int pillarHeight = zone == 2 ? random.Int(3, 5) : random.Int(2, 3);
 						for (int y = topY + 1; y <= topY + pillarHeight; y++)
 						{
-							chunk.SetCellValueFast(i, y, j, purpleMarble);
+							chunk.SetCellValueFast(i, y, j, zoneSurface);
 						}
 					}
 				}
