@@ -892,7 +892,9 @@ namespace Game
 			ValuesDictionary gameInfoValues = new ValuesDictionary();
 			settings.Save(gameInfoValues, false);
 			gameInfoValues.SetValue<string>("WorldDirectoryName", directoryName);
-			gameInfoValues.SetValue<int>("WorldSeed", this.m_subsystemGameInfo.WorldSeed + 777);
+			// Semilla nueva en cada creacion, como al crear un mundo original.
+			// Antes era WorldSeed + 777 y al borrar la carpeta salia el mismo mundo.
+			gameInfoValues.SetValue<int>("WorldSeed", new Random().Int());
 			ValuesDictionary playersValues = new ValuesDictionary();
 			playersValues.SetValue<ValuesDictionary>("Players", new ValuesDictionary());
 			DatabaseObject databaseObject = DatabaseManager.GameDatabase.Database.FindDatabaseObject("GameProject", DatabaseManager.GameDatabase.ProjectTemplateType, true);
