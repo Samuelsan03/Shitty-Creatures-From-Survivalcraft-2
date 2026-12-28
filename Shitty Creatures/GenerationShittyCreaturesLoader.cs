@@ -319,98 +319,61 @@ namespace Game
 				}
 			}
 
-			// SEGUNDA PASADA: PAREDES DE ACANTILADOS
-
+			// SEGUNDA PASADA: TODO BLOQUE EXPUESTO
+			// Superficie, acantilado, techo y suelo de cavidad y cara del
+			// borde del chunk. Lo que no es terreno y esta expuesto se borra,
+			// salvo las lapidas de decoracion.
 			for (int i = 0; i < 16; i++)
 			{
 				for (int j = 0; j < 16; j++)
 				{
-					int topY = topHeights[i, j];
-
-					if (topY < 2)
-						continue;
-
-					int neighborMin = topY;
-
-					if (i > 0 && topHeights[i - 1, j] >= 0)
-						neighborMin = Math.Min(
-							neighborMin,
-							topHeights[i - 1, j]
-						);
-
-					if (i < 15 && topHeights[i + 1, j] >= 0)
-						neighborMin = Math.Min(
-							neighborMin,
-							topHeights[i + 1, j]
-						);
-
-					if (j > 0 && topHeights[i, j - 1] >= 0)
-						neighborMin = Math.Min(
-							neighborMin,
-							topHeights[i, j - 1]
-						);
-
-					if (j < 15 && topHeights[i, j + 1] >= 0)
-						neighborMin = Math.Min(
-							neighborMin,
-							topHeights[i, j + 1]
-						);
-
-					// Margen provisional en los bordes del chunk.
-					if (i == 0 || i == 15 || j == 0 || j == 15)
+					int zone = GetTumbasMoradasZone(chunk.Origin.X + i, chunk.Origin.Y + j);
+					int zoneSurface = zone == 1 ? purpleClay : zone == 2 ? purpleBasalt : purpleMarble;
+					for (int y = 1; y <= 254; y++)
 					{
-						neighborMin = Math.Min(neighborMin, topY - 24);
-					}
-
-					int zone = GetTumbasMoradasZone(
-						chunk.Origin.X + i,
-						chunk.Origin.Y + j
-					);
-
-					int zoneSurface = zone == 1
-						? purpleClay
-						: zone == 2
-							? purpleBasalt
-							: purpleMarble;
-
-					// Pintado vertical de las paredes expuestas.
-					for (int y = topY - 1; y > neighborMin && y >= 1; y--)
-					{
-						int contents = Terrain.ExtractContents(
-							chunk.GetCellValueFast(i, y, j)
-						);
-
-						if (contents == 0 || contents == 1)
+						if (y == topHeights[i, j])
+						{
 							continue;
-
+						}
+						int contents = Terrain.ExtractContents(chunk.GetCellValueFast(i, y, j));
+						if (contents == 0 || contents == 1)
+						{
+							continue;
+						}
 						Block block = BlocksManager.Blocks[contents];
-
 						if (block is WaterBlock || block is MagmaBlock)
 						{
 							chunk.SetCellValueFast(i, y, j, 0);
 							continue;
 						}
-
-						bool hard =
-							contents == graniteIndex ||
-							contents == sandstoneIndex ||
-							contents == cobblestoneIndex ||
-							contents == marbleIndex ||
-							contents == basaltIndex;
-
-						// Ruido 3D para las vetas de las paredes.
-						bool vein = hard &&
-							SimplexNoise.OctavedNoise(
-								chunk.Origin.X + i - s_tumbasMoradasZoneOffsetZ,
-								y,
-								chunk.Origin.Y + j + s_tumbasMoradasZoneOffsetX,
-								0.08f,
-								2,
-								2f,
-								0.5f,
-								false
-							) > 0.74f;
-
+						bool exposed = IsTumbasMoradasOpenCell(chunk, i - 1, y, j)
+							|| IsTumbasMoradasOpenCell(chunk, i + 1, y, j)
+							|| IsTumbasMoradasOpenCell(chunk, i, y - 1, j)
+							|| IsTumbasMoradasOpenCell(chunk, i, y + 1, j)
+							|| IsTumbasMoradasOpenCell(chunk, i, y, j - 1)
+							|| IsTumbasMoradasOpenCell(chunk, i, y, j + 1);
+						if (!exposed)
+						{
+							continue;
+						}
+						bool paintable = contents == 4
+							|| contents == GrassBlock.Index || contents == DirtBlock.Index
+							|| contents == SandBlock.Index || contents == GravelBlock.Index
+							|| contents == clayIndex || contents == graniteIndex
+							|| contents == sandstoneIndex || contents == cobblestoneIndex
+							|| contents == marbleIndex || contents == basaltIndex
+							|| block is SnowBlock || block is IceBlock;
+						if (!paintable)
+						{
+							if (contents != gravestoneIndex)
+							{
+								chunk.SetCellValueFast(i, y, j, 0);
+							}
+							continue;
+						}
+						bool hard = contents == graniteIndex || contents == sandstoneIndex
+							|| contents == cobblestoneIndex || contents == marbleIndex || contents == basaltIndex;
+						bool vein = hard && SimplexNoise.OctavedNoise(chunk.Origin.X + i - s_tumbasMoradasZoneOffsetZ, y, chunk.Origin.Y + j + s_tumbasMoradasZoneOffsetX, 0.08f, 2, 2f, 0.5f, false) > 0.74f;
 						if (!vein)
 						{
 							chunk.SetCellValueFast(i, y, j, zoneSurface);
@@ -1454,6 +1417,21 @@ namespace Game
 					SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 1, centerJ, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
 				}
 			}
+		}
+
+		private static bool IsTumbasMoradasOpenCell(TerrainChunk chunk, int x, int y, int z)
+		{
+			if (x < 0 || x > 15 || z < 0 || z > 15 || y < 1 || y > 254)
+			{
+				return true;
+			}
+			int contents = Terrain.ExtractContents(chunk.GetCellValueFast(x, y, z));
+			if (contents == 0)
+			{
+				return true;
+			}
+			Block block = BlocksManager.Blocks[contents];
+			return block is WaterBlock || block is MagmaBlock || !block.IsCollidable;
 		}
 	}
 }
