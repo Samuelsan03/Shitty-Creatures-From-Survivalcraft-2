@@ -198,6 +198,7 @@ namespace Game
 				{
 					this.m_subsystemSky.SkyLightIntensity = 0.3f;
 				}
+				this.UpdateZoneMessages(dt);
 			}
 
 			if (!this.m_checkedPlayerMarker)
@@ -1099,6 +1100,67 @@ namespace Game
 			}
 		}
 
+		private void UpdateZoneMessages(float dt)
+		{
+			this.m_zoneMessageTimer -= dt;
+			if (this.m_zoneMessageTimer > 0f)
+			{
+				return;
+			}
+			this.m_zoneMessageTimer = 1f;
+			if (this.m_subsystemBodies == null)
+			{
+				return;
+			}
+			foreach (ComponentBody body in this.m_subsystemBodies.Bodies)
+			{
+				ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
+				if (player == null || player.ComponentGui == null)
+				{
+					continue;
+				}
+				if (player.ComponentHealth != null && player.ComponentHealth.Health <= 0f)
+				{
+					continue;
+				}
+				float cooldown = 0f;
+				this.m_zoneMessageCooldowns.TryGetValue(player, out cooldown);
+				cooldown = Math.Max(0f, cooldown - 1f);
+				this.m_zoneMessageCooldowns[player] = cooldown;
+				Vector3 position = body.Position;
+				int zone = GenerationShittyCreaturesLoader.GetTumbasMoradasZone((int)Math.Floor(position.X), (int)Math.Floor(position.Z));
+				int lastZone;
+				if (this.m_lastZones.TryGetValue(player, out lastZone) && lastZone == zone)
+				{
+					continue;
+				}
+				this.m_lastZones[player] = zone;
+				if (cooldown > 0f)
+				{
+					continue;
+				}
+				this.m_zoneMessageCooldowns[player] = 15f;
+				if (zone == 1)
+				{
+					int clayIndex = BlocksManager.GetBlockIndex<ClayBlock>(false, false);
+					string clayName = BlocksManager.Blocks[clayIndex].GetDisplayName(base.SubsystemTerrain, Terrain.MakeBlockValue(clayIndex));
+					player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "8" }), clayName), new Color(220, 190, 255), false, true);
+				}
+				else if (zone == 2)
+				{
+					int basaltIndex = BlocksManager.GetBlockIndex<BasaltBlock>(false, false);
+					string basaltName = BlocksManager.Blocks[basaltIndex].GetDisplayName(base.SubsystemTerrain, Terrain.MakeBlockValue(basaltIndex));
+					player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "9" }), basaltName), new Color(190, 160, 230), false, true);
+				}
+				else
+				{
+					int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
+					string marbleName = BlocksManager.Blocks[marbleIndex].GetDisplayName(base.SubsystemTerrain, Terrain.MakeBlockValue(marbleIndex));
+					player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "7" }), marbleName), new Color(235, 220, 255), false, true);
+				}
+			}
+		}
+
 		private SubsystemBodies m_subsystemBodies;
 
 		private SubsystemAudio m_subsystemAudio;
@@ -1146,5 +1208,13 @@ namespace Game
 
 		private HashSet<ComponentPlayer> m_arrivedOnce
 			= new HashSet<ComponentPlayer>();
+
+		private float m_zoneMessageTimer = 9f;
+
+		private Dictionary<ComponentPlayer, int> m_lastZones
+			= new Dictionary<ComponentPlayer, int>();
+
+		private Dictionary<ComponentPlayer, float> m_zoneMessageCooldowns
+			= new Dictionary<ComponentPlayer, float>();
 	}
 }
