@@ -1322,12 +1322,27 @@ namespace Game
 						SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 1, centerJ + dz, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
 					}
 				}
-				// Lapidas al fondo de la camara y charco al centro.
+				// Lapidas al fondo de la camara, la del centro es la guardiana,y charco al centro.
 				for (int dx = -2; dx <= 2; dx += 2)
 				{
-					SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY - 3, centerJ - 2, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
+					SetTumbasMoradasStructureCell(
+						chunk,
+						centerI + dx,
+						baseY - 3,
+						centerJ - 2,
+						dx == 0
+							? MakeTumbasMoradasGuardianTomb(structureRandom)
+							: MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom)
+					);
 				}
-				SetTumbasMoradasStructureCell(chunk, centerI, baseY - 3, centerJ, Terrain.MakeBlockValue(poolIndex));
+
+				SetTumbasMoradasStructureCell(
+					chunk,
+					centerI,
+					baseY - 3,
+					centerJ,
+					Terrain.MakeBlockValue(poolIndex)
+				);
 			}
 			else if (zone == 2)
 			{
@@ -1364,7 +1379,12 @@ namespace Game
 					}
 				}
 				SetTumbasMoradasStructureCell(chunk, centerI, baseY + 2, centerJ, purpleMarble);
-				SetTumbasMoradasStructureCell(chunk, centerI, baseY + 3, centerJ, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
+				SetTumbasMoradasStructureCell(
+	chunk,
+	centerI,
+	baseY + 3,
+	centerJ,
+	MakeTumbasMoradasGuardianTomb(structureRandom));
 				for (int dx = -2; dx <= 2; dx += 4)
 				{
 					for (int dz = -2; dz <= 2; dz += 4)
@@ -1411,7 +1431,12 @@ namespace Game
 					}
 				}
 				SetTumbasMoradasStructureCell(chunk, centerI, baseY + 1, centerJ, purpleBasalt);
-				SetTumbasMoradasStructureCell(chunk, centerI, baseY + 2, centerJ, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
+				SetTumbasMoradasStructureCell(
+	chunk,
+	centerI,
+	baseY + 2,
+	centerJ,
+	MakeTumbasMoradasGuardianTomb(structureRandom));
 				for (int dx = -2; dx <= 2; dx += 4)
 				{
 					SetTumbasMoradasStructureCell(chunk, centerI + dx, baseY + 1, centerJ, MakeTumbasMoradasGravestone(gravestoneIndex, structureRandom));
@@ -1432,6 +1457,15 @@ namespace Game
 			}
 			Block block = BlocksManager.Blocks[contents];
 			return block is WaterBlock || block is MagmaBlock || !block.IsCollidable;
+		}
+
+		// Tumba central de la estructura: mismo bloque que pone El Senor,
+		// marcado con el bit 16 para que al romperse suelte loot e invoque
+		// al guardian de la zona. Las de El Senor no llevan la marca.
+		private static int MakeTumbasMoradasGuardianTomb(Random random)
+		{
+			int data = TumbaMoradaBlock.SetVariant(TumbaMoradaBlock.SetRotation(0, random.Int(0, 1)), random.Int(0, 3)) | 16;
+			return Terrain.MakeBlockValue(TumbaMoradaBlock.Index, 0, data);
 		}
 	}
 }
