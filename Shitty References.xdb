@@ -126,14 +126,10 @@
   <Parameter Name="Class" Guid="c13e7cd0-4d21-44b4-9bd2-112b732eace2" Value="Game.ComponentFarmerBehavior" Type="string" />
 </ComponentTemplate>
 
-    <ComponentTemplate Name="Aimep3Evolution" Description="Controla la evolución de Aimep3 al comer pan" Guid="e57be29f-3831-4d9e-86e7-967b10eaf218" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
-  <Parameter Name="Class" Guid="3fd9345c-4c19-4e8c-aa60-a5c5b169758b" Value="Game.ComponentAimep3Evolution" Type="string" />
+    <ComponentTemplate Name="Aimep3EvolutionBehavior" Description="Controla la evolución de Aimep3 al comer pan" Guid="e57be29f-3831-4d9e-86e7-967b10eaf218" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+  <Parameter Name="Class" Guid="3fd9345c-4c19-4e8c-aa60-a5c5b169758b" Value="Game.ComponentAimep3EvolutionBehavior" Type="string" />
   <Parameter Name="MaxEvolutionLevel" Description="Número máximo de evoluciones permitidas" Guid="79b96919-f29d-45d9-8e65-729e6edea74e" Value="10" Type="int" />
   <Parameter Name="EvolutionMultiplier" Description="Factor multiplicador para ataque y resistencia (ej: 1.5 = +50%)" Guid="dca9d332-3b07-4e9b-b4d8-19da134f4c1f" Value="1.5" Type="float" />
-  <Parameter Name="FireDuration" Description="Duración base del fuego en segundos al nivel 1 (escala con evolución)" Guid="7524e510-ef8f-4bb5-890b-3b38859a053f" Value="12" Type="float" />
-  <Parameter Name="BurnRadius" Description="Radio único del área de fuego en bloques" Guid="e8c9a999-b2d0-4d53-a967-ec30f92d6fe8" Value="50" Type="float" />
-  <Parameter Name="BurnProbability" Description="Probabilidad de quemar a cada criatura dentro del radio (0.0 a 1.0)" Guid="5bd31f53-2442-4b00-aa8c-259400f96d8a" Value="0.5" Type="float" />
-  <Parameter Name="FireCooldown" Description="Cooldown en segundos entre cada ráfaga de fuego" Guid="a3beddac-6999-4dc1-a88b-3860d8722a65" Value="30" Type="float" />
 </ComponentTemplate>
 
     <ComponentTemplate Name="CollectPickableBehavior" Description="Comportamiento para recolectar objetos por categoría con probabilidad" Guid="f71c13fd-9888-4e95-9ac2-72e48fe84397" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
@@ -187,13 +183,6 @@
           <Parameter Name="StubbornEndTime" Description="Time when stubborn behavior ends" Guid="c6c49f05-d592-48f5-89d6-caf15c970d60" Value="0" Type="double" />
         </ComponentTemplate>
 
-    <ComponentTemplate Name="Teleport" Description="Allows a creature to teleport near its target when the distance becomes too large." Guid="e37b81d3-464f-4ec5-9462-14392c30450f" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
-  <Parameter Name="Class" Guid="690f56dc-ba67-4b92-8780-a55f5514db15" Value="Game.Teleport" Type="string" />
-  <Parameter Name="TeleportationDistance" Description="Minimum distance from the target before teleportation can occur." Guid="9b438247-0aeb-4342-8401-378d51182986" Value="15" Type="float" />
-  <Parameter Name="TeleportationCooldown" Description="Time in seconds before another teleport can occur." Guid="5b0c5ac5-130e-4c0b-a1ef-99789e0c3bb6" Value="5" Type="float" />
-  <Parameter Name="DisappearanceTime" Description="Duration in seconds the creature remains vanished." Guid="1f9780a0-aba9-4564-8340-52756e8652c2" Value="0.75" Type="float" />
-</ComponentTemplate>
-
     <ComponentTemplate Name="CreatureClothing" Description="Handles clothes worn by creatures" Guid="c1965be4-62ff-42f9-90e6-4e12b4d9a3af" InheritanceParent="b05700ed-7e4e-4679-98f5-b597f421496b">
   <Parameter Name="Class" Guid="dbbfd94b-2a9e-45bd-81c0-7a2b6dbb06ec" Value="Game.ComponentCreatureClothing" Type="string"/>
   <Parameter Name="SkinTextureName" Guid="6e885186-3281-449e-8628-c134ea49931c" Value="DefaultSkin" Type="string" Description="Name of the skin texture to use for this creature. Default: DefaultSkin"/>
@@ -208,14 +197,6 @@
     <ComponentTemplate Name="VehicleInventory" Description="Inventory for vehicles" Guid="87078009-8f4b-4324-9632-544521eec907" InheritanceParent="81a44c6a-c30a-4f53-8d64-0c30aabab8f9">
     <Parameter Name="SlotsCount" Guid="f3d042c1-d140-48c8-a472-dd45d183734f" Value="16" Type="int" />
     <Parameter Name="Class" Guid="6baf2dab-d2e1-46df-97f8-00d547d3c198" Value="Game.ComponentVehicleInventory" Type="string" />
-</ComponentTemplate>
-
-    <ComponentTemplate Name="Healing" Description="Comportamiento que permite a una criatura curarse a sí misma o a sus compañeros de manada" Guid="70bc630d-3fd9-4ced-ae74-27ac1da95fba" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
-  <Parameter Name="Class" Guid="4c01dad9-a210-4e61-9fdd-af7269026355" Value="Game.Healing" Type="string"/>
-  <Parameter Name="SelfHealing" Description="Si la criatura puede curarse a sí misma cuando está herida. Al activarse, la criatura se detiene, adopta la pose de lanzamiento y emite partículas rojas mientras se regenera" Guid="cd1255b9-ae1f-405b-b27c-f06a9e2b2c1b" Value="false" Type="bool"/>
-  <Parameter Name="HealCreatures" Description="Si la criatura puede curar a sus compañeros de manada cuando están heridos. Al activarse, la criatura se detiene, mira al aliado y emite partículas rojas mientras lo cura" Guid="bc2a8edb-7c26-44df-8ff9-ec580304a9d4" Value="false" Type="bool"/>
-  <Parameter Name="Probability" Description="Probabilidad de que la criatura intente curarse o curar a un compañero cuando las condiciones se cumplen, 0 a 1" Guid="214307a3-d8a8-4123-a933-56994e74a336" Value="0.5" Type="float"/>
-  <Parameter Name="CureDiseases" Description="If true, also cures flu and poison before restoring health" Guid="5699c149-0f80-4c06-951a-c9814d7d89aa" Value="false" Type="bool"/>
 </ComponentTemplate>
 
     <ComponentTemplate Name="NewFlyAwayBehavior" Description="Comportamiento nulo. El bicho no huye por nada." Guid="a1cca7f2-9a15-4a07-9ab7-31bda890427e" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
