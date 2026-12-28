@@ -32,6 +32,7 @@ namespace Game
 
 		protected float m_animationTime;
 
+
 		public override void Update(float dt)
 		{
 			m_animationTime += dt;
