@@ -76,6 +76,7 @@ namespace Game
 			this.m_subsystemPickables = base.Project.FindSubsystem<SubsystemPickables>(true);
 
 			this.m_originWorldName = valuesDictionary.GetValue<string>("OriginWorldName", string.Empty);
+			this.m_playerInTumbasMoradas = valuesDictionary.GetValue<bool>("PlayerInTumbasMoradas", false);
 			if (!string.IsNullOrEmpty(s_pendingOriginWorldName))
 			{
 				this.m_originWorldName = s_pendingOriginWorldName;
@@ -117,6 +118,7 @@ namespace Game
 			}
 			valuesDictionary.SetValue<string>("OriginalCenters", string.Join(";", entries));
 			valuesDictionary.SetValue<string>("OriginWorldName", this.m_originWorldName ?? string.Empty);
+			valuesDictionary.SetValue<bool>("PlayerInTumbasMoradas", this.m_playerInTumbasMoradas);
 		}
 
 		private bool IsRelevantValue(int value)
@@ -721,37 +723,17 @@ namespace Game
 		{
 			if (this.m_subsystemGameInfo == null
 				|| this.m_subsystemGameInfo.DirectoryName.EndsWith(TumbasMoradasFolderName)
+				|| !this.m_playerInTumbasMoradas
 				|| s_pendingArrival
 				|| this.m_subsystemPlayers == null || this.m_subsystemPlayers.ComponentPlayers.Count == 0)
 			{
 				return;
 			}
 			string currentDirectory = this.m_subsystemGameInfo.DirectoryName;
-			string markerPath = Storage.CombinePaths(new string[] { currentDirectory, "TumbasMoradasPlayer.txt" });
 			string destinationDirectory = Storage.CombinePaths(new string[] { currentDirectory, TumbasMoradasFolderName });
-			if (!Storage.FileExists(markerPath)
-				|| !Storage.FileExists(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" })))
+			if (!Storage.FileExists(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" })))
 			{
 				return;
-			}
-			int x = 0;
-			int y = 70;
-			int z = 0;
-			using (Stream markerStream = Storage.OpenFile(markerPath, OpenFileMode.Read))
-			{
-				byte[] markerBytes = new byte[markerStream.Length];
-				markerStream.Read(markerBytes, 0, markerBytes.Length);
-				if (markerBytes.Length == 0)
-				{
-					return;
-				}
-				string[] parts = System.Text.Encoding.UTF8.GetString(markerBytes).Split(',');
-				if (parts.Length == 3)
-				{
-					int.TryParse(parts[0], out x);
-					int.TryParse(parts[1], out y);
-					int.TryParse(parts[2], out z);
-				}
 			}
 			WorldInfo destinationInfo = WorldsManager.GetWorldInfo(destinationDirectory);
 			if (destinationInfo == null)
@@ -788,6 +770,7 @@ namespace Game
 				return;
 			}
 
+			this.m_playerInTumbasMoradas = entering;
 			GameManager.SaveProject(true, false);
 			XElement originNode = WorldsManager.GetProjectNode(originInfo);
 			XElement destinationNode = WorldsManager.GetProjectNode(destinationInfo);
@@ -849,23 +832,10 @@ namespace Game
 				XmlUtils.SaveXmlToStream(destinationNode, stream, null, true);
 			}
 
-			// Marca de donde quedaste: si te sales estando en las tumbas,
-			// al entrar al mundo se reabre en las tumbas, no en el normal.
-			string markerPath = Storage.CombinePaths(new string[] { originDirectory, "TumbasMoradasPlayer.txt" });
-			if (entering)
+			foreach (XElement marker in destinationNode.Descendants()
+				.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "PlayerInTumbasMoradas").ToList())
 			{
-				using (Stream markerStream = Storage.OpenFile(markerPath, OpenFileMode.Create))
-				{
-					byte[] markerBytes = System.Text.Encoding.UTF8.GetBytes(
-						x.ToString(CultureInfo.InvariantCulture) + "," + y.ToString(CultureInfo.InvariantCulture) + "," + z.ToString(CultureInfo.InvariantCulture));
-					markerStream.Write(markerBytes, 0, markerBytes.Length);
-				}
-			}
-			else if (Storage.FileExists(markerPath))
-			{
-				using (Stream markerStream = Storage.OpenFile(markerPath, OpenFileMode.Create))
-				{
-				}
+				XmlUtils.SetAttributeValue(marker, "Value", entering ? "true" : "false");
 			}
 			s_pendingArrival = true;
 			s_pendingHoldTimer = 0.3f;
@@ -1118,6 +1088,7 @@ namespace Game
 
 		private float m_scanTimer;
 		private bool m_checkedPlayerMarker;
+		private bool m_playerInTumbasMoradas;
 
 		private bool m_changingPool;
 
