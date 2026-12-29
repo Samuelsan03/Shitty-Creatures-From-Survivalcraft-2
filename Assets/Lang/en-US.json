@@ -1138,8 +1138,8 @@
     "13": "Smashed by Gumdramon's Ran-gum Break",
     "14": "Crushed by Gumdramon's Jacked Hammer",
     "15": "Burned by Gumdramon's Fire Vortex",
-    "16": "was burned by BetelGammamon Sol Blow",
-    "17": "was burned by BetelGammamon Sol Shot",
+    "16": "Burned by BetelGammamon's Sol Blow",
+    "17": "Burned by BetelGammamon's Sol Shot",
     "18": "Pummeled by Gaomon's Gao Rush",
     "19": "Spun by Gaomon's Double Backhand",
     "20": "Launched by Gaomon's Rolling Upper",
@@ -1148,7 +1148,12 @@
     "23": "Pecked by Hawkmon's Beak Pecker",
     "24": "Sliced by Hawkmon's Feather Slash",
     "25": "Burned by Gabumon's Petit Fire",
-    "26": "Gored by Gabumon's Horn Attack"
+    "26": "Gored by Gabumon's Horn Attack",
+    "27": "Kicked by Impmon's Dadadada Kick",
+    "28": "Lured by Impmon's Dark Song",
+    "29": "Frozen by Impmon's Night of Blizzard",
+    "30": "Slashed by Hawkmon's Loop the Hawk",
+    "31": "Burned by Gabumon's Blue Cyclone"
   },
   "ComponentFirearmsShooters": {
     "0": "HEALED!",
