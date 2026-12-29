@@ -10,7 +10,10 @@ namespace Game
 		{
 			None,
 			NightOfFire,
-			Summon
+			Summon,
+			DadadadaKick,
+			DarkSong,
+			NightOfBlizzard
 		}
 
 		public ImpmonMove Move { get; set; }
@@ -79,6 +82,27 @@ namespace Game
 					m_toGenerate = 24;
 					m_baseSize = 0.55f;
 					m_speed = 3f;
+					break;
+				case ImpmonMove.DadadadaKick:
+					// Pataditas rapidas: morado oscuro, chiquitas.
+					Tint = new Color(160, 60, 220, 255);
+					m_toGenerate = 10;
+					m_baseSize = 0.35f;
+					m_speed = 3.5f;
+					break;
+				case ImpmonMove.DarkSong:
+					// Nube de oscuridad del grito: grande y lenta.
+					Tint = new Color(60, 0, 90, 255);
+					m_toGenerate = 22;
+					m_baseSize = 0.6f;
+					m_speed = 2f;
+					break;
+				case ImpmonMove.NightOfBlizzard:
+					// Fragmentos de hielo oscuro: celeste hielo.
+					Tint = new Color(120, 200, 255, 255);
+					m_toGenerate = 16;
+					m_baseSize = 0.4f;
+					m_speed = 3.5f;
 					break;
 				default:
 					Tint = Color.White;
@@ -159,6 +183,14 @@ namespace Game
 					{
 						int pick = m_random.Int(0, 2);
 						particle.Color = pick == 0 ? new Color(255, 120, 0, 255) : pick == 1 ? new Color(120, 200, 255, 255) : Color.White;
+					}
+					else if (Move == ImpmonMove.DarkSong)
+					{
+						particle.Color = m_random.Bool() ? new Color(20, 0, 35, 255) : Tint;
+					}
+					else if (Move == ImpmonMove.NightOfBlizzard)
+					{
+						particle.Color = m_random.Bool() ? Color.White : Tint;
 					}
 					else
 					{
