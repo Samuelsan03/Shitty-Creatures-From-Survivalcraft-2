@@ -172,6 +172,8 @@ namespace Game
 
 		private BetelGammamonHitParticleSystem.BetelMove m_betelCurrentMove;
 		private float m_betelMoveTime;
+		// Perfil canon: el poder se duplica segun sube su emocion. No es tercera tecnica.
+		private float m_betelEmotion;
 		private float m_betelNextHitTime;
 		private int m_solBlowHitsLeft;
 		private bool m_betelMoveHitDone;
@@ -672,6 +674,7 @@ namespace Game
 			{
 				if (m_solBlowCooldown > 0f) m_solBlowCooldown -= dt;
 				if (m_solShotCooldown > 0f) m_solShotCooldown -= dt;
+				if (m_betelEmotion > 0f) m_betelEmotion = Math.Max(0f, m_betelEmotion - dt * 0.04f);
 
 				if (m_betelCurrentMove != BetelGammamonHitParticleSystem.BetelMove.None)
 				{
@@ -1620,8 +1623,9 @@ namespace Game
 				return;
 			}
 
-			// Menos fuerte que Sol Blow, por canon.
-			float finalDamage = CalcDamage(0.22f, target) * m_random.Float(0.9f, 1.1f);
+			// Menos fuerte que Sol Blow, por canon. Emocion: hasta x2.
+			float finalDamage = CalcDamage(0.22f, target) * (1f + m_betelEmotion) * m_random.Float(0.9f, 1.1f);
+			m_betelEmotion = Math.Min(1f, m_betelEmotion + 0.3f);
 			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(BetelGammamonHitParticleSystem.BetelMove.SolShot));
 
 			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
@@ -1649,7 +1653,9 @@ namespace Game
 
 			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
 			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
-			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+			// Emocion: cada golpe que conecta la sube, daño hasta x2.
+			float finalDamage = CalcDamage(damage, target) * (1f + m_betelEmotion) * m_random.Float(0.9f, 1.1f);
+			m_betelEmotion = Math.Min(1f, m_betelEmotion + 0.2f);
 
 			if (target.ComponentHealth != null)
 			{
