@@ -701,6 +701,27 @@ namespace Game
 			m_rkBodyYawOffset = 0f;
 		}
 
+		// Snap comun para poses Digimon: sin esto el suavizado de Update()
+		// se come la pose porque los movimientos duran 0.4-0.55s.
+		// Igual que Veemon y Rocket Knight. Pitch negativo = adelante.
+		private void ApplyDigimonPoseSnap(Vector2 hand1, Vector2 hand2, Vector2 leg1, Vector2 leg2, Vector2 head, float pitch, float yOffset, float roll, float yaw)
+		{
+			m_targetHandAngles1 = hand1;
+			m_targetHandAngles2 = hand2;
+			m_targetLegAngles1 = leg1;
+			m_targetLegAngles2 = leg2;
+			m_targetHeadAngles = head;
+			this.m_handAngles1 = hand1;
+			this.m_handAngles2 = hand2;
+			this.m_legAngles1 = leg1;
+			this.m_legAngles2 = leg2;
+			this.m_headAngles = head;
+			m_rkBodyPitchTarget = pitch;
+			m_rkBodyYOffsetTarget = yOffset;
+			m_rkBodyRoll = roll;
+			m_rkBodyYawOffset = yaw;
+		}
+
 		private void ApplyAgumonPose()
 		{
 			if (m_digimonBehavior == null) return;
@@ -708,35 +729,87 @@ namespace Game
 			if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.None) return;
 
 			float p = m_digimonBehavior.AgumonMoveProgress;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.25f, 0.12f);
+			Vector2 leg2 = new Vector2(-0.25f, -0.12f);
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float yOffset = 0f;
+			float roll = 0f;
+			float yaw = 0f;
 
 			if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.BabyFlame)
 			{
-				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0f, 0.1f);
-				m_targetLegAngles2 = new Vector2(0f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+				// Baby Flame sale de la BOCA a 0.18s de 0.45s, p = 0.4.
+				// Inhala cabeza atras, escupe cabeza y cuerpo adelante. Manos atras.
+				if (p < 0.4f)
+				{
+					float t = p / 0.4f;
+					head = new Vector2(MathUtils.Lerp(0.1f, 0.45f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.18f, t);
+					hand1 = new Vector2(MathUtils.Lerp(0f, -0.6f, t), 0.4f);
+					hand2 = new Vector2(MathUtils.Lerp(0f, -0.6f, t), -0.4f);
+					yOffset = MathUtils.Lerp(0f, -0.05f, t);
+				}
+				else
+				{
+					float t = (p - 0.4f) / 0.6f;
+					head = new Vector2(MathUtils.Lerp(-0.35f, -0.05f, t) + MathF.Sin(p * 40f) * 0.03f * (1f - t), 0f);
+					pitch = MathUtils.Lerp(-0.38f, -0.05f, t);
+					hand1 = new Vector2(MathUtils.Lerp(-0.7f, -0.1f, t), 0.4f);
+					hand2 = new Vector2(MathUtils.Lerp(-0.7f, -0.1f, t), -0.4f);
+					leg1 = new Vector2(0.4f, 0.12f);
+					leg2 = new Vector2(-0.35f, -0.12f);
+				}
 			}
 			else if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.SharpClaw)
 			{
-				float cycle = MathF.Sin(p * 12.566f);
-				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0f, 0.1f);
-				m_targetLegAngles2 = new Vector2(0f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+				// Sharp Claw: 3 zarpazos alternados, golpes a p = 0.1, 0.4 y 0.7.
+				// Garra que pega cruza hacia adentro, no molino como Veemon.
+				float angle = (p - 0.1f) * 10.472f + 1.571f;
+				float sin = MathF.Sin(angle);
+				float envelope = MathUtils.Saturate(p * 10f) * MathUtils.Saturate((1f - p) * 5f);
+				hand1 = new Vector2(sin * 1.5f * envelope, 0.5f - MathUtils.Saturate(sin) * 0.4f);
+				hand2 = new Vector2(-sin * 1.5f * envelope, -0.5f + MathUtils.Saturate(-sin) * 0.4f);
+				leg1 = new Vector2(-sin * 0.4f * envelope, 0.12f);
+				leg2 = new Vector2(sin * 0.4f * envelope, -0.12f);
+				head = new Vector2(-0.18f, 0f);
+				pitch = -0.3f * envelope;
+				yaw = sin * 0.22f * envelope;
+				roll = sin * 0.1f * envelope;
 			}
 			else if (m_digimonBehavior.CurrentAgumonMove == AgumonHitParticleSystem.AgumonMove.ClawUppercut)
 			{
-				float up = p < 0.37f ? MathUtils.Lerp(-0.8f, 1.6f, p / 0.37f) : 1.6f;
-				m_targetHandAngles1 = new Vector2(up, 0.2f);
-				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
-				m_targetLegAngles1 = new Vector2(0.4f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.2f, 0f);
+				// Claw Uppercut de fuego: golpe a 0.15s de 0.4s, p = 0.375.
+				// Agachado con garra abajo, sube de golpe hasta arriba.
+				if (p < 0.375f)
+				{
+					float t = p / 0.375f;
+					float e = t * t;
+					hand1 = new Vector2(MathUtils.Lerp(-0.9f, 2.3f, e), 0.25f);
+					hand2 = new Vector2(-0.6f, -0.4f);
+					leg1 = new Vector2(MathUtils.Lerp(0.6f, 0.35f, e), 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(-0.4f, -0.2f, e), -0.12f);
+					head = new Vector2(MathUtils.Lerp(-0.3f, 0.25f, e), 0f);
+					pitch = MathUtils.Lerp(-0.45f, 0.28f, e);
+					yOffset = MathUtils.Lerp(-0.12f, 0.14f, e);
+					yaw = MathUtils.Lerp(-0.2f, 0.2f, e);
+				}
+				else
+				{
+					float t = (p - 0.375f) / 0.625f;
+					hand1 = new Vector2(MathUtils.Lerp(2.3f, 0.2f, t), 0.3f);
+					hand2 = new Vector2(MathUtils.Lerp(-0.6f, -0.1f, t), -0.35f);
+					head = new Vector2(MathUtils.Lerp(0.25f, 0f, t), 0f);
+					pitch = MathUtils.Lerp(0.28f, 0f, t);
+					yOffset = MathUtils.Lerp(0.14f, 0f, t);
+					yaw = MathUtils.Lerp(0.2f, 0f, t);
+				}
 			}
-		}
 
+			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
+		}
 		private void ApplyShoutmonPose()
 		{
 			if (m_digimonBehavior == null) return;
@@ -744,39 +817,99 @@ namespace Game
 			if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.None) return;
 
 			float p = m_digimonBehavior.ShoutmonMoveProgress;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.3f, 0.12f);
+			Vector2 leg2 = new Vector2(-0.3f, -0.12f);
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float yOffset = 0f;
+			float roll = 0f;
+			float yaw = 0f;
 
+			// Sin mic, como ya esta en tu Behavior: nada de agarrar baston invisible.
+			// Caminar/pegar vanilla quedan intactos cuando CurrentMove es None:
+			// la pose solo reemplaza durante la tecnica y con snap, igual que Veemon.
 			if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii)
 			{
-				// Mano adelante tirando bola, cabeza un poco atras. Sin mic.
-				float throwArm = p < 0.4f ? MathUtils.Lerp(-0.8f, 1.5f, p / 0.4f) : 1.5f;
-				m_targetHandAngles1 = new Vector2(throwArm, 0.2f);
-				m_targetHandAngles2 = new Vector2(-0.4f, -0.2f);
-				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.2f, 0f);
+				// Rock Damashii: crea la bola de fuego en la mano y la tira como fastball.
+				// Sale a 0.18s de 0.45s, p = 0.4. Mano arriba atras cargando, tira adelante.
+				if (p < 0.4f)
+				{
+					float t = p / 0.4f;
+					hand1 = new Vector2(MathUtils.Lerp(0.6f, 2.6f, t), 0.45f);
+					hand2 = new Vector2(MathUtils.Lerp(0f, 0.7f, t), -0.35f);
+					leg1 = new Vector2(MathUtils.Lerp(0.3f, -0.35f, t), 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(-0.3f, 0.45f, t), -0.12f);
+					head = new Vector2(MathUtils.Lerp(0f, 0.25f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.15f, t);
+					yaw = MathUtils.Lerp(0f, -0.35f, t);
+					yOffset = MathUtils.Lerp(0f, 0.04f, t);
+				}
+				else
+				{
+					float t = (p - 0.4f) / 0.6f;
+					float throwArm = t < 0.25f ? MathUtils.Lerp(2.6f, 1.4f, t / 0.25f) : MathUtils.Lerp(1.4f, 0.2f, (t - 0.25f) / 0.75f);
+					hand1 = new Vector2(throwArm, 0.25f);
+					hand2 = new Vector2(MathUtils.Lerp(0.7f, -0.6f, MathUtils.Saturate(t * 3f)), -0.45f);
+					leg1 = new Vector2(0.55f, 0.12f);
+					leg2 = new Vector2(-0.4f, -0.12f);
+					head = new Vector2(MathUtils.Lerp(-0.25f, -0.05f, t), 0f);
+					pitch = MathUtils.Lerp(-0.35f, -0.05f, t);
+					yaw = MathUtils.Lerp(0.3f, 0f, t);
+				}
 			}
 			else if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher)
 			{
-				// Grito: pecho abierto, manos al pecho luego adelante, cabeza atras. Sin mic.
-				float shout = p < 0.37f ? MathUtils.Lerp(0.2f, 1.4f, p / 0.37f) : 1.4f;
-				m_targetHandAngles1 = new Vector2(shout, 0.6f);
-				m_targetHandAngles2 = new Vector2(shout, -0.6f);
-				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.4f, 0f);
+				// Soul Crusher sin mic: carga la emocion en el pecho y la suelta golpeando.
+				// Golpe a 0.15s de 0.4s, p = 0.375, con impulso adelante del Behavior.
+				// Antes quedaba congelado en 1.4. Ahora inhala pecho abierto y empuja.
+				if (p < 0.375f)
+				{
+					float t = p / 0.375f;
+					hand1 = new Vector2(MathUtils.Lerp(0.8f, 0.3f, t), MathUtils.Lerp(0.3f, 0.85f, t));
+					hand2 = new Vector2(MathUtils.Lerp(0.8f, 0.3f, t), MathUtils.Lerp(-0.3f, -0.85f, t));
+					head = new Vector2(MathUtils.Lerp(0f, 0.45f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.25f, t);
+					yOffset = MathUtils.Lerp(0f, 0.05f, t);
+					leg1 = new Vector2(0.35f, 0.15f);
+					leg2 = new Vector2(-0.35f, -0.15f);
+				}
+				else
+				{
+					float t = (p - 0.375f) / 0.625f;
+					float push = t < 0.3f ? MathUtils.Lerp(0.3f, 1.55f, t / 0.3f) : MathUtils.Lerp(1.55f, 0.2f, (t - 0.3f) / 0.7f);
+					float wide = t < 0.3f ? MathUtils.Lerp(0.85f, 0.25f, t / 0.3f) : 0.3f;
+					hand1 = new Vector2(push, wide);
+					hand2 = new Vector2(push, -wide);
+					head = new Vector2(MathUtils.Lerp(-0.35f, -0.05f, t), 0f);
+					pitch = MathUtils.Lerp(-0.55f, -0.05f, t);
+					yOffset = MathUtils.Lerp(-0.06f, 0f, t);
+					leg1 = new Vector2(0.65f, 0.12f);
+					leg2 = new Vector2(-0.5f, -0.12f);
+				}
 			}
 			else if (m_digimonBehavior.CurrentShoutmonMove == ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker)
 			{
-				// Molino con los 2 puños, sin baston. Igual idea que BoomBoom.
-				float cycle = MathF.Sin(p * 12.566f);
-				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0f, 0.1f);
-				m_targetLegAngles2 = new Vector2(0f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+				// Rowdy Rocker sin mic: no molino de Veemon. Son barridos anchos
+				// alternados con todo el cuerpo girando, como pegar con baston
+				// pero sin baston. Golpes a p = 0.1, 0.4 y 0.7.
+				float angle = (p - 0.1f) * 10.472f + 1.571f;
+				float sin = MathF.Sin(angle);
+				float envelope = MathUtils.Saturate(p * 10f) * MathUtils.Saturate((1f - p) * 5f);
+				hand1 = new Vector2(sin * 1.65f * envelope, 0.85f - MathUtils.Saturate(sin) * 0.45f);
+				hand2 = new Vector2(-sin * 1.65f * envelope, -0.85f + MathUtils.Saturate(-sin) * 0.45f);
+				leg1 = new Vector2(-sin * 0.5f * envelope, 0.15f);
+				leg2 = new Vector2(sin * 0.5f * envelope, -0.15f);
+				head = new Vector2(-0.2f, -sin * 0.2f * envelope);
+				pitch = -0.35f * envelope;
+				yaw = sin * 0.45f * envelope;
+				roll = sin * 0.2f * envelope;
+				yOffset = Math.Abs(sin) * 0.05f * envelope;
 			}
-		}
 
+			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
+		}
 		private void ApplyGuilmonPose()
 		{
 			if (m_digimonBehavior == null) return;
@@ -784,38 +917,97 @@ namespace Game
 			if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.None) return;
 
 			float p = m_digimonBehavior.GuilmonMoveProgress;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.3f, 0.12f);
+			Vector2 leg2 = new Vector2(-0.3f, -0.12f);
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float yOffset = 0f;
+			float roll = 0f;
+			float yaw = 0f;
 
 			if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.PyroSphere)
 			{
-				// Boca adelante, manos atras. Igual idea que BabyFlame.
-				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0f, 0.1f);
-				m_targetLegAngles2 = new Vector2(0f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+				// Pyro Sphere sale de la BOCA a 0.18s de 0.45s, p = 0.4.
+				// Mas pesado que Baby Flame: garras abiertas atras, cuerpo mas adelante.
+				if (p < 0.4f)
+				{
+					float t = p / 0.4f;
+					head = new Vector2(MathUtils.Lerp(0.1f, 0.55f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.25f, t);
+					hand1 = new Vector2(MathUtils.Lerp(0f, -0.7f, t), 0.7f);
+					hand2 = new Vector2(MathUtils.Lerp(0f, -0.7f, t), -0.7f);
+					yOffset = MathUtils.Lerp(0f, -0.06f, t);
+				}
+				else
+				{
+					float t = (p - 0.4f) / 0.6f;
+					head = new Vector2(MathUtils.Lerp(-0.45f, -0.05f, t), 0f);
+					pitch = MathUtils.Lerp(-0.5f, -0.05f, t);
+					hand1 = new Vector2(MathUtils.Lerp(-0.8f, -0.1f, t), 0.65f);
+					hand2 = new Vector2(MathUtils.Lerp(-0.8f, -0.1f, t), -0.65f);
+					leg1 = new Vector2(0.5f, 0.12f);
+					leg2 = new Vector2(-0.4f, -0.12f);
+				}
 			}
 			else if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.RockBreaker)
 			{
-				// Windup atras, smash adelante con las 2 garras.
-				float hit = p < 0.37f ? MathUtils.Lerp(-0.8f, 1.6f, p / 0.37f) : 1.6f;
-				m_targetHandAngles1 = new Vector2(hit, 0.2f);
-				m_targetHandAngles2 = new Vector2(hit, -0.2f);
-				m_targetLegAngles1 = new Vector2(0.4f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.2f, 0f);
+				// Rock Breaker: rompe rocas con las garras. Golpe a 0.15s de 0.4s, p = 0.375.
+				// Sube las 2 garras arriba de la cabeza y baja smash, no empuje adelante.
+				if (p < 0.25f)
+				{
+					float t = p / 0.25f;
+					float up = MathUtils.Lerp(0.2f, 2.7f, t);
+					hand1 = new Vector2(up, 0.35f);
+					hand2 = new Vector2(up, -0.35f);
+					head = new Vector2(MathUtils.Lerp(0f, 0.3f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.2f, t);
+					yOffset = MathUtils.Lerp(0f, 0.05f, t);
+				}
+				else if (p < 0.375f)
+				{
+					float t = (p - 0.25f) / 0.125f;
+					float smash = MathUtils.Lerp(2.7f, 1.25f, t * t);
+					hand1 = new Vector2(smash, 0.3f);
+					hand2 = new Vector2(smash, -0.3f);
+					head = new Vector2(MathUtils.Lerp(0.3f, -0.4f, t), 0f);
+					pitch = MathUtils.Lerp(0.2f, -0.6f, t);
+					yOffset = MathUtils.Lerp(0.05f, -0.12f, t);
+					leg1 = new Vector2(0.65f, 0.12f);
+					leg2 = new Vector2(-0.45f, -0.12f);
+				}
+				else
+				{
+					float t = (p - 0.375f) / 0.625f;
+					float down = MathUtils.Lerp(1.25f, 0.1f, t);
+					hand1 = new Vector2(down, 0.35f);
+					hand2 = new Vector2(down, -0.35f);
+					head = new Vector2(MathUtils.Lerp(-0.4f, -0.05f, t), 0f);
+					pitch = MathUtils.Lerp(-0.6f, -0.05f, t);
+					yOffset = MathUtils.Lerp(-0.12f, 0f, t);
+				}
 			}
 			else if (m_digimonBehavior.CurrentGuilmonMove == GuilmonHitParticleSystem.GuilmonMove.WildScratch)
 			{
-				// Cae rascando frenetico: molino rapido + pierna adelante.
-				float cycle = MathF.Sin(p * 12.566f);
-				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+				// Wild Scratch: salta y cae rascando frenetico. Golpes a p = 0.1, 0.4 y 0.7.
+				// En el aire: piernas recogidas, cuerpo inclinado, garras anchas.
+				float angle = (p - 0.1f) * 10.472f + 1.571f;
+				float sin = MathF.Sin(angle);
+				float envelope = MathUtils.Saturate(p * 10f) * MathUtils.Saturate((1f - p) * 5f);
+				hand1 = new Vector2(sin * 1.6f * envelope, 0.65f - MathUtils.Saturate(sin) * 0.3f);
+				hand2 = new Vector2(-sin * 1.6f * envelope, -0.65f + MathUtils.Saturate(-sin) * 0.3f);
+				leg1 = new Vector2(0.8f * envelope, 0.2f);
+				leg2 = new Vector2(0.45f * envelope, -0.2f);
+				head = new Vector2(-0.3f, 0f);
+				pitch = -0.5f * envelope;
+				yOffset = MathF.Sin(p * 3.142f) * 0.22f;
+				yaw = sin * 0.18f * envelope;
+				roll = sin * 0.12f * envelope;
 			}
-		}
 
+			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
+		}
 		private void ApplyGumdramonPose()
 		{
 			if (m_digimonBehavior == null) return;
@@ -823,39 +1015,100 @@ namespace Game
 			if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.None) return;
 
 			float p = m_digimonBehavior.GumdramonMoveProgress;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.3f, 0.12f);
+			Vector2 leg2 = new Vector2(-0.3f, -0.12f);
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float yOffset = 0f;
+			float roll = 0f;
+			float yaw = 0f;
 
+			// OJO: el arma es la COLA martillo Shippodzuchi, no las manos.
+			// Como el modelo humano no tiene hueso de cola, el giro del cuerpo
+			// (yaw/roll/pitch) es lo que mueve la cola. Manos solo de equilibrio.
 			if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.RanGumBreak)
 			{
-				// Martillo agitando en todas direcciones: molino rapido.
-				float cycle = MathF.Sin(p * 12.566f);
-				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0f, 0.1f);
-				m_targetLegAngles2 = new Vector2(0f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+				// Ran-gum Break: agita la cola en todas direcciones.
+				// Lengua/cola sale a p = 0.1, 0.4 y 0.7. Cuerpo torciendo lado a lado.
+				float angle = (p - 0.1f) * 10.472f + 1.571f;
+				float sin = MathF.Sin(angle);
+				float cos = MathF.Cos(angle);
+				float envelope = MathUtils.Saturate(p * 10f) * MathUtils.Saturate((1f - p) * 5f);
+				yaw = sin * 0.65f * envelope;
+				roll = cos * 0.35f * envelope;
+				pitch = (-0.2f + cos * 0.15f) * envelope;
+				hand1 = new Vector2(-sin * 0.9f * envelope, 0.7f);
+				hand2 = new Vector2(sin * 0.9f * envelope, -0.7f);
+				leg1 = new Vector2(sin * 0.4f * envelope, 0.15f);
+				leg2 = new Vector2(-sin * 0.4f * envelope, -0.15f);
+				head = new Vector2(-0.1f, -sin * 0.25f * envelope);
+				yOffset = Math.Abs(cos) * 0.04f * envelope;
 			}
 			else if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.JackedHammer)
 			{
-				// Voltereta + martillo super-agrandado bajando: windup atras, smash adelante con las 2 manos.
-				float hit = p < 0.44f ? MathUtils.Lerp(-0.8f, 1.8f, p / 0.44f) : 1.8f;
-				m_targetHandAngles1 = new Vector2(hit, 0.2f);
-				m_targetHandAngles2 = new Vector2(hit, -0.2f);
-				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.2f, 0f);
+				// Jacked Hammer: voltereta de manos adelante y baja la cola agrandada.
+				// Cola sale a 0.20s de 0.45s, p = 0.44. Manos apoyan, piernas arriba atras.
+				if (p < 0.44f)
+				{
+					float t = p / 0.44f;
+					pitch = MathUtils.Lerp(-0.1f, -0.9f, t * t);
+					float support = MathUtils.Lerp(0.2f, 1.45f, t);
+					hand1 = new Vector2(support, 0.25f);
+					hand2 = new Vector2(support, -0.25f);
+					float legsUp = MathUtils.Lerp(0.2f, -1.1f, t);
+					leg1 = new Vector2(legsUp, 0.15f);
+					leg2 = new Vector2(legsUp - 0.2f, -0.15f);
+					head = new Vector2(-0.4f, 0f);
+					yOffset = MathF.Sin(t * 3.142f) * 0.25f;
+				}
+				else
+				{
+					float t = (p - 0.44f) / 0.56f;
+					pitch = MathUtils.Lerp(-0.9f, -0.1f, t);
+					float support = MathUtils.Lerp(1.45f, 0.1f, t);
+					hand1 = new Vector2(support, 0.3f);
+					hand2 = new Vector2(support, -0.3f);
+					leg1 = new Vector2(MathUtils.Lerp(-1.1f, 0.35f, t), 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(-1.3f, -0.3f, t), -0.12f);
+					head = new Vector2(MathUtils.Lerp(-0.4f, -0.05f, t), 0f);
+					yOffset = MathUtils.Lerp(0.05f, 0f, t);
+				}
 			}
 			else if (m_digimonBehavior.CurrentGumdramonMove == GumdramonHitParticleSystem.GumdramonMove.FireVortex)
 			{
-				// Volteretas continuas: manos y piernas girando en fase opuesta, cabeza atras por el giro.
-				float cycle = MathF.Sin(p * 12.566f);
-				m_targetHandAngles1 = new Vector2(cycle * 1.4f, 0.4f);
-				m_targetHandAngles2 = new Vector2(-cycle * 1.4f, -0.4f);
-				m_targetLegAngles1 = new Vector2(-cycle * 1.0f, 0.1f);
-				m_targetLegAngles2 = new Vector2(cycle * 1.0f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+				// Fire Vortex: volteretas continuas y UN solo golpe de cola con fuego.
+				// Cola sale a 0.20s de 0.5s, p = 0.4. Antes gira, despues smash y recupera.
+				if (p < 0.4f)
+				{
+					float t = p / 0.4f;
+					float angle = t * 12.566f;
+					pitch = -0.6f - MathF.Sin(angle) * 0.45f;
+					roll = MathF.Cos(angle) * 0.2f;
+					hand1 = new Vector2(MathF.Sin(angle) * 1.1f, 0.5f);
+					hand2 = new Vector2(-MathF.Sin(angle) * 1.1f, -0.5f);
+					leg1 = new Vector2(-MathF.Sin(angle) * 0.9f, 0.15f);
+					leg2 = new Vector2(MathF.Sin(angle) * 0.9f, -0.15f);
+					head = new Vector2(-0.35f, 0f);
+					yOffset = MathF.Sin(t * 3.142f) * 0.3f;
+				}
+				else
+				{
+					float t = (p - 0.4f) / 0.6f;
+					pitch = MathUtils.Lerp(-0.6f, -0.05f, t);
+					float smash = MathUtils.Lerp(1.3f, 0.1f, t);
+					hand1 = new Vector2(smash, 0.4f);
+					hand2 = new Vector2(smash, -0.4f);
+					leg1 = new Vector2(MathUtils.Lerp(0.65f, 0.3f, t), 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(-0.45f, -0.25f, t), -0.12f);
+					head = new Vector2(MathUtils.Lerp(-0.4f, -0.05f, t), 0f);
+					yOffset = MathUtils.Lerp(0.05f, 0f, t);
+				}
 			}
-		}
 
+			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
+		}
 		private void ApplyBetelGammamonPose()
 		{
 			if (m_digimonBehavior == null) return;
@@ -863,31 +1116,62 @@ namespace Game
 			if (m_digimonBehavior.CurrentBetelMove == BetelGammamonHitParticleSystem.BetelMove.None) return;
 
 			float p = m_digimonBehavior.BetelMoveProgress;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.3f, 0.12f);
+			Vector2 leg2 = new Vector2(-0.3f, -0.12f);
+			Vector2 head = new Vector2(-0.15f, 0f);
+			float pitch = -0.25f;
+			float yOffset = 0f;
+			float roll = 0f;
+			float yaw = 0f;
 
 			if (m_digimonBehavior.CurrentBetelMove == BetelGammamonHitParticleSystem.BetelMove.SolBlow)
 			{
-				// 2 punos alternados: primer puno a p = 0.1, segundo a p = 0.4.
-				bool firstPunch = p < 0.4f;
-				float punch = firstPunch ? 1.4f : 1.4f;
-				// Mano que pega adelante, la otra atras.
-				m_targetHandAngles1 = new Vector2(firstPunch ? punch : -0.4f, 0.3f);
-				m_targetHandAngles2 = new Vector2(firstPunch ? -0.4f : punch, -0.3f);
-				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.15f, 0f);
+				// Sol Blow: punos con llamas acumuladas en las manos.
+				// 2 golpes a 0.05s y 0.20s de 0.5s, p = 0.1 y 0.4.
+				// Antes era pose fija 1.4 congelada. Ahora guardia -> puno -> guardia.
+				float angle = (p - 0.1f) * 10.472f + 1.571f;
+				float sin = MathF.Sin(angle);
+				float envelope = MathUtils.Saturate(p * 10f) * MathUtils.Saturate((0.55f - p) * 6f);
+				hand1 = new Vector2(0.55f + sin * 0.95f * envelope, 0.3f - MathUtils.Saturate(sin) * 0.15f);
+				hand2 = new Vector2(0.55f - sin * 0.95f * envelope, -0.3f + MathUtils.Saturate(-sin) * 0.15f);
+				leg1 = new Vector2(-sin * 0.35f * envelope + 0.2f, 0.12f);
+				leg2 = new Vector2(sin * 0.35f * envelope - 0.2f, -0.12f);
+				yaw = sin * 0.3f * envelope;
+				roll = sin * 0.08f * envelope;
+				pitch = -0.3f * envelope;
+				yOffset = Math.Abs(sin) * 0.03f * envelope;
 			}
 			else if (m_digimonBehavior.CurrentBetelMove == BetelGammamonHitParticleSystem.BetelMove.SolShot)
 			{
-				// Carga atras, lanza adelante a p = 0.4 (0.18s / 0.45s).
-				float throwArm = p < 0.4f ? MathUtils.Lerp(-0.6f, 1.5f, p / 0.4f) : 1.5f;
-				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
-				m_targetHandAngles2 = new Vector2(throwArm, -0.2f);
-				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+				// Sol Shot: lanza las llamas de las manos. Sale a 0.18s de 0.45s, p = 0.4.
+				// Junta las 2 manos atras cargando, tira las 2 adelante.
+				if (p < 0.4f)
+				{
+					float t = p / 0.4f;
+					float charge = MathUtils.Lerp(0.6f, -0.7f, t);
+					hand1 = new Vector2(charge, MathUtils.Lerp(0.4f, 0.15f, t));
+					hand2 = new Vector2(charge, MathUtils.Lerp(-0.4f, -0.15f, t));
+					head = new Vector2(MathUtils.Lerp(0f, -0.1f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.15f, t);
+					yOffset = MathUtils.Lerp(0f, -0.05f, t);
+				}
+				else
+				{
+					float t = (p - 0.4f) / 0.6f;
+					float throwArm = t < 0.25f ? MathUtils.Lerp(-0.7f, 1.55f, t / 0.25f) : MathUtils.Lerp(1.55f, 0.2f, (t - 0.25f) / 0.75f);
+					hand1 = new Vector2(throwArm, 0.2f);
+					hand2 = new Vector2(throwArm, -0.2f);
+					head = new Vector2(MathUtils.Lerp(-0.3f, -0.05f, t), 0f);
+					pitch = MathUtils.Lerp(-0.4f, -0.05f, t);
+					leg1 = new Vector2(0.45f, 0.12f);
+					leg2 = new Vector2(-0.35f, -0.12f);
+				}
 			}
-		}
 
+			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
+		}
 		private void ApplyGaomonPose()
 		{
 			if (m_digimonBehavior == null) return;
@@ -895,39 +1179,77 @@ namespace Game
 			if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.None) return;
 
 			float p = m_digimonBehavior.GaomonMoveProgress;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.3f, 0.12f);
+			Vector2 leg2 = new Vector2(-0.3f, -0.12f);
+			Vector2 head = new Vector2(-0.15f, 0f);
+			float pitch = -0.25f;
+			float yOffset = 0f;
+			float roll = 0f;
+			float yaw = 0f;
 
 			if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.GaoRush)
 			{
-				// Lluvia de puños: manos en fase opuesta, rapida.
-				float cycle = MathF.Sin(p * 12.566f);
-				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0f, 0.1f);
-				m_targetLegAngles2 = new Vector2(0f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+				// Gao Rush: rafaga de punos a alta velocidad, de boxeador.
+				// 4 golpes a 0.05, 0.17, 0.29 y 0.41s de 0.55s.
+				// Puno que no pega queda en guardia, no atras como molino.
+				float angle = (p - 0.09f) * 14.4f + 1.571f;
+				float sin = MathF.Sin(angle);
+				float envelope = MathUtils.Saturate(p * 10f) * MathUtils.Saturate((1f - p) * 5f);
+				hand1 = new Vector2(0.6f + sin * 0.9f * envelope, 0.3f - MathUtils.Saturate(sin) * 0.15f);
+				hand2 = new Vector2(0.6f - sin * 0.9f * envelope, -0.3f + MathUtils.Saturate(-sin) * 0.15f);
+				leg1 = new Vector2(-sin * 0.35f * envelope + 0.2f, 0.12f);
+				leg2 = new Vector2(sin * 0.35f * envelope - 0.2f, -0.12f);
+				yaw = sin * 0.28f * envelope;
+				roll = sin * 0.08f * envelope;
+				pitch = -0.32f * envelope;
+				yOffset = Math.Abs(sin) * 0.04f * envelope;
 			}
 			else if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.DoubleBackhand)
 			{
-				// Brazos EXTENDIDOS en cruz, fijos. El que gira es el cuerpo (Rotation en Behavior),
-				// si ademas moves las manos con Sin se ve que aletea, no que gira.
-				m_targetHandAngles1 = new Vector2(1.2f, 0.8f);
-				m_targetHandAngles2 = new Vector2(1.2f, -0.8f);
-				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+				// Double Backhand: gira como tornado con los punos. El giro real
+				// ya lo hace Behavior con Rotation, brazos en cruz FIJOS.
+				// Si ademas moves las manos con Sin se ve que aletea, no que gira.
+				float envelope = MathUtils.Saturate(p * 6f) * MathUtils.Saturate((1f - p) * 6f);
+				hand1 = new Vector2(1.35f * envelope, 0.95f * envelope);
+				hand2 = new Vector2(1.35f * envelope, -0.95f * envelope);
+				leg1 = new Vector2(0.35f * envelope, 0.15f);
+				leg2 = new Vector2(-0.35f * envelope, -0.15f);
+				head = new Vector2(-0.1f, 0f);
+				pitch = -0.18f * envelope;
+				yOffset = 0.08f * envelope;
 			}
 			else if (m_digimonBehavior.CurrentGaomonMove == GaomonHitParticleSystem.GaomonMove.RollingUpper)
 			{
-				// Rueda y sube: agachado, despues mano 1 arriba. Golpe a p = 0.44 (0.20s / 0.45s).
-				float up = p < 0.44f ? MathUtils.Lerp(-0.8f, 1.6f, p / 0.44f) : 1.6f;
-				m_targetHandAngles1 = new Vector2(up, 0.2f);
-				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
-				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.2f, 0f);
+				// Rolling Upper: rueda hacia el pecho y uppercut. Golpe a 0.20s de 0.45s, p = 0.44.
+				// Primero enrollado agachado, despues se desenrolla subiendo el puno.
+				if (p < 0.44f)
+				{
+					float t = p / 0.44f;
+					pitch = -0.75f * MathF.Sin(t * 3.142f) + MathUtils.Lerp(0f, 0.25f, t * t);
+					hand1 = new Vector2(MathUtils.Lerp(-0.8f, 2.35f, t * t), 0.25f);
+					hand2 = new Vector2(-0.6f, -0.45f);
+					leg1 = new Vector2(MathUtils.Lerp(0.7f, 0.35f, t), 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(0.4f, -0.2f, t), -0.12f);
+					head = new Vector2(MathUtils.Lerp(-0.4f, 0.2f, t), 0f);
+					yOffset = MathF.Sin(t * 3.142f) * 0.22f;
+					yaw = MathUtils.Lerp(-0.25f, 0.2f, t);
+				}
+				else
+				{
+					float t = (p - 0.44f) / 0.56f;
+					hand1 = new Vector2(MathUtils.Lerp(2.35f, 0.2f, t), 0.3f);
+					hand2 = new Vector2(MathUtils.Lerp(-0.6f, -0.1f, t), -0.35f);
+					head = new Vector2(MathUtils.Lerp(0.2f, 0f, t), 0f);
+					pitch = MathUtils.Lerp(0.25f, 0f, t);
+					yOffset = MathUtils.Lerp(0.1f, 0f, t);
+					yaw = MathUtils.Lerp(0.2f, 0f, t);
+				}
 			}
-		}
 
+			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
+		}
 		private void ApplyImpmonPose()
 		{
 			if (m_digimonBehavior == null) return;
@@ -935,28 +1257,91 @@ namespace Game
 			if (m_digimonBehavior.CurrentImpmonMove == ImpmonHitParticleSystem.ImpmonMove.None) return;
 
 			float p = m_digimonBehavior.ImpmonMoveProgress;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.25f, 0.12f);
+			Vector2 leg2 = new Vector2(-0.25f, -0.12f);
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float yOffset = 0f;
+			float roll = 0f;
+			float yaw = 0f;
 
 			if (m_digimonBehavior.CurrentImpmonMove == ImpmonHitParticleSystem.ImpmonMove.NightOfFire)
 			{
-				// Tira bolita negra desde la mano: mano 1 adelante, mano 2 atras.
-				m_targetHandAngles1 = new Vector2(1.4f, 0.2f);
-				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
-				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+				// Night of Fire: bolita de fuego oscuro en la punta de los dedos y la tira.
+				// Sale a 0.15s de 0.5s, p = 0.3. No puno: mano arriba al lado de la
+				// cabeza cargando y flick adelante. La otra mano atras, pose sobrada.
+				if (p < 0.3f)
+				{
+					float t = p / 0.3f;
+					hand1 = new Vector2(MathUtils.Lerp(0.6f, 2.2f, t), MathUtils.Lerp(0.3f, 0.55f, t));
+					hand2 = new Vector2(MathUtils.Lerp(0f, -0.5f, t), -0.65f);
+					head = new Vector2(MathUtils.Lerp(0f, 0.15f, t), 0.2f * t);
+					pitch = MathUtils.Lerp(0f, 0.12f, t);
+					yaw = MathUtils.Lerp(0f, -0.25f, t);
+					roll = MathUtils.Lerp(0f, 0.1f, t);
+					leg1 = new Vector2(-0.2f, 0.18f);
+					leg2 = new Vector2(0.35f, -0.05f);
+				}
+				else
+				{
+					float t = (p - 0.3f) / 0.7f;
+					float flick = t < 0.25f ? MathUtils.Lerp(2.2f, 1.5f, t / 0.25f) : MathUtils.Lerp(1.5f, 0.4f, (t - 0.25f) / 0.75f);
+					hand1 = new Vector2(flick, 0.3f);
+					hand2 = new Vector2(-0.55f, -0.65f);
+					head = new Vector2(MathUtils.Lerp(-0.2f, 0f, t), MathUtils.Lerp(-0.15f, 0f, t));
+					pitch = MathUtils.Lerp(-0.25f, 0f, t);
+					yaw = MathUtils.Lerp(0.25f, 0f, t);
+					roll = MathUtils.Lerp(-0.08f, 0f, t);
+					leg1 = new Vector2(0.45f, 0.15f);
+					leg2 = new Vector2(-0.3f, -0.1f);
+				}
 			}
 			else if (m_digimonBehavior.CurrentImpmonMove == ImpmonHitParticleSystem.ImpmonMove.Summon)
 			{
-				// Invoca: manos arriba juntas hasta p = 0.4, despues las tira adelante.
-				float up = p < 0.4f ? MathUtils.Lerp(0.5f, 2f, p / 0.4f) : MathUtils.Lerp(2f, 1.4f, (p - 0.4f) / 0.6f);
-				m_targetHandAngles1 = new Vector2(up, 0.3f);
-				m_targetHandAngles2 = new Vector2(up, -0.3f);
-				m_targetLegAngles1 = new Vector2(0.4f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.4f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.3f, 0f);
+				// Summon: invoca elementales de fuego y hielo, los junta en una
+				// bola y la tira. Sale a 0.25s de 0.6s, p = 0.42.
+				// Manos separadas arriba = cada elemental. Juntas = bola combinada.
+				if (p < 0.25f)
+				{
+					float t = p / 0.25f;
+					float up = MathUtils.Lerp(0.5f, 2.3f, t);
+					hand1 = new Vector2(up, MathUtils.Lerp(0.35f, 0.9f, t));
+					hand2 = new Vector2(up, MathUtils.Lerp(-0.35f, -0.9f, t));
+					head = new Vector2(MathUtils.Lerp(0f, 0.4f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.18f, t);
+					yOffset = MathUtils.Lerp(0f, 0.06f, t);
+					leg1 = new Vector2(0.45f, 0.2f);
+					leg2 = new Vector2(-0.45f, -0.2f);
+				}
+				else if (p < 0.42f)
+				{
+					float t = (p - 0.25f) / 0.17f;
+					hand1 = new Vector2(MathUtils.Lerp(2.3f, 2.0f, t), MathUtils.Lerp(0.9f, 0.12f, t));
+					hand2 = new Vector2(MathUtils.Lerp(2.3f, 2.0f, t), MathUtils.Lerp(-0.9f, -0.12f, t));
+					head = new Vector2(MathUtils.Lerp(0.4f, 0.2f, t), 0f);
+					pitch = MathUtils.Lerp(0.18f, 0.05f, t);
+					yOffset = 0.06f;
+					leg1 = new Vector2(0.45f, 0.2f);
+					leg2 = new Vector2(-0.45f, -0.2f);
+				}
+				else
+				{
+					float t = (p - 0.42f) / 0.58f;
+					float push = t < 0.3f ? MathUtils.Lerp(2.0f, 1.55f, t / 0.3f) : MathUtils.Lerp(1.55f, 0.2f, (t - 0.3f) / 0.7f);
+					hand1 = new Vector2(push, 0.18f);
+					hand2 = new Vector2(push, -0.18f);
+					head = new Vector2(MathUtils.Lerp(-0.3f, -0.05f, t), 0f);
+					pitch = MathUtils.Lerp(-0.4f, -0.05f, t);
+					yOffset = MathUtils.Lerp(0.02f, 0f, t);
+					leg1 = new Vector2(0.6f, 0.15f);
+					leg2 = new Vector2(-0.45f, -0.15f);
+				}
 			}
-		}
 
+			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
+		}
 		private void ApplyHawkmonPose()
 		{
 			if (m_digimonBehavior == null) return;
@@ -964,29 +1349,71 @@ namespace Game
 			if (m_digimonBehavior.CurrentHawkmonMove == HawkmonHitParticleSystem.HawkmonMove.None) return;
 
 			float p = m_digimonBehavior.HawkmonMoveProgress;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.25f, 0.12f);
+			Vector2 leg2 = new Vector2(-0.25f, -0.12f);
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float yOffset = 0f;
+			float roll = 0f;
+			float yaw = 0f;
 
 			if (m_digimonBehavior.CurrentHawkmonMove == HawkmonHitParticleSystem.HawkmonMove.BeakPecker)
 			{
-				// Carpintero: cabeza picoteando rapido adelante-atras, cuerpo quieto.
-				float peck = MathF.Sin(p * 25.132f);
-				m_targetHeadAngles = new Vector2(-0.4f + peck * 0.35f, 0f);
-				m_targetHandAngles1 = new Vector2(-0.3f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-0.3f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				// Beak Pecker: picotea violento como carpintero con el pico.
+				// 4 golpes a 0.05, 0.17, 0.29 y 0.41s de 0.5s.
+				// Cabeza Y cuerpo bajan juntos en cada picotazo, alas atras.
+				float angle = (p - 0.1f) * 13.09f + 1.571f;
+				float sin = MathF.Sin(angle);
+				float peck = MathUtils.Saturate(sin);
+				float envelope = MathUtils.Saturate(p * 10f) * MathUtils.Saturate((1f - p) * 5f);
+				head = new Vector2(-0.15f - peck * 0.55f * envelope, 0f);
+				pitch = (-0.15f - peck * 0.35f) * envelope;
+				hand1 = new Vector2(-0.4f + MathF.Cos(angle) * 0.25f * envelope, 0.75f);
+				hand2 = new Vector2(-0.4f + MathF.Cos(angle) * 0.25f * envelope, -0.75f);
+				leg1 = new Vector2(sin * 0.35f * envelope, 0.12f);
+				leg2 = new Vector2(-sin * 0.35f * envelope, -0.12f);
+				yOffset = Math.Abs(sin) * 0.03f * envelope;
 			}
 			else if (m_digimonBehavior.CurrentHawkmonMove == HawkmonHitParticleSystem.HawkmonMove.FeatherSlash)
 			{
-				// Tira la pluma de la cabeza: mano 1 sube y la lanza, cabeza arriba.
-				float throwArm = p < 0.33f ? MathUtils.Lerp(-0.5f, 1.6f, p / 0.33f) : 1.6f;
-				m_targetHandAngles1 = new Vector2(throwArm, 0.2f);
-				m_targetHandAngles2 = new Vector2(-0.5f, -0.2f);
-				m_targetLegAngles1 = new Vector2(0.3f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.4f, 0f);
+				// Feather Slash: la pluma de la CABEZA como boomerang.
+				// Sale a 0.18s de 0.55s, p = 0.33. Mano sube a agarrarla, la tira,
+				// y al final sube a atraparla cuando vuelve.
+				if (p < 0.33f)
+				{
+					float t = p / 0.33f;
+					hand1 = new Vector2(MathUtils.Lerp(0.2f, 2.7f, t), 0.25f);
+					hand2 = new Vector2(-0.5f, -0.6f);
+					head = new Vector2(MathUtils.Lerp(0f, 0.35f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.12f, t);
+					yaw = MathUtils.Lerp(0f, -0.3f, t);
+				}
+				else if (p < 0.5f)
+				{
+					float t = (p - 0.33f) / 0.17f;
+					hand1 = new Vector2(MathUtils.Lerp(2.7f, 1.55f, t), 0.2f);
+					hand2 = new Vector2(-0.6f, -0.6f);
+					head = new Vector2(MathUtils.Lerp(0.35f, -0.2f, t), 0f);
+					pitch = MathUtils.Lerp(0.12f, -0.3f, t);
+					yaw = MathUtils.Lerp(-0.3f, 0.35f, t);
+					leg1 = new Vector2(0.45f, 0.12f);
+					leg2 = new Vector2(-0.35f, -0.12f);
+				}
+				else
+				{
+					float t = (p - 0.5f) / 0.5f;
+					hand1 = new Vector2(MathUtils.Lerp(1.55f, 2.3f, t), 0.25f);
+					hand2 = new Vector2(MathUtils.Lerp(-0.6f, -0.2f, t), -0.5f);
+					head = new Vector2(MathUtils.Lerp(-0.2f, 0.25f, t), 0f);
+					pitch = MathUtils.Lerp(-0.3f, 0f, t);
+					yaw = MathUtils.Lerp(0.35f, 0f, t);
+				}
 			}
-		}
 
+			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
+		}
 		private void ApplyGabumonPose()
 		{
 			if (m_digimonBehavior == null) return;
@@ -994,28 +1421,78 @@ namespace Game
 			if (m_digimonBehavior.CurrentGabumonMove == GabumonHitParticleSystem.GabumonMove.None) return;
 
 			float p = m_digimonBehavior.GabumonMoveProgress;
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = new Vector2(0.3f, 0.12f);
+			Vector2 leg2 = new Vector2(-0.3f, -0.12f);
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float yOffset = 0f;
+			float roll = 0f;
+			float yaw = 0f;
 
 			if (m_digimonBehavior.CurrentGabumonMove == GabumonHitParticleSystem.GabumonMove.PetitFire)
 			{
-				// Sopla: cabeza adelante abajo, manos atras, piernas plantadas.
-				m_targetHeadAngles = new Vector2(-0.3f, 0f);
-				m_targetHandAngles1 = new Vector2(-0.5f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-0.5f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0.2f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
+				// Petit Fire: chorro de llama azul de la BOCA. Sale a 0.18s de 0.55s, p = 0.33.
+				// Dura mas que Baby Flame porque es chorro: carga, sopla sostenido, recupera.
+				if (p < 0.33f)
+				{
+					float t = p / 0.33f;
+					head = new Vector2(MathUtils.Lerp(0.1f, 0.5f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.2f, t);
+					hand1 = new Vector2(MathUtils.Lerp(0f, -0.65f, t), 0.5f);
+					hand2 = new Vector2(MathUtils.Lerp(0f, -0.65f, t), -0.5f);
+					yOffset = MathUtils.Lerp(0f, -0.05f, t);
+				}
+				else if (p < 0.75f)
+				{
+					head = new Vector2(-0.4f + MathF.Sin(p * 45f) * 0.04f, 0f);
+					pitch = -0.42f;
+					hand1 = new Vector2(-0.75f, 0.55f);
+					hand2 = new Vector2(-0.75f, -0.55f);
+					leg1 = new Vector2(0.5f, 0.12f);
+					leg2 = new Vector2(-0.4f, -0.12f);
+				}
+				else
+				{
+					float t = (p - 0.75f) / 0.25f;
+					head = new Vector2(MathUtils.Lerp(-0.4f, -0.05f, t), 0f);
+					pitch = MathUtils.Lerp(-0.42f, -0.05f, t);
+					hand1 = new Vector2(MathUtils.Lerp(-0.75f, -0.1f, t), 0.45f);
+					hand2 = new Vector2(MathUtils.Lerp(-0.75f, -0.1f, t), -0.45f);
+				}
 			}
 			else if (m_digimonBehavior.CurrentGabumonMove == GabumonHitParticleSystem.GabumonMove.HornAttack)
 			{
-				// Embestida: cabeza abajo cargando hasta p = 0.44, despues cabezazo arriba.
-				float head = p < 0.44f ? MathUtils.Lerp(0.4f, -0.5f, p / 0.44f) : -0.5f;
-				m_targetHeadAngles = new Vector2(head, 0f);
-				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0.5f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.4f, -0.1f);
+				// Horn Attack: embiste con el cuerno de la cabeza. Dash a 0.05s,
+				// golpe a 0.20s de 0.45s, p = 0.44. Manos atras, manda el cuerno.
+				if (p < 0.44f)
+				{
+					float t = p / 0.44f;
+					float gallop = MathF.Sin(p * 25f);
+					pitch = MathUtils.Lerp(-0.1f, -0.62f, t);
+					head = new Vector2(MathUtils.Lerp(0.2f, -0.6f, t), 0f);
+					hand1 = new Vector2(MathUtils.Lerp(0f, -0.85f, t), 0.45f);
+					hand2 = new Vector2(MathUtils.Lerp(0f, -0.85f, t), -0.45f);
+					leg1 = new Vector2(gallop * 0.55f, 0.12f);
+					leg2 = new Vector2(-gallop * 0.55f, -0.12f);
+					yOffset = -0.05f + Math.Abs(gallop) * 0.04f;
+				}
+				else
+				{
+					float t = (p - 0.44f) / 0.56f;
+					// Despues de clavar el cuerno, levanta la cabeza.
+					head = new Vector2(MathUtils.Lerp(-0.6f, 0.35f, MathUtils.Saturate(t * 2f)) + MathUtils.Lerp(0f, -0.35f, MathUtils.Saturate((t - 0.5f) * 2f)), 0f);
+					pitch = MathUtils.Lerp(-0.62f, -0.05f, t);
+					hand1 = new Vector2(MathUtils.Lerp(-0.85f, 0.1f, t), 0.4f);
+					hand2 = new Vector2(MathUtils.Lerp(-0.85f, 0.1f, t), -0.4f);
+					leg1 = new Vector2(MathUtils.Lerp(0.6f, 0.3f, t), 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(-0.45f, -0.25f, t), -0.12f);
+				}
 			}
-		}
 
+			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
+		}
 		// ===== ROCKET KNIGHT: poses por tecnica (1994 / 2010) =====
 		// Mano 2 = espada (ahi dibuja el modelo el item activo). Mano 1 = libre.
 		// Hand X positivo = adelante, X 1.57 = horizontal, X 3.14 = arriba de la cabeza,
