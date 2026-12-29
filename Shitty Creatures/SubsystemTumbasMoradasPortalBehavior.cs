@@ -240,6 +240,7 @@ namespace Game
 				this.UpdateTumbasClimate(dt);
 				this.UpdateDeathExpulsion(dt);
 				this.UpdateNaturalPools(dt);
+				this.UpdateGameModeSync(dt);
 			}
 			else
 			{
@@ -1939,6 +1940,86 @@ namespace Game
 				}
 			}
 		}
+
+		// Cambiar opciones estando en las tumbas escribe el Project.xml
+		// del mundo normal, no el de la subcarpeta. Se vigila la fecha
+		// de ese archivo y solo se lee cuando cambia, una vez por
+		// cambio, sin recorrer el mundo entero.
+		private void UpdateGameModeSync(float dt)
+		{
+			if (this.m_subsystemGameInfo == null || this.m_subsystemPlayers == null)
+			{
+				return;
+			}
+			this.m_gameModeTimer -= dt;
+			if (this.m_gameModeTimer > 0f)
+			{
+				return;
+			}
+			this.m_gameModeTimer = 0.5f;
+			string parentDirectory = Storage.GetDirectoryName(this.m_subsystemGameInfo.DirectoryName);
+			string parentProjectPath = Storage.CombinePaths(new string[] { parentDirectory, "Project.xml" });
+			if (!Storage.FileExists(parentProjectPath))
+			{
+				return;
+			}
+			int hash = 17;
+			using (Stream stream = Storage.OpenFile(parentProjectPath, OpenFileMode.Read))
+			{
+				byte[] buffer = new byte[16384];
+				int count = stream.Read(buffer, 0, buffer.Length);
+				for (int i = 0; i < count; i++)
+				{
+					hash = hash * 31 + buffer[i];
+				}
+			}
+			if (hash == this.m_parentProjectHash)
+			{
+				return;
+			}
+			this.m_parentProjectHash = hash;
+			XElement projectNode;
+			using (Stream stream = Storage.OpenFile(parentProjectPath, OpenFileMode.Read))
+			{
+				projectNode = XmlUtils.LoadXmlFromStream(stream, null, true);
+			}
+			XElement gameInfoNode = projectNode.Descendants()
+				.FirstOrDefault(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "GameInfo");
+			if (gameInfoNode == null)
+			{
+				return;
+			}
+			ValuesDictionary valuesDictionary = new ValuesDictionary();
+			valuesDictionary.ApplyOverrides(gameInfoNode);
+			WorldSettings parentSettings = new WorldSettings();
+			parentSettings.Load(valuesDictionary);
+			WorldSettings settings = this.m_subsystemGameInfo.WorldSettings;
+			bool modeChanged = settings.GameMode != parentSettings.GameMode;
+			settings.GameMode = parentSettings.GameMode;
+			settings.EnvironmentBehaviorMode = parentSettings.EnvironmentBehaviorMode;
+			settings.TimeOfDayMode = parentSettings.TimeOfDayMode;
+			settings.AreSeasonsChanging = parentSettings.AreSeasonsChanging;
+			settings.YearDays = parentSettings.YearDays;
+			settings.TimeOfYear = parentSettings.TimeOfYear;
+			settings.IsAdventureRespawnAllowed = parentSettings.IsAdventureRespawnAllowed;
+			settings.AreAdventureSurvivalMechanicsEnabled = parentSettings.AreAdventureSurvivalMechanicsEnabled;
+			settings.AreSupernaturalCreaturesEnabled = parentSettings.AreSupernaturalCreaturesEnabled;
+			settings.IsFriendlyFireEnabled = parentSettings.IsFriendlyFireEnabled;
+			if (!modeChanged)
+			{
+				return;
+			}
+			foreach (ComponentPlayer player in this.m_subsystemPlayers.ComponentPlayers)
+			{
+				if (player == null || player.ComponentMiner == null)
+				{
+					continue;
+				}
+				player.ComponentMiner.Inventory = settings.GameMode == GameMode.Creative
+					? (IInventory)player.Entity.FindComponent<ComponentCreativeInventory>()
+					: (IInventory)player.Entity.FindComponent<ComponentInventory>();
+			}
+		}
 		private SubsystemParticles m_subsystemParticles;
 
 		private Random m_random = new Random();
@@ -2015,6 +2096,8 @@ namespace Game
 		private bool m_sealBasalt;
 		private bool m_consumingFinalAltar;
 		private float m_minionTimer = 20f;
+		private float m_gameModeTimer;
 
+		private int m_parentProjectHash;
 	}
 }
