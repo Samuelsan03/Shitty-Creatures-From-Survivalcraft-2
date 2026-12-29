@@ -216,9 +216,12 @@ namespace Game
 			}
 		}
 
-		// Impmon: sin digievolucion, Type directo. 2 proyectiles canon, nada de Beelzemon.
+		// Impmon: sin digievolucion, Type directo. Nada de Beelzemon ni Darkness Claw.
 		private float m_nightOfFireCooldown;
 		private float m_summonCooldown;
+		private float m_dadadadaKickCooldown;
+		private float m_darkSongCooldown;
+		private float m_nightOfBlizzardCooldown;
 		private ComponentCreature m_nightOfFirePendingTarget;
 		private float m_nightOfFirePendingTime;
 		private Vector3 m_nightOfFirePendingPoint;
@@ -229,10 +232,17 @@ namespace Game
 		private Vector3 m_summonPendingPoint;
 		private Vector3 m_summonPendingDir;
 		private bool m_summonPending;
+		private ComponentCreature m_nightOfBlizzardPendingTarget;
+		private float m_nightOfBlizzardPendingTime;
+		private Vector3 m_nightOfBlizzardPendingPoint;
+		private Vector3 m_nightOfBlizzardPendingDir;
+		private bool m_nightOfBlizzardPending;
 
 		private ImpmonHitParticleSystem.ImpmonMove m_impmonCurrentMove;
 		private float m_impmonMoveTime;
 		private bool m_impmonMoveHitDone;
+		private float m_impmonNextHitTime;
+		private int m_dadadadaHitsLeft;
 
 		public ImpmonHitParticleSystem.ImpmonMove CurrentImpmonMove => m_impmonCurrentMove;
 		public float ImpmonMoveTime => m_impmonMoveTime;
@@ -242,6 +252,9 @@ namespace Game
 			{
 				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.NightOfFire) return MathUtils.Saturate(m_impmonMoveTime / 0.5f);
 				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.Summon) return MathUtils.Saturate(m_impmonMoveTime / 0.6f);
+				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.DadadadaKick) return MathUtils.Saturate(m_impmonMoveTime / 0.55f);
+				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.DarkSong) return MathUtils.Saturate(m_impmonMoveTime / 0.6f);
+				if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard) return MathUtils.Saturate(m_impmonMoveTime / 0.55f);
 				return 0f;
 			}
 		}
@@ -392,6 +405,24 @@ namespace Game
 					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
 					{
 						ApplySummonImpact(pendingTarget, pendingPoint, pendingDir);
+					}
+				}
+			}
+
+			// Night of Blizzard: el daño llega cuando los fragmentos llegan, no cuando salen.
+			if (m_nightOfBlizzardPending)
+			{
+				m_nightOfBlizzardPendingTime -= dt;
+				if (m_nightOfBlizzardPendingTime <= 0f)
+				{
+					m_nightOfBlizzardPending = false;
+					ComponentCreature pendingTarget = m_nightOfBlizzardPendingTarget;
+					Vector3 pendingPoint = m_nightOfBlizzardPendingPoint;
+					Vector3 pendingDir = m_nightOfBlizzardPendingDir;
+					m_nightOfBlizzardPendingTarget = null;
+					if (pendingTarget != null && pendingTarget.ComponentHealth != null && pendingTarget.ComponentHealth.Health > 0f)
+					{
+						ApplyNightOfBlizzardImpact(pendingTarget, pendingPoint, pendingDir);
 					}
 				}
 			}
@@ -705,6 +736,9 @@ namespace Game
 			{
 				if (m_nightOfFireCooldown > 0f) m_nightOfFireCooldown -= dt;
 				if (m_summonCooldown > 0f) m_summonCooldown -= dt;
+				if (m_dadadadaKickCooldown > 0f) m_dadadadaKickCooldown -= dt;
+				if (m_darkSongCooldown > 0f) m_darkSongCooldown -= dt;
+				if (m_nightOfBlizzardCooldown > 0f) m_nightOfBlizzardCooldown -= dt;
 
 				if (m_impmonCurrentMove != ImpmonHitParticleSystem.ImpmonMove.None)
 				{
@@ -721,9 +755,22 @@ namespace Game
 				float distance = Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position);
 
 				// Summon primero: es la signature, mas fuerte, necesita distancia para invocar.
+				// Cerca manda la patada, a media distancia el grito que atrae.
 				if (m_summonCooldown <= 0f && distance >= 3f && distance <= 7f)
 				{
 					StartMove(ImpmonHitParticleSystem.ImpmonMove.Summon);
+				}
+				else if (m_nightOfBlizzardCooldown <= 0f && distance >= 3f && distance <= 7f)
+				{
+					StartMove(ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard);
+				}
+				else if (m_darkSongCooldown <= 0f && distance >= 2.5f && distance <= 5.5f)
+				{
+					StartMove(ImpmonHitParticleSystem.ImpmonMove.DarkSong);
+				}
+				else if (m_dadadadaKickCooldown <= 0f && distance <= 2.4f)
+				{
+					StartMove(ImpmonHitParticleSystem.ImpmonMove.DadadadaKick);
 				}
 				else if (m_nightOfFireCooldown <= 0f && distance <= 6f)
 				{
@@ -1237,6 +1284,45 @@ namespace Game
 						m_impmonMoveHitDone = true;
 					}
 					if (m_impmonMoveTime >= 0.6f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.DadadadaKick)
+				{
+					// Pataditas continuas en el aire: 4 golpes chicos, no uno grande.
+					if (m_dadadadaHitsLeft > 0 && m_impmonMoveTime >= m_impmonNextHitTime)
+					{
+						ApplyImpmonHit(0.05f, 2.4f, ImpmonHitParticleSystem.ImpmonMove.DadadadaKick, 0.6f, 0.3f);
+						m_dadadadaHitsLeft--;
+						m_impmonNextHitTime += 0.12f;
+					}
+					if (m_impmonMoveTime >= 0.55f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.DarkSong)
+				{
+					// Grito que atrae: nube de oscuridad y jala al enemigo hacia Impmon.
+					if (!m_impmonMoveHitDone && m_impmonMoveTime >= 0.3f)
+					{
+						ApplyImpmonHit(0.12f, 5.5f, ImpmonHitParticleSystem.ImpmonMove.DarkSong, -2.5f, 0.2f);
+						m_impmonMoveHitDone = true;
+					}
+					if (m_impmonMoveTime >= 0.6f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_impmonCurrentMove == ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard)
+				{
+					if (!m_impmonMoveHitDone && m_impmonMoveTime >= 0.18f)
+					{
+						FireNightOfBlizzard();
+						m_impmonMoveHitDone = true;
+					}
+					if (m_impmonMoveTime >= 0.55f)
 					{
 						EndMove();
 					}
@@ -2519,6 +2605,13 @@ namespace Game
 			m_impmonMoveTime = 0f;
 			m_impmonMoveHitDone = false;
 
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
 			if (m_componentCreatureModel != null)
 			{
 				m_componentCreatureModel.AttackOrder = true;
@@ -2531,6 +2624,22 @@ namespace Game
 			else if (move == ImpmonHitParticleSystem.ImpmonMove.Summon)
 			{
 				m_summonCooldown = 6f;
+			}
+			else if (move == ImpmonHitParticleSystem.ImpmonMove.DadadadaKick)
+			{
+				m_dadadadaKickCooldown = 4f;
+				m_dadadadaHitsLeft = 4;
+				m_impmonNextHitTime = 0.05f;
+				// Salta hacia el enemigo: las patadas son en el aire.
+				m_componentBody.ApplyImpulse(forward * 1.5f + new Vector3(0f, 2f, 0f));
+			}
+			else if (move == ImpmonHitParticleSystem.ImpmonMove.DarkSong)
+			{
+				m_darkSongCooldown = 7f;
+			}
+			else if (move == ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard)
+			{
+				m_nightOfBlizzardCooldown = 5f;
 			}
 		}
 
@@ -2651,6 +2760,90 @@ namespace Game
 			SpawnParticles(hitPoint, ImpmonHitParticleSystem.ImpmonMove.Summon, hitDirection);
 		}
 
+		private void ApplyImpmonHit(float damage, float range, ImpmonHitParticleSystem.ImpmonMove move, float knockForward, float knockUp)
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null)
+			{
+				return;
+			}
+			if (Vector3.Distance(m_componentBody.Position, target.ComponentBody.Position) > range)
+			{
+				return;
+			}
+
+			Vector3 hitPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 hitDirection = Vector3.Normalize(target.ComponentBody.Position - m_componentBody.Position);
+			float finalDamage = CalcDamage(damage, target) * m_random.Float(0.9f, 1.1f);
+
+			if (target.ComponentHealth != null)
+			{
+				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
+			}
+
+			// Sin SetOnFire: patada y grito no queman. Knock negativo en Dark Song jala.
+			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+
+			SpawnParticles(hitPoint, move, hitDirection);
+		}
+
+		private void FireNightOfBlizzard()
+		{
+			ComponentCreature target = GetTarget();
+			if (target == null || target.ComponentBody == null || m_subsystemParticles == null)
+			{
+				return;
+			}
+
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
+			// Manos adelante: los fragmentos de hielo salen de las manos, no de la boca.
+			Vector3 hand = m_componentBody.Position + forward * 0.9f + new Vector3(0f, 1.1f, 0f);
+			Vector3 targetPoint = target.ComponentBody.BoundingBox.Center();
+			Vector3 dir = Vector3.Normalize(targetPoint - hand);
+			float distance = Vector3.Distance(hand, targetPoint);
+
+			ImpmonHitParticleSystem traveling = new ImpmonHitParticleSystem(hand, targetPoint, dir, ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard);
+			m_subsystemParticles.AddParticleSystem(traveling, false);
+
+			m_nightOfBlizzardPendingTarget = target;
+			m_nightOfBlizzardPendingPoint = targetPoint;
+			m_nightOfBlizzardPendingDir = dir;
+			m_nightOfBlizzardPendingTime = distance / 10f;
+			m_nightOfBlizzardPending = true;
+
+			if (m_componentCreature.ComponentCreatureSounds != null)
+			{
+				m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
+			}
+		}
+
+		private void ApplyNightOfBlizzardImpact(ComponentCreature target, Vector3 hitPoint, Vector3 hitDirection)
+		{
+			if (target == null || target.ComponentHealth == null || target.ComponentBody == null)
+			{
+				return;
+			}
+
+			// Hielo: mas fuerte que la bolita de Night of Fire, sin quemar.
+			float finalDamage = CalcDamage(0.2f, target) * m_random.Float(0.9f, 1.1f);
+			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard));
+
+			target.ComponentBody.ApplyImpulse(hitDirection * 1.5f + new Vector3(0f, 0.5f, 0f));
+
+			SpawnParticles(hitPoint, ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard, hitDirection);
+		}
+
 		private string GetDeathCause(ImpmonHitParticleSystem.ImpmonMove move)
 		{
 			switch (move)
@@ -2659,6 +2852,12 @@ namespace Game
 					return LanguageControl.Get("ComponentDigimonBehavior", 21);
 				case ImpmonHitParticleSystem.ImpmonMove.Summon:
 					return LanguageControl.Get("ComponentDigimonBehavior", 22);
+				case ImpmonHitParticleSystem.ImpmonMove.DadadadaKick:
+					return LanguageControl.Get("ComponentDigimonBehavior", 27);
+				case ImpmonHitParticleSystem.ImpmonMove.DarkSong:
+					return LanguageControl.Get("ComponentDigimonBehavior", 28);
+				case ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard:
+					return LanguageControl.Get("ComponentDigimonBehavior", 29);
 				default:
 					return LanguageControl.Get("ComponentDigimonBehavior", 21);
 			}
