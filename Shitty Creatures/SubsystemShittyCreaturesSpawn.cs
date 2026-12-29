@@ -18,6 +18,7 @@ namespace Game
 		public SubsystemSeasons m_subsystemSeasons;
 		public SubsystemBodies m_subsystemBodies;
 		public SubsystemGameWidgets m_subsystemViews;
+		public SubsystemTumbasMoradasPortalBehavior m_subsystemPortalBehavior;
 		public Random m_random = new Random();
 
 		public List<SpawnChunk> m_newSpawnChunks = new List<SpawnChunk>();
@@ -66,6 +67,7 @@ namespace Game
 			m_subsystemSeasons = Project.FindSubsystem<SubsystemSeasons>(true);
 			m_subsystemBodies = Project.FindSubsystem<SubsystemBodies>(true);
 			m_subsystemViews = Project.FindSubsystem<SubsystemGameWidgets>(true);
+			m_subsystemPortalBehavior = Project.FindSubsystem<SubsystemTumbasMoradasPortalBehavior>(true);
 
 			m_subsystemSpawn.SpawningChunk += delegate (SpawnChunk chunk)
 			{
@@ -1662,6 +1664,14 @@ namespace Game
 		public virtual float CalculateSpawnSuitability(CreatureType creatureType, Point3 spawnPoint)
 		{
 			float num = creatureType.SpawnSuitabilityFunction(creatureType, spawnPoint);
+			if (num > 0f
+				&& m_subsystemGameInfo != null
+				&& m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName)
+				&& m_subsystemPortalBehavior != null
+				&& m_subsystemPortalBehavior.IsInSanctuary(spawnPoint))
+			{
+				return 0f;
+			}
 			if (CountCreatures(creatureType) > 8)
 			{
 				num *= 0.25f;
@@ -1674,7 +1684,8 @@ namespace Game
 			int num = 0;
 			foreach (ComponentBody componentBody in m_subsystemBodies.Bodies)
 			{
-				if (componentBody.Entity.ValuesDictionary.DatabaseObject.Name == creatureType.Name)
+				string templateName = creatureType.Name.Replace(" Constant", string.Empty);
+				if (componentBody.Entity.ValuesDictionary.DatabaseObject.Name == templateName)
 				{
 					num++;
 				}
@@ -1757,6 +1768,10 @@ namespace Game
 
 		public virtual SpawnLocationType GetRandomSpawnLocationType()
 		{
+			if (m_subsystemGameInfo != null && m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
+			{
+				return SpawnLocationType.Surface;
+			}
 			float num = m_random.Float();
 			if (num <= 0.3f)
 			{
