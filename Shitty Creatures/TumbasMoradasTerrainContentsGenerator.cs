@@ -42,12 +42,12 @@ namespace Game
 
 		public override int CalculateTemperature(float x, float z)
 		{
-			return 3;
+			return 10;
 		}
 
 		public override int CalculateHumidity(float x, float z)
 		{
-			return 11;
+			return 6;
 		}
 	}
 }
