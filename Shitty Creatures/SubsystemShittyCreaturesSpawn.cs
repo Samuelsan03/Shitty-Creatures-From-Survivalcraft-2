@@ -1665,12 +1665,22 @@ namespace Game
 		{
 			float num = creatureType.SpawnSuitabilityFunction(creatureType, spawnPoint);
 			if (num > 0f
-				&& m_subsystemGameInfo != null
-				&& m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName)
-				&& m_subsystemPortalBehavior != null
-				&& m_subsystemPortalBehavior.IsInSanctuary(spawnPoint))
+	&& m_subsystemGameInfo != null
+	&& m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
 			{
-				return 0f;
+				if (m_subsystemPortalBehavior != null && m_subsystemPortalBehavior.IsInSanctuary(spawnPoint))
+				{
+					return 0f;
+				}
+				string templateName = creatureType.Name.Replace(" Constant", string.Empty);
+				if ((templateName == "LaMuerteX"
+					|| templateName == "ElSenorDeLasTumbasMoradas"
+					|| templateName == "LiderCalavericoSupremo"
+					|| templateName == "LiderCalavericoSupremoAlfa")
+					&& CountTumbasBosses(templateName) >= 1)
+				{
+					return 0f;
+				}
 			}
 			if (CountCreatures(creatureType) > 8)
 			{
@@ -1782,6 +1792,30 @@ namespace Game
 				return SpawnLocationType.Cave;
 			}
 			return SpawnLocationType.Water;
+		}
+
+		// Fase 4: jefes vivos de una plantilla, sin contar minions.
+		public virtual int CountTumbasBosses(string templateName)
+		{
+			int num = 0;
+			foreach (ComponentBody componentBody in m_subsystemBodies.Bodies)
+			{
+				if (componentBody.Entity.ValuesDictionary.DatabaseObject.Name != templateName)
+				{
+					continue;
+				}
+				ComponentTumbasMoradasBehavior behavior = componentBody.Entity.FindComponent<ComponentTumbasMoradasBehavior>();
+				if (behavior != null && behavior.m_minion)
+				{
+					continue;
+				}
+				ComponentCreature creature = componentBody.Entity.FindComponent<ComponentCreature>();
+				if (creature != null && creature.ComponentHealth != null && creature.ComponentHealth.Health > 0f)
+				{
+					num++;
+				}
+			}
+			return num;
 		}
 	}
 }
