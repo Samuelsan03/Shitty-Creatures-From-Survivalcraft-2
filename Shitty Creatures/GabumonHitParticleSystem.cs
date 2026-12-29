@@ -10,7 +10,8 @@ namespace Game
 		{
 			None,
 			PetitFire,
-			HornAttack
+			HornAttack,
+			BlueCyclone
 		}
 
 		public GabumonMove Move { get; set; }
@@ -78,6 +79,13 @@ namespace Game
 					Tint = new Color(255, 220, 100, 255);
 					m_toGenerate = 10;
 					m_baseSize = 0.3f;
+					m_speed = 3.5f;
+					break;
+				case GabumonMove.BlueCyclone:
+					// Gira escupiendo llama azul: mismo azul que Petit Fire, mas rafaga.
+					Tint = new Color(50, 120, 255, 255);
+					m_toGenerate = 22;
+					m_baseSize = 0.45f;
 					m_speed = 3.5f;
 					break;
 				default:
