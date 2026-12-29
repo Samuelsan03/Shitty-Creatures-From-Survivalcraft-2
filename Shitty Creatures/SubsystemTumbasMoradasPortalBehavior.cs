@@ -50,7 +50,8 @@ namespace Game
 					BlocksManager.GetBlockIndex<ClayBlock>(false, false),
 					BlocksManager.GetBlockIndex<BricksBlock>(false, false),
 					BlocksManager.GetBlockIndex<GravestoneBlock>(false, false),
-					BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false)
+					BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false),
+                    BlocksManager.GetBlockIndex<TumbasMoradasPortalBlock>(false, false)
 				};
 			}
 		}
@@ -151,7 +152,7 @@ namespace Game
 		{
 			int contents = Terrain.ExtractContents(value);
 			Block block = BlocksManager.Blocks[contents];
-			if (block is GravestoneBlock || block is TumbasMoradasPoolBlock)
+			if (block is GravestoneBlock || block is TumbasMoradasPortalBlock)
 			{
 				return true;
 			}
@@ -447,7 +448,9 @@ namespace Game
 					int contents = Terrain.ExtractContents(value);
 					PaintedCubeBlock centerBlock = BlocksManager.Blocks[contents] as PaintedCubeBlock;
 					bool isPurpleCube = centerBlock != null && centerBlock.GetPaintColor(value) == PurpleColor;
-					bool isPool = BlocksManager.Blocks[contents] is TumbasMoradasPoolBlock;
+					bool isPool = BlocksManager.Blocks[contents] is TumbasMoradasPortalBlock
+	|| (BlocksManager.Blocks[contents] is TumbasMoradasPoolBlock
+		&& this.m_originalCenters.ContainsKey((x, y, z)));
 					if (!isPurpleCube && !isPool)
 					{
 						return false;
@@ -535,7 +538,7 @@ namespace Game
 					this.m_originalCenters[key] = originalValues;
 				}
 
-				int poolIndex = BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false);
+				int poolIndex = BlocksManager.GetBlockIndex<TumbasMoradasPortalBlock>(false, false);
 				if (poolIndex >= 0)
 				{
 					this.m_changingPool = true;
@@ -578,7 +581,8 @@ namespace Game
 						for (int dz = -1; dz <= 1; dz++)
 						{
 							int contents = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(x + dx, y, z + dz));
-							if (BlocksManager.Blocks[contents] is TumbasMoradasPoolBlock)
+							if (BlocksManager.Blocks[contents] is TumbasMoradasPortalBlock
+	|| BlocksManager.Blocks[contents] is TumbasMoradasPoolBlock)
 							{
 								base.SubsystemTerrain.ChangeCell(x + dx, y, z + dz, originalValues[index], true, null);
 							}
@@ -1178,7 +1182,7 @@ namespace Game
 			{
 				int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
 				int gravestoneIndex = BlocksManager.GetBlockIndex<GravestoneBlock>(false, false);
-				int poolIndex = BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false);
+				int poolIndex = BlocksManager.GetBlockIndex<TumbasMoradasPortalBlock>(false, false);
 				this.m_changingPool = true;
 				for (int dx = -2; dx <= 2; dx++)
 				{
@@ -1354,19 +1358,6 @@ namespace Game
 					}
 				}
 				if (!inPool)
-				{
-					continue;
-				}
-				bool ritual = false;
-				foreach (var portal in this.m_activePortals)
-				{
-					if (Math.Abs(x - portal.Item1) <= 1 && Math.Abs(z - portal.Item3) <= 1
-						&& (y == portal.Item2 || y - 1 == portal.Item2))
-					{
-						ritual = true;
-					}
-				}
-				if (ritual)
 				{
 					continue;
 				}
