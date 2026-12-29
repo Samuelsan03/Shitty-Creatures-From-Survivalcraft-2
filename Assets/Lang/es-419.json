@@ -2085,7 +2085,19 @@
     "3": "Cuatro lápidas te trajeron. Cuatro lápidas te dejarán volver.",
     "4": "El charco morado se ha cerrado",
     "5": "Las tumbas recuerdan tus pasos",
-    "6": "DE REGRESO"
+    "6": "DE REGRESO",
+    "7": "{0}: la zona de entrada",
+    "8": "{0}: el cementerio",
+    "9": "{0}: la zona dura",
+    "10": "La hora del susurro ha comenzado. Las tumbas escuchan.",
+    "11": "El susurro se apaga. Las tumbas vuelven a dormir.",
+    "12": "Aquí duerme alguien que también vino por curiosidad.",
+    "13": "No fue la niebla. Fue quedarse a mirar.",
+    "14": "Su nombre se borró. El tuyo todavía no.",
+    "15": "{0} ha notado tu mano.",
+    "16": "{0}: sello roto ({1}/3)",
+    "17": "El altar espera tres sellos ({0}/3).",
+    "18": "{0} ha respondido al altar."
   },
   "TypesOfAchievements": {
     "Categories": [
