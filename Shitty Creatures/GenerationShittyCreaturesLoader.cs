@@ -165,8 +165,8 @@ namespace Game
 			{
 				for (int j = 0; j < 16; j++)
 				{
-					chunk.SetTemperatureFast(i, j, 3);
-					chunk.SetHumidityFast(i, j, 11);
+					chunk.SetTemperatureFast(i, j, 10);
+					chunk.SetHumidityFast(i, j, 6);
 
 					topHeights[i, j] = -1;
 
