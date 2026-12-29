@@ -2087,7 +2087,19 @@
     "3": "Four tombstones brought you here. Four tombstones will let you return.",
     "4": "The purple pool has closed",
     "5": "The tombs remember your footsteps",
-    "6": "BACK AGAIN"
+    "6": "BACK AGAIN",
+    "7": "{0}: the entrance area",
+    "8": "{0}: the cemetery",
+    "9": "{0}: the harsh zone",
+    "10": "The hour of whispers has begun. The tombs are listening.",
+    "11": "The whisper fades away. The tombs return to sleep.",
+    "12": "Here lies someone who also came out of curiosity.",
+    "13": "It wasn't the fog. It was staying to watch.",
+    "14": "Their name has been erased. Yours hasn't... yet.",
+    "15": "{0} has noticed your hand.",
+    "16": "{0}: broken seal ({1}/3)",
+    "17": "The altar awaits three seals ({0}/3).",
+    "18": "{0} has answered the altar."
   },
   "TypesOfAchievements": {
     "Categories": [
