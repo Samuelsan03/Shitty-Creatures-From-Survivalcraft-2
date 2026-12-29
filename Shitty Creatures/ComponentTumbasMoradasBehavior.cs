@@ -132,6 +132,7 @@ namespace Game
 		public float m_companionTimer;
 		public float m_tombTickTimer;
 		public bool m_tombsCleaned;
+		public bool m_deathNotified;
 
 		public List<PlacedTomb> m_tombs = new List<PlacedTomb>();
 
@@ -326,6 +327,7 @@ namespace Game
 		{
 			if (m_componentCreature != null && m_componentCreature.ComponentHealth.Health <= 0f)
 			{
+				NotifyDeathOnce();
 				RemoveAllTombas();
 				return;
 			}
@@ -380,6 +382,7 @@ namespace Game
 			}
 			if (m_componentCreature.ComponentHealth.Health <= 0f)
 			{
+				NotifyDeathOnce();
 				RemoveAllTombas();
 				UpdatePlayerOverlay(dt);
 				return;
@@ -1501,6 +1504,21 @@ namespace Game
 			}
 			float innerFactor = MathUtils.Saturate(2f * (m_overlayFactor - 0.5f));
 			m_overlayPlayer.ComponentScreenOverlays.DrawOverlay(camera, new Color(110, 50, 190), innerFactor, m_overlayFactor);
+		}
+
+		// Fase 5: avisa una sola vez al portal para el sello de la zona.
+		public void NotifyDeathOnce()
+		{
+			if (m_deathNotified || m_componentCreature == null || m_componentCreature.ComponentBody == null)
+			{
+				return;
+			}
+			m_deathNotified = true;
+			SubsystemTumbasMoradasPortalBehavior portalBehavior = Project.FindSubsystem<SubsystemTumbasMoradasPortalBehavior>(true);
+			if (portalBehavior != null)
+			{
+				portalBehavior.OnFactionCreatureDeath(CreatureType, m_componentCreature.ComponentBody.Position, m_componentCreature.DisplayName);
+			}
 		}
 
 		public class PlacedTomb
