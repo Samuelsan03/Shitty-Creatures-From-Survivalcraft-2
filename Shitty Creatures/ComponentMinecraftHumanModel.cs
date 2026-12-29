@@ -577,37 +577,128 @@ namespace Game
 
 			float p = m_digimonBehavior.MoveProgress;
 
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = Vector2.Zero;
+			Vector2 leg2 = Vector2.Zero;
+			Vector2 head = Vector2.Zero;
+			float pitch = 0f;
+			float yOffset = 0f;
+			float roll = 0f;
+
 			if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.BoomBoom)
 			{
-				// Molino con los 2 puños, en fase opuesta.
-				float cycle = MathF.Sin(p * 12.566f);
-				m_targetHandAngles1 = new Vector2(cycle * 1.2f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-cycle * 1.2f, -0.3f);
-				m_targetLegAngles1 = new Vector2(0f, 0.1f);
-				m_targetLegAngles2 = new Vector2(0f, -0.1f);
-				m_targetHeadAngles = new Vector2(-0.1f, 0f);
+				// Boom Boom Punch: molino con los 2 puños, no vaiven.
+				// X = adelante/atras, Y = a los lados. Con Sin + Cos el puño traza circulo.
+				// Los picos adelante caen en p = 0.1, 0.4 y 0.7, igual que los 3 golpes
+				// del Behavior: 0.05s, 0.20s y 0.35s de 0.5s.
+				float angle = (p - 0.1f) * 10.472f + 1.571f;
+				float sin = MathF.Sin(angle);
+				float cos = MathF.Cos(angle);
+				float envelope = MathUtils.Saturate(p * 10f) * MathUtils.Saturate((1f - p) * 5f);
+
+				hand1 = new Vector2(sin * 1.45f * envelope, 0.35f + cos * 0.5f * envelope);
+				hand2 = new Vector2(-sin * 1.45f * envelope, -0.35f + cos * 0.5f * envelope);
+
+				// Pasos cortos avanzando, pierna opuesta a la mano como al caminar.
+				leg1 = new Vector2(-sin * 0.45f * envelope, 0.12f);
+				leg2 = new Vector2(sin * 0.45f * envelope, -0.12f);
+
+				head = new Vector2(-0.15f + cos * 0.08f, 0f);
+				pitch = -0.28f * envelope;
+				roll = sin * 0.08f * envelope;
+				yOffset = Math.Abs(sin) * 0.04f * envelope;
 			}
 			else if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.Headbutt)
 			{
-				// Windup atras, golpe adelante. El golpe es a p = 0.34, igual que el daño.
-				float hit = p < 0.34f ? MathUtils.Lerp(-0.6f, 1.4f, p / 0.34f) : 1.4f;
-				float head = p < 0.34f ? MathUtils.Lerp(0.2f, -0.35f, p / 0.34f) : -0.35f;
-				m_targetHandAngles1 = new Vector2(hit, 0.2f);
-				m_targetHandAngles2 = new Vector2(hit, -0.2f);
-				m_targetLegAngles1 = new Vector2(0.6f, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.2f, -0.1f);
-				m_targetHeadAngles = new Vector2(head, 0f);
+				// Vee Headbutt: manda la cabeza y el cuerpo, las manos van ATRAS.
+				// Antes las manos iban a 1.4 adelante y parecia doble puño.
+				// El golpe del Behavior es a 0.12s de 0.35s, o sea p = 0.34.
+				if (p < 0.34f)
+				{
+					float t = p / 0.34f;
+					pitch = MathUtils.Lerp(0.18f, -0.65f, t);
+					head = new Vector2(MathUtils.Lerp(0.35f, -0.55f, t), 0f);
+					hand1 = new Vector2(MathUtils.Lerp(0.2f, -0.85f, t), 0.45f);
+					hand2 = new Vector2(MathUtils.Lerp(0.2f, -0.85f, t), -0.45f);
+					leg1 = new Vector2(MathUtils.Lerp(0.2f, 0.7f, t), 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(-0.2f, -0.55f, t), -0.12f);
+					yOffset = MathUtils.Lerp(-0.08f, 0.05f, t);
+				}
+				else if (p < 0.65f)
+				{
+					pitch = -0.65f;
+					head = new Vector2(-0.55f, 0f);
+					hand1 = new Vector2(-0.95f, 0.45f);
+					hand2 = new Vector2(-0.95f, -0.45f);
+					leg1 = new Vector2(0.7f, 0.12f);
+					leg2 = new Vector2(-0.55f, -0.12f);
+					yOffset = 0.05f;
+				}
+				else
+				{
+					float t = (p - 0.65f) / 0.35f;
+					pitch = MathUtils.Lerp(-0.65f, -0.1f, t);
+					head = new Vector2(MathUtils.Lerp(-0.55f, -0.1f, t), 0f);
+					hand1 = new Vector2(MathUtils.Lerp(-0.95f, 0.1f, t), 0.3f);
+					hand2 = new Vector2(MathUtils.Lerp(-0.95f, 0.1f, t), -0.3f);
+					leg1 = new Vector2(MathUtils.Lerp(0.7f, 0.2f, t), 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(-0.55f, -0.2f, t), -0.12f);
+					yOffset = MathUtils.Lerp(0.05f, 0f, t);
+				}
 			}
 			else if (m_digimonBehavior.CurrentMove == VeemonHitParticleSystem.VeemonMove.HoppingKick)
 			{
-				// Pierna 1 adelante alto en el golpe, pierna 2 atras, manos atras para equilibrio.
-				float kick = p < 0.44f ? MathUtils.Lerp(-0.2f, 1.5f, p / 0.44f) : MathUtils.Lerp(1.5f, 0f, (p - 0.44f) / 0.56f);
-				m_targetHandAngles1 = new Vector2(-0.4f, 0.3f);
-				m_targetHandAngles2 = new Vector2(-0.4f, -0.3f);
-				m_targetLegAngles1 = new Vector2(kick, 0.1f);
-				m_targetLegAngles2 = new Vector2(-0.3f, -0.1f);
-				m_targetHeadAngles = new Vector2(0.15f, 0f);
+				// Hopping Kick: salta hacia adelante y patea con una pierna.
+				// El golpe del Behavior es a 0.22s de 0.5s, o sea p = 0.44.
+				// El salto real ya lo da el impulso del Behavior, aca solo la pose.
+				if (p < 0.44f)
+				{
+					float t = p / 0.44f;
+					float kick = MathUtils.Lerp(-0.3f, 1.55f, t);
+					leg1 = new Vector2(kick, 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(-0.2f, 0.35f, t), -0.12f);
+					hand1 = new Vector2(MathUtils.Lerp(0.2f, -0.8f, t), 0.45f);
+					hand2 = new Vector2(MathUtils.Lerp(-0.2f, 1.0f, t), -0.35f);
+					head = new Vector2(MathUtils.Lerp(0.1f, -0.2f, t), 0f);
+					pitch = MathUtils.Lerp(-0.15f, -0.42f, t);
+					yOffset = MathUtils.Lerp(0f, 0.18f, t);
+					roll = MathUtils.Lerp(0f, 0.15f, t);
+				}
+				else
+				{
+					float t = (p - 0.44f) / 0.56f;
+					float kick = MathUtils.Lerp(1.55f, 0.15f, t);
+					leg1 = new Vector2(kick, 0.12f);
+					leg2 = new Vector2(MathUtils.Lerp(0.35f, -0.15f, t), -0.12f);
+					hand1 = new Vector2(MathUtils.Lerp(-0.8f, 0.1f, t), 0.35f);
+					hand2 = new Vector2(MathUtils.Lerp(1.0f, 0.1f, t), -0.35f);
+					head = new Vector2(MathUtils.Lerp(-0.2f, 0f, t), 0f);
+					pitch = MathUtils.Lerp(-0.42f, -0.05f, t);
+					yOffset = MathUtils.Lerp(0.18f, 0f, t);
+					roll = MathUtils.Lerp(0.15f, 0f, t);
+				}
 			}
+
+			m_targetHandAngles1 = hand1;
+			m_targetHandAngles2 = hand2;
+			m_targetLegAngles1 = leg1;
+			m_targetLegAngles2 = leg2;
+			m_targetHeadAngles = head;
+
+			// Snap igual que Rocket Knight: sin esto el suavizado de Update()
+			// se come la pose porque el movimiento dura 0.35-0.5s.
+			this.m_handAngles1 = hand1;
+			this.m_handAngles2 = hand2;
+			this.m_legAngles1 = leg1;
+			this.m_legAngles2 = leg2;
+			this.m_headAngles = head;
+
+			// Cuerpo: pitch negativo = inclinarse adelante.
+			m_rkBodyPitchTarget = pitch;
+			m_rkBodyYOffsetTarget = yOffset;
+			m_rkBodyRoll = roll;
+			m_rkBodyYawOffset = 0f;
 		}
 
 		private void ApplyAgumonPose()
