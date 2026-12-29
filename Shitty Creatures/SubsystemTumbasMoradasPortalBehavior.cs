@@ -78,6 +78,9 @@ namespace Game
 			this.m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
 			this.m_originWorldName = valuesDictionary.GetValue<string>("OriginWorldName", string.Empty);
 			this.m_playerInTumbasMoradas = valuesDictionary.GetValue<bool>("PlayerInTumbasMoradas", false);
+			this.m_sealMarble = valuesDictionary.GetValue<bool>("SealMarble", false);
+			this.m_sealClay = valuesDictionary.GetValue<bool>("SealClay", false);
+			this.m_sealBasalt = valuesDictionary.GetValue<bool>("SealBasalt", false);
 			if (!string.IsNullOrEmpty(s_pendingOriginWorldName))
 			{
 				this.m_originWorldName = s_pendingOriginWorldName;
@@ -139,6 +142,9 @@ namespace Game
 			valuesDictionary.SetValue<string>("ClaimedGravestones", string.Join(";", claimedEntries));
 			valuesDictionary.SetValue<string>("OriginWorldName", this.m_originWorldName ?? string.Empty);
 			valuesDictionary.SetValue<bool>("PlayerInTumbasMoradas", this.m_playerInTumbasMoradas);
+			valuesDictionary.SetValue<bool>("SealMarble", this.m_sealMarble);
+			valuesDictionary.SetValue<bool>("SealClay", this.m_sealClay);
+			valuesDictionary.SetValue<bool>("SealBasalt", this.m_sealBasalt);
 		}
 
 		private bool IsRelevantValue(int value)
@@ -168,6 +174,14 @@ namespace Game
 			if (this.IsRelevantValue(value) || this.IsRelevantValue(oldValue))
 			{
 				this.EvaluateAround(x, y, z, true);
+			}
+			int contents = Terrain.ExtractContents(value);
+			if (BlocksManager.Blocks[contents] is GravestoneBlock)
+			{
+				this.EvaluateFinalAltar(x - 2, y, z);
+				this.EvaluateFinalAltar(x + 2, y, z);
+				this.EvaluateFinalAltar(x, y, z - 2);
+				this.EvaluateFinalAltar(x, y, z + 2);
 			}
 		}
 
@@ -1477,8 +1491,12 @@ namespace Game
 		// asi poner y romper lapidas no farmea nada.
 		private void OnGravestoneBroken(int x, int y, int z)
 		{
+			if (this.m_consumingFinalAltar)
+			{
+				return;
+			}
 			if (this.m_subsystemGameInfo == null
-				|| !this.m_subsystemGameInfo.DirectoryName.EndsWith(TumbasMoradasFolderName))
+						|| !this.m_subsystemGameInfo.DirectoryName.EndsWith(TumbasMoradasFolderName))
 			{
 				return;
 			}
@@ -1582,6 +1600,203 @@ namespace Game
 				this.PlayPortalSound(center, -0.8f);
 			}
 		}
+
+		private int SealCount()
+		{
+			return (this.m_sealMarble ? 1 : 0) + (this.m_sealClay ? 1 : 0) + (this.m_sealBasalt ? 1 : 0);
+		}
+
+		// Fase 5: cada jefe rompe el sello de su zona al morir en ella.
+		// Fuera de su zona no cuenta, y el Alfa no da sello.
+		public void OnFactionCreatureDeath(ComponentTumbasMoradasBehavior.Type type, Vector3 position, string displayName)
+		{
+			if (this.m_subsystemGameInfo == null
+				|| !this.m_subsystemGameInfo.DirectoryName.EndsWith(TumbasMoradasFolderName))
+			{
+				return;
+			}
+			int zone = GenerationShittyCreaturesLoader.GetTumbasMoradasZone((int)Math.Floor(position.X), (int)Math.Floor(position.Z));
+			bool gained = false;
+			if (type == ComponentTumbasMoradasBehavior.Type.LiderCalavericoSupremo && zone == 0 && !this.m_sealMarble)
+			{
+				this.m_sealMarble = true;
+				gained = true;
+			}
+			else if (type == ComponentTumbasMoradasBehavior.Type.LaMuerteX && zone == 1 && !this.m_sealClay)
+			{
+				this.m_sealClay = true;
+				gained = true;
+			}
+			else if (type == ComponentTumbasMoradasBehavior.Type.ElSenorDeLasTumbasMoradas && zone == 2 && !this.m_sealBasalt)
+			{
+				this.m_sealBasalt = true;
+				gained = true;
+			}
+			if (!gained)
+			{
+				return;
+			}
+			this.PlayPortalSound(position, -0.5f);
+			if (this.m_subsystemPlayers != null)
+			{
+				foreach (ComponentPlayer player in this.m_subsystemPlayers.ComponentPlayers)
+				{
+					if (player != null && player.ComponentBody != null && player.ComponentGui != null
+						&& Vector3.Distance(player.ComponentBody.Position, position) <= 16f)
+					{
+						player.ComponentGui.DisplaySmallMessage(
+							string.Format(
+								LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "16" }),
+								displayName,
+								this.SealCount()),
+							new Color(220, 190, 255),
+							false,
+							true);
+					}
+				}
+			}
+		}
+
+		private bool IsPurpleBasalt(int x, int y, int z)
+		{
+			int value = base.SubsystemTerrain.Terrain.GetCellValue(x, y, z);
+			int contents = Terrain.ExtractContents(value);
+			PaintedCubeBlock painted = BlocksManager.Blocks[contents] as PaintedCubeBlock;
+			return BlocksManager.Blocks[contents] is BasaltBlock
+				&& painted != null
+				&& painted.GetPaintColor(value) == PurpleColor;
+		}
+
+		// Altar final: plataforma 3x3 de basalto morado en zona de basalto,
+		// con cuatro lapidas en los puntos cardinales sobre marco de
+		// basalto morado. Es el altar generado de la fase 2: las lapidas
+		// van en el piso morado que rodea la plataforma.
+		private bool IsFinalAltarCenter(int x, int y, int z)
+		{
+			if (GenerationShittyCreaturesLoader.GetTumbasMoradasZone(x, z) != 2)
+			{
+				return false;
+			}
+			for (int dx = -1; dx <= 1; dx++)
+			{
+				for (int dz = -1; dz <= 1; dz++)
+				{
+					if (!this.IsPurpleBasalt(x + dx, y, z + dz))
+					{
+						return false;
+					}
+				}
+			}
+			int[][] cardinal = new int[][]
+			{
+		new int[] { 2, 0 },
+		new int[] { -2, 0 },
+		new int[] { 0, 2 },
+		new int[] { 0, -2 }
+			};
+			foreach (int[] offset in cardinal)
+			{
+				int contents = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(x + offset[0], y, z + offset[1]));
+				if (!(BlocksManager.Blocks[contents] is GravestoneBlock))
+				{
+					return false;
+				}
+				if (!this.IsPurpleBasalt(x + offset[0], y - 1, z + offset[1]))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		private void EvaluateFinalAltar(int x, int y, int z)
+		{
+			if (this.m_consumingFinalAltar
+				|| this.m_subsystemGameInfo == null
+				|| !this.m_subsystemGameInfo.DirectoryName.EndsWith(TumbasMoradasFolderName)
+				|| !this.IsFinalAltarCenter(x, y, z))
+			{
+				return;
+			}
+			Vector3 center = new Vector3(x + 0.5f, y + 0.9f, z + 0.5f);
+			if (this.SealCount() < 3)
+			{
+				if (this.m_subsystemPlayers != null)
+				{
+					foreach (ComponentPlayer player in this.m_subsystemPlayers.ComponentPlayers)
+					{
+						if (player != null && player.ComponentBody != null && player.ComponentGui != null
+							&& Vector3.Distance(player.ComponentBody.Position, center) <= 10f)
+						{
+							player.ComponentGui.DisplaySmallMessage(
+								string.Format(
+									LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "17" }),
+									this.SealCount()),
+								new Color(190, 160, 230),
+								false,
+								true);
+						}
+					}
+				}
+				return;
+			}
+
+			// Los tres sellos y las cuatro lapidas se consumen: repetir el
+			// altar exige romper los sellos otra vez.
+			this.m_sealMarble = false;
+			this.m_sealClay = false;
+			this.m_sealBasalt = false;
+			this.m_consumingFinalAltar = true;
+			base.SubsystemTerrain.ChangeCell(x + 2, y, z, 0, true, null);
+			base.SubsystemTerrain.ChangeCell(x - 2, y, z, 0, true, null);
+			base.SubsystemTerrain.ChangeCell(x, y, z + 2, 0, true, null);
+			base.SubsystemTerrain.ChangeCell(x, y, z - 2, 0, true, null);
+			this.m_consumingFinalAltar = false;
+
+			SubsystemShittyCreaturesSpawn subsystemSpawn = base.Project.FindSubsystem<SubsystemShittyCreaturesSpawn>(true);
+			string displayName = LanguageControl.GetDatabase("DisplayName", "LiderCalavericoSupremoAlfa");
+			if (subsystemSpawn != null)
+			{
+				Entity alfa = subsystemSpawn.SpawnCreature("LiderCalavericoSupremoAlfa", new Vector3(x + 0.5f, y + 3f, z + 0.5f), false);
+				if (alfa != null)
+				{
+					ComponentTumbasMoradasBehavior alfaBehavior = alfa.FindComponent<ComponentTumbasMoradasBehavior>();
+					if (alfaBehavior != null)
+					{
+						alfaBehavior.m_phase2 = true;
+						alfaBehavior.m_phase2RoarPending = true;
+						alfaBehavior.m_roarTimer = 0f;
+					}
+					ComponentCreature alfaCreature = alfa.FindComponent<ComponentCreature>();
+					if (alfaCreature != null && !string.IsNullOrEmpty(alfaCreature.DisplayName))
+					{
+						displayName = alfaCreature.DisplayName;
+					}
+				}
+				subsystemSpawn.SpawnCreature("LiderCalavericoSupremo", new Vector3(x + 0.5f, y + 1f, z + 3.5f), false);
+				subsystemSpawn.SpawnCreature("LiderCalavericoSupremo", new Vector3(x + 0.5f, y + 1f, z - 3.5f), false);
+			}
+
+			this.PlayPortalSound(center, -1f);
+			if (this.m_subsystemPlayers != null)
+			{
+				foreach (ComponentPlayer player in this.m_subsystemPlayers.ComponentPlayers)
+				{
+					if (player != null && player.ComponentBody != null && player.ComponentGui != null
+						&& Vector3.Distance(player.ComponentBody.Position, center) <= 16f)
+					{
+						this.m_overlayTargets[player] = 0.65f;
+						player.ComponentGui.DisplaySmallMessage(
+							string.Format(
+								LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "18" }),
+								displayName),
+							new Color(220, 190, 255),
+							false,
+							true);
+					}
+				}
+			}
+		}
 		private SubsystemParticles m_subsystemParticles;
 
 		private Random m_random = new Random();
@@ -1652,5 +1867,10 @@ namespace Game
 		private float m_climateTimer;
 
 		private float m_deathTimer;
+
+		private bool m_sealMarble;
+		private bool m_sealClay;
+		private bool m_sealBasalt;
+		private bool m_consumingFinalAltar;
 	}
 }
