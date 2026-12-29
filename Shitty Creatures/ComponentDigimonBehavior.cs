@@ -2807,11 +2807,10 @@ namespace Game
 			float finalDamage = CalcDamage(0.15f, target) * m_random.Float(0.9f, 1.1f);
 			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ImpmonHitParticleSystem.ImpmonMove.NightOfFire));
 
-			// Fuego de oscuridad tambien quema, como Baby Flame.
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
+			// Llamas de oscuridad: quemadura propia, no fuego original.
+			if (m_subsystemParticles != null)
 			{
-				onFire.SetOnFire(m_componentCreature, 1.2f);
+				m_subsystemParticles.AddParticleSystem(new ImpmonDarkFlameParticleSystem(target, m_componentCreature, ImpmonHitParticleSystem.ImpmonMove.NightOfFire, 1.2f), false);
 			}
 
 			target.ComponentBody.ApplyImpulse(hitDirection * 1f + new Vector3(0f, 0.5f, 0f));
@@ -2830,10 +2829,10 @@ namespace Game
 			float finalDamage = CalcDamage(0.32f, target) * m_random.Float(0.9f, 1.1f);
 			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ImpmonHitParticleSystem.ImpmonMove.Summon));
 
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
+			// Fuego + hielo: quemadura propia, no fuego original.
+			if (m_subsystemParticles != null)
 			{
-				onFire.SetOnFire(m_componentCreature, 1.5f);
+				m_subsystemParticles.AddParticleSystem(new ImpmonDarkFlameParticleSystem(target, m_componentCreature, ImpmonHitParticleSystem.ImpmonMove.Summon, 1.5f), false);
 			}
 
 			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
