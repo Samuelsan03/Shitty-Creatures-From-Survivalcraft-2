@@ -1339,6 +1339,76 @@ namespace Game
 					leg2 = new Vector2(-0.45f, -0.15f);
 				}
 			}
+			else if (m_digimonBehavior.CurrentImpmonMove == ImpmonHitParticleSystem.ImpmonMove.DadadadaKick)
+			{
+				// Dadadada Kick: pataditas continuas en el aire, piernas alternadas
+				// rapido y manos atras de equilibrio. Golpes a p = 0.09, 0.31, 0.53, 0.75.
+				float angle = (p - 0.09f) * 14.28f + 1.571f;
+				float sin = MathF.Sin(angle);
+				float envelope = MathUtils.Saturate(p * 10f) * MathUtils.Saturate((1f - p) * 4f);
+				leg1 = new Vector2(sin * 1.15f * envelope, 0.12f);
+				leg2 = new Vector2(-sin * 1.15f * envelope, -0.12f);
+				hand1 = new Vector2(-0.6f * envelope, 0.55f);
+				hand2 = new Vector2(-0.6f * envelope, -0.55f);
+				head = new Vector2(-0.25f * envelope, sin * 0.12f * envelope);
+				pitch = -0.45f * envelope;
+				yOffset = MathF.Sin(p * 3.142f) * 0.12f;
+				roll = sin * 0.12f * envelope;
+			}
+			else if (m_digimonBehavior.CurrentImpmonMove == ImpmonHitParticleSystem.ImpmonMove.DarkSong)
+			{
+				// Dark Song: grito que atrae. Inhala cabeza atras manos en garra
+				// anchas, y suelta la nube adelante. Golpe a 0.3s de 0.6s, p = 0.5.
+				if (p < 0.5f)
+				{
+					float t = p / 0.5f;
+					hand1 = new Vector2(MathUtils.Lerp(0.4f, 0.2f, t), MathUtils.Lerp(0.4f, 0.9f, t));
+					hand2 = new Vector2(MathUtils.Lerp(0.4f, 0.2f, t), MathUtils.Lerp(-0.4f, -0.9f, t));
+					head = new Vector2(MathUtils.Lerp(0f, 0.55f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.3f, t);
+					yOffset = MathUtils.Lerp(0f, 0.05f, t);
+					leg1 = new Vector2(0.35f, 0.18f);
+					leg2 = new Vector2(-0.35f, -0.18f);
+				}
+				else
+				{
+					float t = (p - 0.5f) / 0.5f;
+					float claw = t < 0.3f ? MathUtils.Lerp(0.2f, 1.45f, t / 0.3f) : MathUtils.Lerp(1.45f, 0.3f, (t - 0.3f) / 0.7f);
+					hand1 = new Vector2(claw, 0.45f);
+					hand2 = new Vector2(claw, -0.45f);
+					head = new Vector2(MathUtils.Lerp(-0.4f, -0.05f, t), 0f);
+					pitch = MathUtils.Lerp(-0.5f, -0.05f, t);
+					leg1 = new Vector2(0.55f, 0.15f);
+					leg2 = new Vector2(-0.4f, -0.15f);
+				}
+			}
+			else if (m_digimonBehavior.CurrentImpmonMove == ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard)
+			{
+				// Night of Blizzard: fragmentos de hielo de las dos manos.
+				// Carga manos anchas arriba y las tira adelante. Sale a p = 0.33.
+				if (p < 0.33f)
+				{
+					float t = p / 0.33f;
+					hand1 = new Vector2(MathUtils.Lerp(0.5f, 2.1f, t), MathUtils.Lerp(0.4f, 0.8f, t));
+					hand2 = new Vector2(MathUtils.Lerp(0.5f, 2.1f, t), MathUtils.Lerp(-0.4f, -0.8f, t));
+					head = new Vector2(MathUtils.Lerp(0f, 0.3f, t), 0f);
+					pitch = MathUtils.Lerp(0f, 0.15f, t);
+					leg1 = new Vector2(-0.3f, 0.15f);
+					leg2 = new Vector2(0.4f, -0.15f);
+				}
+				else
+				{
+					float t = (p - 0.33f) / 0.67f;
+					float throwHands = t < 0.3f ? MathUtils.Lerp(2.1f, 1.5f, t / 0.3f) : MathUtils.Lerp(1.5f, 0.2f, (t - 0.3f) / 0.7f);
+					hand1 = new Vector2(throwHands, 0.35f);
+					hand2 = new Vector2(throwHands, -0.35f);
+					head = new Vector2(MathUtils.Lerp(-0.3f, -0.05f, t), 0f);
+					pitch = MathUtils.Lerp(-0.4f, -0.05f, t);
+					roll = MathF.Sin(t * 18.85f) * 0.06f * (1f - t);
+					leg1 = new Vector2(0.55f, 0.12f);
+					leg2 = new Vector2(-0.4f, -0.12f);
+				}
+			}
 
 			ApplyDigimonPoseSnap(hand1, hand2, leg1, leg2, head, pitch, yOffset, roll, yaw);
 		}
