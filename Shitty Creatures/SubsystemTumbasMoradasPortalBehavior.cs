@@ -1546,9 +1546,7 @@ namespace Game
 				if (nearest != null && nearest.ComponentGui != null)
 				{
 					nearest.ComponentGui.DisplaySmallMessage(
-	string.Format(
-		LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "15" }),
-		LanguageControl.GetDatabase("DisplayName", "ElSenorDeLasTumbasMoradas")),
+	LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", (12 + (int)(hash / 100 % 3)).ToString() }),
 	new Color(190, 160, 230),
 	false,
 	true);
@@ -1591,10 +1589,12 @@ namespace Game
 					if (nearest.ComponentGui != null)
 					{
 						nearest.ComponentGui.DisplaySmallMessage(
-							LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "15" }),
-							new Color(190, 160, 230),
-							false,
-							true);
+	string.Format(
+		LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "15" }),
+		LanguageControl.GetDatabase("DisplayName", "ElSenorDeLasTumbasMoradas")),
+	new Color(190, 160, 230),
+	false,
+	true);
 					}
 				}
 				this.PlayPortalSound(center, -0.8f);
