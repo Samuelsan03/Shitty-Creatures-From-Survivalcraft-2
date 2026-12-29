@@ -51,7 +51,7 @@ namespace Game
 					BlocksManager.GetBlockIndex<BricksBlock>(false, false),
 					BlocksManager.GetBlockIndex<GravestoneBlock>(false, false),
 					BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false),
-                    BlocksManager.GetBlockIndex<TumbasMoradasPortalBlock>(false, false)
+					BlocksManager.GetBlockIndex<TumbasMoradasPortalBlock>(false, false)
 				};
 			}
 		}
@@ -1942,9 +1942,11 @@ namespace Game
 		}
 
 		// Cambiar opciones estando en las tumbas escribe el Project.xml
-		// del mundo normal, no el de la subcarpeta. Se vigila la fecha
-		// de ese archivo y solo se lee cuando cambia, una vez por
-		// cambio, sin recorrer el mundo entero.
+		// del mundo normal, no el de la subcarpeta. Se vigila ese archivo
+		// (hash de los primeros KB) y solo se lee cuando cambia, una vez
+		// por cambio. Los ajustes vivos se aplican en memoria, pero el
+		// modo de juego no se puede parchear a medias: se recarga el
+		// proyecto de las tumbas con el modo nuevo (ReloadTumbasProject).
 		private void UpdateGameModeSync(float dt)
 		{
 			if (this.m_subsystemGameInfo == null || this.m_subsystemPlayers == null)
@@ -2009,6 +2011,14 @@ namespace Game
 			{
 				return;
 			}
+			// El modo de juego no se parchea en vivo: se recarga el proyecto
+			// de las tumbas con el modo nuevo. Ver ReloadTumbasProject.
+			if (this.ReloadTumbasProject(parentSettings))
+			{
+				return;
+			}
+			// Si la recarga no fue posible, al menos el inventario del miner
+			// sigue el modo nuevo, como hacia la version anterior.
 			foreach (ComponentPlayer player in this.m_subsystemPlayers.ComponentPlayers)
 			{
 				if (player == null || player.ComponentMiner == null)
@@ -2018,6 +2028,76 @@ namespace Game
 				player.ComponentMiner.Inventory = settings.GameMode == GameMode.Creative
 					? (IInventory)player.Entity.FindComponent<ComponentCreativeInventory>()
 					: (IInventory)player.Entity.FindComponent<ComponentInventory>();
+			}
+		}
+
+		// Cambiar el modo en vivo dejaba la sesion a medias: solo cambiaba el
+		// inventario del miner, pero la GUI (hotbar, inventario creativo) y el
+		// resto seguian enganchados al modo anterior; al cruzar el portal o
+		// salir y volver a entrar todo cargaba bien del archivo. Por eso el
+		// cambio se aplica ahora como lo hace el juego al cargar: guardar la
+		// partida actual (el jugador conserva posicion, vida e inventario),
+		// escribir el modo nuevo en el Project.xml de las tumbas y recargar.
+		// La pantalla de opciones estando en las tumbas solo escribe el
+		// Project.xml del mundo normal, nunca el de la subcarpeta.
+		private bool ReloadTumbasProject(WorldSettings parentSettings)
+		{
+			if (s_pendingArrival || this.m_subsystemPlayers == null
+				|| this.m_subsystemPlayers.ComponentPlayers.Count == 0)
+			{
+				return false;
+			}
+			ComponentPlayer player = this.m_subsystemPlayers.ComponentPlayers[0];
+			if (player == null || player.GameWidget == null || player.GameWidget.ParentWidget == null)
+			{
+				return false;
+			}
+			string directoryName = this.m_subsystemGameInfo.DirectoryName;
+			try
+			{
+				// Guardar antes de tocar el archivo: la posicion y el estado
+				// actuales del jugador son los que recarga el LoadProject.
+				GameManager.SaveProject(true, false);
+				string projectPath = Storage.CombinePaths(new string[] { directoryName, "Project.xml" });
+				XElement projectNode;
+				using (Stream stream = Storage.OpenFile(projectPath, OpenFileMode.Read))
+				{
+					projectNode = XmlUtils.LoadXmlFromStream(stream, null, true);
+				}
+				XElement gameInfoNode = WorldsManager.GetSubsystemNode(projectNode, "GameInfo", false);
+				if (gameInfoNode == null)
+				{
+					return false;
+				}
+				// Estructura de WorldsManager.ChangeWorld: solo se sobreescriben
+				// los parametros vivos del mundo normal; WorldDirectoryName,
+				// WorldSeed y la generacion propia de las tumbas se conservan.
+				ValuesDictionary valuesDictionary = new ValuesDictionary();
+				valuesDictionary.ApplyOverrides(gameInfoNode);
+				parentSettings.Save(valuesDictionary, true);
+				// El clima de las tumbas sigue apagado, venga del mundo que venga.
+				valuesDictionary.SetValue<bool>("AreWeatherEffectsEnabled", false);
+				gameInfoNode.RemoveNodes();
+				valuesDictionary.Save(gameInfoNode);
+				using (Stream stream = Storage.OpenFile(projectPath, OpenFileMode.Create))
+				{
+					XmlUtils.SaveXmlToStream(projectNode, stream, null, true);
+				}
+				// Que este Update ya muerto no arrastre a ningun cuerpo que
+				// estaba hundiendose en el charco hacia el otro mundo.
+				this.m_sinkTimers.Clear();
+				WorldInfo worldInfo = WorldsManager.GetWorldInfo(directoryName);
+				if (worldInfo == null)
+				{
+					return false;
+				}
+				GameManager.LoadProject(worldInfo, player.GameWidget.ParentWidget as GamesWidget);
+				return true;
+			}
+			catch (Exception e)
+			{
+				Log.Error(e);
+				return false;
 			}
 		}
 		private SubsystemParticles m_subsystemParticles;
