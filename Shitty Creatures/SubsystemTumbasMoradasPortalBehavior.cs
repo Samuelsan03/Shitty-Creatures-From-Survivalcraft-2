@@ -195,6 +195,8 @@ namespace Game
 				}
 				this.UpdateWhisperEvent(dt);
 				this.UpdateZoneMessages(dt);
+				this.UpdateTumbasClimate(dt);
+				this.UpdateDeathExpulsion(dt);
 			}
 			else
 			{
@@ -747,7 +749,7 @@ namespace Game
 			GameManager.LoadProject(destinationInfo, player.GameWidget.ParentWidget as GamesWidget);
 		}
 
-		private void SwitchWorld(ComponentBody body, int x, int y, int z)
+		private void SwitchWorld(ComponentBody body, int x, int y, int z, bool deathExpulsion = false)
 		{
 			string currentDirectory = this.m_subsystemGameInfo.DirectoryName;
 			bool entering = !currentDirectory.EndsWith(TumbasMoradasFolderName);
@@ -878,6 +880,8 @@ namespace Game
 				? (int[])originalValues.Clone() : null;
 			ComponentPlayer crossingPlayer = body.Entity.FindComponent<ComponentPlayer>();
 			GameManager.LoadProject(destinationInfo, crossingPlayer.GameWidget.ParentWidget as GamesWidget);
+			s_pendingEntering = entering;
+			s_pendingDeathArrival = deathExpulsion;
 		}
 
 		// Estructura de WorldsManager.CreateWorld, adaptada: la carpeta va dentro
@@ -1050,6 +1054,14 @@ namespace Game
 						6f, 0.5f);
 					this.m_whisperTimers[player] = 7f;
 				}
+				else if (s_pendingDeathArrival)
+				{
+					player.ComponentGui.DisplayLargeMessage(
+						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "12" }),
+						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "5" }),
+						5f, 0.5f);
+					s_pendingDeathArrival = false;
+				}
 				else
 				{
 					player.ComponentGui.DisplayLargeMessage(
@@ -1174,12 +1186,44 @@ namespace Game
 				if (this.m_whisperEventActive)
 				{
 					this.m_whisperEventTimer = 60f;
-					this.DisplayWhisperMessage("10", new Color(190, 160, 230), -0.8f);
+					if (this.m_subsystemBodies != null)
+					{
+						foreach (ComponentBody body in this.m_subsystemBodies.Bodies)
+						{
+							ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
+							if (player == null || player.ComponentGui == null)
+							{
+								continue;
+							}
+							player.ComponentGui.DisplaySmallMessage(
+								LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "10" }),
+								new Color(190, 160, 230),
+								false,
+								true);
+							this.PlayPortalSound(body.Position, -0.8f);
+						}
+					}
 				}
 				else
 				{
 					this.m_whisperEventTimer = this.m_random.Float(300f, 420f);
-					this.DisplayWhisperMessage("11", new Color(220, 190, 255), -0.4f);
+					if (this.m_subsystemBodies != null)
+					{
+						foreach (ComponentBody body in this.m_subsystemBodies.Bodies)
+						{
+							ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
+							if (player == null || player.ComponentGui == null)
+							{
+								continue;
+							}
+							player.ComponentGui.DisplaySmallMessage(
+								LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "11" }),
+								new Color(220, 190, 255),
+								false,
+								true);
+							this.PlayPortalSound(body.Position, -0.4f);
+						}
+					}
 				}
 			}
 
@@ -1223,26 +1267,97 @@ namespace Game
 			}
 		}
 
-		private void DisplayWhisperMessage(string key, Color color, float pitch)
+		// El clima de tumbas es neutro: ni frio ni calor. Esto corrige
+		// tambien los chunks viejos, que nacieron con temperatura 3.
+		private void UpdateTumbasClimate(float dt)
 		{
-			if (this.m_subsystemBodies == null)
+			this.m_climateTimer -= dt;
+			if (this.m_climateTimer > 0f || this.m_subsystemBodies == null)
 			{
 				return;
 			}
+			this.m_climateTimer = 2f;
 			foreach (ComponentBody body in this.m_subsystemBodies.Bodies)
 			{
-				ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
-				if (player == null || player.ComponentGui == null)
+				if (body.Entity.FindComponent<ComponentPlayer>() == null)
 				{
 					continue;
 				}
-				player.ComponentGui.DisplaySmallMessage(
-					LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", key }),
-					color,
-					false,
-					true);
-				this.PlayPortalSound(body.Position, pitch);
+				int playerX = (int)Math.Floor(body.Position.X);
+				int playerZ = (int)Math.Floor(body.Position.Z);
+				for (int cx = -2; cx <= 2; cx++)
+				{
+					for (int cz = -2; cz <= 2; cz++)
+					{
+						TerrainChunk chunk = base.SubsystemTerrain.Terrain.GetChunkAtCell(playerX + cx * 16, playerZ + cz * 16);
+						if (chunk == null)
+						{
+							continue;
+						}
+						for (int i = 0; i < 16; i++)
+						{
+							for (int j = 0; j < 16; j++)
+							{
+								chunk.SetTemperatureFast(i, j, 10);
+								chunk.SetHumidityFast(i, j, 6);
+							}
+						}
+					}
+				}
 			}
+		}
+
+		// Morir en las tumbas no revive en las tumbas: te expulsa y
+		// despiertas en el mundo normal, junto al ritual. Lo que
+		// tiraste al morir se queda alla.
+		private void UpdateDeathExpulsion(float dt)
+		{
+			if (this.m_subsystemPlayers == null || this.m_subsystemPlayers.ComponentPlayers.Count == 0)
+			{
+				return;
+			}
+			if (this.m_subsystemGameInfo.WorldSettings.GameMode == GameMode.Cruel)
+			{
+				return;
+			}
+			if (this.m_subsystemGameInfo.WorldSettings.GameMode == GameMode.Adventure
+				&& !this.m_subsystemGameInfo.WorldSettings.IsAdventureRespawnAllowed)
+			{
+				return;
+			}
+			ComponentPlayer player = this.m_subsystemPlayers.ComponentPlayers[0];
+			if (player == null || player.ComponentBody == null || player.ComponentHealth == null
+				|| player.ComponentHealth.Health > 0f)
+			{
+				this.m_deathTimer = 0f;
+				return;
+			}
+			this.m_deathTimer += dt;
+			this.m_overlayTargets[player] = MathUtils.Saturate(this.m_deathTimer / 2.5f);
+			if (this.m_deathTimer < 2.5f)
+			{
+				return;
+			}
+			this.m_deathTimer = 0f;
+			// El SpawnPosition quedo junto al portal al entrar:
+			// de ahi sale el centro del ritual de regreso.
+			Vector3 spawn = player.PlayerData != null ? player.PlayerData.SpawnPosition : Vector3.Zero;
+			int x;
+			int y;
+			int z;
+			if (spawn != Vector3.Zero)
+			{
+				x = (int)Math.Floor(spawn.X) - 2;
+				y = (int)Math.Floor(spawn.Y) - 1;
+				z = (int)Math.Floor(spawn.Z) - 2;
+			}
+			else
+			{
+				x = (int)Math.Floor(player.ComponentBody.Position.X);
+				y = (int)Math.Floor(player.ComponentBody.Position.Y);
+				z = (int)Math.Floor(player.ComponentBody.Position.Z);
+			}
+			this.SwitchWorld(player.ComponentBody, x, y, z, true);
 		}
 		private SubsystemParticles m_subsystemParticles;
 
@@ -1308,5 +1423,10 @@ namespace Game
 
 		private Dictionary<ComponentPlayer, float> m_zoneMessageCooldowns
 			= new Dictionary<ComponentPlayer, float>();
+
+		private static bool s_pendingDeathArrival;
+		private float m_climateTimer;
+
+		private float m_deathTimer;
 	}
 }
