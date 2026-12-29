@@ -142,6 +142,7 @@ namespace Game
 			int sandstoneIndex = BlocksManager.GetBlockIndex<SandstoneBlock>(false, false);
 			int cobblestoneIndex = BlocksManager.GetBlockIndex<CobblestoneBlock>(false, false);
 			int gravestoneIndex = BlocksManager.GetBlockIndex<GravestoneBlock>(false, false);
+			int poolIndex = BlocksManager.GetBlockIndex<TumbasMoradasPoolBlock>(false, false);
 
 			int purpleMarble = Terrain.MakeBlockValue(marbleIndex, 0, 21);
 			int purpleBasalt = Terrain.MakeBlockValue(basaltIndex, 0, 21);
@@ -330,6 +331,21 @@ namespace Game
 						{
 							chunk.SetCellValueFast(i, y, j, zoneSurface);
 						}
+					}
+					// Charco natural: solo en arcilla, sin marco, no teleporta
+					// porque el ritual exige su estructura completa.
+					else if (
+						zone == 1 &&
+						canDecorate &&
+						random.Float(0f, 1f) < 0.004f
+					)
+					{
+						chunk.SetCellValueFast(
+							i,
+							topY,
+							j,
+							Terrain.MakeBlockValue(poolIndex)
+						);
 					}
 				}
 			}
