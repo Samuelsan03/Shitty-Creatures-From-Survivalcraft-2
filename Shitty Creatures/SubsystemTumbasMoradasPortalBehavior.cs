@@ -1027,6 +1027,23 @@ namespace Game
 					destinationNode.Element("Subsystems").Add(new XElement(originBlocksManager));
 				}
 			}
+			// Los logros tambien son del mundo, no de cada carpeta: sin esto
+			// las tumbas cargan el nodo vacio de cuando se creo la carpeta y
+			// parece que se perdio todo. Se copia en cada cruce, en los dos
+			// sentidos, para que lo ganado en tumbas vuelva al mundo normal.
+			XElement originAchievements = WorldsManager.GetSubsystemNode(originNode, "Achievements", false);
+			if (originAchievements != null)
+			{
+				XElement destinationAchievements = WorldsManager.GetSubsystemNode(destinationNode, "Achievements", false);
+				if (destinationAchievements != null)
+				{
+					destinationAchievements.ReplaceWith(new XElement(originAchievements));
+				}
+				else
+				{
+					destinationNode.Element("Subsystems").Add(new XElement(originAchievements));
+				}
+			}
 			// El modo de juego es del mundo, no de cada carpeta: se sincroniza
 			// en cada cruce, si no las tumbas quedan en el modo de cuando se creo.
 			XElement originGameMode = originNode.Descendants()
