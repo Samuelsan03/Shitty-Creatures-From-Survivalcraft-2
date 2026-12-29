@@ -226,42 +226,44 @@ namespace Game
 
 			// Configurar máquina de estados (sin hooks)
 			m_stateMachine.AddState("LookingForTarget",
-				delegate
-				{
-					m_importanceLevel = 0f;
-					m_target = null;
-				},
-				delegate
-				{
-					if (IsActive)
-					{
-						m_stateMachine.TransitionTo("Chasing");
-						return;
-					}
-					if (!Suppressed && m_autoChaseSuppressionTime <= 0f && (m_target == null || ScoreTarget(m_target) <= 0f) && m_componentCreature.ComponentHealth.Health > MinHealthToAttackActively)
-					{
-						m_range = ((m_subsystemSky.SkyLightIntensity < 0.2f) ? m_nightChaseRange : m_dayChaseRange);
-						m_range *= m_componentFactors.GetOtherFactorResult("ChaseRange", false, false); // <-- LÍNEA FALTANTE RESTAURADA
-						ComponentCreature found = FindTarget();
-						if (found != null)
-						{
-							m_targetInRangeTime += m_dt;
-						}
-						else
-						{
-							m_targetInRangeTime = 0f;
-						}
-						if (m_targetInRangeTime > TargetInRangeTimeToChase)
-						{
-							bool isDay = m_subsystemSky.SkyLightIntensity >= 0.1f;
-							float maxRange = isDay ? (m_dayChaseRange + 6f) : (m_nightChaseRange + 6f);
-							float maxChaseTime = isDay ? (m_dayChaseTime * m_random.Float(0.75f, 1f)) : (m_nightChaseTime * m_random.Float(0.75f, 1f));
-							Attack(found, maxRange, maxChaseTime, !isDay);
-						}
-					}
-				},
-				null
-			);
+	delegate
+	{
+		m_importanceLevel = 0f;
+		m_target = null;
+	},
+	delegate
+	{
+		if (IsActive)
+		{
+			m_stateMachine.TransitionTo("Chasing");
+			return;
+		}
+		if (!Suppressed && m_autoChaseSuppressionTime <= 0f && (m_target == null || ScoreTarget(m_target) <= 0f) && m_componentCreature.ComponentHealth.Health > MinHealthToAttackActively)
+		{
+			m_range = ((m_subsystemSky.SkyLightIntensity < 0.2f) ? m_nightChaseRange : m_dayChaseRange);
+			// ─── LÍNEA FALTANTE (estaba en ComponentChaseBehavior original) ───
+			m_range *= m_componentFactors.GetOtherFactorResult("ChaseRange", false, false);
+			// ───────────────────────────────────────────────────────────────
+			ComponentCreature found = FindTarget();
+			if (found != null)
+			{
+				m_targetInRangeTime += m_dt;
+			}
+			else
+			{
+				m_targetInRangeTime = 0f;
+			}
+			if (m_targetInRangeTime > TargetInRangeTimeToChase)
+			{
+				bool isDay = m_subsystemSky.SkyLightIntensity >= 0.1f;
+				float maxRange = isDay ? (m_dayChaseRange + 6f) : (m_nightChaseRange + 6f);
+				float maxChaseTime = isDay ? (m_dayChaseTime * m_random.Float(0.75f, 1f)) : (m_nightChaseTime * m_random.Float(0.75f, 1f));
+				Attack(found, maxRange, maxChaseTime, !isDay);
+			}
+		}
+	},
+	null
+);
 
 			m_stateMachine.AddState("RandomMoving",
 				delegate
