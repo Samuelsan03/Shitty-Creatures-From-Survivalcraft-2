@@ -869,6 +869,13 @@ namespace Game
 				XmlUtils.SaveXmlToStream(destinationNode, stream, null, true);
 			}
 
+			// Actualizar la información del mundo después de guardar el jugador.
+			destinationInfo = WorldsManager.GetWorldInfo(destinationDirectory);
+			if (destinationInfo == null)
+			{
+				return;
+			}
+
 			s_pendingArrival = true;
 			s_pendingHoldTimer = 0.3f;
 			s_pendingX = x;
@@ -1023,6 +1030,12 @@ namespace Game
 						else if (spot % 4 == 3) { spotX = destinationX + 3.5f; spotZ = destinationZ + 0.5f; }
 						arrivedBody.Position = new Vector3(spotX, destinationY + 1f, spotZ);
 						arrivedBody.Velocity = Vector3.Zero;
+						ComponentSpawn arrivedSpawn = arrivedBody.Entity.FindComponent<ComponentSpawn>();
+						if (arrivedSpawn != null && this.m_subsystemGameInfo != null)
+						{
+							arrivedSpawn.SpawnTime = this.m_subsystemGameInfo.TotalElapsedGameTime - arrivedSpawn.SpawnDuration - 1.0;
+							arrivedSpawn.DespawnTime = null;
+						}
 						spot++;
 					}
 				}
@@ -1040,6 +1053,18 @@ namespace Game
 				}
 			}
 			body.Position = new Vector3(destinationX + 3.5f, destinationY + 1f, destinationZ + 2.5f);
+			body.Velocity = Vector3.Zero;
+
+			// El SpawnTime viene del reloj del mundo de origen y aqui el
+			// TotalElapsedGameTime es menor: la opacidad del modelo daba
+			// negativo y el cuerpo no se dibujaba, solo la barra.
+			ComponentSpawn playerSpawn = player.Entity.FindComponent<ComponentSpawn>();
+			if (playerSpawn != null && this.m_subsystemGameInfo != null)
+			{
+				playerSpawn.SpawnTime = this.m_subsystemGameInfo.TotalElapsedGameTime - playerSpawn.SpawnDuration - 1.0;
+				playerSpawn.DespawnTime = null;
+			}
+			this.m_crossingCooldowns[body] = 3f;
 			body.Velocity = Vector3.Zero;
 			this.m_crossingCooldowns[body] = 3f;
 			this.m_overlayTargets[player] = 1f;
