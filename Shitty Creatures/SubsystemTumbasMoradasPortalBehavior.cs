@@ -107,6 +107,19 @@ namespace Game
 					this.m_originalCenters[(int.Parse(coords[0]), int.Parse(coords[1]), int.Parse(coords[2]))] = originalValues;
 				}
 			}
+			string claimedGravestones = valuesDictionary.GetValue<string>("ClaimedGravestones", string.Empty);
+			if (!string.IsNullOrEmpty(claimedGravestones))
+			{
+				foreach (string entry in claimedGravestones.Split(';'))
+				{
+					string[] coords = entry.Split(',');
+					if (coords.Length != 3)
+					{
+						continue;
+					}
+					this.m_claimedGravestones.Add((int.Parse(coords[0]), int.Parse(coords[1]), int.Parse(coords[2])));
+				}
+			}
 		}
 
 		public override void Save(ValuesDictionary valuesDictionary)
@@ -118,6 +131,12 @@ namespace Game
 				entries.Add(pair.Key.Item1 + "," + pair.Key.Item2 + "," + pair.Key.Item3 + ":" + string.Join(",", pair.Value));
 			}
 			valuesDictionary.SetValue<string>("OriginalCenters", string.Join(";", entries));
+			List<string> claimedEntries = new List<string>();
+			foreach (var claimed in this.m_claimedGravestones)
+			{
+				claimedEntries.Add(claimed.Item1 + "," + claimed.Item2 + "," + claimed.Item3);
+			}
+			valuesDictionary.SetValue<string>("ClaimedGravestones", string.Join(";", claimedEntries));
 			valuesDictionary.SetValue<string>("OriginWorldName", this.m_originWorldName ?? string.Empty);
 			valuesDictionary.SetValue<bool>("PlayerInTumbasMoradas", this.m_playerInTumbasMoradas);
 		}
@@ -154,6 +173,13 @@ namespace Game
 
 		public override void OnBlockRemoved(int value, int newValue, int x, int y, int z)
 		{
+			int contents = Terrain.ExtractContents(value);
+			int newContents = Terrain.ExtractContents(newValue);
+			if (BlocksManager.Blocks[contents] is GravestoneBlock
+				&& !(BlocksManager.Blocks[newContents] is GravestoneBlock))
+			{
+				this.OnGravestoneBroken(x, y, z);
+			}
 			if (this.IsRelevantValue(value) || this.IsRelevantValue(newValue))
 			{
 				this.EvaluateAround(x, y, z, true);
@@ -197,6 +223,7 @@ namespace Game
 				this.UpdateZoneMessages(dt);
 				this.UpdateTumbasClimate(dt);
 				this.UpdateDeathExpulsion(dt);
+				this.UpdateNaturalPools(dt);
 			}
 			else
 			{
@@ -233,6 +260,22 @@ namespace Game
 						true);
 				}
 			}
+		}
+
+		// Santuario de llegada: radio sin spawn de la faccion alrededor
+		// de cada portal activo.
+		public bool IsInSanctuary(Point3 point)
+		{
+			foreach (var portal in this.m_activePortals)
+			{
+				int dx = point.X - portal.Item1;
+				int dz = point.Z - portal.Item3;
+				if (dx * dx + dz * dz <= 24 * 24)
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 		public void Draw(Camera camera, int drawOrder)
@@ -1128,6 +1171,59 @@ namespace Game
 			}
 		}
 
+		// Charco natural: ralentiza y sube el overlay morado. El del
+		// ritual se excluye, ese ya hunde por UpdateSinking.
+		private void UpdateNaturalPools(float dt)
+		{
+			if (this.m_subsystemPlayers == null || base.SubsystemTerrain == null)
+			{
+				return;
+			}
+			foreach (ComponentPlayer player in this.m_subsystemPlayers.ComponentPlayers)
+			{
+				if (player == null || player.ComponentBody == null)
+				{
+					continue;
+				}
+				Vector3 position = player.ComponentBody.Position;
+				int x = (int)Math.Floor(position.X);
+				int y = (int)Math.Floor(position.Y);
+				int z = (int)Math.Floor(position.Z);
+				bool inPool = false;
+				for (int dy = 0; dy >= -1; dy--)
+				{
+					int contents = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(x, y + dy, z));
+					if (BlocksManager.Blocks[contents] is TumbasMoradasPoolBlock)
+					{
+						inPool = true;
+					}
+				}
+				if (!inPool)
+				{
+					continue;
+				}
+				bool ritual = false;
+				foreach (var portal in this.m_activePortals)
+				{
+					if (Math.Abs(x - portal.Item1) <= 1 && Math.Abs(z - portal.Item3) <= 1
+						&& (y == portal.Item2 || y - 1 == portal.Item2))
+					{
+						ritual = true;
+					}
+				}
+				if (ritual)
+				{
+					continue;
+				}
+				float current;
+				this.m_overlayTargets.TryGetValue(player, out current);
+				this.m_overlayTargets[player] = Math.Max(current, 0.45f);
+				Vector3 velocity = player.ComponentBody.Velocity;
+				float slow = Math.Max(0f, 1f - 3f * dt);
+				player.ComponentBody.Velocity = new Vector3(velocity.X * slow, velocity.Y, velocity.Z * slow);
+			}
+		}
+
 		private void UpdateZoneMessages(float dt)
 		{
 			this.m_zoneMessageTimer -= dt;
@@ -1375,6 +1471,117 @@ namespace Game
 			}
 			this.SwitchWorld(player.ComponentBody, x, y, z);
 		}
+
+		// Lapida interactiva de la fase 3: epitafio, drop, emboscada o
+		// marca, segun semilla y coordenada. Una sola vez por coordenada,
+		// asi poner y romper lapidas no farmea nada.
+		private void OnGravestoneBroken(int x, int y, int z)
+		{
+			if (this.m_subsystemGameInfo == null
+				|| !this.m_subsystemGameInfo.DirectoryName.EndsWith(TumbasMoradasFolderName))
+			{
+				return;
+			}
+			var key = (x, y, z);
+			if (this.m_claimedGravestones.Contains(key))
+			{
+				return;
+			}
+			foreach (var portal in this.m_activePortals)
+			{
+				bool cardinal = (Math.Abs(x - portal.Item1) == 2 && z == portal.Item3)
+					|| (Math.Abs(z - portal.Item3) == 2 && x == portal.Item1);
+				if (cardinal && (y == portal.Item2 || y == portal.Item2 + 1))
+				{
+					return;
+				}
+			}
+			this.m_claimedGravestones.Add(key);
+
+			uint hash = MathUtils.Hash((uint)(this.m_subsystemGameInfo.WorldSeed + 10323 * x + 104729 * z + 7919 * y));
+			int roll = (int)(hash % 100);
+			int zone = GenerationShittyCreaturesLoader.GetTumbasMoradasZone(x, z);
+			Vector3 center = new Vector3(x + 0.5f, y + 0.5f, z + 0.5f);
+
+			ComponentPlayer nearest = null;
+			float bestDistance = 144f;
+			if (this.m_subsystemBodies != null)
+			{
+				foreach (ComponentBody body in this.m_subsystemBodies.Bodies)
+				{
+					ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
+					if (player == null)
+					{
+						continue;
+					}
+					float distance = Vector3.DistanceSquared(body.Position, center);
+					if (distance < bestDistance)
+					{
+						bestDistance = distance;
+						nearest = player;
+					}
+				}
+			}
+
+			if (roll < 40)
+			{
+				if (nearest != null && nearest.ComponentGui != null)
+				{
+					nearest.ComponentGui.DisplaySmallMessage(
+	string.Format(
+		LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "15" }),
+		LanguageControl.GetDatabase("DisplayName", "ElSenorDeLasTumbasMoradas")),
+	new Color(190, 160, 230),
+	false,
+	true);
+				}
+			}
+			else if (roll < 70)
+			{
+				int blockIndex = zone == 1
+					? BlocksManager.GetBlockIndex<MalachiteChunkBlock>(false, false)
+					: zone == 2
+						? BlocksManager.GetBlockIndex<GermaniumChunkBlock>(false, false)
+						: BlocksManager.GetBlockIndex<CopperIngotBlock>(false, false);
+				if (blockIndex >= 0 && this.m_subsystemPickables != null)
+				{
+					this.m_subsystemPickables.AddPickable(
+						Terrain.MakeBlockValue(blockIndex),
+						1 + (int)(hash >> 8) % 2,
+						center,
+						new Vector3?(new Vector3(0f, 3f, 0f)),
+						null,
+						null);
+				}
+			}
+			else if (roll < 85)
+			{
+				string templateName = zone == 1 ? "LaMuerteX"
+					: zone == 2 ? "ElSenorDeLasTumbasMoradas"
+					: "LiderCalavericoSupremo";
+				SubsystemShittyCreaturesSpawn subsystemSpawn = base.Project.FindSubsystem<SubsystemShittyCreaturesSpawn>(true);
+				if (subsystemSpawn != null)
+				{
+					subsystemSpawn.SpawnCreature(templateName, new Vector3(x + 2.5f, y + 1f, z + 0.5f), false);
+				}
+			}
+			else
+			{
+				if (nearest != null)
+				{
+					this.m_overlayTargets[nearest] = 0.65f;
+					if (nearest.ComponentGui != null)
+					{
+						nearest.ComponentGui.DisplaySmallMessage(
+							LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "15" }),
+							new Color(190, 160, 230),
+							false,
+							true);
+					}
+				}
+				this.PlayPortalSound(center, -0.8f);
+			}
+		}
 		private SubsystemParticles m_subsystemParticles;
 
 		private Random m_random = new Random();
@@ -1415,6 +1622,9 @@ namespace Game
 			= new Dictionary<ComponentPlayer, float>();
 
 		private HashSet<(int, int, int)> m_activePortals
+	= new HashSet<(int, int, int)>();
+
+		private HashSet<(int, int, int)> m_claimedGravestones
 			= new HashSet<(int, int, int)>();
 
 		private Dictionary<ComponentBody, float> m_sinkTimers
