@@ -133,6 +133,7 @@ namespace Game
 		public float m_tombTickTimer;
 		public bool m_tombsCleaned;
 		public bool m_deathNotified;
+		public bool m_minion;
 
 		public List<PlacedTomb> m_tombs = new List<PlacedTomb>();
 
@@ -148,6 +149,7 @@ namespace Game
 			m_herdBehavior = Entity.FindComponent<ComponentHerdBehavior>();
 			m_humanModel = Entity.FindComponent<ComponentHumanModel>();
 			CreatureType = valuesDictionary.GetValue<Type>("Type", Type.LaMuerteX);
+			m_minion = valuesDictionary.GetValue<bool>("Minion", false);
 			if (m_subsystemGameInfo.DirectoryName.EndsWith(SubsystemTumbasMoradasPortalBehavior.TumbasMoradasFolderName))
 			{
 				ComponentShapeshifter shapeshifter = Entity.FindComponent<ComponentShapeshifter>();
@@ -339,6 +341,14 @@ namespace Game
 			{
 				return;
 			}
+			if (m_minion)
+			{
+				if (m_chaseBehavior != null && m_chaseBehavior.Target == null)
+				{
+					AttackTarget(injury.Attacker);
+				}
+				return;
+			}
 			CallFactionHelp(injury.Attacker);
 			if (CreatureType == Type.LiderCalavericoSupremo && m_moonForm == MoonForm.None && !m_transforming && m_dodgeTimer <= 0f)
 			{
@@ -432,7 +442,7 @@ namespace Game
 					target = m_vengeanceTarget;
 				}
 			}
-			if (target == null || m_transforming)
+			if (target == null || m_transforming || m_minion)
 			{
 				return;
 			}
@@ -752,6 +762,13 @@ namespace Game
 					PlayAnim(Anim.Heavy, 0.5f);
 				}
 			}
+		}
+
+		public override void Save(ValuesDictionary valuesDictionary, EntityToIdMap entityToIdMap)
+		{
+			base.Save(valuesDictionary, entityToIdMap);
+
+			valuesDictionary.SetValue<bool>("Minion", m_minion);
 		}
 
 		public int CountEnemiesAround(float radius)
@@ -1126,7 +1143,7 @@ namespace Game
 			for (int i = 0; i < bodies.Count; i++)
 			{
 				ComponentTumbasMoradasBehavior other = bodies.Array[i].Entity.FindComponent<ComponentTumbasMoradasBehavior>();
-				if (other == null || other == this)
+				if (other == null || other == this || other.m_minion)
 				{
 					continue;
 				}
@@ -1277,6 +1294,10 @@ namespace Game
 				}
 				multiplier *= 1f + m_huntSpeed;
 			}
+			if (m_minion)
+			{
+				multiplier *= 1.1f;
+			}
 			return multiplier;
 		}
 
@@ -1293,7 +1314,11 @@ namespace Game
 				m_componentCreature.ComponentLocomotion.WalkSpeed = m_baseWalkSpeed * multiplier;
 			}
 			float boxScale = 1f;
-			if (CreatureType == Type.LiderCalavericoSupremoAlfa && m_phase2)
+			if (m_minion)
+			{
+				boxScale = 0.75f;
+			}
+			else if (CreatureType == Type.LiderCalavericoSupremoAlfa && m_phase2)
 			{
 				boxScale = 1.3f;
 			}
@@ -1410,6 +1435,13 @@ namespace Game
 
 		public void UpdatePlayerOverlay(float dt)
 		{
+			if (m_minion)
+			{
+				m_overlayFactor = 0f;
+				m_overlayDuration = 0f;
+				m_overlayPlayer = null;
+				return;
+			}
 			ComponentPlayer player = m_markedTarget as ComponentPlayer;
 			if (player == null)
 			{
@@ -1514,6 +1546,10 @@ namespace Game
 				return;
 			}
 			m_deathNotified = true;
+			if (m_minion)
+			{
+				return;
+			}
 			SubsystemTumbasMoradasPortalBehavior portalBehavior = Project.FindSubsystem<SubsystemTumbasMoradasPortalBehavior>(true);
 			if (portalBehavior != null)
 			{
