@@ -261,9 +261,10 @@ namespace Game
 			}
 		}
 
-		// Hawkmon: sin digievolucion, Type directo. 1 melee + 1 proyectil canon, nada de Aquilamon.
+		// Hawkmon: sin digievolucion, Type directo. Nada de Aquilamon.
 		private float m_beakPeckerCooldown;
 		private float m_featherSlashCooldown;
+		private float m_loopTheHawkCooldown;
 		private ComponentCreature m_featherSlashPendingTarget;
 		private float m_featherSlashPendingTime;
 		private Vector3 m_featherSlashPendingPoint;
@@ -284,13 +285,15 @@ namespace Game
 			{
 				if (m_hawkmonCurrentMove == HawkmonHitParticleSystem.HawkmonMove.BeakPecker) return MathUtils.Saturate(m_hawkmonMoveTime / 0.5f);
 				if (m_hawkmonCurrentMove == HawkmonHitParticleSystem.HawkmonMove.FeatherSlash) return MathUtils.Saturate(m_hawkmonMoveTime / 0.55f);
+				if (m_hawkmonCurrentMove == HawkmonHitParticleSystem.HawkmonMove.LoopTheHawk) return MathUtils.Saturate(m_hawkmonMoveTime / 0.6f);
 				return 0f;
 			}
 		}
 
-		// Gabumon: sin digievolucion, Type directo. 1 melee + 1 proyectil canon, nada de Garurumon.
+		// Gabumon: sin digievolucion, Type directo. Nada de Garurumon.
 		private float m_petitFireCooldown;
 		private float m_hornAttackCooldown;
+		private float m_blueCycloneCooldown;
 		private ComponentCreature m_petitFirePendingTarget;
 		private float m_petitFirePendingTime;
 		private Vector3 m_petitFirePendingPoint;
@@ -301,6 +304,8 @@ namespace Game
 		private float m_gabumonMoveTime;
 		private bool m_gabumonMoveHitDone;
 		private bool m_hornDashDone;
+		private float m_gabumonNextHitTime;
+		private int m_blueCycloneHitsLeft;
 
 		public GabumonHitParticleSystem.GabumonMove CurrentGabumonMove => m_gabumonCurrentMove;
 		public float GabumonMoveTime => m_gabumonMoveTime;
@@ -310,6 +315,7 @@ namespace Game
 			{
 				if (m_gabumonCurrentMove == GabumonHitParticleSystem.GabumonMove.PetitFire) return MathUtils.Saturate(m_gabumonMoveTime / 0.55f);
 				if (m_gabumonCurrentMove == GabumonHitParticleSystem.GabumonMove.HornAttack) return MathUtils.Saturate(m_gabumonMoveTime / 0.45f);
+				if (m_gabumonCurrentMove == GabumonHitParticleSystem.GabumonMove.BlueCyclone) return MathUtils.Saturate(m_gabumonMoveTime / 0.9f);
 				return 0f;
 			}
 		}
@@ -785,6 +791,7 @@ namespace Game
 			{
 				if (m_beakPeckerCooldown > 0f) m_beakPeckerCooldown -= dt;
 				if (m_featherSlashCooldown > 0f) m_featherSlashCooldown -= dt;
+				if (m_loopTheHawkCooldown > 0f) m_loopTheHawkCooldown -= dt;
 
 				if (m_hawkmonCurrentMove != HawkmonHitParticleSystem.HawkmonMove.None)
 				{
@@ -805,6 +812,10 @@ namespace Game
 				{
 					StartMove(HawkmonHitParticleSystem.HawkmonMove.FeatherSlash);
 				}
+				else if (m_loopTheHawkCooldown <= 0f && distance >= 1.8f && distance <= 3.2f)
+				{
+					StartMove(HawkmonHitParticleSystem.HawkmonMove.LoopTheHawk);
+				}
 				else if (m_beakPeckerCooldown <= 0f && distance <= 2.2f)
 				{
 					StartMove(HawkmonHitParticleSystem.HawkmonMove.BeakPecker);
@@ -815,6 +826,7 @@ namespace Game
 			{
 				if (m_petitFireCooldown > 0f) m_petitFireCooldown -= dt;
 				if (m_hornAttackCooldown > 0f) m_hornAttackCooldown -= dt;
+				if (m_blueCycloneCooldown > 0f) m_blueCycloneCooldown -= dt;
 
 				if (m_gabumonCurrentMove != GabumonHitParticleSystem.GabumonMove.None)
 				{
@@ -834,6 +846,10 @@ namespace Game
 				if (m_petitFireCooldown <= 0f && distance >= 3f && distance <= 7f)
 				{
 					StartMove(GabumonHitParticleSystem.GabumonMove.PetitFire);
+				}
+				else if (m_blueCycloneCooldown <= 0f && distance <= 2.8f)
+				{
+					StartMove(GabumonHitParticleSystem.GabumonMove.BlueCyclone);
 				}
 				else if (m_hornAttackCooldown <= 0f && distance <= 2.6f)
 				{
@@ -1367,6 +1383,19 @@ namespace Game
 						EndMove();
 					}
 				}
+				else if (m_hawkmonCurrentMove == HawkmonHitParticleSystem.HawkmonMove.LoopTheHawk)
+				{
+					// Voltereta en el aire y corta con las garras al bajar.
+					if (!m_hawkmonMoveHitDone && m_hawkmonMoveTime >= 0.3f)
+					{
+						ApplyHawkmonHit(0.24f, 2.4f, HawkmonHitParticleSystem.HawkmonMove.LoopTheHawk, 1.5f, 1.5f);
+						m_hawkmonMoveHitDone = true;
+					}
+					if (m_hawkmonMoveTime >= 0.6f)
+					{
+						EndMove();
+					}
+				}
 			}
 
 			else if (Type == DigimonType.Gabumon)
@@ -1409,6 +1438,20 @@ namespace Game
 						m_gabumonMoveHitDone = true;
 					}
 					if (m_gabumonMoveTime >= 0.45f)
+					{
+						EndMove();
+					}
+				}
+				else if (m_gabumonCurrentMove == GabumonHitParticleSystem.GabumonMove.BlueCyclone)
+				{
+					// Gira escupiendo llama azul: 3 golpes girando, quema.
+					if (m_blueCycloneHitsLeft > 0 && m_gabumonMoveTime >= m_gabumonNextHitTime)
+					{
+						ApplyGabumonHit(0.08f, 2.6f, GabumonHitParticleSystem.GabumonMove.BlueCyclone, 0.8f, 0.4f, true);
+						m_blueCycloneHitsLeft--;
+						m_gabumonNextHitTime += 0.25f;
+					}
+					if (m_gabumonMoveTime >= 0.9f)
 					{
 						EndMove();
 					}
@@ -2360,6 +2403,12 @@ namespace Game
 			{
 				m_hornAttackCooldown = 4f;
 			}
+			else if (move == GabumonHitParticleSystem.GabumonMove.BlueCyclone)
+			{
+				m_blueCycloneCooldown = 6f;
+				m_blueCycloneHitsLeft = 3;
+				m_gabumonNextHitTime = 0.15f;
+			}
 		}
 
 		private void FirePetitFire()
@@ -2420,7 +2469,7 @@ namespace Game
 			SpawnParticles(hitPoint, GabumonHitParticleSystem.GabumonMove.PetitFire, hitDirection);
 		}
 
-		private void ApplyGabumonHit(float damage, float range, GabumonHitParticleSystem.GabumonMove move, float knockForward, float knockUp)
+		private void ApplyGabumonHit(float damage, float range, GabumonHitParticleSystem.GabumonMove move, float knockForward, float knockUp, bool burn = false)
 		{
 			ComponentCreature target = GetTarget();
 			if (target == null || target.ComponentBody == null)
@@ -2441,7 +2490,16 @@ namespace Game
 				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
 			}
 
-			// Horn Attack no quema, es fisico. Solo empuja.
+			// Horn Attack no quema, es fisico. Blue Cyclone si, es llama azul.
+			if (burn)
+			{
+				ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
+				if (onFire != null)
+				{
+					onFire.SetOnFire(m_componentCreature, 1f);
+				}
+			}
+
 			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
 
 			if (m_componentCreature.ComponentCreatureSounds != null)
@@ -2460,6 +2518,8 @@ namespace Game
 					return LanguageControl.Get("ComponentDigimonBehavior", 25);
 				case GabumonHitParticleSystem.GabumonMove.HornAttack:
 					return LanguageControl.Get("ComponentDigimonBehavior", 26);
+				case GabumonHitParticleSystem.GabumonMove.BlueCyclone:
+					return LanguageControl.Get("ComponentDigimonBehavior", 31);
 				default:
 					return LanguageControl.Get("ComponentDigimonBehavior", 25);
 			}
@@ -2481,6 +2541,13 @@ namespace Game
 			m_hawkmonMoveTime = 0f;
 			m_hawkmonMoveHitDone = false;
 
+			Vector3 forward = m_componentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.LengthSquared() > 0.001f)
+			{
+				forward = Vector3.Normalize(forward);
+			}
+
 			if (m_componentCreatureModel != null)
 			{
 				m_componentCreatureModel.AttackOrder = true;
@@ -2495,6 +2562,12 @@ namespace Game
 			else if (move == HawkmonHitParticleSystem.HawkmonMove.FeatherSlash)
 			{
 				m_featherSlashCooldown = 5.5f;
+			}
+			else if (move == HawkmonHitParticleSystem.HawkmonMove.LoopTheHawk)
+			{
+				m_loopTheHawkCooldown = 4.5f;
+				// Salta hacia el enemigo: la voltereta es en el aire.
+				m_componentBody.ApplyImpulse(forward * 1.5f + new Vector3(0f, 2.5f, 0f));
 			}
 		}
 
@@ -2590,6 +2663,8 @@ namespace Game
 					return LanguageControl.Get("ComponentDigimonBehavior", 23);
 				case HawkmonHitParticleSystem.HawkmonMove.FeatherSlash:
 					return LanguageControl.Get("ComponentDigimonBehavior", 24);
+				case HawkmonHitParticleSystem.HawkmonMove.LoopTheHawk:
+					return LanguageControl.Get("ComponentDigimonBehavior", 30);
 				default:
 					return LanguageControl.Get("ComponentDigimonBehavior", 23);
 			}
