@@ -10,7 +10,8 @@ namespace Game
 		{
 			None,
 			BeakPecker,
-			FeatherSlash
+			FeatherSlash,
+			LoopTheHawk
 		}
 
 		public HawkmonMove Move { get; set; }
@@ -98,6 +99,13 @@ namespace Game
 					m_toGenerate = 20;
 					m_baseSize = 0.5f;
 					m_speed = 3f;
+					break;
+				case HawkmonMove.LoopTheHawk:
+					// Garras al voltear en el aire: blanco-amarillo de garra.
+					Tint = new Color(255, 240, 180, 255);
+					m_toGenerate = 14;
+					m_baseSize = 0.4f;
+					m_speed = 3.5f;
 					break;
 				default:
 					Tint = Color.White;
