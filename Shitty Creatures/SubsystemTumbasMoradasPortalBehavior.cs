@@ -749,7 +749,7 @@ namespace Game
 			GameManager.LoadProject(destinationInfo, player.GameWidget.ParentWidget as GamesWidget);
 		}
 
-		private void SwitchWorld(ComponentBody body, int x, int y, int z, bool deathExpulsion = false)
+		private void SwitchWorld(ComponentBody body, int x, int y, int z)
 		{
 			string currentDirectory = this.m_subsystemGameInfo.DirectoryName;
 			bool entering = !currentDirectory.EndsWith(TumbasMoradasFolderName);
@@ -881,7 +881,6 @@ namespace Game
 			ComponentPlayer crossingPlayer = body.Entity.FindComponent<ComponentPlayer>();
 			GameManager.LoadProject(destinationInfo, crossingPlayer.GameWidget.ParentWidget as GamesWidget);
 			s_pendingEntering = entering;
-			s_pendingDeathArrival = deathExpulsion;
 		}
 
 		// Estructura de WorldsManager.CreateWorld, adaptada: la carpeta va dentro
@@ -1053,14 +1052,6 @@ namespace Game
 						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "2" }),
 						6f, 0.5f);
 					this.m_whisperTimers[player] = 7f;
-				}
-				else if (s_pendingDeathArrival)
-				{
-					player.ComponentGui.DisplayLargeMessage(
-						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "12" }),
-						LanguageControl.Get(new string[] { "SubsystemTumbasMoradasPortalBehavior", "5" }),
-						5f, 0.5f);
-					s_pendingDeathArrival = false;
 				}
 				else
 				{
@@ -1357,7 +1348,7 @@ namespace Game
 				y = (int)Math.Floor(player.ComponentBody.Position.Y);
 				z = (int)Math.Floor(player.ComponentBody.Position.Z);
 			}
-			this.SwitchWorld(player.ComponentBody, x, y, z, true);
+			this.SwitchWorld(player.ComponentBody, x, y, z);
 		}
 		private SubsystemParticles m_subsystemParticles;
 
@@ -1423,8 +1414,6 @@ namespace Game
 
 		private Dictionary<ComponentPlayer, float> m_zoneMessageCooldowns
 			= new Dictionary<ComponentPlayer, float>();
-
-		private static bool s_pendingDeathArrival;
 		private float m_climateTimer;
 
 		private float m_deathTimer;
