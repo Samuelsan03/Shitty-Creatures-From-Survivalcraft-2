@@ -1330,21 +1330,22 @@ namespace Game
 			}
 		}
 
-		// Charco natural: ralentiza y sube el overlay morado. El del
-		// ritual se excluye, ese ya hunde por UpdateSinking.
+		// Charco natural: ralentiza a todo lo que lo pise.
+		// Al jugador suave y con overlay morado, a las criaturas
+		// fuerte, para que sirva de trampa contra la faccion.
 		private void UpdateNaturalPools(float dt)
 		{
-			if (this.m_subsystemPlayers == null || base.SubsystemTerrain == null)
+			if (this.m_subsystemBodies == null || base.SubsystemTerrain == null)
 			{
 				return;
 			}
-			foreach (ComponentPlayer player in this.m_subsystemPlayers.ComponentPlayers)
+			foreach (ComponentBody body in this.m_subsystemBodies.Bodies)
 			{
-				if (player == null || player.ComponentBody == null)
+				if (body == null)
 				{
 					continue;
 				}
-				Vector3 position = player.ComponentBody.Position;
+				Vector3 position = body.Position;
 				int x = (int)Math.Floor(position.X);
 				int y = (int)Math.Floor(position.Y);
 				int z = (int)Math.Floor(position.Z);
@@ -1361,12 +1362,21 @@ namespace Game
 				{
 					continue;
 				}
-				float current;
-				this.m_overlayTargets.TryGetValue(player, out current);
-				this.m_overlayTargets[player] = Math.Max(current, 0.45f);
-				Vector3 velocity = player.ComponentBody.Velocity;
-				float slow = Math.Max(0f, 1f - 3f * dt);
-				player.ComponentBody.Velocity = new Vector3(velocity.X * slow, velocity.Y, velocity.Z * slow);
+				ComponentPlayer player = body.Entity.FindComponent<ComponentPlayer>();
+				Vector3 velocity = body.Velocity;
+				if (player != null)
+				{
+					float current;
+					this.m_overlayTargets.TryGetValue(player, out current);
+					this.m_overlayTargets[player] = Math.Max(current, 0.45f);
+					float slow = Math.Max(0f, 1f - 3f * dt);
+					body.Velocity = new Vector3(velocity.X * slow, velocity.Y, velocity.Z * slow);
+				}
+				else
+				{
+					float slow = Math.Max(0f, 1f - 8f * dt);
+					body.Velocity = new Vector3(velocity.X * slow, velocity.Y, velocity.Z * slow);
+				}
 			}
 		}
 
