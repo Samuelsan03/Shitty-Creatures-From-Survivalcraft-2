@@ -234,6 +234,7 @@ namespace Game
 					this.m_subsystemWeather.PrecipitationIntensity = 0f;
 				}
 				this.UpdateWhisperEvent(dt);
+				this.UpdateMinions(dt);
 				this.UpdateZoneMessages(dt);
 				this.UpdateTumbasClimate(dt);
 				this.UpdateDeathExpulsion(dt);
@@ -272,6 +273,129 @@ namespace Game
 						new Color(190, 160, 230),
 						false,
 						true);
+				}
+			}
+		}
+
+		// Fase 4: minions de la zona. Instancia debilitada del jefe de
+		// la zona, marcada m_minion. Cap bajo alrededor de cada jugador,
+		// y durante la hora del susurro el cap y el ritmo suben.
+		private Entity SpawnMinion(string templateName, Vector3 position, ComponentCreature target)
+		{
+			SubsystemShittyCreaturesSpawn subsystemSpawn = base.Project.FindSubsystem<SubsystemShittyCreaturesSpawn>(true);
+			if (subsystemSpawn == null)
+			{
+				return null;
+			}
+			Entity entity = subsystemSpawn.SpawnCreature(templateName, position, false);
+			if (entity == null)
+			{
+				return null;
+			}
+			ComponentTumbasMoradasBehavior behavior = entity.FindComponent<ComponentTumbasMoradasBehavior>();
+			if (behavior != null)
+			{
+				behavior.m_minion = true;
+				if (target != null)
+				{
+					behavior.AttackTarget(target);
+				}
+			}
+			ComponentCreature creature = entity.FindComponent<ComponentCreature>();
+			if (creature != null && creature.ComponentHealth != null)
+			{
+				creature.ComponentHealth.AttackResilience *= 0.35f;
+			}
+			return entity;
+		}
+
+		private void UpdateMinions(float dt)
+		{
+			this.m_minionTimer -= dt;
+			if (this.m_minionTimer > 0f || this.m_subsystemPlayers == null || this.m_subsystemBodies == null)
+			{
+				return;
+			}
+			this.m_minionTimer = this.m_whisperEventActive ? 8f : 20f;
+			int cap = this.m_whisperEventActive ? 5 : 2;
+
+			int marbleIndex = BlocksManager.GetBlockIndex<MarbleBlock>(false, false);
+			int clayIndex = BlocksManager.GetBlockIndex<ClayBlock>(false, false);
+			int basaltIndex = BlocksManager.GetBlockIndex<BasaltBlock>(false, false);
+
+			foreach (ComponentPlayer player in this.m_subsystemPlayers.ComponentPlayers)
+			{
+				if (player == null || player.ComponentBody == null || player.ComponentHealth == null
+					|| player.ComponentHealth.Health <= 0f)
+				{
+					continue;
+				}
+				Vector3 playerPosition = player.ComponentBody.Position;
+				int playerX = (int)Math.Floor(playerPosition.X);
+				int playerZ = (int)Math.Floor(playerPosition.Z);
+				if (this.IsInSanctuary(new Point3(playerX, (int)Math.Floor(playerPosition.Y), playerZ)))
+				{
+					continue;
+				}
+				int zone = GenerationShittyCreaturesLoader.GetTumbasMoradasZone(playerX, playerZ);
+				int groundIndex = zone == 1 ? clayIndex : zone == 2 ? basaltIndex : marbleIndex;
+				string templateName = zone == 1 ? "LaMuerteX"
+					: zone == 2 ? "ElSenorDeLasTumbasMoradas"
+					: "LiderCalavericoSupremo";
+
+				DynamicArray<ComponentBody> bodies = new DynamicArray<ComponentBody>();
+				this.m_subsystemBodies.FindBodiesAroundPoint(new Vector2(playerPosition.X, playerPosition.Z), 48f, bodies);
+				int minions = 0;
+				for (int i = 0; i < bodies.Count; i++)
+				{
+					ComponentTumbasMoradasBehavior other = bodies.Array[i].Entity.FindComponent<ComponentTumbasMoradasBehavior>();
+					if (other == null || !other.m_minion)
+					{
+						continue;
+					}
+					ComponentCreature creature = bodies.Array[i].Entity.FindComponent<ComponentCreature>();
+					if (creature != null && creature.ComponentHealth != null && creature.ComponentHealth.Health > 0f)
+					{
+						minions++;
+					}
+				}
+				if (minions >= cap)
+				{
+					continue;
+				}
+
+				for (int attempt = 0; attempt < 12; attempt++)
+				{
+					float angle = this.m_random.Float(0f, 6.2831855f);
+					float distance = this.m_random.Float(24f, 36f);
+					int x = (int)Math.Floor(playerPosition.X + MathF.Cos(angle) * distance);
+					int z = (int)Math.Floor(playerPosition.Z + MathF.Sin(angle) * distance);
+					if (GenerationShittyCreaturesLoader.GetTumbasMoradasZone(x, z) != zone)
+					{
+						continue;
+					}
+					if (this.IsInSanctuary(new Point3(x, (int)Math.Floor(playerPosition.Y), z)))
+					{
+						continue;
+					}
+					int startY = Math.Clamp((int)Math.Floor(playerPosition.Y) + 16, 2, 253);
+					for (int y = startY; y > startY - 32 && y > 1; y--)
+					{
+						int ground = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(x, y, z));
+						if (ground != groundIndex)
+						{
+							continue;
+						}
+						int above = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(x, y + 1, z));
+						int above2 = Terrain.ExtractContents(base.SubsystemTerrain.Terrain.GetCellValue(x, y + 2, z));
+						if (above != 0 || above2 != 0)
+						{
+							break;
+						}
+						this.SpawnMinion(templateName, new Vector3(x + 0.5f, y + 1.1f, z + 0.5f), player);
+						break;
+					}
+					break;
 				}
 			}
 		}
@@ -1773,8 +1897,8 @@ namespace Game
 						displayName = alfaCreature.DisplayName;
 					}
 				}
-				subsystemSpawn.SpawnCreature("LiderCalavericoSupremo", new Vector3(x + 0.5f, y + 1f, z + 3.5f), false);
-				subsystemSpawn.SpawnCreature("LiderCalavericoSupremo", new Vector3(x + 0.5f, y + 1f, z - 3.5f), false);
+				this.SpawnMinion("LiderCalavericoSupremo", new Vector3(x + 0.5f, y + 1f, z + 3.5f), null);
+				this.SpawnMinion("LiderCalavericoSupremo", new Vector3(x + 0.5f, y + 1f, z - 3.5f), null);
 			}
 
 			this.PlayPortalSound(center, -1f);
@@ -1872,5 +1996,7 @@ namespace Game
 		private bool m_sealClay;
 		private bool m_sealBasalt;
 		private bool m_consumingFinalAltar;
+		private float m_minionTimer = 20f;
+
 	}
 }
