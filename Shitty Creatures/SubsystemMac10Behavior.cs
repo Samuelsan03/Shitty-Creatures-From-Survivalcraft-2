@@ -35,6 +35,23 @@ namespace Game
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_Mac10BlockIndex = BlocksManager.GetBlockIndex<Mac10Block>(false, false);
 			m_Mac10BulletBlockIndex = BlocksManager.GetBlockIndex<Mac10Bullet>(false, false);
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_Mac10BlockIndex,
+				WeaponNameKey = "Mac10Block:0",
+				AmmoNameKey = "Mac10Bullet:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 300f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MAC10,
+				GetBulletNum = Mac10Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_Mac10BlockIndex;
