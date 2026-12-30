@@ -36,6 +36,23 @@ namespace Game
 			m_MP5SDBlockIndex = BlocksManager.GetBlockIndex<MP5SSDBlock>(false, false);
 			m_MP5SDBulletBlockIndex = BlocksManager.GetBlockIndex<MP5SSDBulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_MP5SDBlockIndex,
+				WeaponNameKey = "MP5SSDBlock:0",
+				AmmoNameKey = "MP5SSDBulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 290f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MP5SD,
+				GetBulletNum = MP5SSDBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_MP5SDBlockIndex;
