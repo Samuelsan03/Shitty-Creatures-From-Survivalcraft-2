@@ -77,6 +77,7 @@ namespace Game
 			this.m_subsystemSky = base.Project.FindSubsystem<SubsystemSky>(true);
 			this.m_subsystemPickables = base.Project.FindSubsystem<SubsystemPickables>(true);
 			this.m_subsystemParticles = base.Project.FindSubsystem<SubsystemParticles>(true);
+			this.m_hasTumbasSpawn = valuesDictionary.GetValue<bool>("HasTumbasSpawn", false);
 			this.m_originWorldName = valuesDictionary.GetValue<string>("OriginWorldName", string.Empty);
 			this.m_playerInTumbasMoradas = valuesDictionary.GetValue<bool>("PlayerInTumbasMoradas", false);
 			this.m_sealMarble = valuesDictionary.GetValue<bool>("SealMarble", false);
@@ -146,6 +147,7 @@ namespace Game
 			valuesDictionary.SetValue<bool>("SealMarble", this.m_sealMarble);
 			valuesDictionary.SetValue<bool>("SealClay", this.m_sealClay);
 			valuesDictionary.SetValue<bool>("SealBasalt", this.m_sealBasalt);
+			valuesDictionary.SetValue<bool>("HasTumbasSpawn", this.m_hasTumbasSpawn);
 		}
 
 		private bool IsRelevantValue(int value)
@@ -230,17 +232,22 @@ namespace Game
 			if (this.m_subsystemGameInfo != null && this.m_subsystemGameInfo.DirectoryName.EndsWith(TumbasMoradasFolderName))
 			{
 				this.m_subsystemGameInfo.WorldSettings.AreWeatherEffectsEnabled = false;
+
 				if (this.m_subsystemWeather != null)
 				{
 					this.m_subsystemWeather.PrecipitationIntensity = 0f;
 				}
+
 				this.UpdateWhisperEvent(dt);
 				this.UpdateMinions(dt);
 				this.UpdateZoneMessages(dt);
 				this.UpdateTumbasClimate(dt);
-				this.UpdateDeathExpulsion(dt);
 				this.UpdateNaturalPools(dt);
 				this.UpdateGameModeSync(dt);
+
+				// Detectar el fin del sueño y actualizar la expulsión por muerte.
+				this.UpdateSleepSpawnMark();
+				this.UpdateDeathExpulsion(dt);
 			}
 			else
 			{
@@ -935,6 +942,7 @@ namespace Game
 			GameManager.LoadProject(destinationInfo, player.GameWidget.ParentWidget as GamesWidget);
 		}
 
+
 		private void SwitchWorld(ComponentBody body, int x, int y, int z)
 		{
 			string currentDirectory = this.m_subsystemGameInfo.DirectoryName;
@@ -950,8 +958,10 @@ namespace Game
 			{
 				this.CreateTumbasMoradasFolder(destinationDirectory);
 			}
+
 			WorldInfo originInfo = WorldsManager.GetWorldInfo(currentDirectory);
 			WorldInfo destinationInfo = WorldsManager.GetWorldInfo(destinationDirectory);
+
 			if (originInfo == null || destinationInfo == null)
 			{
 				body.Position = new Vector3(x + 0.5f, y + 1f, z + 0.5f);
@@ -961,24 +971,36 @@ namespace Game
 
 			this.m_playerInTumbasMoradas = entering;
 			GameManager.SaveProject(true, false);
+
 			XElement originNode = WorldsManager.GetProjectNode(originInfo);
 			XElement destinationNode = WorldsManager.GetProjectNode(destinationInfo);
+
 			if (originNode == null || destinationNode == null)
 			{
 				return;
 			}
 
+			// Capturar los spawns originales del mundo de destino
+			// antes de reemplazar el nodo Players.
+			List<string> destinationSpawns = destinationNode.Descendants()
+				.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "SpawnPosition")
+				.Select(e => XmlUtils.GetAttributeValue<string>(e, "Value", string.Empty))
+				.ToList();
+
 			XElement originEntities = originNode.Element("Entities");
 			XElement destinationEntities = destinationNode.Element("Entities");
+
 			if (destinationEntities == null)
 			{
 				destinationEntities = new XElement("Entities");
 				destinationNode.Add(destinationEntities);
 			}
+
 			if (originEntities != null)
 			{
 				XElement playerNode = originEntities.Elements().FirstOrDefault(
 					e => e.Elements().Any(c => XmlUtils.GetAttributeValue<string>(c, "Name", string.Empty) == "Player"));
+
 				if (playerNode != null)
 				{
 					foreach (XElement oldPlayer in destinationEntities.Elements()
@@ -986,10 +1008,13 @@ namespace Game
 					{
 						oldPlayer.Remove();
 					}
+
 					XElement originPlayers = WorldsManager.GetSubsystemNode(originNode, "Players", false);
+
 					if (originPlayers != null)
 					{
 						XElement destinationPlayers = WorldsManager.GetSubsystemNode(destinationNode, "Players", false);
+
 						if (destinationPlayers != null)
 						{
 							destinationPlayers.ReplaceWith(new XElement(originPlayers));
@@ -999,30 +1024,52 @@ namespace Game
 							destinationNode.Element("Subsystems").Add(new XElement(originPlayers));
 						}
 					}
-					foreach (XElement spawnPosition in destinationNode.Descendants()
-						.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "SpawnPosition").ToList())
+
+					// Restaurar los SpawnPosition originales del mundo de destino.
+					// El spawn pertenece a cada mundo: no se genera uno nuevo
+					// junto al portal en cada cruce.
+					List<XElement> spawnPositions = destinationNode.Descendants()
+						.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "SpawnPosition")
+						.ToList();
+
+					for (int i = 0; i < spawnPositions.Count && i < destinationSpawns.Count; i++)
 					{
-						XmlUtils.SetAttributeValue(spawnPosition, "Value",
-							(x + 2.5f).ToString(CultureInfo.InvariantCulture) + "," + (y + 1).ToString(CultureInfo.InvariantCulture) + "," + (z + 2.5f).ToString(CultureInfo.InvariantCulture));
+						if (!string.IsNullOrEmpty(destinationSpawns[i])
+							&& destinationSpawns[i] != "0,0,0")
+						{
+							XmlUtils.SetAttributeValue(spawnPositions[i], "Value", destinationSpawns[i]);
+						}
 					}
+
 					XElement copy = new XElement(playerNode);
-					XElement copyBody = copy.Elements().FirstOrDefault(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "Body");
-					XElement copyPosition = copyBody == null ? null : copyBody.Elements().FirstOrDefault(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "Position");
+
+					XElement copyBody = copy.Elements().FirstOrDefault(
+						e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "Body");
+
+					XElement copyPosition = copyBody == null ? null : copyBody.Elements().FirstOrDefault(
+						e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "Position");
+
 					if (copyPosition != null)
 					{
 						XmlUtils.SetAttributeValue(copyPosition, "Value",
-							(x + 2.5f).ToString(CultureInfo.InvariantCulture) + "," + (y + 1).ToString(CultureInfo.InvariantCulture) + "," + (z + 2.5f).ToString(CultureInfo.InvariantCulture));
+							(x + 2.5f).ToString(CultureInfo.InvariantCulture) + "," +
+							(y + 1).ToString(CultureInfo.InvariantCulture) + "," +
+							(z + 2.5f).ToString(CultureInfo.InvariantCulture));
 					}
+
 					destinationEntities.Add(copy);
 				}
 			}
+
 			// El mapa de ids de bloques tambien: si la carpeta se creo con otra
 			// version del mod, los ids quedan corridos y el inventario y la
 			// ropa se vuelven otros bloques.
 			XElement originBlocksManager = WorldsManager.GetSubsystemNode(originNode, "BlocksManager", false);
+
 			if (originBlocksManager != null)
 			{
 				XElement destinationBlocksManager = WorldsManager.GetSubsystemNode(destinationNode, "BlocksManager", false);
+
 				if (destinationBlocksManager != null)
 				{
 					destinationBlocksManager.ReplaceWith(new XElement(originBlocksManager));
@@ -1032,14 +1079,17 @@ namespace Game
 					destinationNode.Element("Subsystems").Add(new XElement(originBlocksManager));
 				}
 			}
+
 			// Los logros tambien son del mundo, no de cada carpeta: sin esto
 			// las tumbas cargan el nodo vacio de cuando se creo la carpeta y
 			// parece que se perdio todo. Se copia en cada cruce, en los dos
 			// sentidos, para que lo ganado en tumbas vuelva al mundo normal.
 			XElement originAchievements = WorldsManager.GetSubsystemNode(originNode, "Achievements", false);
+
 			if (originAchievements != null)
 			{
 				XElement destinationAchievements = WorldsManager.GetSubsystemNode(destinationNode, "Achievements", false);
+
 				if (destinationAchievements != null)
 				{
 					destinationAchievements.ReplaceWith(new XElement(originAchievements));
@@ -1049,31 +1099,39 @@ namespace Game
 					destinationNode.Element("Subsystems").Add(new XElement(originAchievements));
 				}
 			}
+
 			// El modo de juego es del mundo, no de cada carpeta: se sincroniza
 			// en cada cruce, si no las tumbas quedan en el modo de cuando se creo.
 			XElement originGameMode = originNode.Descendants()
 				.FirstOrDefault(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "GameMode");
+
 			if (originGameMode != null)
 			{
 				string gameModeValue = XmlUtils.GetAttributeValue<string>(originGameMode, "Value", string.Empty);
+
 				foreach (XElement gameMode in destinationNode.Descendants()
 					.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "GameMode").ToList())
 				{
 					XmlUtils.SetAttributeValue(gameMode, "Value", gameModeValue);
 				}
 			}
+
 			foreach (XElement marker in destinationNode.Descendants()
 				.Where(e => XmlUtils.GetAttributeValue<string>(e, "Name", string.Empty) == "PlayerInTumbasMoradas").ToList())
 			{
 				XmlUtils.SetAttributeValue(marker, "Value", entering ? "true" : "false");
 			}
-			using (Stream stream = Storage.OpenFile(Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" }), OpenFileMode.Create))
+
+			using (Stream stream = Storage.OpenFile(
+				Storage.CombinePaths(new string[] { destinationDirectory, "Project.xml" }),
+				OpenFileMode.Create))
 			{
 				XmlUtils.SaveXmlToStream(destinationNode, stream, null, true);
 			}
 
 			// Actualizar la información del mundo después de guardar el jugador.
 			destinationInfo = WorldsManager.GetWorldInfo(destinationDirectory);
+
 			if (destinationInfo == null)
 			{
 				return;
@@ -1085,11 +1143,19 @@ namespace Game
 			s_pendingY = y;
 			s_pendingZ = z;
 			s_pendingEntering = entering;
+
 			int[] originalValues;
+
 			s_pendingOriginalValues = this.m_originalCenters.TryGetValue((x, y, z), out originalValues)
-				? (int[])originalValues.Clone() : null;
+				? (int[])originalValues.Clone()
+				: null;
+
 			ComponentPlayer crossingPlayer = body.Entity.FindComponent<ComponentPlayer>();
-			GameManager.LoadProject(destinationInfo, crossingPlayer.GameWidget.ParentWidget as GamesWidget);
+
+			GameManager.LoadProject(
+				destinationInfo,
+				crossingPlayer.GameWidget.ParentWidget as GamesWidget);
+
 			s_pendingEntering = entering;
 		}
 
@@ -1576,59 +1642,6 @@ namespace Game
 			}
 		}
 
-		// Morir en las tumbas no revive en las tumbas: te expulsa y
-		// despiertas en el mundo normal, junto al ritual. Lo que
-		// tiraste al morir se queda alla.
-		private void UpdateDeathExpulsion(float dt)
-		{
-			if (this.m_subsystemPlayers == null || this.m_subsystemPlayers.ComponentPlayers.Count == 0)
-			{
-				return;
-			}
-			if (this.m_subsystemGameInfo.WorldSettings.GameMode == GameMode.Cruel)
-			{
-				return;
-			}
-			if (this.m_subsystemGameInfo.WorldSettings.GameMode == GameMode.Adventure
-				&& !this.m_subsystemGameInfo.WorldSettings.IsAdventureRespawnAllowed)
-			{
-				return;
-			}
-			ComponentPlayer player = this.m_subsystemPlayers.ComponentPlayers[0];
-			if (player == null || player.ComponentBody == null || player.ComponentHealth == null
-				|| player.ComponentHealth.Health > 0f)
-			{
-				this.m_deathTimer = 0f;
-				return;
-			}
-			this.m_deathTimer += dt;
-			this.m_overlayTargets[player] = MathUtils.Saturate(this.m_deathTimer / 2.5f);
-			if (this.m_deathTimer < 2.5f)
-			{
-				return;
-			}
-			this.m_deathTimer = 0f;
-			// El SpawnPosition quedo junto al portal al entrar:
-			// de ahi sale el centro del ritual de regreso.
-			Vector3 spawn = player.PlayerData != null ? player.PlayerData.SpawnPosition : Vector3.Zero;
-			int x;
-			int y;
-			int z;
-			if (spawn != Vector3.Zero)
-			{
-				x = (int)Math.Floor(spawn.X) - 2;
-				y = (int)Math.Floor(spawn.Y) - 1;
-				z = (int)Math.Floor(spawn.Z) - 2;
-			}
-			else
-			{
-				x = (int)Math.Floor(player.ComponentBody.Position.X);
-				y = (int)Math.Floor(player.ComponentBody.Position.Y);
-				z = (int)Math.Floor(player.ComponentBody.Position.Z);
-			}
-			this.SwitchWorld(player.ComponentBody, x, y, z);
-		}
-
 		// Lapida interactiva de la fase 3: epitafio, drop, emboscada o
 		// marca, segun semilla y coordenada. Una sola vez por coordenada,
 		// asi poner y romper lapidas no farmea nada.
@@ -2100,6 +2113,79 @@ namespace Game
 				return false;
 			}
 		}
+
+		// Dormir en las tumbas fija el spawn aqui: desde ese momento
+		// morir reaparece en la cama, no regresa al mundo original.
+		private void UpdateSleepSpawnMark()
+		{
+			if (this.m_subsystemPlayers == null || this.m_subsystemPlayers.ComponentPlayers.Count == 0)
+			{
+				return;
+			}
+			ComponentPlayer player = this.m_subsystemPlayers.ComponentPlayers[0];
+			ComponentSleep sleep = player == null ? null : player.Entity.FindComponent<ComponentSleep>();
+			bool sleeping = sleep != null && sleep.IsSleeping;
+			if (this.m_wasSleeping && !sleeping)
+			{
+				this.m_hasTumbasSpawn = true;
+			}
+			this.m_wasSleeping = sleeping;
+		}
+
+		// Sin spawn propio en las tumbas, morir regresa al mundo
+		// original. Con cama puesta aqui, reaparece aqui y esto
+		// no hace nada.
+		private void UpdateDeathExpulsion(float dt)
+		{
+			if (this.m_hasTumbasSpawn)
+			{
+				return;
+			}
+			if (this.m_subsystemPlayers == null || this.m_subsystemPlayers.ComponentPlayers.Count == 0)
+			{
+				return;
+			}
+			if (this.m_subsystemGameInfo.WorldSettings.GameMode == GameMode.Cruel)
+			{
+				return;
+			}
+			if (this.m_subsystemGameInfo.WorldSettings.GameMode == GameMode.Adventure
+				&& !this.m_subsystemGameInfo.WorldSettings.IsAdventureRespawnAllowed)
+			{
+				return;
+			}
+			ComponentPlayer player = this.m_subsystemPlayers.ComponentPlayers[0];
+			if (player == null || player.ComponentBody == null || player.ComponentHealth == null
+				|| player.ComponentHealth.Health > 0f)
+			{
+				this.m_deathTimer = 0f;
+				return;
+			}
+			this.m_deathTimer += dt;
+			this.m_overlayTargets[player] = MathUtils.Saturate(this.m_deathTimer / 2.5f);
+			if (this.m_deathTimer < 2.5f)
+			{
+				return;
+			}
+			this.m_deathTimer = 0f;
+			int x;
+			int y;
+			int z;
+			if (this.m_activePortals.Count > 0)
+			{
+				var portal = this.m_activePortals.First();
+				x = portal.Item1;
+				y = portal.Item2;
+				z = portal.Item3;
+			}
+			else
+			{
+				x = (int)Math.Floor(player.ComponentBody.Position.X);
+				y = (int)Math.Floor(player.ComponentBody.Position.Y);
+				z = (int)Math.Floor(player.ComponentBody.Position.Z);
+			}
+			this.SwitchWorld(player.ComponentBody, x, y, z);
+		}
 		private SubsystemParticles m_subsystemParticles;
 
 		private Random m_random = new Random();
@@ -2177,7 +2263,8 @@ namespace Game
 		private bool m_consumingFinalAltar;
 		private float m_minionTimer = 20f;
 		private float m_gameModeTimer;
-
+		private bool m_hasTumbasSpawn;
+		private bool m_wasSleeping;
 		private int m_parentProjectHash;
 	}
 }
