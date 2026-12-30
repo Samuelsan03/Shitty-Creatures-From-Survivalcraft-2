@@ -37,6 +37,23 @@ namespace Game
 			m_AA12BlockIndex = BlocksManager.GetBlockIndex<AA12Block>(false, false);
 			m_AA12BulletBlockIndex = BlocksManager.GetBlockIndex<AA12BulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_AA12BlockIndex,
+				WeaponNameKey = "AA12Block:0",
+				AmmoNameKey = "AA12BulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 350f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AA12,
+				GetBulletNum = AA12Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_AA12BlockIndex;
