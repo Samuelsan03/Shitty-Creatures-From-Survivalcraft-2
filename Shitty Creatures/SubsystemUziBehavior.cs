@@ -35,6 +35,23 @@ namespace Game
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_UziBlockIndex = BlocksManager.GetBlockIndex<UziBlock>(false, false);
 			m_UziBulletBlockIndex = BlocksManager.GetBlockIndex<UziBullet>(false, false);
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_UziBlockIndex,
+				WeaponNameKey = "UziBlock:0",
+				AmmoNameKey = "UziBullet:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 320f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.UZI,
+				GetBulletNum = UziBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_UziBlockIndex;
