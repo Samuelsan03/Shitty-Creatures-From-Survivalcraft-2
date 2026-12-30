@@ -39,6 +39,23 @@ namespace Game
 			// Mantengo DesertEagleBullet como lo tenías tú, no lo cambio a BulletBlock
 			m_DesertEagleBulletIndex = BlocksManager.GetBlockIndex(typeof(DesertEagleBullet), true, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_DesertEagleBlockIndex,
+				WeaponNameKey = "DesertEagleBlock:0",
+				AmmoNameKey = "DesertEagleBullet:0",
+				Type = FirearmWidget.FirearmType.Semiautomatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = ProjectileSpeed,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.DESERTEAGLE,
+				GetBulletNum = DesertEagleBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_DesertEagleBlockIndex;
