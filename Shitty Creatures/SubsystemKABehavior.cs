@@ -35,6 +35,23 @@ namespace Game
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_KABlockIndex = BlocksManager.GetBlockIndex<KABlock>(false, false);
 			m_KABulletBlockIndex = BlocksManager.GetBlockIndex<KABulletBlock>(false, false);
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_KABlockIndex,
+				WeaponNameKey = "KABlock:0",
+				AmmoNameKey = "KABulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 320f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.KA,
+				GetBulletNum = KABlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		// Campos nuevos:
