@@ -35,6 +35,23 @@ namespace Game
 			m_RevolverBlockIndex = BlocksManager.GetBlockIndex<RevolverBlock>(false, false);
 			m_RevolverBulletBlockIndex = BlocksManager.GetBlockIndex<RevolverBulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_RevolverBlockIndex,
+				WeaponNameKey = "RevolverBlock:0",
+				AmmoNameKey = "RevolverBulletBlock:0",
+				Type = FirearmWidget.FirearmType.Revolver,
+				Capacity = MaxBullets,
+				FireInterval = 0f,
+				ProjectileSpeed = 320f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.REVOLVER,
+				GetBulletNum = RevolverBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_RevolverBlockIndex;
