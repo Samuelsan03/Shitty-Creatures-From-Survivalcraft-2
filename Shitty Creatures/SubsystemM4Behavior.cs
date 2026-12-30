@@ -35,6 +35,23 @@ namespace Game
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_M4BlockIndex = BlocksManager.GetBlockIndex<M4Block>(false, false);
 			m_M4BulletBlockIndex = BlocksManager.GetBlockIndex<M4Bullet>(false, false);
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_M4BlockIndex,
+				WeaponNameKey = "M4Block:0",
+				AmmoNameKey = "M4Bullet:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 300f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.M4,
+				GetBulletNum = M4Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_M4BlockIndex;
