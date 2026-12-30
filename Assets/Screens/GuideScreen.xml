@@ -1,38 +1,27 @@
 <Screen xmlns="runtime-namespace:Game">
 
-  <PanoramaWidget />
+  <RectangleWidget FillColor="18, 8, 32" OutlineColor="0, 0, 0, 0" />
 
   <StackPanelWidget Direction="Horizontal">
 
-    <CanvasWidget Style="{Widgets/TopBarContents}" >
+    <CanvasWidget Style="{Widgets/TopBarContents}">
       <LabelWidget Name="TopBar.Label" Text="Guia del jugador" />
     </CanvasWidget>
 
     <CanvasWidget Size="240, Infinity" Margin="10, 10">
-
-      <BevelledRectangleWidget Style="{Styles/Area}" />
-      <ListPanelWidget Name="GuideList" Direction="Vertical" Margin="3, 3" ItemSize="56" SelectionColor="90, 10, 130, 90"/>
-
+      <BevelledRectangleWidget Name="GuideListBackground" />
+      <ListPanelWidget Name="GuideList" Direction="Vertical" Margin="3, 3" ItemSize="56" SelectionColor="128, 0, 255, 90" />
     </CanvasWidget>
 
     <CanvasWidget Size="Infinity, Infinity" Margin="10, 10">
-
-      <BevelledRectangleWidget Style="{Styles/Area}" />
-
+      <BevelledRectangleWidget Name="GuideBackground" />
       <ScrollPanelWidget Name="ScrollPanel" Direction="Vertical" Margin="3, 3" ClampToBounds="true">
         <CanvasWidget HorizontalAlignment="Center" VerticalAlignment="Near">
-
-          <StackPanelWidget Name="GuideInfoPanel" Direction="Vertical" HorizontalAlignment="Center" Margin="10, 10" >
-            <LabelWidget Name="GuideTitle" FontScale="1.8" HorizontalAlignment="Center" TextAnchor="HorizontalCenter" WordWrap="true" />
-            <CanvasWidget Size="0, 10" />
-            <MarkdownWidget Name="GuideText" DefaultColor="224, 224, 224" />
-            <CanvasWidget Size="0, 24" />
-          </StackPanelWidget>
-
+          <StackPanelWidget Name="GuideInfoPanel" Direction="Vertical" HorizontalAlignment="Center" Margin="10, 10" />
         </CanvasWidget>
       </ScrollPanelWidget>
-
     </CanvasWidget>
+
   </StackPanelWidget>
 
 </Screen>
