@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Engine;
@@ -39,6 +39,23 @@ namespace Game
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_FX05BlockIndex = BlocksManager.GetBlockIndex<FX05Block>(false, false);
 			m_FX05BulletBlockIndex = BlocksManager.GetBlockIndex<FX05Bullet>(false, false);
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_FX05BlockIndex,
+				WeaponNameKey = "FX05Block:0",
+				AmmoNameKey = "FX05Bullet:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 310f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.FX05,
+				GetBulletNum = FX05Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		// Campos nuevos:
