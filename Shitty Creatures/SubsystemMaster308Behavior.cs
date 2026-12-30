@@ -36,6 +36,23 @@ namespace Game
 			m_Master308BlockIndex = BlocksManager.GetBlockIndex<Master308Block>(false, false);
 			m_Master308BulletBlockIndex = BlocksManager.GetBlockIndex<Master308BulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_Master308BlockIndex,
+				WeaponNameKey = "Master308Block:0",
+				AmmoNameKey = "Master308BulletBlock:0",
+				Type = FirearmWidget.FirearmType.Semiautomatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = ProjectileSpeed,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MASTER308,
+				GetBulletNum = Master308Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_Master308BlockIndex;
