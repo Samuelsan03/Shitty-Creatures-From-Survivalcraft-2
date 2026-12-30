@@ -36,6 +36,23 @@ namespace Game
 			m_G3BlockIndex = BlocksManager.GetBlockIndex<G3Block>(false, false);
 			m_G3BulletBlockIndex = BlocksManager.GetBlockIndex<G3Bullet>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_G3BlockIndex,
+				WeaponNameKey = "G3Block:0",
+				AmmoNameKey = "G3Bullet:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 290f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.G3,
+				GetBulletNum = G3Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_G3BlockIndex;
