@@ -21,6 +21,10 @@ namespace Game
 		{
 			XElement node = ContentManager.Get<XElement>("Screens/GuideScreen");
 			this.LoadContents(this, node);
+
+			LabelWidget title = this.Children.Find<LabelWidget>("TopBar.Label", true);
+			title.Text = LanguageControl.Get("GuideScreen", 1);
+
 			this.m_scrollPanel = this.Children.Find<ScrollPanelWidget>("ScrollPanel", true);
 			this.m_guideListPanel = this.Children.Find<ListPanelWidget>("GuideList", true);
 			this.m_infoPanel = this.Children.Find<StackPanelWidget>("GuideInfoPanel", true);
@@ -44,7 +48,7 @@ namespace Game
 				};
 			};
 
-			this.m_guideListPanel.AddItem("Las Tumbas Moradas");
+			this.m_guideListPanel.AddItem(LanguageControl.Get("GuideScreen", 2));
 
 			this.BuildTumbasMoradas();
 		}
@@ -163,45 +167,45 @@ namespace Game
 			this.m_infoPanel.Children.Clear();
 
 			this.AddImage("Textures/Tutorial/tumba morada", 760f, 428f, string.Empty);
-			this.AddTitle("Las Tumbas Moradas");
-			this.AddText("Las Tumbas Moradas son otra dimension: un mundo de marmol, arcilla y basalto morado, lleno de lapidas y con su propia faccion esperandote adentro. No se entra muriendo. Se entra construyendo el portal, y se vuelve por el mismo portal cuando quieras.");
+			this.AddTitle(LanguageControl.Get("GuideScreen", 2));
+			this.AddText(LanguageControl.Get("GuideScreen", 3));
 
-			this.AddHeading("Como hacer el portal");
-			this.AddText("Primero el marco: un cuadrado de marmol de 5x5, hueco por dentro, con 4 lapidas normales encima del marco, una en cada punto cardinal: norte, sur, este y oeste.");
-			this.AddImage("Textures/Tutorial/portal 2", 420f, 420f, "El marco de marmol con las 4 lapidas");
-			this.AddText("Despues el centro: rellena el hueco de 3x3 con bloques cubo pintables y pintalos de morado con la cubeta de pintura morada. Al completarse el ritual, el centro se convierte en un charco morado.");
-			this.AddImage("Textures/Tutorial/portal 1", 420f, 420f, "El charco morado ya abierto");
-			this.AddText("Metete al charco y dejate hundir: asi cruzas. El portal funciona en los dos sentidos, no se gasta, y las criaturas y los objetos tirados tambien pueden cruzar si caen al charco. Al llegar apareces junto al portal del otro lado, en la superficie.");
+			this.AddHeading(LanguageControl.Get("GuideScreen", 4));
+			this.AddText(LanguageControl.Get("GuideScreen", 5));
+			this.AddImage("Textures/Tutorial/portal 2", 420f, 420f, LanguageControl.Get("GuideScreen", 6));
+			this.AddText(LanguageControl.Get("GuideScreen", 7));
+			this.AddImage("Textures/Tutorial/portal 1", 420f, 420f, LanguageControl.Get("GuideScreen", 8));
+			this.AddText(LanguageControl.Get("GuideScreen", 9));
 
-			this.AddHeading("Las zonas");
-			this.AddText("El suelo te dice en que zona estas. Ademas, cada zona tiene sus minions, versiones debilitadas del jefe de la zona que aparecen cerca de ti.");
-			this.AddText("Marmol: la zona de entrada, donde aparece el portal. Ahi manda el Lider Calaverico Supremo.");
-			this.AddImage("Textures/Tutorial/marmol", 560f, 315f, "Zona de marmol");
-			this.AddText("Arcilla: el cementerio. Ahi manda La Muerte X.");
-			this.AddImage("Textures/Tutorial/arcilla", 560f, 315f, "Zona de arcilla");
-			this.AddText("Basalto: la zona dura. Ahi manda El Senor de las Tumbas Moradas.");
-			this.AddImage("Textures/Tutorial/basalto", 560f, 315f, "Zona de basalto");
+			this.AddHeading(LanguageControl.Get("GuideScreen", 10));
+			this.AddText(LanguageControl.Get("GuideScreen", 11));
+			this.AddText(LanguageControl.Get("GuideScreen", 12));
+			this.AddImage("Textures/Tutorial/marmol", 560f, 315f, LanguageControl.Get("GuideScreen", 13));
+			this.AddText(LanguageControl.Get("GuideScreen", 14));
+			this.AddImage("Textures/Tutorial/arcilla", 560f, 315f, LanguageControl.Get("GuideScreen", 15));
+			this.AddText(LanguageControl.Get("GuideScreen", 16));
+			this.AddImage("Textures/Tutorial/basalto", 560f, 315f, LanguageControl.Get("GuideScreen", 17));
 
-			this.AddHeading("La hora del susurro");
-			this.AddText("Cada 5 a 7 minutos llega la hora del susurro: un minuto de oscuridad y niebla cerrada, con aura morada alrededor tuyo. Fuera del evento queda una niebla suave permanente. Si no ves nada, no es tu pantalla: es el susurro.");
+			this.AddHeading(LanguageControl.Get("GuideScreen", 18));
+			this.AddText(LanguageControl.Get("GuideScreen", 19));
 
-			this.AddHeading("Las lapidas");
-			this.AddText("Romper lapidas dentro de las Tumbas Moradas tiene consecuencias: puede salir un epitafio, un drop, una emboscada o una marca. Es una sola vez por lapida, asi que poner y romper lapidas no farmea nada.");
+			this.AddHeading(LanguageControl.Get("GuideScreen", 20));
+			this.AddText(LanguageControl.Get("GuideScreen", 21));
 
-			this.AddHeading("Los sellos");
-			this.AddText("Cada jefe guarda el sello de su zona. Para romperlo hay que matar al jefe dentro de su propia zona: el Lider en el marmol, La Muerte X en la arcilla y El Senor en el basalto. Matarlo fuera de su zona no cuenta. Son 3 sellos en total.");
+			this.AddHeading(LanguageControl.Get("GuideScreen", 22));
+			this.AddText(LanguageControl.Get("GuideScreen", 23));
 
-			this.AddHeading("El altar final");
-			this.AddText("En la zona de basalto hay un altar: una plataforma de 3x3 de basalto morado rodeada de piso morado.");
-			this.AddImage("Textures/Tutorial/altar 1", 560f, 315f, "El altar sin lapidas");
-			this.AddText("Con los 3 sellos rotos, pon 4 lapidas en los puntos cardinales sobre el piso morado que rodea la plataforma. El altar consume los sellos y las lapidas, e invoca al Lider Calaverico Supremo Alfa encima de la plataforma. Para repetirlo hay que romper los sellos otra vez.");
-			this.AddImage("Textures/Tutorial/altar 2", 560f, 315f, "El altar con las 4 lapidas puestas");
+			this.AddHeading(LanguageControl.Get("GuideScreen", 24));
+			this.AddText(LanguageControl.Get("GuideScreen", 25));
+			this.AddImage("Textures/Tutorial/altar 1", 560f, 315f, LanguageControl.Get("GuideScreen", 26));
+			this.AddText(LanguageControl.Get("GuideScreen", 27));
+			this.AddImage("Textures/Tutorial/altar 2", 560f, 315f, LanguageControl.Get("GuideScreen", 28));
 
-			this.AddHeading("Morir y dormir");
-			this.AddText("Tu spawn es de cada mundo y cruzar el portal no lo cambia.");
-			this.AddText("Si mueres en las Tumbas Moradas sin haber dormido ahi, las tumbas te expulsan: regresas muerto a tu spawn del mundo original y reapareces como siempre.");
-			this.AddText("Si duermes en una cama dentro de las Tumbas Moradas, ese pasa a ser tu spawn ahi: al morir reapareces en esa cama y ya no te expulsan.");
-			this.AddText("En modo Cruel no hay expulsion ni regreso: morir es morir.");
+			this.AddHeading(LanguageControl.Get("GuideScreen", 29));
+			this.AddText(LanguageControl.Get("GuideScreen", 30));
+			this.AddText(LanguageControl.Get("GuideScreen", 31));
+			this.AddText(LanguageControl.Get("GuideScreen", 32));
+			this.AddText(LanguageControl.Get("GuideScreen", 33));
 
 			this.AddSpacer(24f);
 		}
