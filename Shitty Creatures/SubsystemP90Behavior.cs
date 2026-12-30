@@ -36,6 +36,23 @@ namespace Game
 			m_P90BlockIndex = BlocksManager.GetBlockIndex<P90Block>(false, false);
 			m_P90BulletBlockIndex = BlocksManager.GetBlockIndex<P90BulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_P90BlockIndex,
+				WeaponNameKey = "P90Block:0",
+				AmmoNameKey = "P90BulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 320f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.P90,
+				GetBulletNum = P90Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_P90BlockIndex;
