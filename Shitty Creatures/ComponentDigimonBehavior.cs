@@ -1444,10 +1444,10 @@ namespace Game
 				}
 				else if (m_gabumonCurrentMove == GabumonHitParticleSystem.GabumonMove.BlueCyclone)
 				{
-					// Gira escupiendo llama azul: 3 golpes girando, quema.
+					// Gira escupiendo llama azul: 3 golpes girando, congela.
 					if (m_blueCycloneHitsLeft > 0 && m_gabumonMoveTime >= m_gabumonNextHitTime)
 					{
-						ApplyGabumonHit(0.08f, 2.6f, GabumonHitParticleSystem.GabumonMove.BlueCyclone, 0.8f, 0.4f, true);
+						ApplyGabumonHit(0.08f, 2.6f, GabumonHitParticleSystem.GabumonMove.BlueCyclone, 0.8f, 0.4f, true); // freeze
 						m_blueCycloneHitsLeft--;
 						m_gabumonNextHitTime += 0.25f;
 					}
@@ -2454,22 +2454,19 @@ namespace Game
 				return;
 			}
 
-			// Llama azul: fuerte, casi como Baby Flame (0.35). Sin congelar, en SC2 no hay freeze, quema igual.
+			// Llama azul de hielo: fuerte, casi como Baby Flame (0.35), pero congela, no quema.
 			float finalDamage = CalcDamage(0.32f, target) * m_random.Float(0.9f, 1.1f);
 			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(GabumonHitParticleSystem.GabumonMove.PetitFire));
 
-			ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-			if (onFire != null)
+			if (m_subsystemParticles != null)
 			{
-				onFire.SetOnFire(m_componentCreature, 1.2f);
+				m_subsystemParticles.AddParticleSystem(new DigimonFreezeParticleSystem(target, 2f), false);
 			}
-
-			target.ComponentBody.ApplyImpulse(hitDirection * 2f + new Vector3(0f, 1f, 0f));
 
 			SpawnParticles(hitPoint, GabumonHitParticleSystem.GabumonMove.PetitFire, hitDirection);
 		}
 
-		private void ApplyGabumonHit(float damage, float range, GabumonHitParticleSystem.GabumonMove move, float knockForward, float knockUp, bool burn = false)
+		private void ApplyGabumonHit(float damage, float range, GabumonHitParticleSystem.GabumonMove move, float knockForward, float knockUp, bool freeze = false)
 		{
 			ComponentCreature target = GetTarget();
 			if (target == null || target.ComponentBody == null)
@@ -2490,14 +2487,11 @@ namespace Game
 				target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(move));
 			}
 
-			// Horn Attack no quema, es fisico. Blue Cyclone si, es llama azul.
-			if (burn)
+			// Horn Attack no congela, es fisico. Blue Cyclone si, es llama azul de hielo.
+			// Cada golpe renueva 1s, asi queda parado mientras gira.
+			if (freeze && m_subsystemParticles != null)
 			{
-				ComponentOnFire onFire = target.Entity.FindComponent<ComponentOnFire>();
-				if (onFire != null)
-				{
-					onFire.SetOnFire(m_componentCreature, 1f);
-				}
+				m_subsystemParticles.AddParticleSystem(new DigimonFreezeParticleSystem(target, 1f), false);
 			}
 
 			target.ComponentBody.ApplyImpulse(hitDirection * knockForward + new Vector3(0f, knockUp, 0f));
@@ -2915,11 +2909,14 @@ namespace Game
 				return;
 			}
 
-			// Hielo: mas fuerte que la bolita de Night of Fire, sin quemar.
+			// Hielo: mas fuerte que la bolita de Night of Fire, y congela de verdad.
 			float finalDamage = CalcDamage(0.2f, target) * m_random.Float(0.9f, 1.1f);
 			target.ComponentHealth.Injure(finalDamage, m_componentCreature, false, GetDeathCause(ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard));
 
-			target.ComponentBody.ApplyImpulse(hitDirection * 1.5f + new Vector3(0f, 0.5f, 0f));
+			if (m_subsystemParticles != null)
+			{
+				m_subsystemParticles.AddParticleSystem(new DigimonFreezeParticleSystem(target, 2f), false);
+			}
 
 			SpawnParticles(hitPoint, ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard, hitDirection);
 		}
