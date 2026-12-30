@@ -36,6 +36,23 @@ namespace Game
 			m_GrozaBlockIndex = BlocksManager.GetBlockIndex<GrozaBlock>(false, false);
 			m_GrozaBulletBlockIndex = BlocksManager.GetBlockIndex<GrozaBulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_GrozaBlockIndex,
+				WeaponNameKey = "GrozaBlock:0",
+				AmmoNameKey = "GrozaBulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 290f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.GROZA,
+				GetBulletNum = GrozaBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_GrozaBlockIndex;
