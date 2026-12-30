@@ -75,15 +75,16 @@ namespace Game
 			{
 				return false;
 			}
-			componentPlayer.ComponentGui.ModalPanelWidget = new FirearmWidget(inventory, slotIndex, info);
+			componentPlayer.ComponentGui.ModalPanelWidget = new FirearmWidget(inventory, slotIndex, info, componentPlayer);
 			return true;
 		}
 
-		public FirearmWidget(IInventory inventory, int slotIndex, Info info)
+		public FirearmWidget(IInventory inventory, int slotIndex, Info info, ComponentPlayer componentPlayer)
 		{
 			m_inventory = inventory;
 			m_slotIndex = slotIndex;
 			m_info = info;
+			m_componentPlayer = componentPlayer;
 			XElement node = ContentManager.Get<XElement>("Widgets/FirearmWidget");
 			LoadContents(this, node);
 			m_weaponNameLabel = Children.Find<LabelWidget>("WeaponNameLabel", true);
@@ -96,6 +97,7 @@ namespace Game
 			m_powerLabel = Children.Find<LabelWidget>("PowerLabel", true);
 			m_fireRateLabel = Children.Find<LabelWidget>("FireRateLabel", true);
 			m_speedLabel = Children.Find<LabelWidget>("SpeedLabel", true);
+			m_closeButton = Children.Find<BevelledButtonWidget>("CloseButton", true);
 
 			m_weaponNameLabel.Text = LanguageControl.Get("Blocks", m_info.WeaponNameKey, "DisplayName");
 			m_ammoLabel.Text = string.Format(LanguageControl.Get("FirearmWidget", 0), LanguageControl.Get("Blocks", m_info.AmmoNameKey, "DisplayName"));
@@ -110,6 +112,11 @@ namespace Game
 
 		public override void Update()
 		{
+			if (m_closeButton.IsClicked)
+			{
+				m_componentPlayer.ComponentGui.ModalPanelWidget = null;
+				return;
+			}
 			int slotValue = m_inventory.GetSlotValue(m_slotIndex);
 			int slotCount = m_inventory.GetSlotCount(m_slotIndex);
 			if (Terrain.ExtractContents(slotValue) != m_info.BlockIndex || slotCount <= 0)
@@ -140,8 +147,9 @@ namespace Game
 		public Info m_info;
 		public int m_lastSlotValue;
 		public bool m_hasLastValue;
+		public ComponentPlayer m_componentPlayer;
+		public BevelledButtonWidget m_closeButton;
 		public LabelWidget m_weaponNameLabel;
-		public LabelWidget m_infoTitleLabel;
 		public InventorySlotWidget m_inventorySlotWidget;
 		public LabelWidget m_instructionsLabel;
 		public LabelWidget m_ammoLabel;
