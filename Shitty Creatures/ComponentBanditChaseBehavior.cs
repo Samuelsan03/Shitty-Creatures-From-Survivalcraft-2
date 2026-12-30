@@ -9,6 +9,22 @@ namespace Game
 	{
 		// Propiedad específica del bandido
 		public bool IsDrugTraffickerMode { get; set; }
+		public bool IsFinalBoss { get; set; }
+
+		private enum LaBandidaPhase
+		{
+			Manda,
+			SeCubre,
+			SinSalida
+		}
+
+		private LaBandidaPhase m_laBandidaPhase = LaBandidaPhase.Manda;
+		private Vector3? m_tacticalDestination;
+		private float m_tacticalTime;
+		private float m_tacticalCooldown;
+		private float m_orderTimer = 2f;
+		private float m_strafeSide = 1f;
+		private bool m_orderAnnounced;
 
 		private ComponentBanditHerdBehavior m_banditHerd;
 		private SubsystemBanditInvasion m_subsystemBanditInvasion;
@@ -136,6 +152,11 @@ namespace Game
 				}
 			}
 
+			if (IsFinalBoss)
+			{
+				UpdateLaBandidaTactics(dt);
+			}
+
 			if (m_subsystemTime.GameTime >= m_nextUpdateTime)
 			{
 				m_dt = m_random.Float(0.25f, 0.35f) + MathUtils.Min((float)(m_subsystemTime.GameTime - m_nextUpdateTime), 0.1f);
@@ -148,6 +169,7 @@ namespace Game
 		{
 			// Cargar propiedad del bandido
 			IsDrugTraffickerMode = valuesDictionary.GetValue<bool>("IsDrugTraffickerMode", false);
+			IsFinalBoss = valuesDictionary.GetValue<bool>("IsFinalBoss", false);
 
 			// Inicializar subsistemas (igual que base)
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
@@ -238,7 +260,7 @@ namespace Game
 			m_stateMachine.TransitionTo("Chasing");
 			return;
 		}
-		if (!Suppressed && m_autoChaseSuppressionTime <= 0f && (m_target == null || ScoreTarget(m_target) <= 0f) && m_componentCreature.ComponentHealth.Health > MinHealthToAttackActively)
+		if (!Suppressed && m_autoChaseSuppressionTime <= 0f && (m_target == null || ScoreTarget(m_target) <= 0f) && (IsFinalBoss || m_componentCreature.ComponentHealth.Health > MinHealthToAttackActively))
 		{
 			m_range = ((m_subsystemSky.SkyLightIntensity < 0.2f) ? m_nightChaseRange : m_dayChaseRange);
 			// ─── LÍNEA FALTANTE (estaba en ComponentChaseBehavior original) ───
@@ -361,9 +383,18 @@ namespace Game
 							Vector3 centerTarget = 0.5f * (bbTarget.Min + bbTarget.Max);
 							float dist = Vector3.Distance(centerSelf, centerTarget);
 							float offset = (dist < 4f) ? 0.2f : 0f;
-							m_componentPathfinding.SetDestination(
-								new Vector3?(centerTarget + offset * dist * m_target.ComponentBody.Velocity),
-								1f, 1.5f, maxPathfindingPositions, true, false, true, m_target.ComponentBody);
+							if (IsFinalBoss && m_tacticalDestination != null)
+							{
+								m_componentPathfinding.SetDestination(
+												m_tacticalDestination,
+												1f, 1.5f, maxPathfindingPositions, true, false, true, null);
+							}
+							else
+							{
+								m_componentPathfinding.SetDestination(
+												new Vector3?(centerTarget + offset * dist * m_target.ComponentBody.Velocity),
+												1f, 1.5f, maxPathfindingPositions, true, false, true, m_target.ComponentBody);
+							}
 							if (PlayAngrySoundWhenChasing && m_random.Float(0f, 1f) < 0.33f * m_dt)
 							{
 								m_componentCreature.ComponentCreatureSounds.PlayAttackSound();
@@ -506,6 +537,146 @@ namespace Game
 				return true;
 			}
 			return false;
+		}
+		private void UpdateLaBandidaTactics(float dt)
+		{
+			if (m_target == null || m_componentCreature.ComponentHealth.Health <= 0f || m_target.ComponentHealth.Health <= 0f)
+			{
+				return;
+			}
+
+			float health = m_componentCreature.ComponentHealth.Health;
+			ComponentPlayer player = m_target.Entity.FindComponent<ComponentPlayer>();
+
+			if (m_laBandidaPhase == LaBandidaPhase.Manda && health <= 0.66f && health > 0.33f)
+			{
+				m_laBandidaPhase = LaBandidaPhase.SeCubre;
+				if (player != null)
+				{
+					player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get("SubsystemBanditInvasion", 3), m_componentCreature.DisplayName), new Color(255, 200, 0), false, true);
+				}
+				OrderNearbyBandits();
+				SetTacticalDestination(0f, 12f, 4f);
+				m_tacticalCooldown = 4f;
+			}
+			else if (m_laBandidaPhase != LaBandidaPhase.SinSalida && health <= 0.33f)
+			{
+				m_laBandidaPhase = LaBandidaPhase.SinSalida;
+				if (player != null)
+				{
+					player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get("SubsystemBanditInvasion", 4), m_componentCreature.DisplayName), new Color(255, 50, 50), false, true);
+				}
+				OrderNearbyBandits();
+				SetTacticalDestination(6f, 0f, 2f);
+				m_tacticalCooldown = 2f;
+			}
+
+			m_orderTimer -= dt;
+			if (m_orderTimer <= 0f)
+			{
+				int ordered = OrderNearbyBandits();
+				if (ordered > 0 && !m_orderAnnounced && player != null)
+				{
+					player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get("SubsystemBanditInvasion", 2), m_componentCreature.DisplayName), new Color(255, 50, 50), false, true);
+					m_orderAnnounced = true;
+				}
+				m_orderTimer = m_laBandidaPhase == LaBandidaPhase.SinSalida ? 8f : m_laBandidaPhase == LaBandidaPhase.SeCubre ? 10f : 14f;
+			}
+
+			m_tacticalCooldown -= dt;
+
+			if (m_tacticalDestination != null)
+			{
+				m_tacticalTime -= dt;
+				float destinationDistance = Vector3.Distance(m_componentCreature.ComponentBody.Position, m_tacticalDestination.Value);
+				if (m_tacticalTime <= 0f || destinationDistance < 2f || m_componentPathfinding.IsStuck)
+				{
+					m_tacticalDestination = null;
+				}
+				return;
+			}
+
+			if (m_tacticalCooldown > 0f)
+			{
+				return;
+			}
+
+			Vector3 myPosition = m_componentCreature.ComponentBody.Position;
+			Vector3 targetPosition = m_target.ComponentBody.Position;
+			float distance = Vector3.Distance(myPosition, targetPosition);
+			float desiredDistance = m_laBandidaPhase == LaBandidaPhase.SinSalida ? 7f : m_laBandidaPhase == LaBandidaPhase.SeCubre ? 17f : 15f;
+
+			if (targetPosition.Y - myPosition.Y > 3.5f)
+			{
+				SetTacticalDestination(7f, 6f, 3f);
+				m_tacticalCooldown = 4f;
+			}
+			else if (distance < desiredDistance - 2f)
+			{
+				SetTacticalDestination(5f, desiredDistance - distance, 2.5f);
+				m_tacticalCooldown = m_laBandidaPhase == LaBandidaPhase.SinSalida ? 2f : 3.5f;
+			}
+			else if (distance <= desiredDistance + 4f)
+			{
+				SetTacticalDestination(5f, 0f, 2f);
+				m_tacticalCooldown = m_laBandidaPhase == LaBandidaPhase.SinSalida ? m_random.Float(2f, 3f) : m_random.Float(3f, 5f);
+			}
+		}
+
+		private int OrderNearbyBandits()
+		{
+			int ordered = 0;
+			foreach (var body in m_subsystemBodies.Bodies)
+			{
+				if (body.Entity == null || body.Entity == Entity)
+				{
+					continue;
+				}
+				ComponentBanditChaseBehavior banditChase = body.Entity.FindComponent<ComponentBanditChaseBehavior>();
+				if (banditChase == null)
+				{
+					continue;
+				}
+				ComponentCreature creature = body.Entity.FindComponent<ComponentCreature>();
+				if (creature == null || creature.ComponentHealth.Health <= 0f)
+				{
+					continue;
+				}
+				if (Vector3.Distance(body.Position, m_componentCreature.ComponentBody.Position) > 45f)
+				{
+					continue;
+				}
+				banditChase.IsDrugTraffickerMode = true;
+				banditChase.Attack(m_target, 999f, 999f, true);
+				ordered++;
+			}
+			return ordered;
+		}
+
+		private void SetTacticalDestination(float lateralDistance, float awayDistance, float duration)
+		{
+			if (m_target == null)
+			{
+				return;
+			}
+
+			Vector3 myPosition = m_componentCreature.ComponentBody.Position;
+			Vector3 toTarget = m_target.ComponentBody.Position - myPosition;
+			toTarget.Y = 0f;
+			if (toTarget.Length() < 0.01f)
+			{
+				return;
+			}
+			toTarget = Vector3.Normalize(toTarget);
+
+			Vector3 away = toTarget * -1f;
+			Vector3 side = new Vector3(-toTarget.Z, 0f, toTarget.X);
+			m_strafeSide = -m_strafeSide;
+
+			Vector3 destination = myPosition + side * (m_strafeSide * lateralDistance) + away * awayDistance;
+			destination.Y = myPosition.Y;
+			m_tacticalDestination = destination;
+			m_tacticalTime = duration;
 		}
 
 		public virtual ComponentBody GetHitBody(ComponentBody target, out Vector3 hitPoint)
