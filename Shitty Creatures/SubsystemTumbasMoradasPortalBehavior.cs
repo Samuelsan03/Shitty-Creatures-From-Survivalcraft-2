@@ -1182,6 +1182,7 @@ namespace Game
 			WorldSettings settings = new WorldSettings();
 			settings.Load(settingsValues);
 			settings.AreWeatherEffectsEnabled = false;
+			settings.TerrainGenerationMode = TerrainGenerationMode.Continent;
 			ValuesDictionary gameInfoValues = new ValuesDictionary();
 			settings.Save(gameInfoValues, false);
 			gameInfoValues.SetValue<string>("WorldDirectoryName", directoryName);
