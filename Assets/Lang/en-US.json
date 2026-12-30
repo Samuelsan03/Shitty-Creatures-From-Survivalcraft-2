@@ -1147,13 +1147,13 @@
     "22": "Killed by Impmon's Summon",
     "23": "Pecked by Hawkmon's Beak Pecker",
     "24": "Sliced by Hawkmon's Feather Slash",
-    "25": "Burned by Gabumon's Petit Fire",
+    "25": "Frozen by Gabumon's Petit Fire",
     "26": "Gored by Gabumon's Horn Attack",
     "27": "Kicked by Impmon's Dadadada Kick",
     "28": "Lured by Impmon's Dark Song",
     "29": "Frozen by Impmon's Night of Blizzard",
     "30": "Slashed by Hawkmon's Loop the Hawk",
-    "31": "Burned by Gabumon's Blue Cyclone"
+    "31": "Frozen by Gabumon's Blue Cyclone"
   },
   "ComponentFirearmsShooters": {
     "0": "HEALED!",
