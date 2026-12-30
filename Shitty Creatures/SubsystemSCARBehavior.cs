@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -37,6 +37,23 @@ namespace Game
 			m_SCARBlockIndex = BlocksManager.GetBlockIndex<SCARBlock>(false, false);
 			m_SCARBulletBlockIndex = BlocksManager.GetBlockIndex<SCARBulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_SCARBlockIndex,
+				WeaponNameKey = "SCARBlock:0",
+				AmmoNameKey = "SCARBulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 310f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.SCAR,
+				GetBulletNum = SCARBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_SCARBlockIndex;
