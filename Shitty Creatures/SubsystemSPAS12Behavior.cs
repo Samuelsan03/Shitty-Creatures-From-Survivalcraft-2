@@ -37,6 +37,23 @@ namespace Game
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_SPAS12BlockIndex = BlocksManager.GetBlockIndex<SPAS12Block>(false, false);
 			m_SPAS12BulletBlockIndex = BlocksManager.GetBlockIndex<SPAS12BulletBlock>(false, false);
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_SPAS12BlockIndex,
+				WeaponNameKey = "SPAS12Block:0",
+				AmmoNameKey = "SPAS12BulletBlock:0",
+				Type = FirearmWidget.FirearmType.Semiautomatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 280f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.SPAS12,
+				GetBulletNum = SPAS12Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_SPAS12BlockIndex;
