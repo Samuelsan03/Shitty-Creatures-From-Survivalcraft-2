@@ -179,11 +179,11 @@ namespace Game
 
 			this.AddHeading(LanguageControl.Get("GuideScreen", 10));
 			this.AddText(LanguageControl.Get("GuideScreen", 11));
-			this.AddText(LanguageControl.Get("GuideScreen", 12));
+			this.AddText(string.Format(LanguageControl.Get("GuideScreen", 12), LanguageControl.GetDatabase("DisplayName", ComponentTumbasMoradasBehavior.Type.LiderCalavericoSupremo.ToString())));
 			this.AddImage("Textures/Tutorial/marmol", 560f, 315f, LanguageControl.Get("GuideScreen", 13));
-			this.AddText(LanguageControl.Get("GuideScreen", 14));
+			this.AddText(string.Format(LanguageControl.Get("GuideScreen", 14), LanguageControl.GetDatabase("DisplayName", ComponentTumbasMoradasBehavior.Type.LaMuerteX.ToString())));
 			this.AddImage("Textures/Tutorial/arcilla", 560f, 315f, LanguageControl.Get("GuideScreen", 15));
-			this.AddText(LanguageControl.Get("GuideScreen", 16));
+			this.AddText(string.Format(LanguageControl.Get("GuideScreen", 16), LanguageControl.GetDatabase("DisplayName", ComponentTumbasMoradasBehavior.Type.ElSenorDeLasTumbasMoradas.ToString())));
 			this.AddImage("Textures/Tutorial/basalto", 560f, 315f, LanguageControl.Get("GuideScreen", 17));
 
 			this.AddHeading(LanguageControl.Get("GuideScreen", 18));
@@ -193,12 +193,12 @@ namespace Game
 			this.AddText(LanguageControl.Get("GuideScreen", 21));
 
 			this.AddHeading(LanguageControl.Get("GuideScreen", 22));
-			this.AddText(LanguageControl.Get("GuideScreen", 23));
+			this.AddText(string.Format(LanguageControl.Get("GuideScreen", 23), LanguageControl.GetDatabase("DisplayName", ComponentTumbasMoradasBehavior.Type.LiderCalavericoSupremo.ToString()), LanguageControl.GetDatabase("DisplayName", ComponentTumbasMoradasBehavior.Type.LaMuerteX.ToString()), LanguageControl.GetDatabase("DisplayName", ComponentTumbasMoradasBehavior.Type.ElSenorDeLasTumbasMoradas.ToString())));
 
 			this.AddHeading(LanguageControl.Get("GuideScreen", 24));
 			this.AddText(LanguageControl.Get("GuideScreen", 25));
 			this.AddImage("Textures/Tutorial/altar 1", 560f, 315f, LanguageControl.Get("GuideScreen", 26));
-			this.AddText(LanguageControl.Get("GuideScreen", 27));
+			this.AddText(string.Format(LanguageControl.Get("GuideScreen", 27), LanguageControl.GetDatabase("DisplayName", ComponentTumbasMoradasBehavior.Type.LiderCalavericoSupremoAlfa.ToString())));
 			this.AddImage("Textures/Tutorial/altar 2", 560f, 315f, LanguageControl.Get("GuideScreen", 28));
 
 			this.AddHeading(LanguageControl.Get("GuideScreen", 29));
