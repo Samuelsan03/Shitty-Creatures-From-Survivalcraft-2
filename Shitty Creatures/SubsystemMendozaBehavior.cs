@@ -36,6 +36,23 @@ namespace Game
 			m_MendozaBlockIndex = BlocksManager.GetBlockIndex<MendozaBlock>(false, false);
 			m_MendozaBulletBlockIndex = BlocksManager.GetBlockIndex<MendozaBulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_MendozaBlockIndex,
+				WeaponNameKey = "MendozaBlock:0",
+				AmmoNameKey = "MendozaBulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 200f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MENDOZA,
+				GetBulletNum = MendozaBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_MendozaBlockIndex;
