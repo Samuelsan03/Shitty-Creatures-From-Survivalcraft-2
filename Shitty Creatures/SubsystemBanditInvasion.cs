@@ -541,15 +541,18 @@ namespace Game
 				m_bossDelayTimer += dt;
 				if (m_bossDelayTimer >= BossSpawnDelay)
 				{
-					m_inBossDelay = false;
-					m_bossDelayTimer = 0f;
-
 					bool isGreenNightActive = m_subsystemGreenNightSky != null &&
-																	   m_subsystemGreenNightSky.GreenNightEnabled &&
-																	   m_subsystemGreenNightSky.IsGreenNightActive;
+											   m_subsystemGreenNightSky.GreenNightEnabled &&
+											   m_subsystemGreenNightSky.IsGreenNightActive;
 
+					// No consumir el delay si la noche verde todavía no empieza:
+					// la invasión arranca en DuskStart y la noche verde en Middusk,
+					// así que el delay puede vencer antes y La Bandida se perdía.
 					if (isGreenNightActive)
 					{
+						m_inBossDelay = false;
+						m_bossDelayTimer = 0f;
+
 						if (m_subsystemZombiesSpawn != null && m_subsystemZombiesSpawn.IsFinalWave)
 						{
 							m_bossPendingForMidnight = true;
@@ -597,10 +600,9 @@ namespace Game
 
 				Project.AddEntity(entity);
 
-				string largeMessage = LanguageControl.Get("SubsystemBanditInvasion", 0);
 				foreach (var player in m_subsystemPlayers.ComponentPlayers)
 				{
-					player.ComponentGui.DisplayLargeMessage(largeMessage, "", 5f, 0f);
+					player.ComponentGui.DisplayLargeMessage(LanguageControl.Get("SubsystemBanditInvasion", 0), LanguageControl.Get("SubsystemBanditInvasion", 1), 5f, 0f);
 				}
 			}
 			catch (Exception ex)
