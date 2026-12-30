@@ -36,6 +36,23 @@ namespace Game
 			m_SniperBlockIndex = BlocksManager.GetBlockIndex<SniperBlock>(false, false);
 			m_SniperBulletBlockIndex = BlocksManager.GetBlockIndex<SniperBullet>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_SniperBlockIndex,
+				WeaponNameKey = "SniperBlock:0",
+				AmmoNameKey = "SniperBullet:0",
+				Type = FirearmWidget.FirearmType.BoltAction,
+				Capacity = MaxBullets,
+				FireInterval = 0f,
+				ProjectileSpeed = 450f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.SNIPER,
+				GetBulletNum = SniperBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_SniperBlockIndex;
