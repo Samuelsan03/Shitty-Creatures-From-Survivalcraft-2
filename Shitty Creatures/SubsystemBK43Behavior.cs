@@ -37,6 +37,23 @@ namespace Game
 			m_BK43BlockIndex = BlocksManager.GetBlockIndex<BK43Block>(false, false);
 			m_BK43BulletBlockIndex = BlocksManager.GetBlockIndex<BK43BulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_BK43BlockIndex,
+				WeaponNameKey = "BK43Block:0",
+				AmmoNameKey = "BK43BulletBlock:0",
+				Type = FirearmWidget.FirearmType.DoubleBarrel,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 300f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.BK43,
+				GetBulletNum = BK43Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_BK43BlockIndex;
