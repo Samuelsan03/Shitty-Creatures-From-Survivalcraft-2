@@ -943,7 +943,7 @@ namespace Game
 		}
 
 
-		private void SwitchWorld(ComponentBody body, int x, int y, int z)
+		private void SwitchWorld(ComponentBody body, int x, int y, int z, bool respawnAtSpawn = false)
 		{
 			string currentDirectory = this.m_subsystemGameInfo.DirectoryName;
 			bool entering = !currentDirectory.EndsWith(TumbasMoradasFolderName);
@@ -1055,6 +1055,19 @@ namespace Game
 							(x + 2.5f).ToString(CultureInfo.InvariantCulture) + "," +
 							(y + 1).ToString(CultureInfo.InvariantCulture) + "," +
 							(z + 2.5f).ToString(CultureInfo.InvariantCulture));
+					}
+
+					if (respawnAtSpawn)
+					{
+						// Regreso por muerte sin spawn en las tumbas: llega a su
+						// spawn del mundo destino y el juego hace su flujo normal
+						// de muerte y reaparicion. No se revive en la copia.
+						string spawnValue = destinationSpawns.FirstOrDefault(
+							s => !string.IsNullOrEmpty(s) && s != "0,0,0");
+						if (copyPosition != null && spawnValue != null)
+						{
+							XmlUtils.SetAttributeValue(copyPosition, "Value", spawnValue);
+						}
 					}
 
 					destinationEntities.Add(copy);
@@ -2184,7 +2197,7 @@ namespace Game
 				y = (int)Math.Floor(player.ComponentBody.Position.Y);
 				z = (int)Math.Floor(player.ComponentBody.Position.Z);
 			}
-			this.SwitchWorld(player.ComponentBody, x, y, z);
+			this.SwitchWorld(player.ComponentBody, x, y, z, true);
 		}
 		private SubsystemParticles m_subsystemParticles;
 
