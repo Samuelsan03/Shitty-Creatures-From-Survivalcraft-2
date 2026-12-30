@@ -37,6 +37,23 @@ namespace Game
 			m_MinigunBlockIndex = BlocksManager.GetBlockIndex<MinigunBlock>(false, false);
 			m_MinigunBulletBlockIndex = BlocksManager.GetBlockIndex<MinigunBullet>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_MinigunBlockIndex,
+				WeaponNameKey = "MinigunBlock:0",
+				AmmoNameKey = "MinigunBullet:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 330f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.MINIGUN,
+				GetBulletNum = MinigunBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_MinigunBlockIndex;
