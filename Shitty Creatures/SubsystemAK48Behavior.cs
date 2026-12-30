@@ -44,6 +44,23 @@ namespace Game
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_AK48BlockIndex = BlocksManager.GetBlockIndex<AK48Block>(false, false);
 			m_AK48BulletBlockIndex = BlocksManager.GetBlockIndex<AK48BulletBlock>(false, false);
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_AK48BlockIndex,
+				WeaponNameKey = "AK48Block:0",
+				AmmoNameKey = "AK48BulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 280f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AK48,
+				GetBulletNum = AK48Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_AK48BlockIndex;
