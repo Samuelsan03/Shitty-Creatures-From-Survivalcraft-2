@@ -36,6 +36,23 @@ namespace Game
 			m_FamasBlockIndex = BlocksManager.GetBlockIndex<FamasBlock>(false, false);
 			m_FamasBulletBlockIndex = BlocksManager.GetBlockIndex<FamasBulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_FamasBlockIndex,
+				WeaponNameKey = "FamasBlock:0",
+				AmmoNameKey = "FamasBulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 315f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.FAMAS,
+				GetBulletNum = FamasBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_FamasBlockIndex;
