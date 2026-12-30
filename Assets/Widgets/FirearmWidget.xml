@@ -1,22 +1,35 @@
 <FirearmWidget xmlns="runtime-namespace:Game">
 
-  <BevelledRectangleWidget Size="614, 368" BevelSize="3"/>
-  <LabelWidget Name="WeaponNameLabel" CanvasWidget.Position="36, 14" Color="255, 255, 255, 255"/>
+  <BevelledRectangleWidget Size="614, 382" BevelSize="3" RoundingRadius="12" CenterColor="54, 58, 54, 255" BevelColor="104, 114, 104, 255"/>
 
-  <CanvasWidget Size="542, 140" CanvasWidget.Position="36, 52">
-    <InventorySlotWidget Name="InventorySlot" Size="542, 140" VerticalAlignment="Center" HideHighlightRectangle="true" ProcessingOnly="true" HideEditOverlay="true"/>
+  <BevelledRectangleWidget Size="578, 48" CanvasWidget.Position="18, 14" BevelSize="2" RoundingRadius="8" CenterColor="86, 96, 78, 255" BevelColor="138, 152, 124, 255"/>
+  <BevelledRectangleWidget Size="6, 48" CanvasWidget.Position="18, 14" BevelSize="0" RoundingRadius="3" CenterColor="212, 164, 64, 255" BevelColor="212, 164, 64, 255"/>
+  <LabelWidget Name="WeaponNameLabel" CanvasWidget.Position="40, 22" FontScale="1.15" Color="255, 255, 255, 255"/>
+  <BevelledButtonWidget Name="CloseButton" Size="40, 40" CanvasWidget.Position="542, 18" Text="X" FontScale="0.9" Color="255, 255, 255, 255" CenterColor="120, 52, 44, 255" BevelColor="170, 84, 70, 255"/>
+
+  <BevelledRectangleWidget Size="578, 104" CanvasWidget.Position="18, 72" BevelSize="2" RoundingRadius="8" CenterColor="36, 40, 36, 255" BevelColor="84, 94, 84, 255"/>
+  <CanvasWidget Size="542, 92" CanvasWidget.Position="36, 78">
+    <InventorySlotWidget Name="InventorySlot" Size="542, 92" VerticalAlignment="Center" HideHighlightRectangle="true" ProcessingOnly="true" HideEditOverlay="true"/>
   </CanvasWidget>
 
-  <CanvasWidget Size="614, 32" CanvasWidget.Position="0, 196">
-    <LabelWidget Name="InstructionsLabel" HorizontalAlignment="Center" Color="255, 255, 255, 192"/>
+  <CanvasWidget Size="614, 30" CanvasWidget.Position="0, 180">
+    <LabelWidget Name="InstructionsLabel" HorizontalAlignment="Center" FontScale="0.9" Color="255, 255, 255, 192"/>
   </CanvasWidget>
 
-  <LabelWidget Name="AmmoLabel" CanvasWidget.Position="36, 236" Color="255, 255, 255, 255"/>
-  <LabelWidget Name="LoadedLabel" CanvasWidget.Position="36, 276" Color="255, 255, 255, 255"/>
-  <LabelWidget Name="StateLabel" CanvasWidget.Position="217, 276" Color="255, 255, 255, 255"/>
-  <LabelWidget Name="TypeLabel" CanvasWidget.Position="398, 276" Color="255, 255, 255, 192"/>
-  <LabelWidget Name="PowerLabel" CanvasWidget.Position="36, 316" Color="255, 255, 255, 192"/>
-  <LabelWidget Name="FireRateLabel" CanvasWidget.Position="217, 316" Color="255, 255, 255, 192"/>
-  <LabelWidget Name="SpeedLabel" CanvasWidget.Position="398, 316" Color="255, 255, 255, 192"/>
+  <BevelledRectangleWidget Size="578, 34" CanvasWidget.Position="18, 216" BevelSize="2" RoundingRadius="6" CenterColor="66, 72, 66, 255" BevelColor="92, 102, 92, 255"/>
+  <BevelledRectangleWidget Size="283, 34" CanvasWidget.Position="18, 254" BevelSize="2" RoundingRadius="6" CenterColor="66, 72, 66, 255" BevelColor="92, 102, 92, 255"/>
+  <BevelledRectangleWidget Size="283, 34" CanvasWidget.Position="313, 254" BevelSize="2" RoundingRadius="6" CenterColor="66, 72, 66, 255" BevelColor="92, 102, 92, 255"/>
+  <BevelledRectangleWidget Size="283, 34" CanvasWidget.Position="18, 292" BevelSize="2" RoundingRadius="6" CenterColor="66, 72, 66, 255" BevelColor="92, 102, 92, 255"/>
+  <BevelledRectangleWidget Size="283, 34" CanvasWidget.Position="313, 292" BevelSize="2" RoundingRadius="6" CenterColor="66, 72, 66, 255" BevelColor="92, 102, 92, 255"/>
+  <BevelledRectangleWidget Size="283, 34" CanvasWidget.Position="18, 330" BevelSize="2" RoundingRadius="6" CenterColor="66, 72, 66, 255" BevelColor="92, 102, 92, 255"/>
+  <BevelledRectangleWidget Size="283, 34" CanvasWidget.Position="313, 330" BevelSize="2" RoundingRadius="6" CenterColor="66, 72, 66, 255" BevelColor="92, 102, 92, 255"/>
+
+  <LabelWidget Name="AmmoLabel" CanvasWidget.Position="32, 219" FontScale="0.85" Color="255, 255, 255, 255"/>
+  <LabelWidget Name="LoadedLabel" CanvasWidget.Position="32, 257" FontScale="0.85" Color="255, 255, 255, 255"/>
+  <LabelWidget Name="StateLabel" CanvasWidget.Position="327, 257" FontScale="0.85" Color="255, 255, 255, 255"/>
+  <LabelWidget Name="TypeLabel" CanvasWidget.Position="32, 295" FontScale="0.85" Color="235, 240, 235, 255"/>
+  <LabelWidget Name="PowerLabel" CanvasWidget.Position="327, 295" FontScale="0.85" Color="235, 240, 235, 255"/>
+  <LabelWidget Name="FireRateLabel" CanvasWidget.Position="32, 333" FontScale="0.85" Color="235, 240, 235, 255"/>
+  <LabelWidget Name="SpeedLabel" CanvasWidget.Position="327, 333" FontScale="0.85" Color="235, 240, 235, 255"/>
 
 </FirearmWidget>
