@@ -36,6 +36,23 @@ namespace Game
 			m_AUGBlockIndex = BlocksManager.GetBlockIndex<AUGBlock>(false, false);
 			m_AUGBulletBlockIndex = BlocksManager.GetBlockIndex<AUGBullet>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_AUGBlockIndex,
+				WeaponNameKey = "AUGBlock:0",
+				AmmoNameKey = "AUGBullet:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 320f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AUG,
+				GetBulletNum = AUGBlock.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_AUGBlockIndex;
