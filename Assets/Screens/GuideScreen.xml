@@ -5,7 +5,7 @@
   <StackPanelWidget Direction="Horizontal">
 
     <CanvasWidget Style="{Widgets/TopBarContents}">
-      <LabelWidget Name="TopBar.Label" Text="Guia del jugador" />
+      <LabelWidget Name="TopBar.Label" Text="[GuideScreen:1]" />
     </CanvasWidget>
 
     <CanvasWidget Size="240, Infinity" Margin="10, 10">
