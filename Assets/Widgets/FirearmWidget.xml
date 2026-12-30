@@ -1,0 +1,22 @@
+<FirearmWidget xmlns="runtime-namespace:Game">
+
+  <BevelledRectangleWidget Size="614, 368" BevelSize="3"/>
+  <LabelWidget Name="WeaponNameLabel" CanvasWidget.Position="36, 14" Color="255, 255, 255, 255"/>
+
+  <CanvasWidget Size="542, 140" CanvasWidget.Position="36, 52">
+    <InventorySlotWidget Name="InventorySlot" Size="542, 140" VerticalAlignment="Center" HideHighlightRectangle="true" ProcessingOnly="true" HideEditOverlay="true"/>
+  </CanvasWidget>
+
+  <CanvasWidget Size="614, 32" CanvasWidget.Position="0, 196">
+    <LabelWidget Name="InstructionsLabel" HorizontalAlignment="Center" Color="255, 255, 255, 192"/>
+  </CanvasWidget>
+
+  <LabelWidget Name="AmmoLabel" CanvasWidget.Position="36, 236" Color="255, 255, 255, 255"/>
+  <LabelWidget Name="LoadedLabel" CanvasWidget.Position="36, 276" Color="255, 255, 255, 255"/>
+  <LabelWidget Name="StateLabel" CanvasWidget.Position="217, 276" Color="255, 255, 255, 255"/>
+  <LabelWidget Name="TypeLabel" CanvasWidget.Position="398, 276" Color="255, 255, 255, 192"/>
+  <LabelWidget Name="PowerLabel" CanvasWidget.Position="36, 316" Color="255, 255, 255, 192"/>
+  <LabelWidget Name="FireRateLabel" CanvasWidget.Position="217, 316" Color="255, 255, 255, 192"/>
+  <LabelWidget Name="SpeedLabel" CanvasWidget.Position="398, 316" Color="255, 255, 255, 192"/>
+
+</FirearmWidget>
