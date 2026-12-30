@@ -103,7 +103,7 @@ namespace Game
 			m_ammoLabel.Text = string.Format(LanguageControl.Get("FirearmWidget", 0), LanguageControl.Get("Blocks", m_info.AmmoNameKey, "DisplayName"));
 			m_typeLabel.Text = string.Format(LanguageControl.Get("FirearmWidget", 3), LanguageControl.Get("FirearmWidget", "FirearmType", ((int)m_info.Type).ToString()));
 			m_powerLabel.Text = string.Format(LanguageControl.Get("FirearmWidget", 4), FirearmProjectileBlock.m_projectilePowers[(int)m_info.ProjectileType].ToString("0.#"));
-			m_fireRateLabel.Text = string.Format(LanguageControl.Get("FirearmWidget", 5), (int)Math.Round(60f / m_info.FireInterval));
+			m_fireRateLabel.Text = string.Format(LanguageControl.Get("FirearmWidget", 5), m_info.FireInterval > 0f ? ((int)Math.Round(60f / m_info.FireInterval)).ToString() : "—");
 			m_speedLabel.Text = string.Format(LanguageControl.Get("FirearmWidget", 6), m_info.ProjectileSpeed.ToString("0"));
 			m_instructionsLabel.TextAnchor = TextAnchor.HorizontalCenter;
 
