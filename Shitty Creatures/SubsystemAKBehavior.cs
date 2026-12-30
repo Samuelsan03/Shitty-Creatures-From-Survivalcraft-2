@@ -34,6 +34,18 @@ namespace Game
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_AKBlockIndex = BlocksManager.GetBlockIndex<AKBlock>(false, false);
 			m_AKBulletBlockIndex = BlocksManager.GetBlockIndex<AKBullet>(false, false);
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_AKBlockIndex,
+				WeaponNameKey = "AKBlock:0",
+				AmmoNameKey = "AKBullet:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = 30,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 280f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.AK47,
+				GetBulletNum = AKBlock.GetBulletNum
+			});
 			base.Load(valuesDictionary);
 		}
 
@@ -56,6 +68,11 @@ namespace Game
 				return true;
 			}
 			return false;
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		public override bool OnAim(Ray3 aim, ComponentMiner componentMiner, AimState state)
