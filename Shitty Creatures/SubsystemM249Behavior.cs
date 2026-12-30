@@ -35,6 +35,23 @@ namespace Game
 			m_M249BlockIndex = BlocksManager.GetBlockIndex<M249Block>(false, false);
 			m_M249BulletBlockIndex = BlocksManager.GetBlockIndex<M249BulletBlock>(false, false);
 			fire = true;
+			FirearmWidget.Register(new FirearmWidget.Info
+			{
+				BlockIndex = m_M249BlockIndex,
+				WeaponNameKey = "M249Block:0",
+				AmmoNameKey = "M249BulletBlock:0",
+				Type = FirearmWidget.FirearmType.Automatic,
+				Capacity = MaxBullets,
+				FireInterval = FireInterval,
+				ProjectileSpeed = 310f,
+				ProjectileType = FirearmProjectileBlock.FirearmProjectileType.M249,
+				GetBulletNum = M249Block.GetBulletNum
+			});
+		}
+
+		public override bool OnEditInventoryItem(IInventory inventory, int slotIndex, ComponentPlayer componentPlayer)
+		{
+			return FirearmWidget.TryToggle(inventory, slotIndex, componentPlayer);
 		}
 
 		private int m_M249BlockIndex;
