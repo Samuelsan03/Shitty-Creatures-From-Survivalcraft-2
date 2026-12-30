@@ -971,6 +971,20 @@ namespace Game
 					m_specialWaveActive = true;
 					m_currentWaveEntries = m_specialWaveEntries;
 					m_spawnInterval = Math.Max(1.2f, BaseSpawnInterval - (m_currentWave * 0.04f));
+
+					// La batalla de jefes infectados ya pudo arrancar al inicio
+					// de la Noche Verde, antes de aceptar la guerra: cancelarla
+					// completa, no solo cambiar la lista de entradas.
+					if (m_currentBossEntity != null && IsEntityAlive(m_currentBossEntity))
+					{
+						Project.RemoveEntity(m_currentBossEntity, true);
+					}
+					m_currentBossEntity = null;
+					m_bossBattleActive = false;
+					m_bossSpawnDelayed = false;
+					m_bossSpawnDelayTimer = 0f;
+					m_bossQueue.Clear();
+
 					SendWaveMessage(); // Muestra el mensaje especial
 				}
 			}
@@ -1806,6 +1820,17 @@ namespace Game
 
 		private void SpawnNextBoss()
 		{
+			// Con la ola especial activa no sale ningún jefe infectado,
+			// ni siquiera uno restaurado desde el guardado.
+			if (m_specialWaveActive)
+			{
+				m_bossBattleActive = false;
+				m_bossSpawnDelayed = false;
+				m_bossSpawnDelayTimer = 0f;
+				m_bossQueue.Clear();
+				return;
+			}
+
 			if (m_bossQueue.Count == 0)
 			{
 				m_bossBattleActive = false;
