@@ -36,8 +36,7 @@ namespace Game
 			m_subsystemNoise = Project.FindSubsystem<SubsystemNoise>(true);
 			m_subsystemGameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
 			m_DesertEagleBlockIndex = BlocksManager.GetBlockIndex<DesertEagleBlock>(false, false);
-			// Mantengo DesertEagleBullet como lo tenías tú, no lo cambio a BulletBlock
-			m_DesertEagleBulletIndex = BlocksManager.GetBlockIndex(typeof(DesertEagleBullet), true, false);
+			m_DesertEagleBulletIndex = BlocksManager.GetBlockIndex<DesertEagleBullet>(false, false);
 			fire = true;
 			FirearmWidget.Register(new FirearmWidget.Info
 			{
