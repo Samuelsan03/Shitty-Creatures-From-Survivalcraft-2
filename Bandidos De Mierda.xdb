@@ -26,12 +26,12 @@
 </MemberComponentTemplate>
 <MemberComponentTemplate Name="BanditChaseBehavior" Guid="46546c79-43ee-4cfb-9792-396c2b9cf79f" InheritanceParent="d07a37f7-7cef-4bb2-88e6-ac3c4b502264">
   <Parameter Name="ChaseWhenAttackedProbability" Guid="027b1ab0-5daa-4e7a-bbad-88a345b0f23a" Value="1" Type="float" />
-  <Parameter Name="NightChaseTime" Guid="3e61f50d-8cf2-41f3-8e87-0d5f5786122b" Value="999" Type="float" />
-  <Parameter Name="DayChaseRange" Guid="96a8b8ef-acc0-4425-be1d-fca2f8bd80d3" Value="999" Type="float" />
+  <Parameter Name="NightChaseTime" Guid="3e61f50d-8cf2-41f3-8e87-0d5f5786122b" Value="60" Type="float" />
+  <Parameter Name="DayChaseRange" Guid="96a8b8ef-acc0-4425-be1d-fca2f8bd80d3" Value="24" Type="float" />
   <Parameter Name="ChaseOnTouchProbability" Guid="557b2377-6897-4ecb-b31c-20b230324cab" Value="1" Type="float" />
-  <Parameter Name="DayChaseTime" Guid="8fe9b019-32a8-4f0d-a67b-4e06e5c64bad" Value="999" Type="float" />
-  <Parameter Name="NightChaseRange" Guid="7559e5ca-22ef-4f6c-b0b9-219cebf24288" Value="999" Type="float" />
-  <Parameter Name="AutoChaseMask" Guid="ccaa1588-f840-48cc-8ccc-ab61ab4eb3ca" Value="LandOther, LandPredator, WaterOther, WaterPredator, Bird" Type="Game.CreatureCategory" />
+  <Parameter Name="DayChaseTime" Guid="8fe9b019-32a8-4f0d-a67b-4e06e5c64bad" Value="30" Type="float" />
+  <Parameter Name="NightChaseRange" Guid="7559e5ca-22ef-4f6c-b0b9-219cebf24288" Value="32" Type="float" />
+  <Parameter Name="AutoChaseMask" Guid="ccaa1588-f840-48cc-8ccc-ab61ab4eb3ca" Value="LandOther, WaterOther, Bird" Type="Game.CreatureCategory" />
   <Parameter Name="ChaseNonPlayerProbability" Guid="b87ac98e-7953-4fda-b0bf-d8e472678ab4" Value="1.0" Type="float" />
   <Parameter Name="IsDrugTraffickerMode" Guid="3a627c10-0a37-4014-a9e7-7b2ebf140b03" Value="true" Type="bool" />
 </MemberComponentTemplate>
@@ -103,7 +103,7 @@
     <Parameter Name="AttackOrder" Guid="37b6e623-e3fb-4694-8deb-e910fdf04f2d" Value="false" Type="bool"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="4c74a370-d94c-4b37-8b90-6ce93af9f2ca">
-        <Parameter Name="AttackResilience" Guid="be596ee1-60e7-46c9-97d1-2418d27d8bb1" Value="300" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="be596ee1-60e7-46c9-97d1-2418d27d8bb1" Value="100" Type="float"/>
         <Parameter Name="FireResilience" Guid="3e36fbc3-f527-4392-91a4-addf900581b9" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="ff37106c-da69-47f7-a927-6cc22a623120">
@@ -222,7 +222,7 @@
     <Parameter Name="AttackOrder" Guid="81504125-55d0-44e2-97b8-83bdb1d7b54e" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="023e4070-8810-4a89-ba2a-99633849270b">
-        <Parameter Name="AttackResilience" Guid="df55677f-f275-4d03-b267-48d98d8c26a4" Value="350" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="df55677f-f275-4d03-b267-48d98d8c26a4" Value="180" Type="float"/>
         <Parameter Name="FireResilience" Guid="948f89eb-3d59-43ff-bcf3-4918fe8c6746" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="75e2c1dc-2c09-4096-9ca9-2101582fd8f2">
@@ -315,7 +315,7 @@
     <Parameter Name="PoisonResistance" Value="-300" Type="float"/>
 </MemberComponentTemplate>
             <MemberComponentTemplate Name="Health" Guid="4658c243-8d1b-4a27-abb1-0809ac9262d7">
-              <Parameter Name="AttackResilience" Guid="794c9c02-3d9c-40ec-bb4d-885a51947e4b" Value="400" Type="float" />
+              <Parameter Name="AttackResilience" Guid="794c9c02-3d9c-40ec-bb4d-885a51947e4b" Value="130" Type="float" />
               <Parameter Name="FireResilience" Guid="acef797f-6827-48ec-8f60-ea1e6424c9fb" Value="5" Type="float" />
             </MemberComponentTemplate>
             <MemberComponentTemplate Name="BanditRunAwayBehavior" Guid="8469ade4-2f31-4211-8495-2d9a553b287a" InheritanceParent="991f0b69-1749-4390-b17c-b135569988f4"/>
@@ -477,7 +477,7 @@
     <Parameter Name="AttackOrder" Guid="d29e79f3-5517-48af-9d9f-eefe6ac41f44" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="640c370b-554f-482b-b2b0-1c5d4e6f20b9">
-        <Parameter Name="AttackResilience" Guid="4b1c7aa5-b8b3-43f7-ad20-b7544d7d8119" Value="360" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="4b1c7aa5-b8b3-43f7-ad20-b7544d7d8119" Value="100" Type="float"/>
         <Parameter Name="FireResilience" Guid="bfeb00a6-c0db-4dc2-bdfc-2e3de059e191" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="0b45a6f1-7139-4de5-9d71-9dcdff2fbccb">
@@ -607,7 +607,7 @@
     <Parameter Name="AttackOrder" Guid="8b5fa0ff-fab4-4eb6-8e81-1a58beb73ec6" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="8e830bbc-2d8a-47b9-bc4e-5809cdd3dd44">
-        <Parameter Name="AttackResilience" Guid="9bde8f9d-4b1d-4588-b951-d55999f6fa72" Value="460" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="9bde8f9d-4b1d-4588-b951-d55999f6fa72" Value="120" Type="float"/>
         <Parameter Name="FireResilience" Guid="1487efba-1d90-4cd1-8d92-dacad8777370" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="1348d75e-560c-4f19-ac9f-876784e06ed7">
@@ -737,7 +737,7 @@
     <Parameter Name="AttackOrder" Guid="c955ea7f-cf33-4b1d-9a23-722346196b73" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="a0f32a59-202d-4816-9cdc-901f5090485a">
-        <Parameter Name="AttackResilience" Guid="cd92cb17-79ac-4653-b990-c48d669f9ad2" Value="460" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="cd92cb17-79ac-4653-b990-c48d669f9ad2" Value="180" Type="float"/>
         <Parameter Name="FireResilience" Guid="8e2ea922-6aab-41a4-b6db-f92ed0c7575f" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="1254dbcc-4947-4db3-873a-16ed67fc21f7">
@@ -1024,7 +1024,7 @@
     <Parameter Name="AttackOrder" Guid="e82679ee-d7f8-4dc4-9020-00512a6909c4" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="c182f1dc-d7dc-4e58-af01-885d0df9abf0">
-        <Parameter Name="AttackResilience" Guid="3ce84e94-741e-47ff-9cd0-ec07f36d7728" Value="450" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="3ce84e94-741e-47ff-9cd0-ec07f36d7728" Value="110" Type="float"/>
         <Parameter Name="FireResilience" Guid="35ea764b-2e50-47e0-997b-d32e8e69145d" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="96b0b8a5-afc1-445b-a123-3e495911e700">
@@ -1154,7 +1154,7 @@
     <Parameter Name="AttackOrder" Guid="35767f8d-fe18-43b8-8a77-325060e04a09" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="c754c23f-558a-4f0a-82c1-20eac9a1b5ff">
-        <Parameter Name="AttackResilience" Guid="2a5edd22-d2a2-426a-b2b8-b926c27c5ff7" Value="450" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="2a5edd22-d2a2-426a-b2b8-b926c27c5ff7" Value="160" Type="float"/>
         <Parameter Name="FireResilience" Guid="29bcaa06-161d-4f95-863d-84ee09d465ef" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="fd1c7492-dc55-469b-82b9-9c2d4fcbe0a1">
@@ -1284,7 +1284,7 @@
     <Parameter Name="AttackOrder" Guid="215093b8-c015-4a4b-bcb6-16bd5623af05" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="95c99e27-f599-42f9-b94a-699ac912f07f">
-        <Parameter Name="AttackResilience" Guid="c50ea7fa-2f54-4e62-9894-274ecb9ca3d0" Value="450" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="c50ea7fa-2f54-4e62-9894-274ecb9ca3d0" Value="170" Type="float"/>
         <Parameter Name="FireResilience" Guid="aea0e8f2-b64b-4ae0-98d2-0609fce42173" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="47c0fd53-df3e-4352-a51c-3688b4b4835f">
@@ -1728,7 +1728,7 @@
     <Parameter Name="AttackOrder" Guid="01667454-7ea3-44e0-90d9-b4620275e379" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="3c6e707b-15ec-4423-be83-e8824479ea25">
-        <Parameter Name="AttackResilience" Guid="d6b63c74-b2aa-40e0-8602-66ff237ff8ea" Value="450" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="d6b63c74-b2aa-40e0-8602-66ff237ff8ea" Value="160" Type="float"/>
         <Parameter Name="FireResilience" Guid="455ce66e-419c-496f-b08a-c60549969200" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="38659b54-37a5-4d3d-bdb6-ce94054fedc5">
@@ -1858,7 +1858,7 @@
     <Parameter Name="AttackOrder" Guid="54657b09-9475-49b9-b2e3-f0a0bb5e08bf" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="d24e09a7-df38-49f2-9115-67cf40ffe87f">
-        <Parameter Name="AttackResilience" Guid="12430de8-b4a9-4853-849b-3c88ecad7023" Value="450" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="12430de8-b4a9-4853-849b-3c88ecad7023" Value="140" Type="float"/>
         <Parameter Name="FireResilience" Guid="c4c01d84-a28f-4f39-8115-923bf9af4b68" Value="5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="fbee40f1-ec3e-4364-bd8a-e25c43b6a4d3">
@@ -1989,7 +1989,7 @@
     <Parameter Name="AttackOrder" Guid="dd0c4b1d-550d-40a4-baee-8b2540c46f16" Value="false" Type="bool"/>
 </MemberComponentTemplate>
     <MemberComponentTemplate Name="Health" Guid="831fa913-4be8-4daf-a7d0-e10b4f009c73">
-        <Parameter Name="AttackResilience" Guid="af5db9c4-65d3-4716-ad6a-845ddcd5fd0f" Value="450" Type="float"/>
+        <Parameter Name="AttackResilience" Guid="af5db9c4-65d3-4716-ad6a-845ddcd5fd0f" Value="190" Type="float"/>
         <Parameter Name="FireResilience" Guid="ca9fb541-9198-4bbb-8644-c8ce62e42ac2" Value="5.5" Type="float"/>
     </MemberComponentTemplate>
     <MemberComponentTemplate Name="PoisonInfected" Guid="69957def-c702-41ab-b2a6-583535d5dbf7">
@@ -2171,7 +2171,7 @@
         <Parameter Name="SneezeSound" Value="Audio/Creatures/MaleSneeze/MaleSneeze1" Type="string"/>
     </MemberComponentTemplate>
             <MemberComponentTemplate Name="Health" Guid="3196ec8a-3a5f-4602-825a-1c1d32f62143">
-              <Parameter Name="AttackResilience" Guid="8d10f8bc-3141-4211-98df-753045c196f0" Value="500" Type="float" />
+              <Parameter Name="AttackResilience" Guid="8d10f8bc-3141-4211-98df-753045c196f0" Value="120" Type="float" />
               <Parameter Name="FireResilience" Guid="4fc51c50-1eb4-4061-8d55-b84075f411bb" Value="15" Type="float" />
             </MemberComponentTemplate>
             <MemberComponentTemplate Name="HumanModel" Guid="59cf5c62-11d0-4648-b43b-29bec170d55b" InheritanceParent="0566662e-bb24-45f9-84d8-f3c1e5d083df">
@@ -2430,7 +2430,7 @@
               </ParameterSet>
             </MemberComponentTemplate>
             <MemberComponentTemplate Name="Health" Guid="305cbf0b-2399-4789-9217-bb5d9a4ddbbf">
-              <Parameter Name="AttackResilience" Guid="bfa4c389-d816-4fb9-86b1-8a21755747ee" Value="1445" Type="float" />
+              <Parameter Name="AttackResilience" Guid="bfa4c389-d816-4fb9-86b1-8a21755747ee" Value="1600" Type="float" />
               <Parameter Name="FallResilience" Guid="c8a12252-08d6-425e-bef3-2249bcf5361f" Value="35" Type="float" />
               <Parameter Name="FireResilience" Guid="de82219b-370e-455c-8622-0287180dbb32" Value="55" Type="float" />
             </MemberComponentTemplate>
@@ -2460,9 +2460,7 @@
         </ParameterSet>
       </ParameterSet>
 </MemberComponentTemplate>
-<MemberComponentTemplate Name="FirearmsShooters" Guid="4279b925-4fed-450a-b158-58b6f713a0c2" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518">
-    <Parameter Name="SelfHealProbability" Guid="a51bcfb8-5960-4114-841c-cb7221f59415" Value="0.3" Type="float"/>
-</MemberComponentTemplate>
+<MemberComponentTemplate Name="FirearmsShooters" Guid="4279b925-4fed-450a-b158-58b6f713a0c2" InheritanceParent="927c0a46-b1e5-42a9-a6bb-0979acbc2518"/>
             <MemberComponentTemplate Name="BanditHerdBehavior" Guid="f40c5d9a-49a4-4540-8277-6306cf7aeabc" InheritanceParent="a511bc31-fbbf-47af-a2a8-4d51dad1d563">
     <Parameter Name="HerdName" Value="bandits" Type="string"/>
     <Parameter Name="HerdingRange" Value="30" Type="float"/>
@@ -2478,6 +2476,7 @@
   <Parameter Name="AutoChaseMask" Guid="9873e730-1126-4e08-bb7c-a99b6e3b9558" Value="LandOther, LandPredator, WaterOther, WaterPredator, Bird" Type="Game.CreatureCategory" />
   <Parameter Name="ChaseNonPlayerProbability" Guid="4714d9c3-754a-4e28-8a54-b8f0e6f16483" Value="1" Type="float" />
   <Parameter Name="IsDrugTraffickerMode" Guid="833703ce-95ce-44df-b2b0-28cb7690bfdc" Value="true" Type="bool" />
+  <Parameter Name="IsFinalBoss" Guid="21eb9e53-509b-4ba0-bafd-02b87598bdfb" Value="true" Type="bool" />
 </MemberComponentTemplate>
             <MemberComponentTemplate Name="Locomotion" Guid="1f46d221-824e-4894-8b2b-feea5385c02f">
                 <Parameter Name="AccelerationFactor" Guid="0faecc6b-5a78-442c-b388-3887daa93b45" Value="1.5" Type="float"/>
