@@ -23,7 +23,8 @@ namespace Game
 			m_acceptButton = Children.Find<ButtonWidget>("LetterWarDialog.AcceptButton", true);
 			m_rejectButton = Children.Find<ButtonWidget>("LetterWarDialog.RejectButton", true);
 
-			m_messageLabel.Text = LanguageControl.GetContentWidgets("LetterWarDialog", "Message");
+			var invasionSubsystem = m_player.Project.FindSubsystem<SubsystemBanditInvasion>(true);
+			m_messageLabel.Text = LanguageControl.GetContentWidgets("LetterWarDialog", invasionSubsystem != null && invasionSubsystem.IsFaceToFacePending ? "FaceToFaceMessage" : "Message");
 		}
 
 		public override void Update()
@@ -43,6 +44,20 @@ namespace Game
 
 		private void HandleAccept(SubsystemBanditInvasion invasion)
 		{
+			// CASO 0: Cara a cara pendiente → llamarla, no reiniciar la guerra
+			if (invasion.IsFaceToFacePending)
+			{
+				invasion.StartFaceToFace(m_player);
+				DialogsManager.HideDialog(this);
+				return;
+			}
+
+			if (invasion.IsFaceToFaceActive)
+			{
+				DialogsManager.HideDialog(this);
+				return;
+			}
+
 			// CASO 1: Guerra completada → reiniciar (con verificación de Noche Verde)
 			if (invasion.IsWarCompleted)
 			{
@@ -138,6 +153,13 @@ namespace Game
 
 		private void HandleReject(SubsystemBanditInvasion invasion)
 		{
+			// Con el cara a cara pendiente o activo, rechazar solo pospone
+			if (invasion.IsFaceToFacePending || invasion.IsFaceToFaceActive)
+			{
+				DialogsManager.HideDialog(this);
+				return;
+			}
+
 			// Si ya se rechazó antes, solo cerrar
 			if (invasion.IsWarRejected)
 			{
