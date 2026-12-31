@@ -1155,11 +1155,11 @@
     "30": "Slashed by Hawkmon's Loop the Hawk",
     "31": "Frozen by Gabumon's Blue Cyclone"
   },
-  "ComponentFirearmsShooters": {
-    "0": "HEALED!",
-    "1": "RELOADING!",
-    "2": "LOADED!"
-  },
+  "ComponentFirearmsShooters": [
+    "HEALED!",
+    "RELOADING!",
+    "LOADED!"
+  ],
   "ComponentFumadorQuimicoBrawnyBehavior": {
     "1": "Corroded by {0}",
     "2": "Melted in {0}'s tar",
