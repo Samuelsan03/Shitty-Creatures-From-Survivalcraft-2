@@ -15,7 +15,6 @@ namespace Game
 		private SubsystemBodies m_subsystemBodies;
 		private SubsystemPlayers m_subsystemPlayers;
 		private SubsystemGreenNightSky m_subsystemGreenNightSky;
-		private SubsystemZombiesSpawn m_subsystemZombiesSpawn;
 		// Referencia al loader de criaturas (SubsystemCreatureSpawn).
 		// Se usa para que el spawn de los narcos de la invasión pase por el loader
 		// (ProcessSpawnPoint / TestSpawnPoint / CalculateSpawnSuitability / SpawnCreatures)
@@ -35,18 +34,26 @@ namespace Game
 		private bool m_wasRejected;
 
 		private bool m_greenNightWasActiveDuringInvasion;
-		private bool m_bossPendingForMidnight;
 
 		private bool m_needsInitialSync;
 		private bool m_restoredFromSave;
 		private bool m_wasEffectiveInvasionTime;
 
-		private const float BossSpawnDelay = 5.0f;
-		private bool m_inBossDelay;
-		private float m_bossDelayTimer;
-
 		private bool m_bossSpawnedThisWar;
 
+		// Cara a cara: la invasión termina al amanecer y la cita queda
+		// pendiente hasta que el jugador la llama con la carta de día.
+		private bool m_faceToFacePending;
+		private bool m_faceToFaceActive;
+		private bool m_faceEscortSpawned;
+		private bool m_faceReinforcementsSpawned;
+		private float m_faceStandoffTimer;
+		private Entity m_bossEntity;
+		private List<Entity> m_faceBandits = new List<Entity>();
+
+		private const float FaceStandoffTime = 3f;
+		private const int FaceEscortCount = 4;
+		private const int FaceReinforcementCount = 3;
 		// Spawn activo de invasión (intervalo y límite se mantienen,
 		// pero ahora el spawn se enruta a través del loader).
 		private const float InvasionSpawnInterval = 2.5f;
@@ -65,9 +72,8 @@ namespace Game
 		public bool IsWarRejected => m_wasRejected;
 		public bool IsWarCompleted => m_invasionCompleted;
 		public bool WasGreenNightActiveDuringInvasion => m_greenNightWasActiveDuringInvasion;
-		public bool IsInBossDelay => m_inBossDelay;
-		public float RemainingBossDelay => m_inBossDelay ? Math.Max(0f, BossSpawnDelay - m_bossDelayTimer) : 0f;
-		public bool BossPendingForMidnight => m_bossPendingForMidnight;
+		public bool IsFaceToFacePending => m_faceToFacePending;
+		public bool IsFaceToFaceActive => m_faceToFaceActive;
 		public bool BossSpawnedThisWar => m_bossSpawnedThisWar;
 
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
@@ -89,10 +95,14 @@ namespace Game
 				m_acceptedWar = true;
 				m_wasRejected = false;
 				m_greenNightWasActiveDuringInvasion = false;
-				m_bossPendingForMidnight = false;
-				m_inBossDelay = false;
-				m_bossDelayTimer = 0f;
 				m_bossSpawnedThisWar = false;
+				m_faceToFacePending = false;
+				m_faceToFaceActive = false;
+				m_faceEscortSpawned = false;
+				m_faceReinforcementsSpawned = false;
+				m_faceStandoffTimer = 0f;
+				m_bossEntity = null;
+				m_faceBandits.Clear();
 				m_needsInitialSync = false;
 				m_restoredFromSave = false;
 				m_invasionSpawnTimer = 0f;
@@ -105,28 +115,19 @@ namespace Game
 				m_acceptedWar = true;
 				m_wasRejected = false;
 				m_greenNightWasActiveDuringInvasion = false;
-				m_bossPendingForMidnight = false;
-				m_inBossDelay = false;
-				m_bossDelayTimer = 0f;
 				m_bossSpawnedThisWar = false;
+				m_faceToFacePending = false;
+				m_faceToFaceActive = false;
+				m_faceEscortSpawned = false;
+				m_faceReinforcementsSpawned = false;
+				m_faceStandoffTimer = 0f;
+				m_bossEntity = null;
+				m_faceBandits.Clear();
 				m_restoredFromSave = false;
 				m_invasionSpawnTimer = 0f;
 				m_wasEffectiveInvasionTime = CalculateEffectiveInvasionTime();
 			}
 		}
-
-		public void SpawnBossNow()
-		{
-			if (!m_bossSpawnedThisWar && m_invasionActive)
-			{
-				SpawnBoss();
-				m_bossSpawnedThisWar = true;
-				m_bossPendingForMidnight = false;
-				m_inBossDelay = false;
-				m_bossDelayTimer = 0f;
-			}
-		}
-
 		private void SetAllBanditsDrugTraffickerMode(bool enabled)
 		{
 			foreach (var body in m_subsystemBodies.Bodies)
@@ -162,7 +163,6 @@ namespace Game
 			m_subsystemBodies = Project.FindSubsystem<SubsystemBodies>(true);
 			m_subsystemPlayers = Project.FindSubsystem<SubsystemPlayers>(true);
 			m_subsystemGreenNightSky = Project.FindSubsystem<SubsystemGreenNightSky>(false);
-			m_subsystemZombiesSpawn = Project.FindSubsystem<SubsystemZombiesSpawn>(true);
 			// Obtenemos la referencia al loader de criaturas para enrutar el spawn
 			// de la invasión a través de SpawnCreatures() (manteniendo el loader del spawn).
 			m_subsystemCreatureSpawn = Project.FindSubsystem<SubsystemCreatureSpawn>(true);
@@ -175,10 +175,11 @@ namespace Game
 			m_greenNightWasActiveDuringInvasion = valuesDictionary.GetValue<bool>("GreenNightWasActiveDuringInvasion", false);
 			m_invasionActive = valuesDictionary.GetValue<bool>("InvasionActive", false);
 			m_invasionStarted = valuesDictionary.GetValue<bool>("InvasionStarted", false);
-			m_inBossDelay = valuesDictionary.GetValue<bool>("InBossDelay", false);
-			m_bossDelayTimer = valuesDictionary.GetValue<float>("BossDelayTimer", 0f);
 			m_bossSpawnedThisWar = valuesDictionary.GetValue<bool>("BossSpawnedThisWar", false);
-			m_bossPendingForMidnight = valuesDictionary.GetValue<bool>("BossPendingForMidnight", false);
+			m_faceToFacePending = valuesDictionary.GetValue<bool>("FaceToFacePending", false);
+			m_faceToFaceActive = valuesDictionary.GetValue<bool>("FaceToFaceActive", false);
+			m_faceEscortSpawned = valuesDictionary.GetValue<bool>("FaceEscortSpawned", false);
+			m_faceReinforcementsSpawned = valuesDictionary.GetValue<bool>("FaceReinforcementsSpawned", false);
 
 			m_wasEffectiveInvasionTime = CalculateEffectiveInvasionTime();
 			m_restoredFromSave = true;
@@ -187,17 +188,20 @@ namespace Game
 			{
 				m_invasionActive = false;
 				m_invasionStarted = false;
-				m_inBossDelay = false;
-				m_bossDelayTimer = 0f;
+				m_faceToFacePending = false;
+				m_faceToFaceActive = false;
 				m_needsInitialSync = false;
-				m_bossPendingForMidnight = false;
 			}
-			else if (m_acceptedWar && !m_invasionActive && m_wasEffectiveInvasionTime)
+			else if (m_faceToFaceActive)
 			{
 				m_invasionActive = true;
 				m_invasionStarted = true;
-				m_inBossDelay = false;
-				m_bossDelayTimer = 0f;
+				m_needsInitialSync = true;
+			}
+			else if (m_acceptedWar && !m_faceToFacePending && !m_invasionActive && m_wasEffectiveInvasionTime)
+			{
+				m_invasionActive = true;
+				m_invasionStarted = true;
 				m_needsInitialSync = true;
 			}
 			else
@@ -214,10 +218,11 @@ namespace Game
 			valuesDictionary.SetValue("GreenNightWasActiveDuringInvasion", m_greenNightWasActiveDuringInvasion);
 			valuesDictionary.SetValue("InvasionActive", m_invasionActive);
 			valuesDictionary.SetValue("InvasionStarted", m_invasionStarted);
-			valuesDictionary.SetValue("InBossDelay", m_inBossDelay);
-			valuesDictionary.SetValue("BossDelayTimer", m_bossDelayTimer);
 			valuesDictionary.SetValue("BossSpawnedThisWar", m_bossSpawnedThisWar);
-			valuesDictionary.SetValue("BossPendingForMidnight", m_bossPendingForMidnight);
+			valuesDictionary.SetValue("FaceToFacePending", m_faceToFacePending);
+			valuesDictionary.SetValue("FaceToFaceActive", m_faceToFaceActive);
+			valuesDictionary.SetValue("FaceEscortSpawned", m_faceEscortSpawned);
+			valuesDictionary.SetValue("FaceReinforcementsSpawned", m_faceReinforcementsSpawned);
 		}
 
 		public void CancelWar()
@@ -228,21 +233,33 @@ namespace Game
 			m_wasRejected = true;
 			m_greenNightWasActiveDuringInvasion = false;
 			m_restoredFromSave = false;
-			m_bossPendingForMidnight = false;
+
+			if (m_faceToFaceActive)
+			{
+				RemoveFaceBandits();
+				if (m_bossEntity != null && m_bossEntity.IsAddedToProject)
+				{
+					Project.RemoveEntity(m_bossEntity, true);
+				}
+			}
+			m_faceToFacePending = false;
+			m_faceToFaceActive = false;
+			m_faceEscortSpawned = false;
+			m_faceReinforcementsSpawned = false;
+			m_faceStandoffTimer = 0f;
+			m_bossEntity = null;
+			m_bossSpawnedThisWar = false;
 
 			if (m_invasionActive)
 			{
 				m_invasionActive = false;
 				m_invasionStarted = false;
-				m_inBossDelay = false;
-				m_bossDelayTimer = 0f;
 				m_invasionSpawnTimer = 0f;
 				SetAllBanditsDrugTraffickerMode(false);
 			}
 
 			m_wasEffectiveInvasionTime = CalculateEffectiveInvasionTime();
 		}
-
 		private bool CalculateEffectiveInvasionTime()
 		{
 			float timeOfDay = m_subsystemTimeOfDay.TimeOfDay;
@@ -308,7 +325,7 @@ namespace Game
 					string name = (string)element.Attribute("name");
 					float probability = (float)element.Attribute("probability");
 
-					if (!string.IsNullOrEmpty(name) && probability > 0f)
+					if (!string.IsNullOrEmpty(name) && name != "LaBandida" && probability > 0f)
 					{
 						m_bandits.Add(new BanditSpawnData(name, probability));
 					}
@@ -360,11 +377,17 @@ namespace Game
 		// ============================================================
 		private void SpawnInvasionBandit()
 		{
-			if (m_bandits.Count == 0) return;
-			if (m_subsystemCreatureSpawn == null) return;
-
 			ComponentPlayer targetPlayer = m_subsystemPlayers.ComponentPlayers.FirstOrDefault();
-			if (targetPlayer == null) return;
+			if (targetPlayer != null)
+			{
+				SpawnInvasionBandit(targetPlayer.ComponentBody.Position, 25f, 45f);
+			}
+		}
+
+		private Entity SpawnInvasionBandit(Vector3 center, float minDistance, float maxDistance)
+		{
+			if (m_bandits.Count == 0) return null;
+			if (m_subsystemCreatureSpawn == null) return null;
 
 			// Seleccionar bandido aleatorio basado en probabilidad del XML
 			float totalWeight = 0f;
@@ -385,7 +408,7 @@ namespace Game
 					break;
 				}
 			}
-			if (selectedName == null) return;
+			if (selectedName == null) return null;
 
 			// Buscar el CreatureType registrado en el loader (GenerationShittyCreaturesLoader.cs)
 			// que corresponde al bandido seleccionado. Esto asegura que el spawn use el
@@ -399,9 +422,9 @@ namespace Game
 					break;
 				}
 			}
-			if (creatureType == null) return;
+			if (creatureType == null) return null;
 
-			Vector3 playerPos = targetPlayer.ComponentBody.Position;
+			Vector3 centerPos = center;
 			SubsystemTerrain terrain = Project.FindSubsystem<SubsystemTerrain>(true);
 
 			// Intentar encontrar punto de spawn válido.
@@ -410,9 +433,9 @@ namespace Game
 			for (int attempt = 0; attempt < 5; attempt++)
 			{
 				float angle = m_random.Float(0f, 2f * MathF.PI);
-				float distance = m_random.Float(25f, 45f);
-				int targetX = (int)(playerPos.X + MathF.Cos(angle) * distance);
-				int targetZ = (int)(playerPos.Z + MathF.Sin(angle) * distance);
+				float distance = m_random.Float(minDistance, maxDistance);
+				int targetX = (int)(centerPos.X + MathF.Cos(angle) * distance);
+				int targetZ = (int)(centerPos.Z + MathF.Sin(angle) * distance);
 
 				TerrainChunk chunk = terrain.Terrain.GetChunkAtCell(targetX, targetZ);
 				if (chunk == null || chunk.State <= TerrainChunkState.InvalidPropagatedLight)
@@ -442,9 +465,10 @@ namespace Game
 					{
 						banditChase.IsDrugTraffickerMode = true;
 					}
-					return; // Spawn exitoso, salimos.
+					return entity; // Spawn exitoso, salimos.
 				}
 			}
+			return null;
 		}
 
 		public void Update(float dt)
@@ -460,35 +484,43 @@ namespace Game
 
 			bool effectiveInvasionTime = CalculateEffectiveInvasionTime();
 
+			if (m_faceToFaceActive)
+			{
+				UpdateFaceToFace(dt, effectiveInvasionTime);
+				m_restoredFromSave = false;
+				m_wasEffectiveInvasionTime = effectiveInvasionTime;
+				return;
+			}
+
 			if (!m_acceptedWar)
 			{
 				if (m_invasionActive)
 				{
 					m_invasionActive = false;
-					m_inBossDelay = false;
-					m_bossDelayTimer = 0f;
 					m_invasionSpawnTimer = 0f;
 					SetAllBanditsDrugTraffickerMode(false);
 				}
 				m_wasEffectiveInvasionTime = effectiveInvasionTime;
 				m_restoredFromSave = false;
-				m_bossPendingForMidnight = false;
 				return;
 			}
 
-			if (!m_invasionActive)
+			// La cita está pendiente: la invasión no se reinicia de noche,
+			// se espera a que el jugador la llame con la carta de día.
+			if (m_faceToFacePending)
 			{
-				if (effectiveInvasionTime)
-				{
-					m_invasionActive = true;
-					m_invasionStarted = true;
-					m_invasionSpawnTimer = 0f;
-					SetAllBanditsDrugTraffickerMode(true);
+				m_wasEffectiveInvasionTime = effectiveInvasionTime;
+				m_restoredFromSave = false;
+				return;
+			}
 
-					m_inBossDelay = true;
-					m_bossDelayTimer = 0f;
-					m_bossSpawnedThisWar = false;
-				}
+			if (!m_invasionActive && effectiveInvasionTime)
+			{
+				m_invasionActive = true;
+				m_invasionStarted = true;
+				m_invasionSpawnTimer = 0f;
+				m_bossSpawnedThisWar = false;
+				SetAllBanditsDrugTraffickerMode(true);
 			}
 
 			if (m_invasionActive && m_subsystemGreenNightSky != null && m_subsystemGreenNightSky.IsGreenNightActive)
@@ -496,16 +528,21 @@ namespace Game
 				m_greenNightWasActiveDuringInvasion = true;
 			}
 
-			if (!m_restoredFromSave && m_wasEffectiveInvasionTime && !effectiveInvasionTime && m_invasionActive)
+			// Amanecer: la invasión termina, pero la guerra no. Queda
+			// pendiente el cara a cara con la líder.
+			if (m_invasionActive && !effectiveInvasionTime)
 			{
 				m_invasionActive = false;
-				m_invasionCompleted = true;
-				m_inBossDelay = false;
-				m_bossDelayTimer = 0f;
+				m_invasionStarted = false;
+				m_faceToFacePending = true;
+				m_bossSpawnedThisWar = false;
 				m_invasionSpawnTimer = 0f;
 				SetAllBanditsDrugTraffickerMode(false);
-				m_bossPendingForMidnight = false;
-				m_bossSpawnedThisWar = false;
+
+				foreach (var player in m_subsystemPlayers.ComponentPlayers)
+				{
+					player.ComponentGui.DisplaySmallMessage(LanguageControl.Get("SubsystemBanditInvasion", 5), new Color(255, 50, 50), false, true);
+				}
 
 				InvasionCompleted?.Invoke();
 			}
@@ -516,14 +553,6 @@ namespace Game
 			if (!m_invasionActive)
 				return;
 
-			// ================================================================
-			// SPAWN ACTIVO DE INVASIÓN (manteniendo el loader del spawn)
-			// ----------------------------------------------------------------
-			// Se mantiene el intervalo (2.5s) y el límite (15 narcos simultáneos),
-			// pero ahora SpawnInvasionBandit enruta el spawn a través de
-			// SubsystemCreatureSpawn.SpawnCreatures() en lugar de llamar directo
-			// a DatabaseManager.CreateEntity + Project.AddEntity.
-			// ================================================================
 			m_invasionSpawnTimer += dt;
 			if (m_invasionSpawnTimer >= InvasionSpawnInterval)
 			{
@@ -534,63 +563,296 @@ namespace Game
 					SpawnInvasionBandit();
 				}
 			}
+		}
 
-			// Lógica del jefe: solo aparece durante noche verde
-			if (m_inBossDelay && !m_bossSpawnedThisWar)
+		public bool StartFaceToFace(ComponentPlayer player)
+		{
+			if (!m_faceToFacePending || m_faceToFaceActive || player == null)
+				return false;
+
+			bool isGreenNightActive = m_subsystemGreenNightSky != null && m_subsystemGreenNightSky.IsGreenNightActive;
+			bool isNight = m_subsystemGameInfo.WorldSettings.TimeOfDayMode == TimeOfDayMode.Changing && IsInvasionTime();
+			if (isGreenNightActive || isNight)
 			{
-				m_bossDelayTimer += dt;
-				if (m_bossDelayTimer >= BossSpawnDelay)
+				player.ComponentGui.DisplaySmallMessage(LanguageControl.Get("SubsystemBanditInvasion", 8), new Color(255, 200, 0), false, true);
+				return false;
+			}
+
+			Vector3 spawnPos = FindFaceToFaceSpawnPoint(player);
+			if (spawnPos == Vector3.Zero)
+			{
+				player.ComponentGui.DisplaySmallMessage(LanguageControl.Get("SubsystemBanditInvasion", 9), new Color(255, 200, 0), false, true);
+				return false;
+			}
+
+			m_faceToFacePending = false;
+			m_faceToFaceActive = true;
+			m_faceEscortSpawned = false;
+			m_faceReinforcementsSpawned = false;
+			m_faceBandits.Clear();
+			m_invasionActive = true;
+			m_invasionStarted = true;
+			m_bossSpawnedThisWar = true;
+
+			if (!SpawnBoss(player, spawnPos))
+			{
+				m_faceToFacePending = true;
+				m_faceToFaceActive = false;
+				m_invasionActive = false;
+				m_invasionStarted = false;
+				m_bossSpawnedThisWar = false;
+				return false;
+			}
+
+			m_faceStandoffTimer = FaceStandoffTime;
+			SetAllBanditsDrugTraffickerMode(true);
+			return true;
+		}
+
+		private void UpdateFaceToFace(float dt, bool effectiveInvasionTime)
+		{
+			if (m_bossEntity == null)
+			{
+				m_bossEntity = FindBossEntity();
+			}
+			if (m_bossEntity == null)
+			{
+				m_faceToFaceActive = false;
+				m_faceToFacePending = true;
+				m_invasionActive = false;
+				m_invasionStarted = false;
+				m_bossSpawnedThisWar = false;
+				m_faceStandoffTimer = 0f;
+				SetAllBanditsDrugTraffickerMode(false);
+				return;
+			}
+
+			ComponentHealth health = m_bossEntity.FindComponent<ComponentHealth>();
+			if (health != null && health.Health <= 0f)
+			{
+				CompleteFaceToFace();
+				return;
+			}
+
+			if (!m_bossEntity.IsAddedToProject)
+			{
+				m_bossEntity = null;
+				m_faceToFaceActive = false;
+				m_faceToFacePending = true;
+				m_invasionActive = false;
+				m_invasionStarted = false;
+				m_bossSpawnedThisWar = false;
+				m_faceStandoffTimer = 0f;
+				SetAllBanditsDrugTraffickerMode(false);
+				return;
+			}
+
+			RemoveDuplicateBosses();
+
+			if (m_subsystemGameInfo.WorldSettings.TimeOfDayMode == TimeOfDayMode.Changing && effectiveInvasionTime)
+			{
+				WithdrawFaceToFace();
+				return;
+			}
+
+			if (m_faceStandoffTimer > 0f)
+			{
+				m_faceStandoffTimer -= dt;
+				if (m_faceStandoffTimer <= 0f)
 				{
-					bool isGreenNightActive = m_subsystemGreenNightSky != null &&
-											   m_subsystemGreenNightSky.GreenNightEnabled &&
-											   m_subsystemGreenNightSky.IsGreenNightActive;
+					ReleaseFaceToFace();
+				}
+				return;
+			}
 
-					// No consumir el delay si la noche verde todavía no empieza:
-					// la invasión arranca en DuskStart y la noche verde en Middusk,
-					// así que el delay puede vencer antes y La Bandida se perdía.
-					if (isGreenNightActive)
+			if (!m_faceEscortSpawned)
+			{
+				ReleaseFaceToFace();
+				return;
+			}
+
+			ComponentBanditChaseBehavior bossChase = m_bossEntity.FindComponent<ComponentBanditChaseBehavior>();
+			if (bossChase != null && bossChase.Target == null)
+			{
+				ComponentPlayer targetPlayer = m_subsystemPlayers.ComponentPlayers.FirstOrDefault();
+				if (targetPlayer != null)
+				{
+					ComponentCreature playerCreature = targetPlayer.Entity.FindComponent<ComponentCreature>();
+					if (playerCreature != null)
 					{
-						m_inBossDelay = false;
-						m_bossDelayTimer = 0f;
-
-						if (m_subsystemZombiesSpawn != null && m_subsystemZombiesSpawn.IsFinalWave)
-						{
-							m_bossPendingForMidnight = true;
-						}
-						else
-						{
-							SpawnBoss();
-							m_bossSpawnedThisWar = true;
-						}
+						bossChase.Attack(playerCreature, 999f, 999f, true);
 					}
 				}
 			}
 		}
 
-		private void SpawnBoss()
+		private void ReleaseFaceToFace()
 		{
-			ComponentPlayer targetPlayer = m_subsystemPlayers.ComponentPlayers.FirstOrDefault();
-			if (targetPlayer == null)
-				return;
+			m_faceStandoffTimer = 0f;
 
-			Vector3 playerPos = targetPlayer.ComponentBody.Position;
-			SubsystemTerrain terrain = Project.FindSubsystem<SubsystemTerrain>(true);
-
-			Vector3 spawnPos = FindValidBossSpawnPoint(terrain, playerPos);
-			if (spawnPos == Vector3.Zero)
+			if (m_bossEntity != null)
 			{
-				Log.Warning("[SubsystemBanditInvasion] No se pudo encontrar un punto de spawn válido para el jefe.");
-				return;
+				ComponentBanditChaseBehavior bossChase = m_bossEntity.FindComponent<ComponentBanditChaseBehavior>();
+				if (bossChase != null)
+				{
+					bossChase.EndFaceToFace();
+				}
 			}
 
+			if (!m_faceEscortSpawned)
+			{
+				m_faceEscortSpawned = true;
+				SpawnFaceBandits(FaceEscortCount);
+			}
+		}
+
+		private void SpawnFaceBandits(int count)
+		{
+			if (m_bossEntity == null) return;
+			ComponentBody bossBody = m_bossEntity.FindComponent<ComponentBody>();
+			if (bossBody == null) return;
+
+			int spawned = 0;
+			for (int attempt = 0; attempt < count * 3 && spawned < count; attempt++)
+			{
+				Entity entity = SpawnInvasionBandit(bossBody.Position, 6f, 12f);
+				if (entity != null)
+				{
+					m_faceBandits.Add(entity);
+					spawned++;
+				}
+			}
+		}
+
+		public void SpawnFaceToFaceReinforcements()
+		{
+			if (!m_faceToFaceActive || m_faceReinforcementsSpawned || m_bossEntity == null)
+				return;
+
+			m_faceReinforcementsSpawned = true;
+			SpawnFaceBandits(FaceReinforcementCount);
+		}
+
+		private void CompleteFaceToFace()
+		{
+			ComponentCreature creature = m_bossEntity != null ? m_bossEntity.FindComponent<ComponentCreature>() : null;
+			string displayName = creature != null ? creature.DisplayName : string.Empty;
+
+			m_faceToFaceActive = false;
+			m_faceToFacePending = false;
+			m_invasionActive = false;
+			m_invasionStarted = false;
+			m_invasionCompleted = true;
+			m_bossSpawnedThisWar = false;
+			m_faceStandoffTimer = 0f;
+			m_faceBandits.Clear();
+			m_bossEntity = null;
+			SetAllBanditsDrugTraffickerMode(false);
+
+			foreach (var player in m_subsystemPlayers.ComponentPlayers)
+			{
+				player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get("SubsystemBanditInvasion", 7), displayName), new Color(255, 200, 0), false, true);
+			}
+		}
+
+		private void WithdrawFaceToFace()
+		{
+			ComponentCreature creature = m_bossEntity != null ? m_bossEntity.FindComponent<ComponentCreature>() : null;
+			string displayName = creature != null ? creature.DisplayName : string.Empty;
+
+			RemoveFaceBandits();
+			if (m_bossEntity != null && m_bossEntity.IsAddedToProject)
+			{
+				Project.RemoveEntity(m_bossEntity, true);
+			}
+
+			m_faceToFacePending = true;
+			m_faceToFaceActive = false;
+			m_invasionActive = false;
+			m_invasionStarted = false;
+			m_bossSpawnedThisWar = false;
+			m_faceEscortSpawned = false;
+			m_faceReinforcementsSpawned = false;
+			m_faceStandoffTimer = 0f;
+			m_bossEntity = null;
+			SetAllBanditsDrugTraffickerMode(false);
+
+			foreach (var player in m_subsystemPlayers.ComponentPlayers)
+			{
+				player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get("SubsystemBanditInvasion", 6), displayName), new Color(255, 200, 0), false, true);
+			}
+		}
+
+		private void RemoveFaceBandits()
+		{
+			foreach (Entity entity in m_faceBandits)
+			{
+				if (entity != null && entity.IsAddedToProject)
+				{
+					Project.RemoveEntity(entity, true);
+				}
+			}
+			m_faceBandits.Clear();
+		}
+
+		private void RemoveDuplicateBosses()
+		{
+			List<Entity> duplicates = new List<Entity>();
+			foreach (Entity entity in Project.Entities)
+			{
+				if (entity != m_bossEntity && entity.ValuesDictionary?.DatabaseObject?.Name == "LaBandida")
+				{
+					ComponentHealth health = entity.FindComponent<ComponentHealth>();
+					if (health != null && health.Health > 0f)
+					{
+						duplicates.Add(entity);
+					}
+				}
+			}
+			foreach (Entity entity in duplicates)
+			{
+				if (entity.IsAddedToProject)
+				{
+					Project.RemoveEntity(entity, true);
+				}
+			}
+		}
+
+		private Entity FindBossEntity()
+		{
+			foreach (Entity entity in Project.Entities)
+			{
+				if (entity.ValuesDictionary?.DatabaseObject?.Name == "LaBandida")
+				{
+					ComponentHealth health = entity.FindComponent<ComponentHealth>();
+					if (health != null && health.Health > 0f)
+					{
+						return entity;
+					}
+				}
+			}
+			return null;
+		}
+		private bool SpawnBoss(ComponentPlayer targetPlayer, Vector3 spawnPos)
+		{
 			try
 			{
-				Entity entity = DatabaseManager.CreateEntity(Project, "LaBandida", true);
+				Entity entity = FindBossEntity();
+				bool reused = entity != null;
+				if (!reused)
+				{
+					entity = DatabaseManager.CreateEntity(Project, "LaBandida", true);
+				}
 				var body = entity.FindComponent<ComponentBody>(true);
 				body.Position = spawnPos;
-				body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, m_random.Float(0f, 2f * MathF.PI));
+				Vector3 toPlayer = targetPlayer.ComponentBody.Position - spawnPos;
+				toPlayer.Y = 0f;
+				if (toPlayer.Length() > 0.01f)
+				{
+					body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(toPlayer.X, toPlayer.Z));
+				}
 				var creature = entity.FindComponent<ComponentCreature>(true);
-				creature.ConstantSpawn = false;
+				creature.ConstantSpawn = true;
 
 				var banditChase = entity.FindComponent<ComponentBanditChaseBehavior>();
 				if (banditChase != null)
@@ -598,48 +860,63 @@ namespace Game
 					banditChase.IsDrugTraffickerMode = true;
 				}
 
-				Project.AddEntity(entity);
+				if (!reused)
+				{
+					Project.AddEntity(entity);
+				}
+				m_bossEntity = entity;
+
+				ComponentCreature playerCreature = targetPlayer.Entity.FindComponent<ComponentCreature>();
+				if (banditChase != null && playerCreature != null)
+				{
+					banditChase.BeginFaceToFace(playerCreature);
+				}
 
 				foreach (var player in m_subsystemPlayers.ComponentPlayers)
 				{
 					player.ComponentGui.DisplayLargeMessage(LanguageControl.Get("SubsystemBanditInvasion", 0), LanguageControl.Get("SubsystemBanditInvasion", 1), 5f, 0f);
 				}
+				return true;
 			}
 			catch (Exception ex)
 			{
 				Log.Error($"Error spawning boss LaBandida: {ex.Message}");
+				return false;
 			}
 		}
-
-		private Vector3 FindValidBossSpawnPoint(SubsystemTerrain terrain, Vector3 playerPos)
+		private Vector3 FindFaceToFaceSpawnPoint(ComponentPlayer player)
 		{
-			for (int attempt = 0; attempt < 10; attempt++)
+			Vector3 playerPos = player.ComponentBody.Position;
+			SubsystemTerrain terrain = Project.FindSubsystem<SubsystemTerrain>(true);
+
+			Vector3 forward = player.ComponentBody.Matrix.Forward;
+			forward.Y = 0f;
+			if (forward.Length() < 0.01f)
 			{
-				float angle = m_random.Float(0f, 2f * MathF.PI);
-				float distance = m_random.Float(25f, 50f);
-
-				int targetX = (int)(playerPos.X + MathF.Cos(angle) * distance);
-				int targetZ = (int)(playerPos.Z + MathF.Sin(angle) * distance);
-
-				Vector3 pos = FindValidSpawnAtColumn(terrain, targetX, targetZ, playerPos.Y);
-				if (pos != Vector3.Zero) return pos;
+				forward = new Vector3(0f, 0f, 1f);
 			}
-
-			for (int attempt = 0; attempt < 20; attempt++)
+			else
 			{
-				float angle = m_random.Float(0f, 2f * MathF.PI);
-				float distance = m_random.Float(15f, 60f);
-
-				int targetX = (int)(playerPos.X + MathF.Cos(angle) * distance);
-				int targetZ = (int)(playerPos.Z + MathF.Sin(angle) * distance);
-
-				Vector3 pos = FindValidSpawnAtColumn(terrain, targetX, targetZ, playerPos.Y);
-				if (pos != Vector3.Zero) return pos;
+				forward = Vector3.Normalize(forward);
 			}
+			Vector3 side = new Vector3(-forward.Z, 0f, forward.X);
 
+			float[] distances = { 18f, 16f, 20f, 14f, 22f };
+			float[] offsets = { 0f, -3f, 3f, -6f, 6f, -9f, 9f };
+			foreach (float distance in distances)
+			{
+				foreach (float offset in offsets)
+				{
+					Vector3 candidate = playerPos + forward * distance + side * offset;
+					Vector3 pos = FindValidSpawnAtColumn(terrain, (int)candidate.X, (int)candidate.Z, playerPos.Y);
+					if (pos != Vector3.Zero)
+					{
+						return pos;
+					}
+				}
+			}
 			return Vector3.Zero;
 		}
-
 		private Vector3 FindValidSpawnAtColumn(SubsystemTerrain terrain, int x, int z, float referenceY)
 		{
 			int baseY = (int)referenceY;
