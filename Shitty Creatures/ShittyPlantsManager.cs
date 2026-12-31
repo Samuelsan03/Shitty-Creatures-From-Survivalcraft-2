@@ -171,131 +171,686 @@ namespace Game
 			}
 		}
 
-		// --- Brushes: misma forma que antes, solo se saco el array de alturas
-		// fuera del loop (antes se alocaba 16 veces por tipo). Cada lambda sigue
-		// capturando el `height` de su iteracion, asi que la copa no cambia.
+		// --- Brushes: forma real por especie (solo estructura) ---
+		// Antes los 5 salian de PlantsManager.CreateTreeBrush (el roble generico):
+		// tronco recto hasta arriba, ramas casi horizontales saliendo del tronco
+		// a cualquier altura y hojas por probabilidad segun Y. Solo cambiaban
+		// altura y rangos, por eso todos se veian igual y el banano era un arbol.
+		//
+		// Ahora cada uno tiene su arquitectura real, traducida a bloques:
+		// - Apple: tronco corto, sin lider central, 3-5 ramas madre abiertas
+		//   (48-62 grados desde la vertical) que se arquean en la punta.
+		//   Copa ancha y redondeada, casi tan ancha como alta, centro abierto.
+		// - Pear: lider central fuerte y ramas en pisos con angulo estrecho
+		//   (40 -> 26 grados), cada piso mas corto que el de abajo. Copa
+		//   piramidal/oval, alta y angosta; de grande se redondea un poco.
+		// - Orange: horquilla muy baja, sin lider dominante y mucha
+		//   ramificacion corta. Copa densa, redonda/aplastada, con falda:
+		//   las hojas bajan hasta y=1 y tapan el tronco.
+		// - Cherry: lider central fuerte y ramas en verticilos (3 a la misma
+		//   altura, girando en cada piso). Piramidal de joven, mas redondo
+		//   de grande. Es el mas alto de los cinco.
+		// - Banana: no es arbol. Sin ramas: pseudotallo y 9-10 hojas enormes
+		//   solo en la punta, en espiral (angulo aureo), las jovenes paradas
+		//   y las viejas arqueadas hacia abajo. A veces un hijo al pie.
+		//
+		// Como se construye: ramas recursivas (madre -> secundarias) y hojas
+		// en racimos en las puntas/parte externa + relleno de un perfil de
+		// copa (radio segun la altura, distinto por especie). El relleno solo
+		// crece pegado a madera u hoja, asi no quedan hojas flotantes, y el
+		// interior va hueco: la hoja real va en la cascara de la copa (en el
+		// naranjo esa cascara es cerrada y densa). height es la escala:
+		// manzano y naranjo no llegan a height porque son mas anchos que
+		// altos; pera y cerezo si. Las alturas tambien se reordenaron a
+		// proporcion real (antes el cerezo era el mas bajo de todos).
+
+		private enum CanopyMode
+		{
+			OpenScaffold,   // manzano: ramas madre desde una horquilla, sin lider
+			TieredLeader,   // peral: lider + pisos de ramas
+			WhorledLeader,  // cerezo: lider + verticilos
+			ForkingDense    // naranjo: horquilla baja, muchos lideres cortos
+		}
+
+		private struct ShapeProfile
+		{
+			public CanopyMode Mode;
+			public float Radius;        // radio maximo de la copa
+			public float CanopyBottom;  // donde empieza la copa, en fraccion de height
+			public float CanopyTop;     // donde termina, en fraccion de height
+			public float RadiusBottom;  // radio abajo, como fraccion de Radius
+			public float RadiusTop;     // radio arriba, como fraccion de Radius
+			public float Density;       // que tan cerrada es la cascara de hojas
+			public float HollowRadius;  // interior hueco, como fraccion del radio
+			public float HollowFactor;  // probabilidad de hoja en ese interior
+			public float ClusterRadius; // racimo de hojas en cada punta de rama
+			public int BranchDepth;     // 1 = madre + secundarias, 2 = un nivel mas
+			public float ForkAngle;     // cuanto se abren las secundarias (grados)
+			public float ChildUp;       // cuanto se enderezan las secundarias
+			public float Droop;         // cuanto se arquea la punta hacia abajo
+			public bool ForkThree;      // a veces horquilla en 3 (naranjo)
+
+			// Por brush, no por especie: asimetria y tope de las ramas.
+			public float CenterX;
+			public float CenterZ;
+			public float Phase;
+			public float MaxBranchY;
+		}
+
+		private struct LeafPoint
+		{
+			public Vector3 Pos;
+			public float Radius;
+		}
+
+		private sealed class TreeBuilder
+		{
+			public TerrainBrush Brush;
+			public Random Random;
+			public int Trunk;
+			public int Leaves;
+			public int Height;
+			public ShapeProfile Shape;
+			public List<LeafPoint> LeafPoints = new List<LeafPoint>();
+		}
+
 		private static void CreateAppleBrushes(Random random)
 		{
-			m_treeBrushesByType[(int)ShittyTreeType.Apple] = new List<TerrainBrush>();
-			int trunk = m_treeTrunksByType[(int)ShittyTreeType.Apple];
-			int leaves = m_treeLeavesByType[(int)ShittyTreeType.Apple];
-			int[] heights = { 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 13 };
-			for (int i = 0; i < 16; i++)
-			{
-				int height = heights[i];
-				int branches = (int)MathUtils.Lerp(8, 18, i / 16f);
-				var brush = PlantsManager.CreateTreeBrush(random, trunk, leaves, height, branches, 3,
-					(y, _) => {
-						float tt = y / (float)height;
-						if (tt < 0.3f) return 0f;
-						if (tt > 0.8f) return 0.2f * (1f - (tt - 0.8f) / 0.2f);
-						return MathUtils.Lerp(0.2f, 0.8f, (tt - 0.3f) / 0.5f);
-					},
-					(y) => {
-						if (y < height * 0.3f || y > height * 0.8f) return 0f;
-						return random.Float(0.5f, 1.2f) * (height * 0.4f);
-					});
-				m_treeBrushesByType[(int)ShittyTreeType.Apple].Add(brush);
-			}
+			CreateFruitBrushes(random, ShittyTreeType.Apple,
+				new int[] { 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 10, 10, 11, 11 },
+				(height, maturity) => new ShapeProfile
+				{
+					Mode = CanopyMode.OpenScaffold,
+					Radius = Math.Min(4.8f, 0.43f * height),
+					CanopyBottom = 0.30f,
+					CanopyTop = 0.98f,
+					RadiusBottom = 0.72f,
+					RadiusTop = 0.50f,
+					Density = 0.78f,
+					HollowRadius = 0.5f,
+					HollowFactor = 0.25f,
+					ClusterRadius = 1.35f,
+					BranchDepth = 2,
+					ForkAngle = 36f,
+					ChildUp = 0.10f,
+					Droop = 0.14f
+				});
 		}
 
 		private static void CreatePearBrushes(Random random)
 		{
-			m_treeBrushesByType[(int)ShittyTreeType.Pear] = new List<TerrainBrush>();
-			int trunk = m_treeTrunksByType[(int)ShittyTreeType.Pear];
-			int leaves = m_treeLeavesByType[(int)ShittyTreeType.Pear];
-			int[] heights = { 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13 };
-			for (int i = 0; i < 16; i++)
-			{
-				int height = heights[i];
-				int branches = (int)MathUtils.Lerp(6, 16, i / 16f);
-				var brush = PlantsManager.CreateTreeBrush(random, trunk, leaves, height, branches, 3,
-					(y, _) => {
-						float tt = y / (float)height;
-						if (tt < 0.25f) return 0f;
-						if (tt > 0.85f) return 0.1f * (1f - (tt - 0.85f) / 0.15f);
-						return MathUtils.Lerp(0.1f, 0.7f, (tt - 0.25f) / 0.6f);
-					},
-					(y) => {
-						if (y < height * 0.4f || y > height * 0.75f) return 0f;
-						return random.Float(0.4f, 1f) * (height * 0.35f);
-					});
-				m_treeBrushesByType[(int)ShittyTreeType.Pear].Add(brush);
-			}
+			CreateFruitBrushes(random, ShittyTreeType.Pear,
+				new int[] { 6, 6, 7, 7, 8, 8, 8, 9, 9, 10, 10, 10, 11, 11, 12, 12 },
+				(height, maturity) => new ShapeProfile
+				{
+					Mode = CanopyMode.TieredLeader,
+					Radius = Math.Min(3.8f, 0.32f * height),
+					CanopyBottom = 0.30f,
+					CanopyTop = 1.0f,
+					RadiusBottom = 0.60f,
+					RadiusTop = MathUtils.Lerp(0.12f, 0.28f, maturity),
+					Density = 0.82f,
+					HollowRadius = 0.45f,
+					HollowFactor = 0.35f,
+					ClusterRadius = 1.3f,
+					BranchDepth = 1,
+					ForkAngle = 24f,
+					ChildUp = 0.22f,
+					Droop = 0.02f
+				});
 		}
 
 		private static void CreateOrangeBrushes(Random random)
 		{
-			m_treeBrushesByType[(int)ShittyTreeType.Orange] = new List<TerrainBrush>();
-			int trunk = m_treeTrunksByType[(int)ShittyTreeType.Orange];
-			int leaves = m_treeLeavesByType[(int)ShittyTreeType.Orange];
-			int[] heights = { 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 14 };
-			for (int i = 0; i < 16; i++)
-			{
-				int height = heights[i];
-				int branches = (int)MathUtils.Lerp(10, 20, i / 16f);
-				var brush = PlantsManager.CreateTreeBrush(random, trunk, leaves, height, branches, 3,
-					(y, _) => {
-						float tt = y / (float)height;
-						if (tt < 0.35f) return 0f;
-						if (tt > 0.9f) return 0.3f * (1f - (tt - 0.9f) / 0.1f);
-						return MathUtils.Lerp(0.2f, 0.9f, (tt - 0.35f) / 0.55f);
-					},
-					(y) => {
-						if (y < height * 0.35f || y > height * 0.85f) return 0f;
-						return random.Float(0.6f, 1.3f) * (height * 0.45f);
-					});
-				m_treeBrushesByType[(int)ShittyTreeType.Orange].Add(brush);
-			}
+			CreateFruitBrushes(random, ShittyTreeType.Orange,
+				new int[] { 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 10, 10 },
+				(height, maturity) => new ShapeProfile
+				{
+					Mode = CanopyMode.ForkingDense,
+					Radius = Math.Min(4.2f, 0.45f * height),
+					CanopyBottom = 0.10f,
+					CanopyTop = 0.96f,
+					RadiusBottom = 0.55f,
+					RadiusTop = 0.42f,
+					Density = 0.90f,
+					HollowRadius = 0.5f,
+					HollowFactor = 0.3f,
+					ClusterRadius = 1.25f,
+					BranchDepth = 2,
+					ForkAngle = 40f,
+					ChildUp = 0.06f,
+					Droop = 0.11f,
+					ForkThree = true
+				});
 		}
 
 		private static void CreateCherryBrushes(Random random)
 		{
-			m_treeBrushesByType[(int)ShittyTreeType.Cherry] = new List<TerrainBrush>();
-			int trunk = m_treeTrunksByType[(int)ShittyTreeType.Cherry];
-			int leaves = m_treeLeavesByType[(int)ShittyTreeType.Cherry];
-			int[] heights = { 5, 5, 6, 6, 7, 7, 8, 8, 8, 9, 9, 10, 10, 11, 11, 12 };
-			for (int i = 0; i < 16; i++)
+			CreateFruitBrushes(random, ShittyTreeType.Cherry,
+				new int[] { 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 15 },
+				(height, maturity) => new ShapeProfile
+				{
+					Mode = CanopyMode.WhorledLeader,
+					Radius = Math.Min(4.6f, 0.35f * height),
+					CanopyBottom = 0.32f,
+					CanopyTop = 1.0f,
+					RadiusBottom = 0.68f,
+					RadiusTop = MathUtils.Lerp(0.22f, 0.34f, maturity),
+					Density = 0.74f,
+					HollowRadius = 0.45f,
+					HollowFactor = 0.3f,
+					ClusterRadius = 1.3f,
+					BranchDepth = 1,
+					ForkAngle = 32f,
+					ChildUp = 0.12f,
+					Droop = 0.05f
+				});
+		}
+
+		private static void CreateFruitBrushes(Random random, ShittyTreeType type,
+			int[] heights, Func<int, float, ShapeProfile> profileFor)
+		{
+			m_treeBrushesByType[(int)type] = new List<TerrainBrush>();
+			int trunk = m_treeTrunksByType[(int)type];
+			int leaves = m_treeLeavesByType[(int)type];
+			for (int i = 0; i < heights.Length; i++)
 			{
 				int height = heights[i];
-				int branches = (int)MathUtils.Lerp(12, 22, i / 16f);
-				var brush = PlantsManager.CreateTreeBrush(random, trunk, leaves, height, branches, 3,
-					(y, _) => {
-						float tt = y / (float)height;
-						if (tt < 0.4f) return 0f;
-						if (tt > 0.85f) return 0.4f * (1f - (tt - 0.85f) / 0.15f);
-						return MathUtils.Lerp(0.15f, 0.8f, (tt - 0.4f) / 0.45f);
-					},
-					(y) => {
-						if (y < height * 0.45f || y > height * 0.8f) return 0f;
-						return random.Float(0.5f, 1.1f) * (height * 0.4f);
-					});
-				m_treeBrushesByType[(int)ShittyTreeType.Cherry].Add(brush);
+				float maturity = i / (float)(heights.Length - 1);
+				var brush = CreateFruitTreeBrush(random, trunk, leaves, height,
+					profileFor(height, maturity), maturity);
+				m_treeBrushesByType[(int)type].Add(brush);
 			}
+		}
+
+		private static TerrainBrush CreateFruitTreeBrush(Random random, int trunk,
+			int leaves, int height, ShapeProfile shape, float maturity)
+		{
+			// Asimetria por brush: sin esto la copa es un cono/esfera perfecta.
+			shape.CenterX = random.Float(-0.4f, 0.4f);
+			shape.CenterZ = random.Float(-0.4f, 0.4f);
+			shape.Phase = random.Float(0f, 6.2831855f);
+			// En arboles chicos la misma densidad deja la copa pelada.
+			shape.Density = Math.Clamp(
+				shape.Density + Math.Max(0, 8 - height) * 0.02f, 0f, 0.96f);
+			bool hasLeader = shape.Mode == CanopyMode.TieredLeader
+				|| shape.Mode == CanopyMode.WhorledLeader;
+			shape.MaxBranchY = shape.CanopyTop * height - (hasLeader ? 1.3f : 0.6f);
+
+			var builder = new TreeBuilder
+			{
+				Brush = new TerrainBrush(),
+				Random = random,
+				Trunk = trunk,
+				Leaves = leaves,
+				Height = height,
+				Shape = shape
+			};
+
+			if (shape.Mode == CanopyMode.OpenScaffold)
+			{
+				// Tronco corto y ramas madre en espiral, sin lider: el centro
+				// de la copa queda abierto y las de abajo son las mas abiertas.
+				int forkY = Math.Max(2, (int)MathF.Round(height * 0.28f));
+				builder.Brush.AddRay(0, -1, 0, 0, forkY, 0, 1, 1, 1, trunk);
+				int scaffolds = height < 7 ? 3 : (maturity > 0.75f ? 5 : 4);
+				float baseAzimuth = random.Float(0f, 6.2831855f);
+				for (int i = 0; i < scaffolds; i++)
+				{
+					float t = scaffolds > 1 ? i / (float)(scaffolds - 1) : 0f;
+					float angle = MathUtils.Lerp(62f, 48f, t) + random.Float(-4f, 4f);
+					float startY = forkY + i * 0.4f;
+					float azimuth = baseAzimuth + i * 6.2831855f / scaffolds
+						+ random.Float(-0.2f, 0.2f);
+					float reach = shape.Radius * random.Float(0.72f, 0.86f);
+					GrowBranch(builder, new Vector3(0f, startY, 0f),
+						DirFromAngles(azimuth, angle),
+						BranchLength(shape, reach, angle, startY), 0);
+				}
+			}
+			else if (shape.Mode == CanopyMode.ForkingDense)
+			{
+				// Horquilla casi en el suelo y 5 lideres cortos que se siguen
+				// bifurcando: por eso la copa es una bola cerrada con falda.
+				int forkY = Math.Max(1, (int)MathF.Round(height * 0.18f));
+				builder.Brush.AddRay(0, -1, 0, 0, forkY, 0, 1, 1, 1, trunk);
+				float baseAzimuth = random.Float(0f, 6.2831855f);
+				for (int i = 0; i < 5; i++)
+				{
+					float angle = random.Float(32f, 56f);
+					float startY = forkY + (i % 2) * 0.5f;
+					float azimuth = baseAzimuth + i * 6.2831855f / 5f
+						+ random.Float(-0.2f, 0.2f);
+					float reach = shape.Radius * random.Float(0.68f, 0.82f);
+					GrowBranch(builder, new Vector3(0f, startY, 0f),
+						DirFromAngles(azimuth, angle),
+						BranchLength(shape, reach, angle, startY), 0);
+				}
+				builder.LeafPoints.Add(new LeafPoint
+				{
+					Pos = new Vector3(0f, height * 0.8f, 0f),
+					Radius = shape.ClusterRadius
+				});
+			}
+			else
+			{
+				// Peral y cerezo: lider recto hasta arriba. La diferencia esta
+				// en los pisos: peral = pisos alternos 3/2, angulo estrecho y
+				// ramas que se acortan rapido (piramide); cerezo = verticilos
+				// de 3 a la misma altura, mas abiertos abajo (oval).
+				builder.Brush.AddRay(0, -1, 0, 0, height - 1, 0, 1, 1, 1, trunk);
+				builder.LeafPoints.Add(new LeafPoint
+				{
+					Pos = new Vector3(0f, height - 0.6f, 0f),
+					Radius = 1.0f
+				});
+				bool cherry = shape.Mode == CanopyMode.WhorledLeader;
+				int tiers = Math.Clamp(height / 3, 3, 5);
+				for (int tier = 0; tier < tiers; tier++)
+				{
+					float t = tiers > 1 ? tier / (float)(tiers - 1) : 0f;
+					float startY = height * (cherry
+						? MathUtils.Lerp(0.38f, 0.80f, t)
+						: MathUtils.Lerp(0.34f, 0.78f, t));
+					float angle = cherry
+						? MathUtils.Lerp(57f, 35f, t) + maturity * 8f * (1f - t)
+						: MathUtils.Lerp(40f, 26f, t);
+					int count = cherry ? 3 : (tier % 2 == 0 ? 3 : 2);
+					float reachFactor = cherry ? 1f - 0.48f * t : 1f - 0.58f * t;
+					for (int j = 0; j < count; j++)
+					{
+						float azimuth = (cherry ? tier * 0.9f : tier * 2.4f)
+							+ j * 6.2831855f / count + random.Float(-0.15f, 0.15f);
+						float branchAngle = angle + random.Float(-4f, 4f);
+						float reach = shape.Radius * reachFactor
+							* random.Float(0.8f, 0.95f);
+						GrowBranch(builder, new Vector3(0f, startY, 0f),
+							DirFromAngles(azimuth, branchAngle),
+							BranchLength(shape, reach, branchAngle, startY), 0);
+					}
+				}
+			}
+
+			FillCanopy(builder);
+			if (hasLeader)
+			{
+				// La punta del lider termina en hoja, no en madera pelada.
+				builder.Brush.AddCell(0, height, 0, leaves);
+			}
+			builder.Brush.Compile();
+			return builder.Brush;
+		}
+
+		// Direccion desde azimut y angulo contra la vertical (0 = para arriba).
+		private static Vector3 DirFromAngles(float azimuth, float angleFromVertical)
+		{
+			float a = MathUtils.DegToRad(angleFromVertical);
+			return new Vector3(
+				MathF.Sin(a) * MathF.Cos(azimuth),
+				MathF.Cos(a),
+				MathF.Sin(a) * MathF.Sin(azimuth));
+		}
+
+		// Largo de la rama madre para que la punta (madre + secundarias)
+		// llegue al alcance horizontal pedido sin pasarse del tope de copa.
+		private static float BranchLength(ShapeProfile shape, float reach,
+			float angleFromVertical, float startY)
+		{
+			float a = MathUtils.DegToRad(angleFromVertical);
+			float byReach = reach / Math.Max(0.2f, MathF.Sin(a));
+			float byHeight = (shape.MaxBranchY - startY)
+				/ Math.Max(0.35f, MathF.Cos(a));
+			float path = Math.Min(byReach, Math.Max(1f, byHeight));
+			float factor = 0f;
+			for (int d = 0; d <= shape.BranchDepth; d++)
+				factor += MathF.Pow(0.59f, d);
+			return path / factor;
+		}
+
+		private static void GrowBranch(TreeBuilder builder, Vector3 start,
+			Vector3 dir, float length, int depth)
+		{
+			ShapeProfile shape = builder.Shape;
+			Random random = builder.Random;
+			Vector3 pos = start;
+			dir = Vector3.Normalize(dir);
+			// El arqueo va en la punta, no en toda la rama: si no, la rama
+			// madre del manzano termina apuntando al suelo.
+			float droop = shape.Droop * (depth >= shape.BranchDepth ? 1f : 0.35f);
+			for (int segment = 0; segment < 2; segment++)
+			{
+				Vector3 next = pos + dir * (length * 0.5f);
+				float nextY = Math.Min(next.Y, shape.MaxBranchY);
+				float nextX = next.X;
+				float nextZ = next.Z;
+				float horizontal = MathF.Sqrt(nextX * nextX + nextZ * nextZ);
+				float maxRadius = shape.Radius * 1.02f;
+				if (horizontal > maxRadius)
+				{
+					nextX *= maxRadius / horizontal;
+					nextZ *= maxRadius / horizontal;
+				}
+				next = new Vector3(nextX, nextY, nextZ);
+				AddWoodRay(builder, pos, next);
+				pos = next;
+				dir = Vector3.Normalize(new Vector3(
+					dir.X + random.Float(-0.07f, 0.07f),
+					dir.Y - droop,
+					dir.Z + random.Float(-0.07f, 0.07f)));
+			}
+
+			// Hojas en la parte externa de la rama, no solo en la punta:
+			// si no, peral y cerezo quedan con la copa cargada arriba.
+			if (depth >= 1)
+			{
+				builder.LeafPoints.Add(new LeafPoint
+				{
+					Pos = pos,
+					Radius = shape.ClusterRadius * 0.8f
+				});
+			}
+			if (depth >= shape.BranchDepth)
+			{
+				builder.LeafPoints.Add(new LeafPoint
+				{
+					Pos = pos,
+					Radius = shape.ClusterRadius
+				});
+				return;
+			}
+
+			int children = shape.ForkThree && random.Bool(0.3f) ? 3 : 2;
+			for (int i = 0; i < children; i++)
+			{
+				float spread = MathUtils.DegToRad(shape.ForkAngle)
+					* (i - (children - 1) / 2f) * random.Float(0.8f, 1.2f);
+				Vector3 childDir = Vector3.Transform(dir,
+					Matrix.CreateRotationY(spread));
+				childDir = Vector3.Normalize(new Vector3(
+					childDir.X, childDir.Y + shape.ChildUp, childDir.Z));
+				GrowBranch(builder, pos, childDir,
+					length * random.Float(0.52f, 0.66f), depth + 1);
+			}
+		}
+
+		private static void AddWoodRay(TreeBuilder builder, Vector3 from, Vector3 to)
+		{
+			// Cara cortada segun el eje dominante, igual que CreateTreeBrush,
+			// para que la rama se vea acostada y no como tronco vertical.
+			Vector3 d = to - from;
+			float ax = MathF.Abs(d.X);
+			float ay = MathF.Abs(d.Y);
+			float az = MathF.Abs(d.Z);
+			int cutFace = 0;
+			if (ax >= ay && ax >= az) cutFace = 1;
+			else if (ay >= az) cutFace = 4;
+			int trunk = builder.Trunk;
+			// AddRay recibe TerrainBrush.Brush, no un delegado: Brush tiene
+			// conversion implicita desde int y desde Func<int?, int?>, pero
+			// un delegate suelto no convierte. Primero a una variable Func
+			// tipada, igual que el handler de CountNonDiagonalNeighbors en
+			// PlantsManager.CreateTreeBrush, y recien ahi pasa a AddRay.
+			Func<int?, int?> handler = delegate (int? v)
+			{
+				if (v == null)
+				{
+					return new int?(Terrain.MakeBlockValue(
+						trunk, 0, WoodBlock.SetCutFace(0, cutFace)));
+				}
+				return null;
+			};
+			builder.Brush.AddRay(
+				(int)MathF.Round(from.X), (int)MathF.Round(from.Y),
+				(int)MathF.Round(from.Z),
+				(int)MathF.Round(to.X), (int)MathF.Round(to.Y),
+				(int)MathF.Round(to.Z),
+				1, 1, 1, handler);
+		}
+
+		// Radio de la copa a una altura t (0 = abajo, 1 = arriba), con un
+		// ruido angular para que el contorno no sea un circulo perfecto.
+		private static float CanopyRadiusAt(ShapeProfile shape, int x, int z, float t)
+		{
+			float factor = t < 0.45f
+				? MathUtils.Lerp(shape.RadiusBottom, 1f, t / 0.45f)
+				: MathUtils.Lerp(1f, shape.RadiusTop, (t - 0.45f) / 0.55f);
+			float noise = 1f + 0.08f * MathF.Sin(
+				3f * MathF.Atan2(z - shape.CenterZ, x - shape.CenterX)
+				+ shape.Phase);
+			return shape.Radius * factor * noise;
+		}
+
+		private static bool InsideCanopy(TreeBuilder builder, int x, int y, int z,
+			float slack)
+		{
+			ShapeProfile shape = builder.Shape;
+			float bottom = shape.CanopyBottom * builder.Height;
+			float span = Math.Max(1f,
+				(shape.CanopyTop - shape.CanopyBottom) * builder.Height);
+			float t = (y - bottom) / span;
+			if (t < -0.08f || t > 1.08f) return false;
+			float radius = CanopyRadiusAt(shape, x, z,
+				Math.Clamp(t, 0f, 1f)) + slack;
+			float dx = x - shape.CenterX;
+			float dz = z - shape.CenterZ;
+			return dx * dx + dz * dz <= radius * radius;
+		}
+
+		private static void FillCanopy(TreeBuilder builder)
+		{
+			ShapeProfile shape = builder.Shape;
+			Random random = builder.Random;
+			TerrainBrush brush = builder.Brush;
+
+			// 1) Racimos en las puntas de rama, recortados por el perfil.
+			foreach (LeafPoint point in builder.LeafPoints)
+			{
+				int r = (int)MathF.Ceiling(point.Radius);
+				int cx = (int)MathF.Round(point.Pos.X);
+				int cy = (int)MathF.Round(point.Pos.Y);
+				int cz = (int)MathF.Round(point.Pos.Z);
+				for (int x = cx - r; x <= cx + r; x++)
+					for (int y = cy - r; y <= cy + r; y++)
+						for (int z = cz - r; z <= cz + r; z++)
+						{
+							if (y < 1 || brush.GetValue(x, y, z) != null) continue;
+							float dx = x - point.Pos.X;
+							float dy = (y - point.Pos.Y) * 1.3f;
+							float dz = z - point.Pos.Z;
+							if (dx * dx + dy * dy + dz * dz
+								> point.Radius * point.Radius) continue;
+							if (!InsideCanopy(builder, x, y, z, 0.7f)) continue;
+							if (random.Float(0f, 1f) < shape.Density)
+								brush.AddCell(x, y, z, builder.Leaves);
+						}
+			}
+
+			// 2) Relleno del perfil, en rondas y solo pegado a madera/hoja.
+			int bound = (int)MathF.Ceiling(shape.Radius) + 2;
+			int bottomY = Math.Max(1,
+				(int)MathF.Floor(shape.CanopyBottom * builder.Height));
+			int topY = (int)MathF.Ceiling(shape.CanopyTop * builder.Height);
+			float bottom = shape.CanopyBottom * builder.Height;
+			float span = Math.Max(1f,
+				(shape.CanopyTop - shape.CanopyBottom) * builder.Height);
+			for (int round = 0; round < 3; round++)
+			{
+				var add = new List<Point3>();
+				for (int x = -bound; x <= bound; x++)
+					for (int y = bottomY; y <= topY; y++)
+						for (int z = -bound; z <= bound; z++)
+						{
+							if (brush.GetValue(x, y, z) != null) continue;
+							float t = (y - bottom) / span;
+							if (t < 0f || t > 1f) continue;
+							float radius = CanopyRadiusAt(shape, x, z, t);
+							float dx = x - shape.CenterX;
+							float dz = z - shape.CenterZ;
+							float horizontal = MathF.Sqrt(dx * dx + dz * dz);
+							if (horizontal > radius) continue;
+							if (!HasNeighbor(brush, x, y, z)) continue;
+							float ratio = horizontal / radius;
+							float probability = shape.Density
+								* (1.02f - 0.5f * ratio * ratio);
+							if (horizontal < shape.HollowRadius * radius)
+								probability *= shape.HollowFactor;
+							if (random.Float(0f, 1f) < probability)
+								add.Add(new Point3(x, y, z));
+						}
+				foreach (Point3 p in add)
+					brush.AddCell(p.X, p.Y, p.Z, builder.Leaves);
+			}
+		}
+
+		private static bool HasNeighbor(TerrainBrush brush, int x, int y, int z)
+		{
+			return brush.GetValue(x + 1, y, z) != null
+				|| brush.GetValue(x - 1, y, z) != null
+				|| brush.GetValue(x, y + 1, z) != null
+				|| brush.GetValue(x, y - 1, z) != null
+				|| brush.GetValue(x, y, z + 1) != null
+				|| brush.GetValue(x, y, z - 1) != null;
 		}
 
 		private static void CreateBananaBrushes(Random random)
 		{
-			m_treeBrushesByType[(int)ShittyTreeType.Banana] = new List<TerrainBrush>();
+			m_treeBrushesByType[(int)ShittyTreeType.Banana] =
+				new List<TerrainBrush>();
 			int trunk = m_treeTrunksByType[(int)ShittyTreeType.Banana];
 			int leaves = m_treeLeavesByType[(int)ShittyTreeType.Banana];
-			int[] heights = { 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15 };
-			for (int i = 0; i < 16; i++)
+			// height = pseudotallo, no altura total: la corona suma ~2 mas.
+			int[] heights = { 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9 };
+			for (int i = 0; i < heights.Length; i++)
 			{
-				int height = heights[i];
-				int branches = (int)MathUtils.Lerp(8, 16, i / 16f);
-				var brush = PlantsManager.CreateTreeBrush(random, trunk, leaves, height, branches, 2,
-					(y, _) => {
-						if (y < height * 0.6f) return 0f;
-						float tt = (y - (int)(height * 0.6f)) / (height * 0.4f);
-						return MathUtils.Lerp(0.1f, 0.9f, tt);
-					},
-					(y) => {
-						if (y < height * 0.7f) return 0f;
-						return random.Float(0.8f, 1.5f) * (height * 0.3f);
-					});
-				m_treeBrushesByType[(int)ShittyTreeType.Banana].Add(brush);
+				m_treeBrushesByType[(int)ShittyTreeType.Banana].Add(
+					CreateBananaBrush(random, trunk, leaves, heights[i]));
 			}
+		}
+
+		private static TerrainBrush CreateBananaBrush(Random random, int trunk,
+			int leaves, int height)
+		{
+			var brush = new TerrainBrush();
+			// Pseudotallo: una sola columna, sin una sola rama.
+			brush.AddRay(0, -1, 0, 0, height, 0, 1, 1, 1, trunk);
+
+			// 9-10 hojas vivas, en espiral de angulo aureo desde la punta.
+			// age 0 = hoja joven, parada; age 1 = hoja vieja, arqueada.
+			// Cada hoja es un arco: sale hacia arriba y se dobla hacia abajo.
+			int fronds = height >= 7 ? 10 : 9;
+			float baseAzimuth = random.Float(0f, 6.2831855f);
+			for (int i = 0; i < fronds; i++)
+			{
+				float age = i / (float)(fronds - 1);
+				float azimuth = baseAzimuth + i * 2.39996f;
+				float length = (1.6f + 0.32f * height)
+					* (0.65f + 0.5f * MathF.Sin(
+						MathF.PI * (0.15f + 0.7f * age)));
+				float angle = MathUtils.DegToRad(12f + 62f * age);
+				Vector3 pos = new Vector3(0f, height, 0f);
+				int prevX = 0;
+				int prevY = height;
+				int prevZ = 0;
+				float travelled = 0f;
+				while (travelled < length)
+				{
+					Vector3 dir = new Vector3(
+						MathF.Sin(angle) * MathF.Cos(azimuth),
+						MathF.Cos(angle),
+						MathF.Sin(angle) * MathF.Sin(azimuth));
+					pos = pos + dir * 0.5f;
+					travelled += 0.5f;
+					angle += MathUtils.DegToRad(6f + 13f * age);
+					int x = (int)MathF.Round(pos.X);
+					int y = (int)MathF.Round(pos.Y);
+					int z = (int)MathF.Round(pos.Z);
+					AddLeafCellConnected(brush, x, y, z, leaves,
+						ref prevX, ref prevY, ref prevZ);
+					// Ancho de la lamina, solo en el tramo medio de la hoja.
+					float along = travelled / length;
+					if (along > 0.35f && along < 0.8f && random.Bool(0.25f))
+					{
+						int sideX = (int)MathF.Round(-MathF.Sin(azimuth));
+						int sideZ = (int)MathF.Round(MathF.Cos(azimuth));
+						if (sideX != 0 || sideZ != 0)
+							AddLeafCell(brush, x + sideX, y, z + sideZ, leaves);
+					}
+				}
+			}
+
+			// Hoja nueva enrollada, parada en el centro de la corona.
+			AddLeafCell(brush, 0, height + 1, 0, leaves);
+			AddLeafCell(brush, 0, height + 2, 0, leaves);
+
+			// Hijo al pie: el banano crece en mata, no como tronco unico.
+			if (height >= 6 && random.Bool(0.6f))
+			{
+				float azimuth = random.Float(0f, 6.2831855f);
+				// Pegado cardinal al pseudotallo, no en diagonal.
+				int pupX = 0;
+				int pupZ = 0;
+				if (MathF.Abs(MathF.Cos(azimuth)) > MathF.Abs(MathF.Sin(azimuth)))
+					pupX = Math.Sign(MathF.Cos(azimuth));
+				else
+					pupZ = Math.Sign(MathF.Sin(azimuth));
+				int pupHeight = Math.Max(2, height / 3);
+				brush.AddRay(pupX, -1, pupZ, pupX, pupHeight, pupZ,
+					1, 1, 1, trunk);
+				for (int i = 0; i < 3; i++)
+				{
+					float frondAzimuth = azimuth + i * 2.1f;
+					float angle = MathUtils.DegToRad(35f + 15f * i);
+					Vector3 pos = new Vector3(pupX, pupHeight, pupZ);
+					int prevX = pupX;
+					int prevY = pupHeight;
+					int prevZ = pupZ;
+					for (int step = 0; step < 3; step++)
+					{
+						Vector3 dir = new Vector3(
+							MathF.Sin(angle) * MathF.Cos(frondAzimuth),
+							MathF.Cos(angle),
+							MathF.Sin(angle) * MathF.Sin(frondAzimuth));
+						pos = pos + dir * 0.5f;
+						angle += MathUtils.DegToRad(18f);
+						AddLeafCellConnected(brush,
+							(int)MathF.Round(pos.X),
+							(int)MathF.Round(pos.Y),
+							(int)MathF.Round(pos.Z), leaves,
+							ref prevX, ref prevY, ref prevZ);
+					}
+				}
+			}
+
+			brush.Compile();
+			return brush;
+		}
+
+		private static void AddLeafCell(TerrainBrush brush, int x, int y, int z,
+			int leaves)
+		{
+			if (y >= 1 && brush.GetValue(x, y, z) == null)
+				brush.AddCell(x, y, z, leaves);
+		}
+
+		// Igual, pero sin saltos en diagonal: si la hoja avanza de una celda
+		// a otra tocandose solo en la esquina, pone la celda puente. Asi la
+		// hoja queda conectada al pseudotallo celda a celda.
+		private static void AddLeafCellConnected(TerrainBrush brush,
+			int x, int y, int z, int leaves,
+			ref int prevX, ref int prevY, ref int prevZ)
+		{
+			while (Math.Abs(x - prevX) + Math.Abs(y - prevY)
+				+ Math.Abs(z - prevZ) > 1)
+			{
+				if (x != prevX) prevX += Math.Sign(x - prevX);
+				else if (y != prevY) prevY += Math.Sign(y - prevY);
+				else prevZ += Math.Sign(z - prevZ);
+				AddLeafCell(brush, prevX, prevY, prevZ, leaves);
+			}
+			AddLeafCell(brush, x, y, z, leaves);
+			prevX = x;
+			prevY = y;
+			prevZ = z;
 		}
 
 		public static int GetTreeTrunkValue(ShittyTreeType treeType)
