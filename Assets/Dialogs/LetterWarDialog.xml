@@ -9,7 +9,7 @@
 
       <CanvasWidget Size="600, 340" Margin="0, 5">
         <ScrollPanelWidget Name="LetterWarDialog.ScrollPanel" Direction="Vertical">
-          <LabelWidget Name="LetterWarDialog.MessageLabel" FontScale="0.75" Color="240, 220, 180" HorizontalAlignment="Center" Margin="10, 0" />
+          <LabelWidget Name="LetterWarDialog.MessageLabel" FontScale="0.75" Color="240, 220, 180" HorizontalAlignment="Center" Margin="10, 0" WordWrap="true" />
         </ScrollPanelWidget>
       </CanvasWidget>
 
