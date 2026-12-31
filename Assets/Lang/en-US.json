@@ -1413,13 +1413,14 @@
       "Title": "HIRE MERCENARY"
     },
     "LetterWarDialog": {
-      "AcceptBeforeGreenNightMessage": "You accepted the war right before the Green Night falls. Infected and narcos are going to hit you from all sides at the same time. Tonight you won't sleep, you'll pray. Enjoy hell, you bastard!",
-      "AcceptButton": "ACCEPT",
-      "AcceptMessage": "You accepted the war, idiot. The Cartel is gonna crush you at dawn. You already signed your own sentence.",
-      "Message": "From the Cartel of Los Bandidos (Cartel de Los Bandidos):\nAfter surviving the Green Night, you proved that at least\nyou could make it through the green nights, from the easiest\nto the hardest.\nHowever, we want to declare war on you as a new\nchallenge. We want to know if you can survive once again.\nIf you accept, tomorrow at dawn we’re gonna beat the hell out of you.\nBut if you manage to win the war against us, we’ll leave you alone\nforever. Not a single bullet anymore.\nIf you refuse, you’ll still be able to read this letter for now.\nBut everyone will know you’re a damn coward hiding\nbefore a real fight.\nThe Cartel never forgives. Choose carefully, for your own damn sake.\nSigned: The Council of Bandidos",
-      "RejectButton": "REJECT",
-      "RejectMessage": "You rejected the challenge, coward. The letter will stay here, but don’t think we forgot about you. The Cartel always comes back.",
-      "Title": "WAR LETTER"
+       "AcceptBeforeGreenNightMessage": "You accepted the war right before the Green Night falls. Infected and narcos are going to hit you from all sides at the same time. Tonight you won't sleep, you'll pray. Enjoy hell, you bastard!",
+       "AcceptButton": "ACCEPT",
+       "AcceptMessage": "You accepted the war, idiot. The Cartel is gonna crush you at dawn. You already signed your own death warrant.",
+       "FaceToFaceMessage": "My bandits couldn't finish you. So now I'm coming for you myself. Accept, and we'll settle this face to face. In broad daylight. I want to see your face when you fall.",
+       "Message": "From the Cartel of Los Bandidos (Cartel de Los Bandidos): After surviving the Green Night, you've proven that you can make it through the Green Nights, from the easiest to the hardest. However, we want to declare war on you as a new challenge. We want to find out if you can survive once again. If you accept, tomorrow at dawn we're going to beat the hell out of you. But if you manage to win the war against us, we'll leave you alone forever. Not a single bullet will be fired at you ever again. If you refuse, you'll still be able to read this letter for now. But everyone will know you're a damn coward who hides from a real fight. The Cartel never forgives. Choose carefully, for your own damn sake. Signed: The Cartel of Los Bandidos.",
+       "RejectButton": "REJECT",
+       "RejectMessage": "You rejected the challenge, coward. The letter will stay here, but don't think we've forgotten about you. The Cartel always comes back.",
+       "Title": "WAR LETTER"
     },
     "PirateTraderWidget": {
       "Inventory": "Inventory",
@@ -1811,6 +1812,36 @@
     "7": "Cancel party",
     "8": "Enable at least one option to start the party"
   },
+  "FirearmWidget": {
+    "0": "Ammunition: {0}",
+    "1": "Loaded: {0} / {1}",
+    "2": "Status: {0}",
+    "3": "Type: {0}",
+    "4": "Power: {0}",
+    "5": "Rate of fire: {0}/min",
+    "6": "Velocity: {0}",
+  "FirearmType": [
+     "Manual",
+     "Bolt-action",
+     "Lever-action",
+     "Pump-action",
+     "Double-barrel",
+     "Revolver",
+     "Semi-automatic",
+     "Burst",
+     "Automatic"
+  ],
+  "AmmoState": [
+     "Empty",
+     "Loaded",
+     "Fully loaded"
+  ],
+  "AmmoStateInstructions": [
+      "Drag ammunition here",
+      "Drag ammunition to complete loading",
+      "Fully loaded"
+    ]
+  },
   "GreenNightSky": {
     "GreenMoonBegins": "The Green Night has begun!",
     "GreenMoonEnds": "The Green Night has ended."
@@ -1822,6 +1853,41 @@
     "4": "Do you really want to continue, or would you rather live to tell the tale?",
     "5": "Continue",
     "6": "Cancel"
+  },
+  "GuideScreen": {
+    "1": "Player Guide",
+    "2": "The Purple Graves",
+    "3": "The Purple Graves are another dimension: a world of marble, clay, and purple basalt, filled with gravestones and home to its own faction waiting for you inside. You don't enter by dying. You enter by building the portal, and you can return through the same portal whenever you want.",
+    "4": "How to Build the Portal",
+    "5": "First, the frame: a hollow 5x5 square made of marble, with 4 regular gravestones placed on top of the frame, one at each cardinal direction: north, south, east, and west.",
+    "6": "The marble frame with the 4 gravestones",
+    "7": "Next, the center: fill the 3x3 hollow area with paintable cube blocks and paint them purple using the purple paint bucket. Once the ritual is complete, the center turns into a purple pool.",
+    "8": "The opened purple pool",
+    "9": "Step into the pool and let yourself sink: that's how you cross over. The portal works in both directions, never wears out, and creatures and dropped items can also cross if they fall into the pool. When you arrive, you appear next to the portal on the other side, on the surface.",
+    "10": "The Zones",
+    "11": "The ground tells you which zone you're in. Additionally, each zone has its own minions, weakened versions of that zone's boss that spawn near you.",
+    "12": "Marble: the starting zone, where the portal appears. {0} rules here.",
+    "13": "Marble Zone",
+    "14": "Clay: the cemetery. {0} rules here.",
+    "15": "Clay Zone",
+    "16": "Basalt: the challenging zone. {0} rules here.",
+    "17": "Basalt Zone",
+    "18": "Whispering Hour",
+    "19": "Every 5 to 7 minutes, the Whispering Hour begins: one minute of darkness and dense fog, with a purple aura surrounding you. Outside the event, a light fog remains permanently. If you can't see anything, it's not your screen: it's the whisper.",
+    "20": "The Gravestones",
+    "21": "Breaking gravestones inside the Purple Graves has consequences: an epitaph, a drop, an ambush, or a mark may appear. Each gravestone can trigger this only once, so placing and breaking gravestones won't let you farm rewards.",
+    "22": "The Seals",
+    "23": "Each boss guards the seal of its zone. To break a seal, you must kill the boss inside its own zone: {0} in Marble, {1} in Clay, and {2} in Basalt. Killing a boss outside its zone doesn't count. There are 3 seals in total.",
+    "24": "The Final Altar",
+    "25": "In the Basalt Zone, there is an altar: a 3x3 platform made of purple basalt, surrounded by purple flooring.",
+    "26": "The altar without gravestones",
+    "27": "Once all 3 seals have been broken, place 4 gravestones at the cardinal directions on the purple floor surrounding the platform. The altar consumes the seals and gravestones, then summons {0} on top of the platform. To summon it again, you must break the seals once more.",
+    "28": "The altar with all 4 gravestones placed",
+    "29": "Dying and Sleeping",
+    "30": "Your spawn point is specific to each world, and crossing the portal does not change it.",
+    "31": "If you die in the Purple Graves without having slept there, the graves expel you: you return dead to your original world's spawn point and respawn as usual.",
+    "32": "If you sleep in a bed inside the Purple Graves, that bed becomes your spawn point there: when you die, you respawn in that bed and are no longer expelled.",
+    "33": "In Cruel Mode, there is no expulsion or return: death is permanent."
   },
   "InfectedSpawnEggBlock": [
     "Common Infected Egg",
@@ -1952,7 +2018,7 @@
       "• Improved and expanded farmer behavior by introducing a priority-based task system for harvesting mature crops, removing dead, wild, or unproductive plants, restoring trampled farmland, tilling soil, and automatically planting seeds. Optional fertilizer application (saltpeter) before planting, rotation between different seed types, automatic item and harvest experience collection, and automatic conversion of harvested products into seeds using recipes equivalent to crafting table recipes were added. Behavior persistence was also improved to prevent interruptions between tasks, along with farming tool and inventory slot management, recovery from navigation blockages, temporary blacklisting of problematic cells, and patrolling within the assigned farming area. Additionally, farmers can now harvest wild plants, such as tall grass and flowers, even when they do not have farming tools.",
       "• Migrated the Shitty Creatures configuration system to Survivalcraft 2's native ModSettingsManager. The mod's settings no longer depend on the main menu configuration screen or a separate JSON file, and are now integrated directly into Settings → Mod Settings → Shitty Creatures through the Settings definitions in modinfo.json. A synchronization system was implemented between the native settings and the mod's internal properties, allowing configurations to be loaded at startup, changes to be detected and applied in real time through OnModSettingChanged, and compatibility with existing code to be maintained. Value persistence was also centralized through the game's storage system, eliminating the need to manage custom configuration files.",
       "• The interface of the Infected and Bandit Bestiary was completely redesigned, moving away from the generic presentation based on Survivalcraft 2's original bestiary. A custom interface was introduced, featuring distinct categories, filters to display all creatures, infected, or bandits, color-coded classifications, and a five-level threat assessment system. Dynamic statistics based on the selected difficulty level were also added, including resilience, attack, speed, and jump height, along with special trait indicators, boss identification, and a detailed loot section displaying drop quantities and acquisition probabilities. A help window was implemented to explain threat levels and boss characteristics, alongside individual creature navigation, 3D models with automatic rotation, and a distinct presentation for each category. All textual content was integrated into the game's localization system.",
-      "• The firearm system was completely redesigned and optimized, improving both its functionality and overall damage balance. A new damage calculation system was implemented from scratch, eliminating the dependency on the predefined NuevaBala values (1, 2, 3, 4, 5, and 6) defined in the C# files, as their previous behavior caused excessive damage and poorly balanced combat situations. Each of the 25 weapons now has its own projectile power based on its actual caliber and energy, with shotguns calculating damage per pellet. Fire rates, projectile velocities, and weapon operation timings were also rebalanced using real-world firearms as a reference. A custom crosshair system was added to the center of the screen, featuring a dedicated crosshair for firearms and a larger one for the sniper rifle, replacing the musket's original aiming reticle. Shots now travel straight toward the crosshair, without the shaking, upward recoil, or spread that previously caused bullets to deviate from their intended trajectory. The only remaining spread is the shotgun pellet dispersion, centered around the crosshair. The crosshair automatically disappears when the player stops aiming or switches weapons, and mobile players can now move their camera while aiming. Additionally, integration with creature AI was improved when creatures have firearms in their inventory. Creature AI, defensive AI, and zombie AI now each maintain their own independent copy of the 25 weapon definitions, without relying on ComponentFirearmsShooters. They detect and equip weapons directly from their inventory and only issue aiming, firing, or canceling commands through ComponentMiner.Aim, allowing each weapon's own subsystem to handle shooting, sound effects, particles, and ammunition consumption. Weapon-specific aiming and reloading times were implemented, along with release-triggered firing for the sniper rifle, Izh43, and revolver, progressive spin-up for the Minigun, increased firing range for the sniper rifle, switching to melee combat when a target gets too close, and preventing creatures from shooting allies belonging to their own pack. This centralizes weapon behavior logic and improves synchronization between weapons, their users, and creature AI.",
+      "• The firearm system was completely redesigned and optimized, improving both its functionality and overall damage balance. A new damage calculation system was implemented from scratch, removing the dependency on the predefined NuevaBala values (1, 2, 3, 4, 5, and 6) defined in the C# files, as their previous behavior caused excessive damage and poorly balanced combat situations. Each of the 25 firearms now has its own projectile power based on its actual caliber and energy, with shotguns calculating damage per pellet. Fire rates, projectile velocities, and operating timings were also rebalanced using real-world firearms as references. A custom crosshair system was added to the center of the screen, featuring a dedicated crosshair for firearms and a larger one for the sniper rifle, replacing the original musket sight. Shots now travel directly toward the crosshair without the shaking, upward recoil, or spread that previously caused bullets to deviate. Only shotgun pellet spread is retained, centered around the crosshair. The crosshair is hidden when aiming is released or when switching weapons, and mobile players can now move their view while aiming. Additionally, integration with creature AI was improved when creatures have firearms in their inventories. Creature AI, defensive AI, and zombie AI now maintain their own independent copies of the definitions for all 25 firearms without relying on ComponentFirearmsShooters. They detect and equip weapons from their inventories and only issue commands to aim, shoot, or cancel through ComponentMiner.Aim, allowing each weapon's subsystem to handle firing, sounds, particles, and ammunition consumption. Aiming and reloading times vary according to weapon type, with release-to-fire mechanics for the sniper rifle, Izh43, and revolver; progressive spin-up for the Minigun; increased firing range for the sniper rifle; switching to melee combat when the target is too close; and preventing attacks against allies belonging to the same pack. This centralizes weapon operation logic and improves synchronization between weapons, their users, and creature AI. Furthermore, a dedicated interface was added for all 25 firearms when editing them from the inventory, replacing the previous generic presentation with a custom panel displaying the weapon's name, its model in a central showcase, the ammunition it uses, the number of loaded rounds compared to its capacity, and its empty, partially loaded, or fully loaded status, identified through colors. The panel also displays its operating mechanism, power, fire rate, and projectile velocity statistics, with the fire rate shown as a dash for manually operated weapons without a fixed firing interval. Weapons can be reloaded directly from the same panel by dragging ammunition onto them, with instructions that change according to their loading status and immediate updates to the displayed values after reloading. A button to close the interface was also added, and all textual content is integrated with the game's localization system.",
       "• Added a direct follow system that does not depend on the whistle, with a new Follow button in the creature's inventory. Clicking it opens a dialog with a button to enable/disable following and a slider to adjust the distance at which the creature stays from the player, ranging from 2 to 50 meters, with a meter counter and real-time adjustments while following is active. The follow state and distance are saved and persist when reloading the world, automatically reconnecting the player when opening the inventory. The follow system takes priority over the whistle, does not interrupt combat, reuses the whistle's mounted movement system, and features progressive speed control, reorientation every 0.5 seconds, and stuck detection. Localization was also added for the button, dialog, and unavailable state, using the same green/brown color scheme as the farmer button, along with protection against opening the dialog multiple times."
     ]
   },
@@ -2053,7 +2119,16 @@
     "1": "Failed to spawn bandit, check game log."
   },
   "SubsystemBanditInvasion": {
-    "0": "The Cartel Leader has arrived!\nPrepare for the final battle!"
+    "0": "The Cartel Leader has arrived!",
+    "1": "Prepare for the final battle!",
+    "2": "{0} gives the order to attack!",
+    "3": "{0} falls back behind her bandits!",
+    "4": "{0} is no longer backing down!",
+    "5": "You survived her bandits. Their leader wants to meet you face to face. Use the letter when you're ready, before nightfall.",
+    "6": "{0} is retreating! She'll return when you summon her with the letter.",
+    "7": "{0} has fallen! The war against the Cartel is over.",
+    "8": "Not at night. She wants to see you face to face. Summon her with the letter during the day.",
+    "9": "There's no room for a face-to-face fight here. Find an open area and summon her again with the letter."
   },
   "SubsystemCannonBlockBehavior": {
     "0": "Cannon is empty"
