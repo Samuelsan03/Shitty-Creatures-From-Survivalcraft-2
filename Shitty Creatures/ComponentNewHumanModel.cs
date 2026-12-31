@@ -32,6 +32,17 @@ namespace Game
 
 		protected float m_animationTime;
 
+		// Animación exclusiva de LaBandida (jefe final). En el resto
+		// de humanos m_laBandidaBlend queda en 0 y no se aplica nada.
+		private ComponentBanditChaseBehavior m_laBandidaChase;
+		private float m_laBandidaBlend;
+		private float m_laBandidaFaceBlend;
+		private float m_laBandidaCoverBlend;
+		private float m_laBandidaDesperateBlend;
+		private float m_laBandidaLateral;
+		private float m_laBandidaRetreat;
+		private float m_laBandidaBodyPitch;
+		private float m_laBandidaBodyRoll;
 
 		public override void Update(float dt)
 		{
@@ -58,6 +69,8 @@ namespace Game
 			this.m_handAngles2 = Vector2.Lerp(this.m_handAngles2, m_targetHandAngles2, bodySmoothSpeed);
 			this.m_legAngles1 = Vector2.Lerp(this.m_legAngles1, m_targetLegAngles1, bodySmoothSpeed);
 			this.m_legAngles2 = Vector2.Lerp(this.m_legAngles2, m_targetLegAngles2, bodySmoothSpeed);
+
+			UpdateLaBandidaAnimationBlends(dt);
 		}
 
 		public override void Animate()
@@ -200,6 +213,7 @@ namespace Game
 				m_targetHandAngles2 = new Vector2(num6, num7);
 				m_targetLegAngles1 = new Vector2(num3, y2);
 				m_targetLegAngles2 = new Vector2(x2, y3);
+				ApplyLaBandidaAnimation(ref position, ref vector, componentMount);
 
 				float crouchFactor = this.m_componentCreature.ComponentBody.CrouchFactor;
 				if (crouchFactor > 0.95f)
@@ -219,7 +233,7 @@ namespace Game
 				Vector3 position3 = new Vector3(0f, MathUtils.Lerp(0f, 6f, f), MathUtils.Lerp(0f, 25f, f));
 				Vector3 scale = new Vector3(1f, 1f, MathUtils.Lerp(1f, 0.6f, f));
 
-				this.SetBoneTransform(this.m_bodyBone.Index, new Matrix?(Matrix.CreateRotationY(vector.X) * Matrix.CreateTranslation(position2)));
+				this.SetBoneTransform(this.m_bodyBone.Index, new Matrix?(Matrix.CreateRotationY(vector.X) * Matrix.CreateRotationX(m_laBandidaBodyPitch) * Matrix.CreateRotationZ(m_laBandidaBodyRoll) * Matrix.CreateTranslation(position2)));
 				this.SetBoneTransform(this.m_headBone.Index, new Matrix?(Matrix.CreateRotationX(this.m_headAngles.Y) * Matrix.CreateRotationZ(0f - this.m_headAngles.X)));
 				this.SetBoneTransform(this.m_hand1Bone.Index, new Matrix?(Matrix.CreateRotationY(this.m_handAngles1.Y) * Matrix.CreateRotationX(this.m_handAngles1.X)));
 				this.SetBoneTransform(this.m_hand2Bone.Index, new Matrix?(Matrix.CreateRotationY(this.m_handAngles2.Y) * Matrix.CreateRotationX(this.m_handAngles2.X)));
@@ -242,9 +256,245 @@ namespace Game
 			this.SetBoneTransform(this.m_leg2Bone.Index, new Matrix?(Matrix.CreateRotationY(this.m_legAngles2.Y * num26) * Matrix.CreateRotationX(this.m_legAngles2.X * num26)));
 		}
 
+		private void UpdateLaBandidaAnimationBlends(float dt)
+		{
+			bool isBoss = m_laBandidaChase != null
+	&& (m_laBandidaChase.IsFinalBoss || Entity?.ValuesDictionary?.DatabaseObject?.Name == "LaBandida")
+	&& this.m_componentCreature != null
+	&& this.m_componentCreature.ComponentHealth.Health > 0f;
+			float faceTarget = isBoss && m_laBandidaChase.IsLaBandidaFaceToFace ? 1f : 0f;
+			float coverTarget = isBoss && m_laBandidaChase.LaBandidaCurrentPhase == ComponentBanditChaseBehavior.LaBandidaPhase.SeCubre ? 1f : 0f;
+			float desperateTarget = isBoss && m_laBandidaChase.LaBandidaCurrentPhase == ComponentBanditChaseBehavior.LaBandidaPhase.SinSalida ? 1f : 0f;
+			float lateralTarget = isBoss ? m_laBandidaChase.LaBandidaTacticalLateral : 0f;
+			float retreatTarget = isBoss ? m_laBandidaChase.LaBandidaTacticalRetreat : 0f;
+
+			m_laBandidaBlend = MathUtils.Lerp(m_laBandidaBlend, isBoss ? 1f : 0f, MathUtils.Min(dt * 5f, 1f));
+			m_laBandidaFaceBlend = MathUtils.Lerp(m_laBandidaFaceBlend, faceTarget, MathUtils.Min(dt * 6f, 1f));
+			m_laBandidaCoverBlend = MathUtils.Lerp(m_laBandidaCoverBlend, coverTarget, MathUtils.Min(dt * 2.5f, 1f));
+			m_laBandidaDesperateBlend = MathUtils.Lerp(m_laBandidaDesperateBlend, desperateTarget, MathUtils.Min(dt * 2.5f, 1f));
+			m_laBandidaLateral = MathUtils.Lerp(m_laBandidaLateral, lateralTarget, MathUtils.Min(dt * 5f, 1f));
+			m_laBandidaRetreat = MathUtils.Lerp(m_laBandidaRetreat, retreatTarget, MathUtils.Min(dt * 5f, 1f));
+		}
+
+
+		private void ApplyLaBandidaAnimation(ref Vector3 position, ref Vector3 rotation, ComponentMount componentMount)
+		{
+			m_laBandidaBodyPitch = 0f;
+			m_laBandidaBodyRoll = 0f;
+
+			if (m_laBandidaBlend <= 0.001f || componentMount != null ||
+				this.m_componentCreature.ComponentLocomotion.IsCreativeFlyEnabled)
+			{
+				return;
+			}
+
+			float blend = m_laBandidaBlend;
+			float face = m_laBandidaFaceBlend * blend;
+			float cover = m_laBandidaCoverBlend * blend;
+			float desperate = m_laBandidaDesperateBlend * blend;
+			float lateral = m_laBandidaLateral * blend;
+			float retreat = m_laBandidaRetreat * blend;
+			float aim = MathUtils.Clamp(m_aimIntensity, 0f, 1f);
+
+			float handScale = 1f - MathUtils.Clamp(this.m_punchFactor, 0f, 1f) * 0.7f;
+
+			float breath = MathF.Sin(
+				m_animationTime * (1.6f + cover * 0.6f + desperate * 1.8f - face * 0.4f));
+
+			float tremble = MathF.Sin(m_animationTime * 27f) * 0.008f * desperate;
+
+			// Adaptación al desplazamiento real.
+			float slipSpeed = this.m_componentCreature.ComponentLocomotion.SlipSpeed
+				?? (this.m_componentCreature.ComponentBody.Velocity.XZ
+				- this.m_componentCreature.ComponentBody.StandingOnVelocity.XZ).Length();
+
+			float walkAmount = MathUtils.Clamp((slipSpeed - 0.5f) / 1.5f, 0f, 1f);
+			float stationary = 1f - walkAmount;
+
+			handScale *= 1f - walkAmount * 0.7f;
+
+			// Postura base: erguida, guardia y piernas abiertas.
+			m_laBandidaBodyPitch += 0.03f * blend;
+
+			position.Y += breath * 0.008f * blend * (1f + face * 0.5f);
+
+			m_targetHeadAngles.Y += (breath * 0.015f - 0.03f) * blend;
+
+			// Guardia base: no interfiere con el apuntado.
+			m_targetHandAngles1.X +=
+				(0.15f + breath * 0.03f) * blend * handScale * (1f - aim);
+
+			m_targetHandAngles1.Y +=
+				0.08f * blend * handScale * (1f - aim);
+
+			m_targetHandAngles2.X +=
+				breath * 0.03f * blend * (1f - aim) * handScale;
+
+			m_targetHandAngles2.Y -=
+				0.08f * blend * (1f - aim) * handScale;
+
+			m_targetLegAngles1.Y += 0.08f * blend * stationary;
+			m_targetLegAngles2.Y -= 0.08f * blend * stationary;
+
+			// Cara a cara: quieta, de tres cuartos, brazos cruzados si no apunta.
+			if (face > 0.001f)
+			{
+				float crossed = face * (1f - aim) * handScale;
+
+				m_laBandidaBodyPitch -= 0.07f * face;
+
+				rotation.X += 0.12f * face;
+
+				m_targetHeadAngles.X += 0.12f * face;
+				m_targetHeadAngles.Y += 0.11f * face;
+
+				m_targetHandAngles1.X += 0.55f * crossed;
+				m_targetHandAngles1.Y -= 0.63f * crossed;
+
+				m_targetHandAngles2.X += 0.35f * crossed;
+				m_targetHandAngles2.Y += 0.43f * crossed;
+
+				m_targetLegAngles1.X += 0.06f * face * stationary;
+				m_targetLegAngles2.X -= 0.06f * face * stationary;
+
+				m_targetLegAngles1.Y += 0.08f * face * stationary;
+				m_targetLegAngles2.Y -= 0.08f * face * stationary;
+			}
+
+			// SeCubre: encogida, barbilla baja, antebrazo de guardia.
+			if (cover > 0.001f)
+			{
+				m_laBandidaBodyPitch += 0.16f * cover * (1f - walkAmount * 0.5f);
+
+				position.Y -= 0.07f * cover * stationary;
+
+				m_targetHeadAngles.Y += 0.14f * cover;
+
+				m_targetHandAngles1.X +=
+					0.60f * cover * (1f - aim * 0.6f) * handScale;
+
+				m_targetHandAngles1.Y -=
+					0.35f * cover * handScale;
+
+				m_targetHandAngles2.X +=
+					0.45f * cover * (1f - aim) * handScale;
+
+				m_targetHandAngles2.Y +=
+					0.25f * cover * (1f - aim) * handScale;
+
+				m_targetLegAngles1.X += 0.18f * cover * stationary;
+				m_targetLegAngles2.X -= 0.14f * cover * stationary;
+
+				m_targetLegAngles1.Y += 0.06f * cover * stationary;
+				m_targetLegAngles2.Y -= 0.06f * cover * stationary;
+			}
+
+			// SinSalida: inclinada adelante, tensa, respiración rápida.
+			if (desperate > 0.001f)
+			{
+				m_laBandidaBodyPitch += 0.12f * desperate * (1f - walkAmount * 0.5f);
+
+				position.Y -= 0.03f * desperate;
+
+				m_targetHeadAngles.Y += 0.06f * desperate + tremble;
+
+				m_targetHandAngles1.X +=
+					(0.35f + tremble) * desperate * (1f - aim * 0.5f) * handScale;
+
+				m_targetHandAngles1.Y +=
+					0.15f * desperate * handScale;
+
+				m_targetHandAngles2.X +=
+					0.25f * desperate * (1f - aim) * handScale;
+
+				m_targetLegAngles1.Y += 0.04f * desperate * stationary;
+				m_targetLegAngles2.Y -= 0.04f * desperate * stationary;
+			}
+
+			// Desplazamiento táctico lateral: inclinación hacia el paso.
+			if (MathF.Abs(lateral) > 0.001f)
+			{
+				m_laBandidaBodyRoll += lateral * 0.05f;
+
+				position.Y -= MathF.Abs(lateral) * 0.02f;
+
+				m_targetHandAngles1.Y += lateral * 0.12f * handScale;
+			}
+
+			// Retroceso táctico: mano al frente sin perder de vista al objetivo.
+			if (retreat > 0.001f)
+			{
+				m_laBandidaBodyPitch -= retreat * 0.08f;
+
+				m_targetHeadAngles.Y -= retreat * 0.05f;
+
+				m_targetHandAngles1.X +=
+					retreat * 0.30f * (1f - aim * 0.5f) * handScale;
+
+				m_targetLegAngles1.X -= retreat * 0.12f * stationary;
+				m_targetLegAngles2.X += retreat * 0.12f * stationary;
+
+				position.Y -= retreat * 0.02f;
+			}
+
+			// Gestos exclusivos de LaBandida.
+			ApplyLaBandidaGesture(blend, handScale, ref position);
+		}
+
+		private void ApplyLaBandidaGesture(float blend, float handScale, ref Vector3 position)
+		{
+			if (m_laBandidaChase == null)
+			{
+				return;
+			}
+			float phase = m_laBandidaChase.LaBandidaGesturePhase;
+			if (phase <= 0f)
+			{
+				return;
+			}
+			float envelope = MathF.Sin(MathF.PI * phase)
+	* blend
+	* (1f - MathUtils.Clamp(this.m_punchFactor, 0f, 1f));
+			switch (m_laBandidaChase.LaBandidaCurrentGesture)
+			{
+				case ComponentBanditChaseBehavior.LaBandidaGesture.Ordenar:
+					// Señala con la mano libre; la del arma no se toca.
+					m_targetHandAngles1.X = MathUtils.Lerp(m_targetHandAngles1.X, 1.9f, envelope * 0.85f);
+					m_targetHandAngles1.Y = MathUtils.Lerp(m_targetHandAngles1.Y, -0.2f, envelope * 0.85f);
+					m_targetHeadAngles.Y -= envelope * 0.05f;
+					m_laBandidaBodyPitch += envelope * 0.05f;
+					position.Y += envelope * 0.02f;
+					break;
+				case ComponentBanditChaseBehavior.LaBandidaGesture.CambioFase:
+					if (m_laBandidaChase.LaBandidaCurrentPhase == ComponentBanditChaseBehavior.LaBandidaPhase.SinSalida)
+					{
+						m_targetHandAngles1.X = MathUtils.Lerp(m_targetHandAngles1.X, 1.7f, envelope * 0.7f);
+						m_targetHeadAngles.Y -= envelope * 0.08f;
+						m_laBandidaBodyPitch += envelope * 0.14f;
+						position.Y += envelope * 0.04f;
+					}
+					else
+					{
+						m_targetHandAngles1.X = MathUtils.Lerp(m_targetHandAngles1.X, 0.9f, envelope * 0.7f);
+						m_targetHeadAngles.Y += envelope * 0.16f;
+						m_laBandidaBodyPitch += envelope * 0.18f;
+						position.Y -= envelope * 0.06f;
+					}
+					m_targetLegAngles1.Y += envelope * 0.06f;
+					m_targetLegAngles2.Y -= envelope * 0.06f;
+					break;
+				case ComponentBanditChaseBehavior.LaBandidaGesture.Liberada:
+					m_targetHandAngles1.X = MathUtils.Lerp(m_targetHandAngles1.X, 1.4f, envelope * 0.8f);
+					m_targetHeadAngles.Y += envelope * 0.05f;
+					m_laBandidaBodyPitch += envelope * 0.10f;
+					break;
+			}
+		}
+
 		public override void Load(ValuesDictionary valuesDictionary, IdToEntityMap idToEntityMap)
 		{
 			base.Load(valuesDictionary, idToEntityMap);
+			m_laBandidaChase = Entity.FindComponent<ComponentBanditChaseBehavior>();
 
 			if (valuesDictionary.ContainsKey("SmoothFactor"))
 				m_smoothFactor = valuesDictionary.GetValue<float>("SmoothFactor");
