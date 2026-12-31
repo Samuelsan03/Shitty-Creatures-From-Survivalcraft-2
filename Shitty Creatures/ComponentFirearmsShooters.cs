@@ -10,9 +10,9 @@ namespace Game
 	{
 		public enum ShooterStatus
 		{
-			Loaded,
+			Healed,
 			Reloading,
-			Healed
+			Loaded
 		}
 
 		public enum FirearmType
@@ -616,7 +616,7 @@ namespace Game
 							{
 								Vector3 pos = m_componentCreature.ComponentCreatureModel.EyePosition + new Vector3(0f, 0.2f, 0f);
 								Vector3 vel = new Vector3(0f, 0.5f, 0f);
-								string text = LanguageControl.Get("ComponentFirearmsShooters", 2);
+								string text = LanguageControl.Get("ComponentFirearmsShooters", (int)ShooterStatus.Loaded);
 								ReloadStatusParticleSystem ps = new ReloadStatusParticleSystem(pos, vel, text);
 								m_subsystemParticles.AddParticleSystem(ps, false);
 								TransitionToStatus(ShooterStatus.Loaded);
@@ -651,7 +651,7 @@ namespace Game
 						{
 							Vector3 feetPos = m_componentCreature.ComponentBody.Position;
 							Vector3 velocity = new Vector3(0f, 0.5f, 0f);
-							string healText = LanguageControl.Get("ComponentFirearmsShooters", 0);
+							string healText = LanguageControl.Get("ComponentFirearmsShooters", (int)ShooterStatus.Healed);
 							HealTextParticleSystem particleSystem = new HealTextParticleSystem(feetPos, velocity, healText);
 							m_subsystemParticles.AddParticleSystem(particleSystem, false);
 							TransitionToStatus(ShooterStatus.Healed);
@@ -1239,7 +1239,7 @@ namespace Game
 					{
 						Vector3 pos = m_componentCreature.ComponentCreatureModel.EyePosition + new Vector3(0f, 0.2f, 0f);
 						Vector3 vel = new Vector3(0f, 0.5f, 0f);
-						string text = LanguageControl.Get("ComponentFirearmsShooters", 1);
+						string text = LanguageControl.Get("ComponentFirearmsShooters", (int)ShooterStatus.Reloading);
 						ReloadStatusParticleSystem ps = new ReloadStatusParticleSystem(pos, vel, text);
 						m_subsystemParticles.AddParticleSystem(ps, false);
 						TransitionToStatus(ShooterStatus.Reloading);
