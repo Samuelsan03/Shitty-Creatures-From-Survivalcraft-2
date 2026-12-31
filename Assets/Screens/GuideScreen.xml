@@ -1,6 +1,6 @@
 <Screen xmlns="runtime-namespace:Game">
 
-  <RectangleWidget FillColor="18, 8, 32" OutlineColor="0, 0, 0, 0" />
+  <RectangleWidget FillColor="14, 6, 26" OutlineColor="0, 0, 0, 0" />
 
   <StackPanelWidget Direction="Horizontal">
 
@@ -8,19 +8,25 @@
       <LabelWidget Name="TopBar.Label" Text="[GuideScreen:1]" />
     </CanvasWidget>
 
-    <CanvasWidget Size="240, Infinity" Margin="10, 10">
-      <BevelledRectangleWidget Name="GuideListBackground" />
-      <ListPanelWidget Name="GuideList" Direction="Vertical" Margin="3, 3" ItemSize="56" SelectionColor="128, 0, 255, 90" />
-    </CanvasWidget>
+    <StackPanelWidget Direction="Vertical">
 
-    <CanvasWidget Size="Infinity, Infinity" Margin="10, 10">
-      <BevelledRectangleWidget Name="GuideBackground" />
-      <ScrollPanelWidget Name="ScrollPanel" Direction="Vertical" Margin="3, 3" ClampToBounds="true">
-        <CanvasWidget HorizontalAlignment="Center" VerticalAlignment="Near">
-          <StackPanelWidget Name="GuideInfoPanel" Direction="Vertical" HorizontalAlignment="Center" Margin="10, 10" />
-        </CanvasWidget>
-      </ScrollPanelWidget>
-    </CanvasWidget>
+      <CanvasWidget Size="Infinity, Infinity" Margin="14, 14">
+        <BevelledRectangleWidget Name="GuideBackground" />
+        <ScrollPanelWidget Name="ScrollPanel" Direction="Vertical" Margin="4, 4" ClampToBounds="true">
+          <CanvasWidget HorizontalAlignment="Center" VerticalAlignment="Near">
+            <StackPanelWidget Name="GuideInfoPanel" Direction="Vertical" HorizontalAlignment="Center" Margin="28, 22" />
+          </CanvasWidget>
+        </ScrollPanelWidget>
+      </CanvasWidget>
+
+      <CanvasWidget Size="Infinity, 140" Margin="14, 0">
+        <BevelledRectangleWidget Name="ChapterBarBackground" />
+        <StackPanelWidget Name="ChapterBar" Direction="Vertical" Margin="10, 10" />
+      </CanvasWidget>
+
+      <CanvasWidget Size="0, 14" />
+
+    </StackPanelWidget>
 
   </StackPanelWidget>
 
