@@ -120,8 +120,33 @@ namespace Game
 			m_importanceLevel = 0f;
 		}
 
+		public void BeginFaceToFace(ComponentCreature target)
+		{
+			Suppressed = true;
+			m_target = target;
+			m_range = 999f;
+			m_chaseTime = 999f;
+			m_isPersistent = true;
+			m_importanceLevel = ImportanceLevelPersistent;
+		}
+
+		public void EndFaceToFace()
+		{
+			Suppressed = false;
+			if (m_target != null)
+			{
+				Attack(m_target, 999f, 999f, true);
+			}
+		}
+
 		public virtual void Update(float dt)
 		{
+			if (Suppressed && IsFinalBoss && m_target != null)
+			{
+				m_importanceLevel = ImportanceLevelPersistent;
+				m_componentCreature.ComponentCreatureModel.LookAtOrder = new Vector3?(m_target.ComponentCreatureModel.EyePosition);
+				return;
+			}
 			if (Suppressed)
 			{
 				StopAttack();
@@ -555,6 +580,10 @@ namespace Game
 				{
 					player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get("SubsystemBanditInvasion", 3), m_componentCreature.DisplayName), new Color(255, 200, 0), false, true);
 				}
+				if (m_subsystemBanditInvasion != null)
+				{
+					m_subsystemBanditInvasion.SpawnFaceToFaceReinforcements();
+				}
 				OrderNearbyBandits();
 				SetTacticalDestination(0f, 12f, 4f);
 				m_tacticalCooldown = 4f;
@@ -565,6 +594,10 @@ namespace Game
 				if (player != null)
 				{
 					player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get("SubsystemBanditInvasion", 4), m_componentCreature.DisplayName), new Color(255, 50, 50), false, true);
+				}
+				if (m_subsystemBanditInvasion != null)
+				{
+					m_subsystemBanditInvasion.SpawnFaceToFaceReinforcements();
 				}
 				OrderNearbyBandits();
 				SetTacticalDestination(6f, 0f, 2f);
