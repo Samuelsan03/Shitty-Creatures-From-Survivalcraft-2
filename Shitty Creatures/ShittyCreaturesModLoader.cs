@@ -223,6 +223,13 @@ namespace Game
 				skip = aimep3.AnimateMechanics();
 				return;
 			}
+			ComponentBanditChaseBehavior banditChase = humanModel.Entity.FindComponent<ComponentBanditChaseBehavior>();
+			if (banditChase != null && (banditChase.IsFinalBoss || humanModel.Entity.ValuesDictionary?.DatabaseObject?.Name == "LaBandida"))
+			{
+				banditChase.m_humanModel = humanModel;
+				skip = banditChase.AnimateMechanics();
+				return;
+			}
 			ComponentWalterMamadisimoBehavior walter = humanModel.Entity.FindComponent<ComponentWalterMamadisimoBehavior>();
 			if (walter == null)
 			{
@@ -736,6 +743,36 @@ namespace Game
 		// ---------------------------------------------------------------------------------
 		public override void OnMainMenuScreenCreated(MainMenuScreen mainMenuScreen, StackPanelWidget leftBottomBar, StackPanelWidget rightBottomBar)
 		{
+
+			// ===== BOTON GUIA DEL JUGADOR (morado) =====
+			if (rightBottomBar.Children.Find<BevelledButtonWidget>("GuideButton", false) == null)
+			{
+				BevelledButtonWidget guideButton = new BevelledButtonWidget
+				{
+					Name = "GuideButton",
+					Size = new Vector2(60f, 60f),
+					BevelColor = new Color(128, 0, 255),
+					CenterColor = new Color(128, 0, 255)
+				};
+
+				RectangleWidget iconGuide = new RectangleWidget
+				{
+					Size = new Vector2(28f, 28f),
+					TextureLinearFilter = true,
+					HorizontalAlignment = WidgetAlignment.Center,
+					VerticalAlignment = WidgetAlignment.Center,
+					Subtexture = ContentManager.Get<Subtexture>("Textures/Gui/RatingStar"),
+					OutlineColor = Color.Transparent,
+					FillColor = Color.White,
+					IsVisible = true,
+					TextureAnisotropicFilter = true,
+					BlendState = BlendState.NonPremultiplied
+				};
+				guideButton.Children.Add(iconGuide);
+
+				rightBottomBar.Children.Add(guideButton);
+			}
+
 			// ===== NUEVO BOTÓN BESTIARIO ZOMBI (verde) =====
 			BevelledButtonWidget zombieBestiaryButton = new BevelledButtonWidget
 			{
@@ -974,6 +1011,16 @@ namespace Game
 			MainMenuScreen mainMenu = widget as MainMenuScreen;
 			if (mainMenu != null)
 			{
+
+				// Boton guia del jugador
+				BevelledButtonWidget guideButton = mainMenu.Children.Find<BevelledButtonWidget>("GuideButton", false);
+				if (guideButton != null && guideButton.IsClicked)
+				{
+					if (ScreensManager.FindScreen<GuideScreen>("Guide") == null)
+						ScreensManager.AddScreen("Guide", new GuideScreen());
+					ScreensManager.SwitchScreen("Guide");
+				}
+
 				// Botón de bestiario infectado
 				BevelledButtonWidget zombieButton = mainMenu.Children.Find<BevelledButtonWidget>("ZombieBestiaryButton", false);
 				if (zombieButton != null && zombieButton.IsClicked)
