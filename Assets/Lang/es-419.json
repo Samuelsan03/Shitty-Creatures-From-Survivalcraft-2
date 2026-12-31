@@ -1411,13 +1411,14 @@
       "Title": "CONTRATAR MERCENARIO"
     },
     "LetterWarDialog": {
-      "AcceptBeforeGreenNightMessage": "Aceptaste la guerra justo antes de que caiga la Noche Verde. Infectados y narcos te van a dar por todos lados al mismo tiempo. Esta noche no vas a dormir, vas a rezar. ¡Disfruta el infierno, desgraciado!",
-      "AcceptButton": "ACEPTAR",
-      "AcceptMessage": "Has aceptado la guerra, pendejo. El Cartel te va a triturar al amanecer. Ya firmaste tu sentencia.",
-      "Message": "De parte del Cartel de Los Bandidos:\nTras terminar la noche verde nos demostraste que al menos\npudiste sobrevivir a las noches verdes, desde las faciles\nhasta las mas dificiles.\nSin embargo, queremos declararte la guerra como un nuevo\nreto. Queremos saber si eres capaz de otra vez sobrevivir.\nSi aceptas, manana al amanecer te vamos a dar en la madre.\nPero si logras ganarnos la guerra, te dejaremos en paz\npara siempre. Ni un solo plomazo mas.\nSi rechazas, podras volver a leer la carta por ahora.\nPero todos sabran que eres un pinche cobarde que se esconde\nantes de luchar de verdad.\nEl Cartel no perdona. Elige con cuidado, por tu puta madre.\nFirma: El Consejo de Bandidos",
-      "RejectButton": "RECHAZAR",
-      "RejectMessage": "Rechazaste el desafio, cobarde. La carta seguira aqui, pero no creas que te olvidamos. El Cartel siempre vuelve.",
-      "Title": "CARTA DE GUERRA"
+       "AcceptBeforeGreenNightMessage": "Aceptaste la guerra justo antes de que caiga la Noche Verde. Los infectados y los narcos te atacarán al mismo tiempo desde todos los flancos. Esta noche no vas a dormir, vas a rezar. ¡Disfruta del infierno, maldito bastardo!",
+       "AcceptButton": "ACEPTAR",
+       "AcceptMessage": "Aceptaste la guerra, idiota. El Cártel te aplastará al amanecer. Ya firmaste tu propia sentencia de muerte.",
+       "FaceToFaceMessage": "Mis bandidos no pudieron acabar contigo. Así que ahora iré personalmente a por ti. Acepta y resolveremos esto cara a cara. A plena luz del día. Quiero ver tu cara cuando caigas.",
+       "Message": "Del Cártel de Los Bandidos (Cartel de Los Bandidos): Después de sobrevivir a la Noche Verde, has demostrado que eres capaz de superar las Noches Verdes, desde la más fácil hasta la más difícil. Sin embargo, queremos declararte la guerra como un nuevo desafío. Queremos descubrir si puedes sobrevivir una vez más. Si aceptas, mañana al amanecer te daremos una paliza de muerte. Pero si consigues ganar la guerra contra nosotros, te dejaremos en paz para siempre. No volveremos a dispararte ni una sola bala. Si te niegas, por ahora podrás seguir leyendo esta carta. Pero todos sabrán que eres un maldito cobarde que se esconde ante una pelea de verdad. El Cártel nunca perdona. Elige con cuidado, por tu propio maldito bien. Firmado: El Cártel de Los Bandidos.",
+       "RejectButton": "RECHAZAR",
+       "RejectMessage": "Rechazaste el desafío, cobarde. La carta se quedará aquí, pero no creas que nos hemos olvidado de ti. El Cártel siempre regresa.",
+       "Title": "CARTA DE GUERRA"
     },
     "PirateTraderWidget": {
       "Inventory": "Inventario",
@@ -1809,6 +1810,36 @@
     "7": "Cancelar fiesta",
     "8": "Activa al menos una opción para empezar la fiesta"
   },
+  "FirearmWidget": {
+    "0": "Munición: {0}",
+    "1": "Cargadas: {0} / {1}",
+    "2": "Estado: {0}",
+    "3": "Tipo: {0}",
+    "4": "Potencia: {0}",
+    "5": "Cadencia: {0}/min",
+    "6": "Velocidad: {0}",
+  "FirearmType": [
+     "Manual",
+     "Cerrojo",
+     "Palanca",
+     "Bombeo",
+     "Doble cañón",
+     "Revólver",
+     "Semiautomática",
+     "Ráfaga",
+     "Automática"
+  ],
+  "AmmoState": [
+     "Vacía",
+     "Cargada",
+     "Carga completa"
+  ],
+  "AmmoStateInstructions": [
+      "Arrastra la munición aquí",
+      "Arrastra la munición para completar",
+      "Carga completa"
+    ]
+  },
   "GreenNightSky": {
     "GreenMoonBegins": "¡La Noche Verde ha comenzado!",
     "GreenMoonEnds": "¡La Noche Verde ha terminado!"
@@ -1820,6 +1851,41 @@
     "4": "¿Realmente quieres continuar o prefieres vivir para contarlo?",
     "5": "Continuar",
     "6": "Cancelar"
+  },
+  "GuideScreen": {
+    "1": "Guia del jugador",
+    "2": "Las Tumbas Moradas",
+    "3": "Las Tumbas Moradas son otra dimension: un mundo de marmol, arcilla y basalto morado, lleno de lapidas y con su propia faccion esperandote adentro. No se entra muriendo. Se entra construyendo el portal, y se vuelve por el mismo portal cuando quieras.",
+    "4": "Como hacer el portal",
+    "5": "Primero el marco: un cuadrado de marmol de 5x5, hueco por dentro, con 4 lapidas normales encima del marco, una en cada punto cardinal: norte, sur, este y oeste.",
+    "6": "El marco de marmol con las 4 lapidas",
+    "7": "Despues el centro: rellena el hueco de 3x3 con bloques cubo pintables y pintalos de morado con la cubeta de pintura morada. Al completarse el ritual, el centro se convierte en un charco morado.",
+    "8": "El charco morado ya abierto",
+    "9": "Metete al charco y dejate hundir: asi cruzas. El portal funciona en los dos sentidos, no se gasta, y las criaturas y los objetos tirados tambien pueden cruzar si caen al charco. Al llegar apareces junto al portal del otro lado, en la superficie.",
+    "10": "Las zonas",
+    "11": "El suelo te dice en que zona estas. Ademas, cada zona tiene sus minions, versiones debilitadas del jefe de la zona que aparecen cerca de ti.",
+    "12": "Marmol: la zona de entrada, donde aparece el portal. Ahi manda {0}.",
+    "13": "Zona de marmol",
+    "14": "Arcilla: el cementerio. Ahi manda {0}.",
+    "15": "Zona de arcilla",
+    "16": "Basalto: la zona dura. Ahi manda {0}.",
+    "17": "Zona de basalto",
+    "18": "La hora del susurro",
+    "19": "Cada 5 a 7 minutos llega la hora del susurro: un minuto de oscuridad y niebla cerrada, con aura morada alrededor tuyo. Fuera del evento queda una niebla suave permanente. Si no ves nada, no es tu pantalla: es el susurro.",
+    "20": "Las lapidas",
+    "21": "Romper lapidas dentro de las Tumbas Moradas tiene consecuencias: puede salir un epitafio, un drop, una emboscada o una marca. Es una sola vez por lapida, asi que poner y romper lapidas no farmea nada.",
+    "22": "Los sellos",
+    "23": "Cada jefe guarda el sello de su zona. Para romperlo hay que matar al jefe dentro de su propia zona: {0} en el marmol, {1} en la arcilla y {2} en el basalto. Matarlo fuera de su zona no cuenta. Son 3 sellos en total.",
+    "24": "El altar final",
+    "25": "En la zona de basalto hay un altar: una plataforma de 3x3 de basalto morado rodeada de piso morado.",
+    "26": "El altar sin lapidas",
+    "27": "Con los 3 sellos rotos, pon 4 lapidas en los puntos cardinales sobre el piso morado que rodea la plataforma. El altar consume los sellos y las lapidas, e invoca a {0} encima de la plataforma. Para repetirlo hay que romper los sellos otra vez.",
+    "28": "El altar con las 4 lapidas puestas",
+    "29": "Morir y dormir",
+    "30": "Tu spawn es de cada mundo y cruzar el portal no lo cambia.",
+    "31": "Si mueres en las Tumbas Moradas sin haber dormido ahi, las tumbas te expulsan: regresas muerto a tu spawn del mundo original y reapareces como siempre.",
+    "32": "Si duermes en una cama dentro de las Tumbas Moradas, ese pasa a ser tu spawn ahi: al morir reapareces en esa cama y ya no te expulsan.",
+    "33": "En modo Cruel no hay expulsion ni regreso: morir es morir."
   },
   "InfectedSpawnEggBlock": [
     "Huevo de Infectado Común",
@@ -1950,7 +2016,7 @@
       "• Se mejoró y amplió el comportamiento de los granjeros, incorporando un sistema de tareas prioritarias para cosechar cultivos maduros, eliminar plantas muertas, silvestres o improductivas, recuperar terrenos pisoteados, arar y sembrar automáticamente. Se añadió la aplicación opcional de fertilizante (salitre) antes de plantar, rotación entre distintos tipos de semillas, recolección automática de objetos y experiencia de cosecha, y conversión automática de productos recolectados en semillas mediante recetas equivalentes a las de la mesa de crafteo. También se mejoró la persistencia del comportamiento para evitar interrupciones entre tareas, la gestión de herramientas y ranuras del inventario, la recuperación ante bloqueos de navegación, la exclusión temporal de celdas problemáticas y el patrullaje dentro del área de cultivo asignada. Además, ahora los granjeros pueden recolectar plantas silvestres, como pasto alto y flores, incluso cuando no disponen de herramientas de agricultura.",
       "• Se migró el sistema de configuración de Shitty Creatures al administrador nativo ModSettingsManager de Survivalcraft 2. Los ajustes del mod dejaron de depender del menú de configuración de la pantalla principal y de un archivo JSON independiente, pasando a integrarse directamente en la sección Ajustes → Ajustes de mods → Shitty Creatures, mediante las definiciones de Settings en modinfo.json. Se incorporó un sistema de sincronización entre los valores nativos y las propiedades internas del mod, permitiendo cargar la configuración al iniciar, detectar y aplicar cambios en tiempo real mediante OnModSettingChanged y mantener la compatibilidad con el código existente. También se centralizó la persistencia de los valores en el sistema de almacenamiento del juego, eliminando la necesidad de gestionar archivos de configuración propios.",
       "• Se rediseñó por completo la interfaz del bestiario de infectados y bandidos, dejando atrás la presentación genérica basada en el bestiario original de Survivalcraft 2. Se incorporó una interfaz personalizada con categorías diferenciadas, filtros para mostrar todas las criaturas, infectados o bandidos, clasificación visual por colores y un sistema de evaluación de peligrosidad con cinco niveles. También se añadió la visualización de estadísticas dinámicas según el nivel de dificultad seleccionado, incluyendo resistencia, ataque, velocidad y altura de salto, además de indicadores de características especiales, identificación de jefes y una sección detallada de botín con cantidades y probabilidades de obtención. Se incorporó una ventana de ayuda que explica los niveles de amenaza y las características de los jefes, junto con navegación individual entre criaturas, modelos 3D con rotación automática y una presentación diferenciada para cada categoría. Todo el contenido textual se integró con el sistema de localización del juego.",
-      "• Se rediseñó y optimizó por completo el sistema de armas de fuego, mejorando tanto su funcionamiento como el equilibrio general del daño. Se implementó un nuevo sistema de cálculo de daño desde cero, eliminando la dependencia de los valores predefinidos de NuevaBala (1, 2, 3, 4, 5 y 6) definidos en los archivos C#, ya que su comportamiento anterior provocaba daños excesivos y situaciones de combate poco equilibradas. Ahora cada una de las 25 armas tiene su propio poder de proyectil según su calibre y energía real, con las escopetas calculando el daño por perdigón, y también se reajustaron las cadencias, velocidades de proyectil y tiempos de funcionamiento tomando como referencia las armas de fuego reales. Se agregó un sistema de puntero personalizado al centro de la pantalla, con puntero propio para las armas y otro más grande para el francotirador, reemplazando la mira original del mosquete: el disparo ahora sale recto hacia donde apunta el puntero, sin el temblor, la subida ni la dispersión que desviaban las balas, conservando solo la dispersión de perdigones en las escopetas centrada en el puntero, el puntero se oculta al soltar el apuntado o cambiar de arma, y en celular ya se puede mover la mirada mientras se apunta. Asimismo, se mejoró la integración con la IA de las criaturas cuando estas disponen de armas de fuego en su inventario: la IA de criaturas, la IA defensiva y la IA zombi ahora llevan su propia copia independiente de las definiciones de las 25 armas sin depender de ComponentFirearmsShooters, detectan y equipan el arma desde el inventario y solo ordenan apuntar, disparar o cancelar mediante ComponentMiner.Aim, dejando que el subsistema de cada arma se encargue del disparo, el sonido, las partículas y el consumo de munición, con tiempos de apuntado y recarga según el tipo de arma, disparo al soltar en el francotirador, la Izh43 y el revólver, arranque progresivo en la Minigun, mayor distancia de disparo para el francotirador, cambio a combate cuerpo a cuerpo cuando el objetivo está demasiado cerca y sin disparar contra aliados de su misma manada, centralizando la lógica de funcionamiento y mejorando la sincronización entre las armas, sus usuarios y la IA de las criaturas.",
+      "• Se rediseñó y optimizó por completo el sistema de armas de fuego, mejorando tanto su funcionamiento como el equilibrio general del daño. Se implementó un nuevo sistema de cálculo de daño desde cero, eliminando la dependencia de los valores predefinidos de NuevaBala (1, 2, 3, 4, 5 y 6) definidos en los archivos C#, ya que su comportamiento anterior provocaba daños excesivos y situaciones de combate poco equilibradas. Ahora cada una de las 25 armas tiene su propio poder de proyectil según su calibre y energía real, con las escopetas calculando el daño por perdigón, y también se reajustaron las cadencias, velocidades de proyectil y tiempos de funcionamiento tomando como referencia las armas de fuego reales. Se agregó un sistema de puntero personalizado al centro de la pantalla, con puntero propio para las armas y otro más grande para el francotirador, reemplazando la mira original del mosquete: el disparo ahora sale recto hacia donde apunta el puntero, sin el temblor, la subida ni la dispersión que desviaban las balas, conservando solo la dispersión de perdigones en las escopetas centrada en el puntero, el puntero se oculta al soltar el apuntado o cambiar de arma, y en celular ya se puede mover la mirada mientras se apunta. Asimismo, se mejoró la integración con la IA de las criaturas cuando estas disponen de armas de fuego en su inventario: la IA de criaturas, la IA defensiva y la IA zombi ahora llevan su propia copia independiente de las definiciones de las 25 armas sin depender de ComponentFirearmsShooters, detectan y equipan el arma desde el inventario y solo ordenan apuntar, disparar o cancelar mediante ComponentMiner.Aim, dejando que el subsistema de cada arma se encargue del disparo, el sonido, las partículas y el consumo de munición, con tiempos de apuntado y recarga según el tipo de arma, disparo al soltar en el francotirador, la Izh43 y el revólver, arranque progresivo en la Minigun, mayor distancia de disparo para el francotirador, cambio a combate cuerpo a cuerpo cuando el objetivo está demasiado cerca y sin disparar contra aliados de su misma manada, centralizando la lógica de funcionamiento y mejorando la sincronización entre las armas, sus usuarios y la IA de las criaturas. Además, se añadió una interfaz propia para las 25 armas de fuego al editarlas desde el inventario, reemplazando la presentación genérica anterior por un panel personalizado con el nombre del arma, su modelo en un escenario central, la munición que utiliza, la cantidad de balas cargadas frente a su capacidad, el estado de carga vacío, parcial o completo identificado con colores, y sus estadísticas de tipo de funcionamiento, potencia, cadencia y velocidad de proyectil, con la cadencia mostrada como guión en las armas manuales sin intervalo de disparo fijo. Desde el mismo panel se puede recargar arrastrando la munición sobre el arma, con instrucciones que cambian según el estado de carga y actualización inmediata de los valores al recargar, junto con botón para cerrar la interfaz, todo el contenido textual integrado con el sistema de localización del juego.",
       "• Se añadió el sistema de seguimiento directo sin depender del silbato, con un nuevo botón Seguir en el inventario de la criatura que abre un diálogo con botón para activar/desactivar el seguimiento y una barra para ajustar la distancia a la que se queda del jugador entre 2 y 50 metros, con contador en metros y ajuste en vivo mientras está activo. El estado y la distancia se guardan y se conservan al recargar el mundo, reenlazando al jugador al abrir el inventario, el seguimiento tiene prioridad sobre el silbato, no interrumpe el combate, reutiliza el movimiento montado del silbato y usa velocidad progresiva con reorientación cada 0.5 segundos y detección de atasco. También se añadió la localización del botón, del diálogo y del estado no disponible, con el mismo estilo de colores verde/marrón del botón de agricultor y protección contra abrir el diálogo dos veces."
     ]
   },
@@ -2051,7 +2117,16 @@
     "1": "No se pudo generar al bandido. Revisa el registro del juego."
   },
   "SubsystemBanditInvasion": {
-    "0": "¡La líder del Cartel ha llegado!\n ¡Prepárate para la pelea final!"
+    "0": "¡La líder del Cartel ha llegado!",
+    "1": "¡Prepárate para la pelea final!",
+    "2": "¡{0} da la orden de atacar!",
+    "3": "¡{0} se repliega tras sus bandidos!",
+    "4": "¡{0} ya no retrocede!",
+    "5": "Sobreviviste a sus bandidos. Su líder quiere verte cara a cara: usa la carta cuando estés listo, antes de que caiga la noche.",
+    "6": "¡{0} se retira! Volverá cuando la llames con la carta.",
+    "7": "¡{0} ha caído! La guerra contra el Cartel terminó.",
+    "8": "De noche no. Ella quiere verte la cara: llámala con la carta cuando sea de día.",
+    "9": "Aquí no hay sitio para el cara a cara. Busca un lugar abierto y vuelve a llamarla con la carta."
   },
   "SubsystemCannonBlockBehavior": {
     "0": "El cañón está vacío"
