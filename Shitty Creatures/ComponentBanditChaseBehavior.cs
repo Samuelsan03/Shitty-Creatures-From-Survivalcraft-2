@@ -20,7 +20,21 @@ namespace Game
 			CambioFase,
 			Liberada
 		}
-
+		// ===== Animación de LaBandida vía OnAnimateModel (modloader) =====
+		public ComponentHumanModel m_humanModel;
+		private bool m_animInitialized;
+		private LaBandidaPhase m_animLastPhase;
+		private bool m_animWasSuppressed;
+		private float m_animLastOrderTimer;
+		private int m_animGesture; // 0 ninguno, 1 ordenar, 2 cambio de fase, 3 liberada
+		private float m_animGestureTime;
+		private float m_animGestureDuration;
+		private float m_animFaceBlend;
+		private float m_animCoverBlend;
+		private float m_animDesperateBlend;
+		private float m_animLateral;
+		private float m_animRetreat;
+		private float m_animAimBlend;
 		private LaBandidaGesture m_laBandidaGesture;
 		private float m_laBandidaGestureTime;
 		private float m_laBandidaGestureDuration;
@@ -28,11 +42,12 @@ namespace Game
 		private float m_tacticalAwayDistance;
 
 		public LaBandidaPhase LaBandidaCurrentPhase => m_laBandidaPhase;
+		public float LaBandidaTacticalLateral => IsLaBandida && m_tacticalDestination != null ? m_strafeSide * MathUtils.Clamp(m_tacticalLateralDistance / 5f, 0f, 1f) : 0f;
+		private bool IsLaBandida => IsFinalBoss || Entity?.ValuesDictionary?.DatabaseObject?.Name == "LaBandida";
 		public bool IsLaBandidaFaceToFace => IsFinalBoss && Suppressed;
 		public LaBandidaGesture LaBandidaCurrentGesture => m_laBandidaGestureTime > 0f ? m_laBandidaGesture : LaBandidaGesture.Ninguno;
 		public float LaBandidaGesturePhase => m_laBandidaGestureDuration > 0f && m_laBandidaGestureTime > 0f ? 1f - m_laBandidaGestureTime / m_laBandidaGestureDuration : 0f;
-		public float LaBandidaTacticalLateral => IsFinalBoss && m_tacticalDestination != null ? m_strafeSide * MathUtils.Clamp(m_tacticalLateralDistance / 5f, 0f, 1f) : 0f;
-		public float LaBandidaTacticalRetreat => IsFinalBoss && m_tacticalDestination != null ? MathUtils.Clamp(m_tacticalAwayDistance / 10f, 0f, 1f) : 0f;
+		public float LaBandidaTacticalRetreat => IsLaBandida && m_tacticalDestination != null ? MathUtils.Clamp(m_tacticalAwayDistance / 10f, 0f, 1f) : 0f;
 
 		private void StartLaBandidaGesture(LaBandidaGesture gesture, float duration)
 		{
@@ -781,6 +796,306 @@ namespace Game
 			}
 			hitPoint = default(Vector3);
 			return null;
+		}
+
+		private void StartAnimGesture(int gesture, float duration)
+		{
+			m_animGesture = gesture;
+			m_animGestureTime = duration;
+			m_animGestureDuration = duration;
+		}
+
+		private void UpdateLaBandidaAnimState(float dt)
+		{
+			if (!m_animInitialized)
+			{
+				m_animInitialized = true;
+				m_animLastPhase = m_laBandidaPhase;
+				m_animWasSuppressed = Suppressed;
+				m_animLastOrderTimer = m_orderTimer;
+			}
+			else
+			{
+				if (m_laBandidaPhase != m_animLastPhase)
+				{
+					m_animLastPhase = m_laBandidaPhase;
+					StartAnimGesture(2, 1.1f);
+				}
+				else if (m_animWasSuppressed && !Suppressed)
+				{
+					StartAnimGesture(3, 0.7f);
+				}
+				else if (m_orderTimer > m_animLastOrderTimer + 1f && m_animGesture != 2)
+				{
+					// m_orderTimer se resetea al ordenar: ese salto es la orden.
+					StartAnimGesture(1, 0.9f);
+				}
+				m_animWasSuppressed = Suppressed;
+				m_animLastOrderTimer = m_orderTimer;
+			}
+			if (m_animGestureTime > 0f)
+			{
+				m_animGestureTime -= dt;
+				if (m_animGestureTime <= 0f)
+				{
+					m_animGestureTime = 0f;
+					m_animGesture = 0;
+				}
+			}
+
+			float lateralTarget = 0f;
+			float retreatTarget = 0f;
+			if (m_tacticalDestination != null && m_target != null)
+			{
+				Vector3 toTarget = m_target.ComponentBody.Position - m_componentCreature.ComponentBody.Position;
+				toTarget.Y = 0f;
+				if (toTarget.Length() > 0.01f)
+				{
+					toTarget = Vector3.Normalize(toTarget);
+					Vector3 side = new Vector3(-toTarget.Z, 0f, toTarget.X);
+					Vector3 offset = m_tacticalDestination.Value - m_componentCreature.ComponentBody.Position;
+					offset.Y = 0f;
+					lateralTarget = MathUtils.Clamp(Vector3.Dot(offset, side) / 5f, -1f, 1f);
+					retreatTarget = MathUtils.Clamp(-Vector3.Dot(offset, toTarget) / 10f, 0f, 1f);
+				}
+			}
+
+			m_animFaceBlend = MathUtils.Lerp(m_animFaceBlend, Suppressed && m_target != null ? 1f : 0f, MathUtils.Min(dt * 6f, 1f));
+			m_animCoverBlend = MathUtils.Lerp(m_animCoverBlend, m_laBandidaPhase == LaBandidaPhase.SeCubre ? 1f : 0f, MathUtils.Min(dt * 2.5f, 1f));
+			m_animDesperateBlend = MathUtils.Lerp(m_animDesperateBlend, m_laBandidaPhase == LaBandidaPhase.SinSalida ? 1f : 0f, MathUtils.Min(dt * 2.5f, 1f));
+			m_animLateral = MathUtils.Lerp(m_animLateral, lateralTarget, MathUtils.Min(dt * 5f, 1f));
+			m_animRetreat = MathUtils.Lerp(m_animRetreat, retreatTarget, MathUtils.Min(dt * 5f, 1f));
+			m_animAimBlend = MathUtils.Lerp(m_animAimBlend, m_humanModel.m_aimHandAngle != 0f ? 1f : 0f, MathUtils.Min(dt * 8f, 1f));
+		}
+
+		public bool AnimateMechanics()
+		{
+			// Si usa el modelo nuevo, ese se encarga. Dos sistemas
+			// peleando por m_*Angles = caminar raro.
+			if (m_humanModel is ComponentNewHumanModel)
+			{
+				return false;
+			}
+			if (m_humanModel == null || m_componentCreature == null)
+			{
+				return false;
+			}
+			if (!IsFinalBoss && Entity?.ValuesDictionary?.DatabaseObject?.Name != "LaBandida")
+			{
+				return false;
+			}
+			if (m_humanModel.m_bodyBone == null || m_humanModel.m_headBone == null
+					|| m_humanModel.m_hand1Bone == null || m_humanModel.m_hand2Bone == null
+					|| m_humanModel.m_leg1Bone == null || m_humanModel.m_leg2Bone == null)
+			{
+				return false;
+			}
+			ComponentMount mount = m_humanModel.m_componentRider != null ? m_humanModel.m_componentRider.Mount : null;
+			if (mount != null || m_humanModel.m_lieDownFactorModel != 0f
+					|| m_componentCreature.ComponentHealth.Health <= 0f
+					|| m_componentCreature.ComponentLocomotion.IsCreativeFlyEnabled)
+			{
+				return false;
+			}
+
+			float dt = m_subsystemTime.GameTimeDelta;
+			float time = (float)m_subsystemTime.GameTime;
+			UpdateLaBandidaAnimState(dt);
+
+			// Pose base vanilla (AnimateCreatureFallback).
+			Vector3 position = m_componentCreature.ComponentBody.Position;
+			Vector3 rotation = m_componentCreature.ComponentBody.Rotation.ToYawPitchRoll();
+			float walkSin = MathF.Sin(6.2831855f * m_humanModel.MovementAnimationPhase);
+			position.Y += m_humanModel.Bob;
+			rotation.X += m_humanModel.m_headingOffset;
+			float noiseTime = (float)MathUtils.Remainder(0.75 * m_subsystemGameInfo.TotalElapsedGameTime + (double)(GetHashCode() & 65535), 10000.0);
+			Vector2 head = new Vector2(
+					Math.Clamp(MathUtils.Lerp(-0.3f, 0.3f, SimplexNoise.Noise(1.02f * noiseTime - 100f)) + m_componentCreature.ComponentLocomotion.LookAngles.X + m_componentCreature.ComponentLocomotion.LastTurnOrder.X + m_humanModel.m_headingOffset, -MathUtils.DegToRad(80f), MathUtils.DegToRad(80f)),
+					Math.Clamp(MathUtils.Lerp(-0.3f, 0.3f, SimplexNoise.Noise(0.96f * noiseTime - 200f)) + m_componentCreature.ComponentLocomotion.LookAngles.Y, -MathUtils.DegToRad(45f), MathUtils.DegToRad(45f)));
+			Vector2 hand1 = Vector2.Zero;
+			Vector2 hand2 = Vector2.Zero;
+			Vector2 leg1 = Vector2.Zero;
+			Vector2 leg2 = Vector2.Zero;
+			if (m_humanModel.MovementAnimationPhase != 0f)
+			{
+				hand1.X = -0.5f * walkSin;
+				hand2.X = 0.5f * walkSin;
+				leg1.X = m_humanModel.m_walkLegsAngle * walkSin;
+				leg2.X = -leg1.X;
+			}
+			if (m_componentMiner != null)
+			{
+				float poking = MathF.Sin(MathF.Sqrt(m_componentMiner.PokingPhase) * 3.1415927f);
+				hand2.X += m_componentMiner.ActiveBlockValue == 0 ? poking : 0.3f + poking;
+			}
+			float punch = m_humanModel.m_punchPhase != 0f ? -MathUtils.DegToRad(90f) * MathF.Sin(6.2831855f * MathUtils.Sigmoid(m_humanModel.m_punchPhase, 4f)) : 0f;
+			if ((m_humanModel.m_punchCounter & 1) == 0)
+			{
+				hand1.X += punch;
+			}
+			else
+			{
+				hand2.X += punch;
+			}
+			if (m_humanModel.m_aimHandAngle != 0f)
+			{
+				hand1.X += 1.5f;
+				hand1.Y += -0.7f;
+				hand2.X += m_humanModel.m_aimHandAngle;
+			}
+			hand1.X += MathUtils.Lerp(-0.1f, 0.1f, SimplexNoise.Noise(noiseTime));
+			hand1.Y += MathUtils.Lerp(0f, 0.15f, SimplexNoise.Noise(1.1f * noiseTime + 100f));
+			hand2.X += MathUtils.Lerp(-0.1f, 0.1f, SimplexNoise.Noise(0.9f * noiseTime + 200f));
+			hand2.Y -= MathUtils.Lerp(0f, 0.15f, SimplexNoise.Noise(1.05f * noiseTime + 300f));
+
+			// Encima, la pose de LaBandida según sus mecánicas.
+			float face = m_animFaceBlend;
+			float cover = m_animCoverBlend;
+			float desperate = m_animDesperateBlend;
+			float lateral = m_animLateral;
+			float retreat = m_animRetreat;
+			float aim = m_animAimBlend;
+			float handScale = 1f - MathUtils.Clamp(m_humanModel.m_punchFactor, 0f, 1f) * 0.7f;
+			float breath = MathF.Sin(time * (1.6f + cover * 0.6f + desperate * 1.8f - face * 0.4f));
+			float tremble = MathF.Sin(time * 27f) * 0.008f * desperate;
+			float bodyPitch = 0.03f;
+			float bodyRoll = 0f;
+
+			float legSwingScale = 1f - cover * 0.2f + desperate * 0.2f;
+			leg1.X *= legSwingScale;
+			leg2.X *= legSwingScale;
+
+			position.Y += breath * 0.008f * (1f + face * 0.5f);
+			head.Y += breath * 0.015f - 0.03f;
+			hand1.X += (0.15f + breath * 0.03f) * handScale;
+			hand1.Y += 0.08f * handScale;
+			hand2.X += breath * 0.03f * (1f - aim) * handScale;
+			hand2.Y -= 0.08f * (1f - aim) * handScale;
+			leg1.Y += 0.08f;
+			leg2.Y -= 0.08f;
+
+			if (face > 0.001f)
+			{
+				float crossed = face * (1f - aim) * handScale;
+				bodyPitch -= 0.07f * face;
+				rotation.X += 0.12f * face;
+				head.X += 0.12f * face;
+				head.Y += 0.11f * face;
+				hand1.X += 0.55f * crossed;
+				hand1.Y -= 0.63f * crossed;
+				hand2.X += 0.35f * crossed;
+				hand2.Y += 0.43f * crossed;
+				leg1.X += 0.06f * face;
+				leg2.X -= 0.06f * face;
+				leg1.Y += 0.08f * face;
+				leg2.Y -= 0.08f * face;
+			}
+			if (cover > 0.001f)
+			{
+				bodyPitch += 0.16f * cover;
+				position.Y -= 0.07f * cover;
+				head.Y += 0.14f * cover;
+				hand1.X += 0.60f * cover * (1f - aim * 0.6f) * handScale;
+				hand1.Y -= 0.35f * cover * handScale;
+				hand2.X += 0.45f * cover * (1f - aim) * handScale;
+				hand2.Y += 0.25f * cover * (1f - aim) * handScale;
+				leg1.X += 0.18f * cover;
+				leg2.X -= 0.14f * cover;
+				leg1.Y += 0.06f * cover;
+				leg2.Y -= 0.06f * cover;
+			}
+			if (desperate > 0.001f)
+			{
+				bodyPitch += 0.12f * desperate;
+				position.Y -= 0.03f * desperate;
+				position.Y += MathF.Abs(walkSin) * 0.03f * desperate;
+				head.Y += 0.06f * desperate + tremble;
+				hand1.X += (0.35f + tremble) * desperate * (1f - aim * 0.5f) * handScale;
+				hand1.Y += 0.15f * desperate * handScale;
+				hand2.X += 0.25f * desperate * (1f - aim) * handScale;
+				leg1.Y += 0.04f * desperate;
+				leg2.Y -= 0.04f * desperate;
+			}
+			if (MathF.Abs(lateral) > 0.001f)
+			{
+				bodyRoll += lateral * 0.09f;
+				rotation.X -= lateral * 0.16f;
+				head.X -= lateral * 0.16f;
+				position.Y -= MathF.Abs(lateral) * 0.02f;
+				hand1.Y += lateral * 0.12f * handScale;
+				leg1.Y += lateral * 0.08f;
+				leg2.Y -= lateral * 0.08f;
+			}
+			if (retreat > 0.001f)
+			{
+				bodyPitch -= retreat * 0.08f;
+				head.Y -= retreat * 0.05f;
+				hand1.X += retreat * 0.30f * (1f - aim * 0.5f) * handScale;
+				leg1.X -= retreat * 0.12f;
+				leg2.X += retreat * 0.12f;
+				position.Y -= retreat * 0.02f;
+			}
+			if (m_animGesture != 0 && m_animGestureDuration > 0f)
+			{
+				float envelope = MathF.Sin(MathF.PI * (1f - m_animGestureTime / m_animGestureDuration)) * handScale;
+				if (m_animGesture == 1)
+				{
+					hand1.X = MathUtils.Lerp(hand1.X, 1.9f, envelope * 0.85f);
+					hand1.Y = MathUtils.Lerp(hand1.Y, -0.2f, envelope * 0.85f);
+					head.Y -= envelope * 0.05f;
+					bodyPitch += envelope * 0.05f;
+					position.Y += envelope * 0.02f;
+				}
+				else if (m_animGesture == 2)
+				{
+					if (m_laBandidaPhase == LaBandidaPhase.SinSalida)
+					{
+						hand1.X = MathUtils.Lerp(hand1.X, 1.7f, envelope * 0.7f);
+						head.Y -= envelope * 0.08f;
+						bodyPitch += envelope * 0.14f;
+						position.Y += envelope * 0.04f;
+					}
+					else
+					{
+						hand1.X = MathUtils.Lerp(hand1.X, 0.9f, envelope * 0.7f);
+						head.Y += envelope * 0.16f;
+						bodyPitch += envelope * 0.18f;
+						position.Y -= envelope * 0.06f;
+					}
+					leg1.Y += envelope * 0.06f;
+					leg2.Y -= envelope * 0.06f;
+				}
+				else if (m_animGesture == 3)
+				{
+					hand1.X = MathUtils.Lerp(hand1.X, 1.4f, envelope * 0.8f);
+					head.Y += envelope * 0.05f;
+					bodyPitch += envelope * 0.10f;
+				}
+			}
+
+			float s = MathUtils.Min(12f * dt, 1f);
+			m_humanModel.m_headAngles += s * (head - m_humanModel.m_headAngles);
+			m_humanModel.m_handAngles1 += s * (hand1 - m_humanModel.m_handAngles1);
+			m_humanModel.m_handAngles2 += s * (hand2 - m_humanModel.m_handAngles2);
+			m_humanModel.m_legAngles1 += s * (leg1 - m_humanModel.m_legAngles1);
+			m_humanModel.m_legAngles2 += s * (leg2 - m_humanModel.m_legAngles2);
+			if (m_componentCreature.ComponentBody.CrouchFactor == 1f)
+			{
+				m_humanModel.m_legAngles1 *= 0.5f;
+				m_humanModel.m_legAngles2 *= 0.5f;
+			}
+			float crouch = MathUtils.Sigmoid(m_componentCreature.ComponentBody.CrouchFactor, 4f);
+			Vector3 bodyPosition = new Vector3(position.X, position.Y - MathUtils.Lerp(0f, 0.7f, crouch), position.Z);
+			Vector3 bodyScale = m_humanModel.m_bodyBone.Transform.Scale;
+			Vector3 legPosition = new Vector3(0f, MathUtils.Lerp(0f, 0.16891f / bodyScale.Y, crouch), MathUtils.Lerp(0f, 0.67564f / bodyScale.Z, crouch));
+			Vector3 legScale = new Vector3(1f, 1f, MathUtils.Lerp(1f, 0.5f, crouch));
+			m_humanModel.SetBoneTransform(m_humanModel.m_bodyBone.Index, new Matrix?(Matrix.CreateRotationY(rotation.X) * Matrix.CreateRotationX(bodyPitch) * Matrix.CreateRotationZ(bodyRoll) * Matrix.CreateTranslation(bodyPosition)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_headBone.Index, new Matrix?(Matrix.CreateRotationX(m_humanModel.m_headAngles.Y) * Matrix.CreateRotationZ(-m_humanModel.m_headAngles.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_hand1Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_handAngles1.Y) * Matrix.CreateRotationX(m_humanModel.m_handAngles1.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_hand2Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_handAngles2.Y) * Matrix.CreateRotationX(m_humanModel.m_handAngles2.X)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_leg1Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_legAngles1.Y) * Matrix.CreateRotationX(m_humanModel.m_legAngles1.X) * Matrix.CreateTranslation(legPosition) * Matrix.CreateScale(legScale)));
+			m_humanModel.SetBoneTransform(m_humanModel.m_leg2Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_legAngles2.Y) * Matrix.CreateRotationX(m_humanModel.m_legAngles2.X) * Matrix.CreateTranslation(legPosition) * Matrix.CreateScale(legScale)));
+			return true;
 		}
 	}
 }
