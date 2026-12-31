@@ -11,7 +11,41 @@ namespace Game
 		public bool IsDrugTraffickerMode { get; set; }
 		public bool IsFinalBoss { get; set; }
 
-		private enum LaBandidaPhase
+		// ===== Animación de LaBandida (solo lectura para el modelo) =====
+		// El modelo no decide mecánicas: solo lee este estado.
+		public enum LaBandidaGesture
+		{
+			Ninguno,
+			Ordenar,
+			CambioFase,
+			Liberada
+		}
+
+		private LaBandidaGesture m_laBandidaGesture;
+		private float m_laBandidaGestureTime;
+		private float m_laBandidaGestureDuration;
+		private float m_tacticalLateralDistance;
+		private float m_tacticalAwayDistance;
+
+		public LaBandidaPhase LaBandidaCurrentPhase => m_laBandidaPhase;
+		public bool IsLaBandidaFaceToFace => IsFinalBoss && Suppressed;
+		public LaBandidaGesture LaBandidaCurrentGesture => m_laBandidaGestureTime > 0f ? m_laBandidaGesture : LaBandidaGesture.Ninguno;
+		public float LaBandidaGesturePhase => m_laBandidaGestureDuration > 0f && m_laBandidaGestureTime > 0f ? 1f - m_laBandidaGestureTime / m_laBandidaGestureDuration : 0f;
+		public float LaBandidaTacticalLateral => IsFinalBoss && m_tacticalDestination != null ? m_strafeSide * MathUtils.Clamp(m_tacticalLateralDistance / 5f, 0f, 1f) : 0f;
+		public float LaBandidaTacticalRetreat => IsFinalBoss && m_tacticalDestination != null ? MathUtils.Clamp(m_tacticalAwayDistance / 10f, 0f, 1f) : 0f;
+
+		private void StartLaBandidaGesture(LaBandidaGesture gesture, float duration)
+		{
+			if (!IsFinalBoss)
+			{
+				return;
+			}
+			m_laBandidaGesture = gesture;
+			m_laBandidaGestureTime = duration;
+			m_laBandidaGestureDuration = duration;
+		}
+
+		public enum LaBandidaPhase
 		{
 			Manda,
 			SeCubre,
@@ -122,17 +156,18 @@ namespace Game
 
 		public void BeginFaceToFace(ComponentCreature target)
 		{
+			Attack(target, 999f, 999f, true);
 			Suppressed = true;
-			m_target = target;
-			m_range = 999f;
-			m_chaseTime = 999f;
-			m_isPersistent = true;
 			m_importanceLevel = ImportanceLevelPersistent;
+			m_laBandidaGesture = LaBandidaGesture.Ninguno;   // <-- nuevo
+			m_laBandidaGestureTime = 0f;                     // <-- nuevo
+			m_laBandidaGestureDuration = 0f;                 // <-- nuevo
 		}
 
 		public void EndFaceToFace()
 		{
 			Suppressed = false;
+			StartLaBandidaGesture(LaBandidaGesture.Liberada, 0.7f);   // <-- nuevo
 			if (m_target != null)
 			{
 				Attack(m_target, 999f, 999f, true);
@@ -141,6 +176,15 @@ namespace Game
 
 		public virtual void Update(float dt)
 		{
+			if (IsFinalBoss && m_laBandidaGestureTime > 0f)
+			{
+				m_laBandidaGestureTime -= dt;
+				if (m_laBandidaGestureTime <= 0f)
+				{
+					m_laBandidaGestureTime = 0f;
+					m_laBandidaGesture = LaBandidaGesture.Ninguno;
+				}
+			}
 			if (Suppressed && IsFinalBoss && m_target != null)
 			{
 				m_importanceLevel = ImportanceLevelPersistent;
@@ -586,6 +630,7 @@ namespace Game
 				}
 				OrderNearbyBandits();
 				SetTacticalDestination(0f, 12f, 4f);
+				StartLaBandidaGesture(LaBandidaGesture.CambioFase, 1.1f);
 				m_tacticalCooldown = 4f;
 			}
 			else if (m_laBandidaPhase != LaBandidaPhase.SinSalida && health <= 0.33f)
@@ -601,6 +646,7 @@ namespace Game
 				}
 				OrderNearbyBandits();
 				SetTacticalDestination(6f, 0f, 2f);
+				StartLaBandidaGesture(LaBandidaGesture.CambioFase, 1.1f);
 				m_tacticalCooldown = 2f;
 			}
 
@@ -683,6 +729,12 @@ namespace Game
 				banditChase.Attack(m_target, 999f, 999f, true);
 				ordered++;
 			}
+
+			if (ordered > 0 && LaBandidaCurrentGesture != LaBandidaGesture.CambioFase)
+			{
+				StartLaBandidaGesture(LaBandidaGesture.Ordenar, 0.9f);
+			}
+
 			return ordered;
 		}
 
@@ -709,6 +761,8 @@ namespace Game
 			Vector3 destination = myPosition + side * (m_strafeSide * lateralDistance) + away * awayDistance;
 			destination.Y = myPosition.Y;
 			m_tacticalDestination = destination;
+			m_tacticalLateralDistance = lateralDistance;
+			m_tacticalAwayDistance = awayDistance;
 			m_tacticalTime = duration;
 		}
 
