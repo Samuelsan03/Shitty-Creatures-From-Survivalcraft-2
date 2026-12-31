@@ -1153,11 +1153,11 @@
     "30": "Cortado por el Bucle del Halcón de Hawkmon",
     "31": "Congelado por el Ciclón Azul de Gabumon"
   },
-  "ComponentFirearmsShooters": {
-    "0": "¡CURADO!",
-    "1": "¡RECARGANDO!",
-    "2": "¡CARGADO!"
-  },
+  "ComponentFirearmsShooters": [
+    "¡CURADO!",
+    "¡RECARGANDO!",
+    "¡CARGADO!"
+  ],
   "ComponentFumadorQuimicoBrawnyBehavior": {
     "1": "Corroído por {0}",
     "2": "Derretido en el alquitrán de {0}",
