@@ -1613,13 +1613,13 @@ namespace Game
 			switch (move)
 			{
 				case GaomonHitParticleSystem.GaomonMove.GaoRush:
-					return LanguageControl.Get("ComponentDigimonBehavior", 18);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 18), m_componentCreature.DisplayName);
 				case GaomonHitParticleSystem.GaomonMove.DoubleBackhand:
-					return LanguageControl.Get("ComponentDigimonBehavior", 19);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 19), m_componentCreature.DisplayName);
 				case GaomonHitParticleSystem.GaomonMove.RollingUpper:
-					return LanguageControl.Get("ComponentDigimonBehavior", 20);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 20), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 18);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 18), m_componentCreature.DisplayName);
 			}
 		}
 
@@ -1769,11 +1769,11 @@ namespace Game
 			switch (move)
 			{
 				case BetelGammamonHitParticleSystem.BetelMove.SolBlow:
-					return LanguageControl.Get("ComponentDigimonBehavior", 16);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 16), m_componentCreature.DisplayName);
 				case BetelGammamonHitParticleSystem.BetelMove.SolShot:
-					return LanguageControl.Get("ComponentDigimonBehavior", 17);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 17), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 16);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 16), m_componentCreature.DisplayName);
 			}
 		}
 
@@ -1952,13 +1952,13 @@ namespace Game
 			switch (move)
 			{
 				case GumdramonHitParticleSystem.GumdramonMove.RanGumBreak:
-					return LanguageControl.Get("ComponentDigimonBehavior", 13);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 13), m_componentCreature.DisplayName);
 				case GumdramonHitParticleSystem.GumdramonMove.JackedHammer:
-					return LanguageControl.Get("ComponentDigimonBehavior", 14);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 14), m_componentCreature.DisplayName);
 				case GumdramonHitParticleSystem.GumdramonMove.FireVortex:
-					return LanguageControl.Get("ComponentDigimonBehavior", 15);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 15), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 13);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 13), m_componentCreature.DisplayName);
 			}
 		}
 
@@ -2105,13 +2105,13 @@ namespace Game
 			switch (move)
 			{
 				case GuilmonHitParticleSystem.GuilmonMove.PyroSphere:
-					return LanguageControl.Get("ComponentDigimonBehavior", 10);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 10), m_componentCreature.DisplayName);
 				case GuilmonHitParticleSystem.GuilmonMove.RockBreaker:
-					return LanguageControl.Get("ComponentDigimonBehavior", 11);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 11), m_componentCreature.DisplayName);
 				case GuilmonHitParticleSystem.GuilmonMove.WildScratch:
-					return LanguageControl.Get("ComponentDigimonBehavior", 12);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 12), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 10);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 10), m_componentCreature.DisplayName);
 			}
 		}
 
@@ -2259,13 +2259,13 @@ namespace Game
 			switch (move)
 			{
 				case ShoutmonHitParticleSystem.ShoutmonMove.RockDamashii:
-					return LanguageControl.Get("ComponentDigimonBehavior", 7);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 7), m_componentCreature.DisplayName);
 				case ShoutmonHitParticleSystem.ShoutmonMove.SoulCrusher:
-					return LanguageControl.Get("ComponentDigimonBehavior", 8);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 8), m_componentCreature.DisplayName);
 				case ShoutmonHitParticleSystem.ShoutmonMove.RowdyRocker:
-					return LanguageControl.Get("ComponentDigimonBehavior", 9);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 9), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 7);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 7), m_componentCreature.DisplayName);
 			}
 		}
 
@@ -2509,13 +2509,13 @@ namespace Game
 			switch (move)
 			{
 				case GabumonHitParticleSystem.GabumonMove.PetitFire:
-					return LanguageControl.Get("ComponentDigimonBehavior", 25);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 25), m_componentCreature.DisplayName);
 				case GabumonHitParticleSystem.GabumonMove.HornAttack:
-					return LanguageControl.Get("ComponentDigimonBehavior", 26);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 26), m_componentCreature.DisplayName);
 				case GabumonHitParticleSystem.GabumonMove.BlueCyclone:
-					return LanguageControl.Get("ComponentDigimonBehavior", 31);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 31), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 25);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 25), m_componentCreature.DisplayName);
 			}
 		}
 
@@ -2654,13 +2654,13 @@ namespace Game
 			switch (move)
 			{
 				case HawkmonHitParticleSystem.HawkmonMove.BeakPecker:
-					return LanguageControl.Get("ComponentDigimonBehavior", 23);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 23), m_componentCreature.DisplayName);
 				case HawkmonHitParticleSystem.HawkmonMove.FeatherSlash:
-					return LanguageControl.Get("ComponentDigimonBehavior", 24);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 24), m_componentCreature.DisplayName);
 				case HawkmonHitParticleSystem.HawkmonMove.LoopTheHawk:
-					return LanguageControl.Get("ComponentDigimonBehavior", 30);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 30), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 23);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 23), m_componentCreature.DisplayName);
 			}
 		}
 
@@ -2926,17 +2926,17 @@ namespace Game
 			switch (move)
 			{
 				case ImpmonHitParticleSystem.ImpmonMove.NightOfFire:
-					return LanguageControl.Get("ComponentDigimonBehavior", 21);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 21), m_componentCreature.DisplayName);
 				case ImpmonHitParticleSystem.ImpmonMove.Summon:
-					return LanguageControl.Get("ComponentDigimonBehavior", 22);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 22), m_componentCreature.DisplayName);
 				case ImpmonHitParticleSystem.ImpmonMove.DadadadaKick:
-					return LanguageControl.Get("ComponentDigimonBehavior", 27);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 27), m_componentCreature.DisplayName);
 				case ImpmonHitParticleSystem.ImpmonMove.DarkSong:
-					return LanguageControl.Get("ComponentDigimonBehavior", 28);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 28), m_componentCreature.DisplayName);
 				case ImpmonHitParticleSystem.ImpmonMove.NightOfBlizzard:
-					return LanguageControl.Get("ComponentDigimonBehavior", 29);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 29), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 21);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 21), m_componentCreature.DisplayName);
 			}
 		}
 
@@ -3088,13 +3088,13 @@ namespace Game
 			switch (move)
 			{
 				case VeemonHitParticleSystem.VeemonMove.BoomBoom:
-					return LanguageControl.Get("ComponentDigimonBehavior", 1);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 1), m_componentCreature.DisplayName);
 				case VeemonHitParticleSystem.VeemonMove.Headbutt:
-					return LanguageControl.Get("ComponentDigimonBehavior", 2);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 2), m_componentCreature.DisplayName);
 				case VeemonHitParticleSystem.VeemonMove.HoppingKick:
-					return LanguageControl.Get("ComponentDigimonBehavior", 3);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 3), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 1);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 1), m_componentCreature.DisplayName);
 			}
 		}
 
@@ -3103,13 +3103,13 @@ namespace Game
 			switch (move)
 			{
 				case AgumonHitParticleSystem.AgumonMove.BabyFlame:
-					return LanguageControl.Get("ComponentDigimonBehavior", 4);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 4), m_componentCreature.DisplayName);
 				case AgumonHitParticleSystem.AgumonMove.SharpClaw:
-					return LanguageControl.Get("ComponentDigimonBehavior", 5);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 5), m_componentCreature.DisplayName);
 				case AgumonHitParticleSystem.AgumonMove.ClawUppercut:
-					return LanguageControl.Get("ComponentDigimonBehavior", 6);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 6), m_componentCreature.DisplayName);
 				default:
-					return LanguageControl.Get("ComponentDigimonBehavior", 4);
+					return string.Format(LanguageControl.Get("ComponentDigimonBehavior", 4), m_componentCreature.DisplayName);
 			}
 		}
 	}
