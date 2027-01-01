@@ -15,7 +15,8 @@ namespace Game
 			Aura,
 			Ring,
 			Rain,
-			Trail
+			Trail,
+			Explosion
 		}
 
 		public ParticleMode Mode { get; set; } = ParticleMode.Spiral;
@@ -94,6 +95,18 @@ namespace Game
 					minDuration = 0.35f;
 					maxDuration = 0.6f;
 					break;
+				case ParticleMode.Explosion:
+					// Explosión viral: sale disparada en todas direcciones de golpe,
+					// se frena con el aire y cae, no gira como el burst
+					maxGenerationSpeed = 340f;
+					generationAcceleration = 1400f;
+					angleSpeed = 0f;
+					riseSpeed = 0f;
+					baseOffset = 0f;
+					size = 0.7f;
+					minDuration = 0.45f;
+					maxDuration = 0.95f;
+					break;
 				default:
 					maxGenerationSpeed = 45f;
 					generationAcceleration = 20f;
@@ -120,7 +133,15 @@ namespace Game
 					if (particle.Time <= particle.Duration)
 					{
 						float f = particle.Time / particle.Duration;
-						if (Mode == ParticleMode.Trail)
+						if (Mode == ParticleMode.Explosion)
+						{
+							particle.Velocity = new Vector3(particle.Velocity.X,
+								particle.Velocity.Y - 9f * dt, particle.Velocity.Z);
+							particle.Velocity *= MathUtils.Max(0f, 1f - 2.4f * dt);
+							particle.Position += particle.Velocity * dt;
+							particle.Size = new Vector2(size * (1f + 1.8f * f) * (1f - 0.55f * f));
+						}
+						else if (Mode == ParticleMode.Trail)
 						{
 							// La estela se queda donde nació, no sigue al proyectil
 							particle.Position = particle.SpawnPosition +
@@ -161,19 +182,35 @@ namespace Game
 					{
 						particle.IsActive = true;
 						particle.Angle = this.m_random.Float(0f, 6.2831855f);
-						if (Mode == ParticleMode.Ring)
-							particle.Radius = this.OrbitRadius * this.m_random.Float(0.15f, 0.3f);
-						else if (Mode == ParticleMode.Aura)
-							particle.Radius = this.OrbitRadius * this.m_random.Float(0.85f, 1.15f);
-						else if (Mode == ParticleMode.Trail)
-							particle.Radius = this.OrbitRadius * this.m_random.Float(0.2f, 1f);
+						if (Mode == ParticleMode.Explosion)
+						{
+							float directionY = this.m_random.Float(-1f, 1f);
+							float horizontal = MathF.Sqrt(MathUtils.Max(0f, 1f - directionY * directionY));
+							Vector3 direction = new Vector3(
+								MathF.Cos(particle.Angle) * horizontal, directionY,
+								MathF.Sin(particle.Angle) * horizontal);
+							particle.Radius = this.OrbitRadius * this.m_random.Float(0.05f, 0.25f);
+							particle.SpawnPosition = this.Position + direction * particle.Radius;
+							particle.Velocity = direction * this.OrbitRadius * this.m_random.Float(2f, 3.4f)
+								+ Vector3.UnitY * this.m_random.Float(0.5f, 1.5f);
+						}
 						else
-							particle.Radius = this.OrbitRadius * this.m_random.Float(0.6f, 1.15f);
-						particle.SpawnPosition = new Vector3(
-							this.Position.X + MathF.Cos(particle.Angle) * particle.Radius,
-							this.Position.Y + this.m_random.Float(-0.1f, 0.1f),
-							this.Position.Z + MathF.Sin(particle.Angle) * particle.Radius);
-						particle.Position = (Mode == ParticleMode.Trail) ? particle.SpawnPosition : this.Position;
+						{
+							if (Mode == ParticleMode.Ring)
+								particle.Radius = this.OrbitRadius * this.m_random.Float(0.15f, 0.3f);
+							else if (Mode == ParticleMode.Aura)
+								particle.Radius = this.OrbitRadius * this.m_random.Float(0.85f, 1.15f);
+							else if (Mode == ParticleMode.Trail)
+								particle.Radius = this.OrbitRadius * this.m_random.Float(0.2f, 1f);
+							else
+								particle.Radius = this.OrbitRadius * this.m_random.Float(0.6f, 1.15f);
+							particle.SpawnPosition = new Vector3(
+								this.Position.X + MathF.Cos(particle.Angle) * particle.Radius,
+								this.Position.Y + this.m_random.Float(-0.1f, 0.1f),
+								this.Position.Z + MathF.Sin(particle.Angle) * particle.Radius);
+						}
+						particle.Position = (Mode == ParticleMode.Trail || Mode == ParticleMode.Explosion)
+							? particle.SpawnPosition : this.Position;
 						particle.Color = this.Tint;
 						particle.Size = new Vector2(size);
 						particle.Time = 0f;
@@ -202,6 +239,7 @@ namespace Game
 			public float Angle;
 			public float Radius;
 			public Vector3 SpawnPosition;
+			public Vector3 Velocity;
 		}
 	}
 }
