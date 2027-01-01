@@ -14,7 +14,8 @@ namespace Game
 			Burst,
 			Aura,
 			Ring,
-			Rain
+			Rain,
+			Trail
 		}
 
 		public ParticleMode Mode { get; set; } = ParticleMode.Spiral;
@@ -44,7 +45,7 @@ namespace Game
 			{
 				case ParticleMode.Burst:
 					maxGenerationSpeed = 90f;
-					generationAcceleration = 60f;
+					generationAcceleration = 180f;
 					angleSpeed = 7f;
 					riseSpeed = 2.2f;
 					baseOffset = 0.2f;
@@ -64,7 +65,7 @@ namespace Game
 					break;
 				case ParticleMode.Ring:
 					maxGenerationSpeed = 90f;
-					generationAcceleration = 90f;
+					generationAcceleration = 240f;
 					angleSpeed = 0f;
 					riseSpeed = 0.05f;
 					baseOffset = 0.1f;
@@ -81,6 +82,17 @@ namespace Game
 					size = 0.3f;
 					minDuration = 1.2f;
 					maxDuration = 1.8f;
+					break;
+				case ParticleMode.Trail:
+					// Estela de proyectil: nace ya a toda velocidad y muere rápido
+					maxGenerationSpeed = 70f;
+					generationAcceleration = 700f;
+					angleSpeed = 0f;
+					riseSpeed = 0.25f;
+					baseOffset = 0f;
+					size = 0.28f;
+					minDuration = 0.35f;
+					maxDuration = 0.6f;
 					break;
 				default:
 					maxGenerationSpeed = 45f;
@@ -108,21 +120,31 @@ namespace Game
 					if (particle.Time <= particle.Duration)
 					{
 						float f = particle.Time / particle.Duration;
-						float angle = particle.Angle + particle.Time * angleSpeed;
-						float radius;
-						if (Mode == ParticleMode.Burst)
-							radius = particle.Radius * (1f + 0.8f * f);
-						else if (Mode == ParticleMode.Ring)
-							radius = particle.Radius * (1f + 2.5f * f);
-						else if (Mode == ParticleMode.Spiral)
-							radius = particle.Radius * (1f - 0.3f * f);
+						if (Mode == ParticleMode.Trail)
+						{
+							// La estela se queda donde nació, no sigue al proyectil
+							particle.Position = particle.SpawnPosition +
+								new Vector3(0f, particle.Time * riseSpeed, 0f);
+							particle.Size = new Vector2(size * (1f - 0.6f * f));
+						}
 						else
-							radius = particle.Radius;
+						{
+							float angle = particle.Angle + particle.Time * angleSpeed;
+							float radius;
+							if (Mode == ParticleMode.Burst)
+								radius = particle.Radius * (1f + 0.8f * f);
+							else if (Mode == ParticleMode.Ring)
+								radius = particle.Radius * (1f + 2.5f * f);
+							else if (Mode == ParticleMode.Spiral)
+								radius = particle.Radius * (1f - 0.3f * f);
+							else
+								radius = particle.Radius;
 
-						particle.Position = new Vector3(
-										this.Position.X + MathF.Cos(angle) * radius,
-										this.Position.Y + baseOffset + particle.Time * riseSpeed,
-										this.Position.Z + MathF.Sin(angle) * radius);
+							particle.Position = new Vector3(
+								this.Position.X + MathF.Cos(angle) * radius,
+								this.Position.Y + baseOffset + particle.Time * riseSpeed,
+								this.Position.Z + MathF.Sin(angle) * radius);
+						}
 						particle.Color = new Color(this.Tint, (byte)(255f * (1f - f)));
 						particle.FlipX = this.m_random.Bool();
 						particle.FlipY = this.m_random.Bool();
@@ -135,7 +157,7 @@ namespace Game
 				}
 				else if (!this.Stopped)
 				{
-					while (this.m_toGenerate >= 1f)
+					if (this.m_toGenerate >= 1f)
 					{
 						particle.IsActive = true;
 						particle.Angle = this.m_random.Float(0f, 6.2831855f);
@@ -143,9 +165,15 @@ namespace Game
 							particle.Radius = this.OrbitRadius * this.m_random.Float(0.15f, 0.3f);
 						else if (Mode == ParticleMode.Aura)
 							particle.Radius = this.OrbitRadius * this.m_random.Float(0.85f, 1.15f);
+						else if (Mode == ParticleMode.Trail)
+							particle.Radius = this.OrbitRadius * this.m_random.Float(0.2f, 1f);
 						else
 							particle.Radius = this.OrbitRadius * this.m_random.Float(0.6f, 1.15f);
-						particle.Position = this.Position;
+						particle.SpawnPosition = new Vector3(
+							this.Position.X + MathF.Cos(particle.Angle) * particle.Radius,
+							this.Position.Y + this.m_random.Float(-0.1f, 0.1f),
+							this.Position.Z + MathF.Sin(particle.Angle) * particle.Radius);
+						particle.Position = (Mode == ParticleMode.Trail) ? particle.SpawnPosition : this.Position;
 						particle.Color = this.Tint;
 						particle.Size = new Vector2(size);
 						particle.Time = 0f;
@@ -173,6 +201,7 @@ namespace Game
 			public float Duration;
 			public float Angle;
 			public float Radius;
+			public Vector3 SpawnPosition;
 		}
 	}
 }
