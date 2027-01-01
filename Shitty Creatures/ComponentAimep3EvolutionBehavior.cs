@@ -57,6 +57,7 @@ namespace Game
 			ComboWave,
 			HealPulse,
 			HealRelease,
+			Throw,
 			TeleportArrive
 		}
 
@@ -117,6 +118,28 @@ namespace Game
 		// Curación propia: Directo de sanación
 		public float HealRadius { get; set; } = 16f;
 		public float HealCooldown { get; set; } = 20f;
+		public int CommentBlockValue { get; set; } = 0;
+		public int SnackBlockValue { get; set; } = 0;
+		public float CommentCooldown { get; set; } = 3.5f;
+		public float CommentRange { get; set; } = 22f;
+		public float CommentSpeed { get; set; } = 24f;
+		private SubsystemProjectiles m_subsystemProjectiles;
+		private double m_nextCommentTime;
+		private int m_commentCount;
+		private double m_nextSnackThrowTime;
+		private double m_nextInfectedTickTime;
+		private double m_lastShieldReflectTime;
+		private double m_lastStreamEndTime;
+		private int m_hitEffectDepth;
+		private Dictionary<ComponentCreature, double> m_infected = new Dictionary<ComponentCreature, double>();
+		private List<ComponentCreature> m_infectedKeys = new List<ComponentCreature>();
+		// Estelas de proyectiles en vuelo
+		private class ProjectileTrail
+		{
+			public Projectile Projectile;
+			public Aimep3EvolutionParticleSystem System;
+		}
+		private List<ProjectileTrail> m_projectileTrails = new List<ProjectileTrail>();
 
 		private bool IsMaxLevel => EvolutionLevel >= MaxEvolutionLevel;
 		private bool IsShieldActive => m_subsystemTime != null && m_subsystemTime.GameTime < m_shieldEndTime;
@@ -156,8 +179,6 @@ namespace Game
 		private bool m_statsInitialized = false;
 
 		private Aimep3EvolutionParticleSystem m_particleSystem;
-		private Aimep3EvolutionParticleSystem m_burstParticleSystem;
-		private Aimep3EvolutionParticleSystem m_ringParticleSystem;
 		private Aimep3EvolutionParticleSystem m_auraParticleSystem;
 		private double m_evolutionParticleStartTime;
 		private bool m_isEvolving;
@@ -297,6 +318,30 @@ namespace Game
 			else
 				AddAttention(Math.Min(allies, 4) * 1f + (enemies > 0 ? 1f : 0f));
 
+			bool playerLooking = false;
+			if (m_subsystemPlayers != null)
+				foreach (ComponentPlayer player in m_subsystemPlayers.ComponentPlayers)
+				{
+					if (player == null || player.ComponentHealth == null || player.ComponentHealth.Health <= 0f) continue;
+					Vector3 toHer = position - player.ComponentBody.Position;
+					float distanceSquared = Vector3.DistanceSquared(position, player.ComponentBody.Position);
+					if (distanceSquared < 4f || distanceSquared > 400f) continue;
+					float length = (float)Math.Sqrt(distanceSquared);
+					toHer = toHer / length;
+					Vector3 forward = player.ComponentBody.Matrix.Forward;
+					float dot = forward.X * toHer.X + forward.Y * toHer.Y + forward.Z * toHer.Z;
+					if (dot > 0.75f)
+					{
+						playerLooking = true;
+						break;
+					}
+				}
+			if (playerLooking)
+			{
+				AddAttention(3f);
+				StartBurstParticles(position + Vector3.UnitY * 1.8f, EvolutionStage.CommunityWatch, 0.7f);
+			}
+
 			// Máquina de matar: Atención al máximo en el nivel final
 			if (HasStage(EvolutionStage.ViralPresence) && Attention >= 100f && !IsExhausted)
 				StartKillingMachine();
@@ -389,20 +434,63 @@ namespace Game
 			return system;
 		}
 
+		// Cada burst y cada ring es su propio sistema: no se apagan entre ellos,
+		// que el clip, los infectados y la merienda pueden explotar a la vez
 		private void StartBurstParticles(Vector3 position, EvolutionStage stage, float orbitRadius)
 		{
-			if (m_burstParticleSystem != null)
-				m_burstParticleSystem.Stopped = true;
-			m_burstParticleSystem = StartTimedParticles(
+			StartTimedParticles(
 					Aimep3EvolutionParticleSystem.ParticleMode.Burst, position, stage, orbitRadius, 0.8f);
 		}
 
 		private void StartRingParticles(Vector3 position, EvolutionStage stage, float orbitRadius)
 		{
-			if (m_ringParticleSystem != null)
-				m_ringParticleSystem.Stopped = true;
-			m_ringParticleSystem = StartTimedParticles(
+			StartTimedParticles(
 					Aimep3EvolutionParticleSystem.ParticleMode.Ring, position, stage, orbitRadius, 0.8f);
+		}
+
+		private void StartRainParticles(Vector3 position, EvolutionStage stage, float orbitRadius, float seconds)
+		{
+			StartTimedParticles(
+					Aimep3EvolutionParticleSystem.ParticleMode.Rain, position, stage, orbitRadius, seconds);
+		}
+
+		// Estela pegada al proyectil: el sistema lo sigue y se apaga cuando cae
+		private void StartProjectileTrail(Projectile projectile, EvolutionStage stage, float orbitRadius)
+		{
+			if (m_subsystemParticles == null || projectile == null) return;
+
+			Aimep3EvolutionParticleSystem system = new Aimep3EvolutionParticleSystem();
+			system.Mode = Aimep3EvolutionParticleSystem.ParticleMode.Trail;
+			system.Position = projectile.Position;
+			system.Tint = GetStageColor(stage);
+			system.OrbitRadius = orbitRadius;
+			system.Stopped = false;
+			m_subsystemParticles.AddParticleSystem(system, false);
+			m_projectileTrails.Add(new ProjectileTrail { Projectile = projectile, System = system });
+		}
+
+		private void UpdateProjectileTrails()
+		{
+			for (int i = m_projectileTrails.Count - 1; i >= 0; i--)
+			{
+				ProjectileTrail trail = m_projectileTrails[i];
+				if (trail.Projectile == null || trail.Projectile.ToRemove)
+				{
+					trail.System.Stopped = true;
+					m_projectileTrails.RemoveAt(i);
+				}
+				else
+				{
+					trail.System.Position = trail.Projectile.Position;
+				}
+			}
+		}
+
+		private void StopProjectileTrails()
+		{
+			for (int i = 0; i < m_projectileTrails.Count; i++)
+				m_projectileTrails[i].System.Stopped = true;
+			m_projectileTrails.Clear();
 		}
 
 		private void UpdateAttentionAuraParticles()
@@ -672,6 +760,49 @@ namespace Game
 				m_nextHealTime = m_subsystemTime.GameTime + 8.0;
 			}
 
+			double now = m_subsystemTime.GameTime;
+
+			// Escudo viral: devuelve el golpe al atacante
+			if (IsShieldActive && now - m_lastShieldReflectTime >= 1.0 && Vector3.Distance(m_componentCreature.ComponentBody.Position, attacker.ComponentBody.Position) < 8f)
+			{
+				m_lastShieldReflectTime = now;
+				Vector3 direction = attacker.ComponentBody.Position - m_componentCreature.ComponentBody.Position;
+				direction.Y = 0f;
+				direction = direction.LengthSquared() > 0f ? Vector3.Normalize(direction) : m_componentCreature.ComponentBody.Matrix.Forward;
+				direction.Y = 0.45f;
+				float maxSpeed = attacker.ComponentBody.MaxSpeed;
+				attacker.ComponentBody.MaxSpeed = 1e9f;
+				attacker.ComponentBody.ApplyImpulse(direction * 35f);
+				attacker.ComponentBody.MaxSpeed = maxSpeed;
+				attacker.ComponentHealth.Injure(0.02f, m_componentCreature, false, string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "7" }), m_componentCreature.DisplayName));
+				StartRingParticles(attacker.ComponentBody.Position, EvolutionStage.ViralPresence, 2f);
+				StartBurstParticles(m_componentCreature.ComponentBody.Position, EvolutionStage.ViralPresence, 1.2f);
+				AddAttention(3f);
+			}
+
+			// No se apaga el directo: la audiencia lo sostiene
+			if (m_componentHealth.Health < 0.15f && Attention >= 60f && now - m_lastStreamEndTime >= 120.0)
+			{
+				m_lastStreamEndTime = now;
+				Attention = 0f;
+				m_lastAttentionState = AttentionState.Ignored;
+				m_componentHealth.Health = MathUtils.Saturate(m_componentHealth.Health + 0.25f);
+				DoPushWave(m_componentCreature.ComponentBody.Position, 6f, 55f, Stage);
+				PlayMechanicAnimation(MechanicAnimation.ViralShield, 0.7f);
+				StartBurstParticles(m_componentCreature.ComponentBody.Position, Stage, 1.6f);
+				StartRingParticles(m_componentCreature.ComponentBody.Position, Stage, 3f);
+				StartRainParticles(m_componentCreature.ComponentBody.Position, Stage, 2.5f, 1.2f);
+				RecalculateStats();
+				if (m_subsystemPlayers != null)
+				{
+					foreach (ComponentPlayer player in m_subsystemPlayers.ComponentPlayers)
+					{
+						if (player?.ComponentGui != null)
+							player.ComponentGui.DisplaySmallMessage(string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "8" }), m_componentCreature.DisplayName), GetStageColor(Stage), false, true);
+					}
+				}
+			}
+
 			if (!HasStage(EvolutionStage.ScandalWave)) return;
 
 			m_lastInjuryTime = m_subsystemTime.GameTime;
@@ -887,6 +1018,7 @@ namespace Game
 				if (!IsEnemy(creature)) continue;
 				if (Vector3.DistanceSquared(position, creature.ComponentBody.Position) > radiusSq) continue;
 				m_pandemicTargets.Add(creature);
+				InfectCreature(creature);
 			}
 
 			float damage = (m_killingMachineActive || CurrentAttentionState == AttentionState.Viral) ? 0.025f : 0.012f;
@@ -894,6 +1026,7 @@ namespace Game
 			{
 				ComponentCreature creature = m_pandemicTargets[i];
 				if (creature.ComponentHealth.Health <= 0f) continue;
+				StartBurstParticles(creature.ComponentBody.Position, EvolutionStage.ViralPresence, 0.7f);
 				creature.ComponentHealth.Injure(damage, m_componentCreature, false,
 						string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "2" }), m_componentCreature.DisplayName));
 			}
@@ -1501,6 +1634,8 @@ namespace Game
 			if (injury.Attacker != m_componentCreature) return;
 			if (m_hitTarget == null || m_componentHealth.Health <= 0f) return;
 			if (m_isEvolving || IsTeleporting) return;
+			if (m_hitEffectDepth > 0) return;
+			m_hitEffectDepth++;
 
 			double now = m_subsystemTime.GameTime;
 			bool chargedHit = now - m_lastHitTime >= 6.0;
@@ -1599,6 +1734,282 @@ namespace Game
 				m_scandalStacks++;
 				m_lastInjuryTime = now;
 				RecalculateStats();
+			}
+			m_hitEffectDepth--;
+		}
+
+		// ===== PROYECTILES: COMENTARIOS Y MERIENDA ARROJADA =====
+		private Vector3 AimVelocity(Vector3 from, ComponentCreature target, float speed, float spread)
+		{
+			Vector3 targetPosition = target.ComponentBody.Position + Vector3.UnitY * 0.9f;
+			float flightTime = Vector3.Distance(from, targetPosition) / speed;
+			// Apunta a donde va a estar, no a donde está
+			targetPosition += target.ComponentBody.Velocity * flightTime * 0.8f;
+
+			Vector3 toTarget = targetPosition - from;
+			Vector3 horizontal = new Vector3(toTarget.X, 0f, toTarget.Z);
+			if (horizontal.LengthSquared() > 0.001f)
+				horizontal = Vector3.Normalize(horizontal);
+			else
+				horizontal = m_componentCreature.ComponentBody.Matrix.Forward;
+
+			if (spread != 0f)
+			{
+				float cos = MathF.Cos(spread);
+				float sin = MathF.Sin(spread);
+				horizontal = new Vector3(horizontal.X * cos - horizontal.Z * sin, 0f,
+					horizontal.X * sin + horizontal.Z * cos);
+			}
+
+			// Compensa la caída: la gravedad del proyectil es 10
+			return horizontal * speed + new Vector3(0f, toTarget.Y / flightTime + 5f * flightTime, 0f);
+		}
+
+		private void UpdateCommentThrow()
+		{
+			if (!HasStage(EvolutionStage.ScandalWave)) return;
+			if (m_subsystemProjectiles == null || CommentBlockValue <= 0 || m_componentChase == null) return;
+			if (IsMountedOrMounting()) return;
+
+			double now = m_subsystemTime.GameTime;
+			if (now < m_nextCommentTime) return;
+
+			ComponentCreature target = m_componentChase.Target;
+			if (!IsEnemy(target)) return;
+
+			float distance = Vector3.Distance(m_componentCreature.ComponentBody.Position, target.ComponentBody.Position);
+			if (distance < 6f || distance > CommentRange) return;
+
+			float cooldown = m_killingMachineActive ? 1.2f : CommentCooldown;
+			if (target == m_funado)
+				cooldown *= 0.5f;
+			m_nextCommentTime = now + cooldown;
+
+			m_commentCount++;
+			bool clip = HasStage(EvolutionStage.ViralPresence) && m_commentCount % 4 == 0;
+			ThrowComment(target, 0f, clip ? 2f : 1f, clip);
+			if (m_killingMachineActive)
+			{
+				ThrowComment(target, -0.12f, 0.7f, false);
+				ThrowComment(target, 0.12f, 0.7f, false);
+			}
+			if (clip)
+				AddAttention(5f);
+
+			PlayMechanicAnimation(MechanicAnimation.Throw, 0.45f);
+			// Que el proyectil tenga sentido: no teletransportarse encima al instante
+			SuppressTeleport(2f);
+		}
+
+		private void ThrowComment(ComponentCreature target, float spread, float powerFactor, bool clip)
+		{
+			Vector3 from = m_componentCreature.ComponentBody.Position + Vector3.UnitY * 1.4f;
+			Vector3 velocity = AimVelocity(from, target, CommentSpeed, spread);
+			Projectile projectile = m_subsystemProjectiles.FireProjectile(
+				CommentBlockValue, from, velocity, Vector3.Zero, m_componentCreature);
+			if (projectile == null) return;
+
+			projectile.AttackPower = m_componentMiner.AttackPower * 0.35f * powerFactor;
+			projectile.ProjectileStoppedAction = ProjectileStoppedAction.Disappear;
+			StartProjectileTrail(projectile,
+				clip ? EvolutionStage.ViralPresence : EvolutionStage.ScandalWave, clip ? 0.55f : 0.35f);
+			StartBurstParticles(from,
+				clip ? EvolutionStage.ViralPresence : EvolutionStage.ScandalWave, clip ? 0.9f : 0.6f);
+
+			// Atraviesa aliados, solo pega enemigos
+			if (m_subsystemCreatureSpawn != null)
+			{
+				foreach (ComponentCreature creature in m_subsystemCreatureSpawn.Creatures)
+				{
+					if (IsAlly(creature))
+						projectile.BodiesToIgnore.Add(creature.ComponentBody);
+				}
+			}
+
+			// Impacto: el comentario normal revienta chiquito, el clip explota
+			projectile.OnRemove = () =>
+			{
+				Vector3 splash = projectile.Position;
+				if (!clip)
+				{
+					StartBurstParticles(splash, EvolutionStage.ScandalWave, 0.8f);
+					return;
+				}
+				StartBurstParticles(splash, EvolutionStage.ViralPresence, 1.8f);
+				StartRingParticles(splash, EvolutionStage.ViralPresence, 3.5f);
+				if (m_componentHealth == null || m_componentHealth.Health <= 0f) return;
+				List<ComponentCreature> pushed = DoPushWave(splash, 3.5f, 40f, EvolutionStage.ViralPresence);
+				for (int i = 0; i < pushed.Count; i++)
+				{
+					if (pushed[i].ComponentHealth.Health <= 0f) continue;
+					pushed[i].ComponentHealth.Injure(0.03f, m_componentCreature, false,
+						string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "9" }), m_componentCreature.DisplayName));
+				}
+			};
+		}
+
+		private ComponentPlayer HealAlliesAround(Vector3 center, float radius, float amount)
+		{
+			ComponentPlayer healedPlayer = null;
+			if (m_subsystemCreatureSpawn == null) return null;
+
+			float radiusSq = radius * radius;
+			foreach (ComponentCreature creature in m_subsystemCreatureSpawn.Creatures)
+			{
+				if (!IsAlly(creature)) continue;
+				if (creature.ComponentHealth.Health <= 0f || creature.ComponentHealth.Health >= 1f) continue;
+				if (Vector3.DistanceSquared(center, creature.ComponentBody.Position) > radiusSq) continue;
+
+				creature.ComponentHealth.Health = MathUtils.Saturate(creature.ComponentHealth.Health + amount);
+				ComponentPlayer player = creature.Entity.FindComponent<ComponentPlayer>();
+				if (player != null)
+					healedPlayer = player;
+			}
+			return healedPlayer;
+		}
+
+		private void UpdateSnackThrow()
+		{
+			if (!HasStage(EvolutionStage.EmergencySnack)) return;
+			if (m_subsystemProjectiles == null || m_snackCharges <= 0) return;
+			if (IsMountedOrMounting() || m_subsystemCreatureSpawn == null) return;
+			// Si ella está mal, la merienda se la guarda
+			if (m_componentHealth.Health < 0.3f) return;
+
+			int value = SnackBlockValue > 0 ? SnackBlockValue : CommentBlockValue;
+			if (value <= 0) return;
+
+			double now = m_subsystemTime.GameTime;
+			if (now < m_nextSnackThrowTime) return;
+			m_nextSnackThrowTime = now + 1.0;
+
+			Vector3 position = m_componentCreature.ComponentBody.Position;
+			ComponentCreature bestAlly = null;
+			float bestScore = 0.35f;
+			foreach (ComponentCreature creature in m_subsystemCreatureSpawn.Creatures)
+			{
+				if (creature == m_componentCreature) continue;
+				if (!IsAlly(creature)) continue;
+				if (creature.ComponentHealth.Health <= 0f || creature.ComponentHealth.Health >= 0.35f) continue;
+				float distSq = Vector3.DistanceSquared(position, creature.ComponentBody.Position);
+				if (distSq < 64f || distSq > 576f) continue;
+
+				// El jugador tiene prioridad
+				float score = creature.ComponentHealth.Health -
+					(creature.Entity.FindComponent<ComponentPlayer>() != null ? 0.2f : 0f);
+				if (score < bestScore)
+				{
+					bestScore = score;
+					bestAlly = creature;
+				}
+			}
+			if (bestAlly == null) return;
+
+			m_snackCharges--;
+			if (m_snackCharges == MaxSnackCharges - 1)
+				m_nextSnackChargeTime = now + SnackCooldown;
+			m_nextSnackThrowTime = now + 10.0;
+
+			Vector3 from = position + Vector3.UnitY * 1.4f;
+			Vector3 velocity = AimVelocity(from, bestAlly, 18f, 0f);
+			Projectile snack = m_subsystemProjectiles.FireProjectile(
+				value, from, velocity, Vector3.Zero, m_componentCreature);
+			if (snack == null)
+			{
+				m_snackCharges++;
+				return;
+			}
+
+			snack.AttackPower = 0f;
+			snack.ProjectileStoppedAction = ProjectileStoppedAction.Disappear;
+			StartProjectileTrail(snack, EvolutionStage.EmergencySnack, 0.45f);
+			StartBurstParticles(from, EvolutionStage.EmergencySnack, 0.7f);
+			foreach (ComponentCreature creature in m_subsystemCreatureSpawn.Creatures)
+			{
+				if (creature == m_componentCreature || IsEnemy(creature))
+					snack.BodiesToIgnore.Add(creature.ComponentBody);
+			}
+
+			snack.OnRemove = () =>
+			{
+				Vector3 splash = snack.Position;
+				StartBurstParticles(splash, EvolutionStage.EmergencySnack, 1.2f);
+				StartRingParticles(splash, EvolutionStage.EmergencySnack, 2.5f);
+				if (m_componentHealth == null || m_componentHealth.Health <= 0f) return;
+				ComponentPlayer healedPlayer = HealAlliesAround(splash, 5f, 0.15f);
+				if (healedPlayer?.ComponentGui != null)
+				{
+					healedPlayer.ComponentGui.DisplaySmallMessage(
+						string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "10" }), m_componentCreature.DisplayName),
+						new Color(120, 255, 190), false, false);
+				}
+			};
+
+			PlayMechanicAnimation(MechanicAnimation.Throw, 0.45f);
+			AddAttention(5f);
+		}
+
+		// ===== PANDEMIA CONTAGIOSA =====
+		private void InfectCreature(ComponentCreature creature)
+		{
+			if (creature == null || !IsEnemy(creature)) return;
+
+			double now = m_subsystemTime.GameTime;
+			if (m_infected.ContainsKey(creature))
+			{
+				m_infected[creature] = now + 6.0;
+				StartBurstParticles(creature.ComponentBody.Position, EvolutionStage.ViralPresence, 0.6f);
+				return;
+			}
+			if (m_infected.Count >= 12) return;
+
+			m_infected[creature] = now + 6.0;
+			StartBurstParticles(creature.ComponentBody.Position, EvolutionStage.ViralPresence, 0.9f);
+			AddAttention(2f);
+		}
+
+		private void UpdateInfected()
+		{
+			if (m_infected.Count == 0) return;
+
+			double now = m_subsystemTime.GameTime;
+			if (now < m_nextInfectedTickTime) return;
+			m_nextInfectedTickTime = now + 1.0;
+
+			m_infectedKeys.Clear();
+			foreach (KeyValuePair<ComponentCreature, double> pair in m_infected)
+				m_infectedKeys.Add(pair.Key);
+
+			float damage = m_killingMachineActive ? 0.018f : 0.01f;
+			for (int i = 0; i < m_infectedKeys.Count; i++)
+			{
+				ComponentCreature creature = m_infectedKeys[i];
+				if (creature == null || creature.ComponentHealth == null || creature.ComponentHealth.Health <= 0f)
+				{
+					m_infected.Remove(creature);
+					if (creature != null)
+						AddAttention(5f);
+					continue;
+				}
+				if (now >= m_infected[creature])
+				{
+					m_infected.Remove(creature);
+					continue;
+				}
+
+				creature.ComponentHealth.Injure(damage, m_componentCreature, false,
+					string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "2" }), m_componentCreature.DisplayName));
+				if (creature.ComponentHealth.Health <= 0f) continue;
+
+				// Contagia a un enemigo cercano por segundo
+				if (m_subsystemCreatureSpawn == null) continue;
+				foreach (ComponentCreature other in m_subsystemCreatureSpawn.Creatures)
+				{
+					if (!IsEnemy(other) || m_infected.ContainsKey(other)) continue;
+					if (Vector3.DistanceSquared(creature.ComponentBody.Position, other.ComponentBody.Position) > 16f) continue;
+					InfectCreature(other);
+					break;
+				}
 			}
 		}
 
@@ -1786,6 +2197,12 @@ namespace Game
 						head = new Vector2(0f, -0.15f * pulse);
 						pitch = -0.12f * pulse;
 						break;
+					case MechanicAnimation.Throw:
+						// Echa la mano 2 atrás y la suelta hacia adelante, como el picado
+						hand2 = new Vector2(MathUtils.Lerp(-0.8f, 1.4f, p), -0.3f * pulse);
+						hand1 = new Vector2(-0.5f * pulse, 0.4f * pulse);
+						pitch = -0.15f * pulse;
+						break;
 					case MechanicAnimation.TeleportArrive:
 						hand1 = new Vector2(1.4f * pulse, 0.6f * pulse);
 						hand2 = new Vector2(1.4f * pulse, -0.6f * pulse);
@@ -1927,9 +2344,11 @@ namespace Game
 			m_humanModel.SetBoneTransform(m_humanModel.m_leg1Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_legAngles1.Y) * Matrix.CreateRotationX(m_humanModel.m_legAngles1.X) * Matrix.CreateTranslation(legPosition) * Matrix.CreateScale(legScale)));
 			m_humanModel.SetBoneTransform(m_humanModel.m_leg2Bone.Index, new Matrix?(Matrix.CreateRotationY(m_humanModel.m_legAngles2.Y) * Matrix.CreateRotationX(m_humanModel.m_legAngles2.X) * Matrix.CreateTranslation(legPosition) * Matrix.CreateScale(legScale)));
 			return true;
-		}       // ===== UPDATE =====
+		}   // ===== UPDATE =====
 		public void Update(float dt)
 		{
+			UpdateProjectileTrails();
+
 			// Primer frame: todos los Load ya corrieron, aquí sí se captura la base real
 			if (!m_statsInitialized)
 			{
@@ -1960,6 +2379,7 @@ namespace Game
 				m_queuedEvolutions = 0;
 				m_killingMachineActive = false;
 				m_funado = null;
+				m_infected.Clear();
 				ClearMechanicAnimation();
 				CancelHealingChannel();
 				if (IsTeleporting)
@@ -2039,6 +2459,9 @@ namespace Game
 					UpdateEmergencySnack();
 					UpdateViralPresence();
 					UpdatePandemic();
+					UpdateInfected();
+					UpdateCommentThrow();
+					UpdateSnackThrow();
 					UpdateHealing();
 					UpdateTeleportTriggers();
 				}
@@ -2057,6 +2480,7 @@ namespace Game
 			m_subsystemBodies = Project.FindSubsystem<SubsystemBodies>(true);
 			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
 			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
+			m_subsystemProjectiles = Project.FindSubsystem<SubsystemProjectiles>();
 
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
 			m_componentHealth = Entity.FindComponent<ComponentHealth>(true);
@@ -2089,6 +2513,11 @@ namespace Game
 			AppearanceTime = valuesDictionary.GetValue<float>("AppearanceTime", 0.75f);
 			HealRadius = valuesDictionary.GetValue<float>("HealRadius", 16f);
 			HealCooldown = valuesDictionary.GetValue<float>("HealCooldown", 20f);
+			CommentBlockValue = valuesDictionary.GetValue<int>("CommentBlockValue", 0);
+			SnackBlockValue = valuesDictionary.GetValue<int>("SnackBlockValue", 0);
+			CommentCooldown = valuesDictionary.GetValue<float>("CommentCooldown", 3.5f);
+			CommentRange = valuesDictionary.GetValue<float>("CommentRange", 22f);
+			CommentSpeed = valuesDictionary.GetValue<float>("CommentSpeed", 24f);
 
 			m_hasSavedBaseValues = valuesDictionary.GetValue<bool>("HasSavedBaseValues", false);
 			if (m_hasSavedBaseValues)
@@ -2114,6 +2543,11 @@ namespace Game
 			m_nextPandemicTickTime = now + 1.0;
 			m_nextPandemicRingTime = now;
 			m_lastHitTime = now;
+			m_nextCommentTime = now + 2.0;
+			m_nextSnackThrowTime = now + 5.0;
+			m_nextInfectedTickTime = now + 1.0;
+			m_lastShieldReflectTime = now - 999.0;
+			m_lastStreamEndTime = now - 999.0;
 			m_shieldEndTime = 0.0;
 
 			m_componentHealth.Injured += OnInjured;
@@ -2151,21 +2585,12 @@ namespace Game
 				m_particleSystem.Stopped = true;
 				m_particleSystem = null;
 			}
-			if (m_burstParticleSystem != null)
-			{
-				m_burstParticleSystem.Stopped = true;
-				m_burstParticleSystem = null;
-			}
-			if (m_ringParticleSystem != null)
-			{
-				m_ringParticleSystem.Stopped = true;
-				m_ringParticleSystem = null;
-			}
 			if (m_auraParticleSystem != null)
 			{
 				m_auraParticleSystem.Stopped = true;
 				m_auraParticleSystem = null;
 			}
+			StopProjectileTrails();
 			ClearMechanicAnimation();
 			CancelHealingChannel();
 			if (IsTeleporting)
