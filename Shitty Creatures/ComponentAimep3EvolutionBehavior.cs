@@ -65,10 +65,6 @@ namespace Game
 		// Solo manda mientras evoluciona, el resto del tiempo no interrumpe a nadie
 		public override float ImportanceLevel => m_isEvolving ? 100f : (m_isHealing ? 50f : 0f);
 
-		public override string DebugInfo =>
-				$"Evolution {EvolutionLevel}/{MaxEvolutionLevel} ({Stage}) Attention {Attention:0} ({CurrentAttentionState})" +
-				(m_killingMachineActive ? " KILLING MACHINE" : string.Empty);
-
 		public UpdateOrder UpdateOrder => UpdateOrder.Default;
 
 		// ===== PROPIEDADES PÚBLICAS =====
@@ -123,6 +119,11 @@ namespace Game
 		public float CommentCooldown { get; set; } = 3.5f;
 		public float CommentRange { get; set; } = 22f;
 		public float CommentSpeed { get; set; } = 24f;
+		// Explosión viral propia del clip
+		public float ClipExplosionPressure { get; set; } = 36f;
+		public float ClipExplosionRadius { get; set; } = 3.5f;
+		public float ClipExplosionDamage { get; set; } = 0.12f;
+		public float ClipExplosionPushForce { get; set; } = 42f;
 		private SubsystemProjectiles m_subsystemProjectiles;
 		private double m_nextCommentTime;
 		private int m_commentCount;
@@ -167,6 +168,8 @@ namespace Game
 		private ComponentNewHerdBehavior m_componentHerd;
 		private ComponentNewChaseBehavior m_componentChase;
 		private SubsystemTerrain m_subsystemTerrain;
+		private SubsystemNoise m_subsystemNoise;
+		private Random m_random = new Random();
 		private ComponentPathfinding m_componentPathfinding;
 		private ComponentCreatureModel m_componentCreatureModel;
 		public ComponentHumanModel m_humanModel;
@@ -452,6 +455,14 @@ namespace Game
 		{
 			StartTimedParticles(
 					Aimep3EvolutionParticleSystem.ParticleMode.Rain, position, stage, orbitRadius, seconds);
+		}
+
+		// Explosión viral: modo propio de partículas, no burst ni ring ni rain
+		private void StartExplosionParticles(Vector3 position, float radius)
+		{
+			StartTimedParticles(
+					Aimep3EvolutionParticleSystem.ParticleMode.Explosion, position,
+					EvolutionStage.ViralPresence, radius, 0.35f);
 		}
 
 		// Estela pegada al proyectil: el sistema lo sigue y se apaga cuando cae
@@ -1835,17 +1846,213 @@ namespace Game
 					StartBurstParticles(splash, EvolutionStage.ScandalWave, 0.8f);
 					return;
 				}
-				StartBurstParticles(splash, EvolutionStage.ViralPresence, 1.8f);
-				StartRingParticles(splash, EvolutionStage.ViralPresence, 3.5f);
-				if (m_componentHealth == null || m_componentHealth.Health <= 0f) return;
-				List<ComponentCreature> pushed = DoPushWave(splash, 3.5f, 40f, EvolutionStage.ViralPresence);
-				for (int i = 0; i < pushed.Count; i++)
-				{
-					if (pushed[i].ComponentHealth.Health <= 0f) continue;
-					pushed[i].ComponentHealth.Injure(0.03f, m_componentCreature, false,
-						string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "9" }), m_componentCreature.DisplayName));
-				}
+				ExplodeViralClip(splash);
 			};
+		}
+
+		// ===== EXPLOSIÓN VIRAL PROPIA =====
+		// No usa el sistema de explosiones del juego: es presión propia que se
+		// expande celda a celda. Los bloques que aguantan la frenan y hacen
+		// sombra detrás de ellos, los que no aguantan se destruyen y sus restos
+		// salen volando. Solo daña enemigos, su manada queda fuera.
+		private void ExplodeViralClip(Vector3 center)
+		{
+			float pressure = ClipExplosionPressure;
+			float radius = ClipExplosionRadius;
+			Dictionary<Vector3, float> pressureByPoint = new Dictionary<Vector3, float>();
+			Queue<Vector3> toProcess = new Queue<Vector3>();
+			int destroyedBlocks = 0;
+
+			Point3 centerCell = Terrain.ToCell(center);
+			Vector3 start = new Vector3(centerCell.X, centerCell.Y, centerCell.Z);
+			TryDestroyExplosionCell(start, pressure, center, ref destroyedBlocks);
+			pressureByPoint[start] = pressure;
+			toProcess.Enqueue(start);
+
+			int processed = 0;
+			while (toProcess.Count > 0 && processed < 600)
+			{
+				Vector3 point = toProcess.Dequeue();
+				processed++;
+				float currentPressure;
+				if (!pressureByPoint.TryGetValue(point, out currentPressure)) continue;
+
+				for (int i = 0; i < 6; i++)
+				{
+					Vector3 neighbor = point;
+					if (i == 0) neighbor.X += 1f;
+					else if (i == 1) neighbor.X -= 1f;
+					else if (i == 2) neighbor.Y += 1f;
+					else if (i == 3) neighbor.Y -= 1f;
+					else if (i == 4) neighbor.Z += 1f;
+					else neighbor.Z -= 1f;
+					if (neighbor.Y < 0f || neighbor.Y > 255f) continue;
+
+					Vector3 neighborCenter = neighbor + new Vector3(0.5f);
+					if (Vector3.Distance(neighborCenter, center) > radius) continue;
+
+					float candidate = currentPressure * 0.68f;
+					if (candidate < 2f) continue;
+					float existing;
+					if (pressureByPoint.TryGetValue(neighbor, out existing) && existing >= candidate) continue;
+
+					if (m_subsystemTerrain != null)
+					{
+						int cellValue = m_subsystemTerrain.Terrain.GetCellValue(
+							(int)neighbor.X, (int)neighbor.Y, (int)neighbor.Z);
+						int contents = Terrain.ExtractContents(cellValue);
+						if (contents != 0)
+						{
+							Block block = BlocksManager.Blocks[contents];
+							if (TryDestroyExplosionCell(neighbor, candidate, center, ref destroyedBlocks))
+								candidate *= 0.45f;
+							else if (block.IsCollidable_(cellValue))
+								continue;
+							else
+								candidate *= 0.8f;
+						}
+					}
+
+					if (candidate < 2f) continue;
+					if (pressureByPoint.TryGetValue(neighbor, out existing) && existing >= candidate) continue;
+					pressureByPoint[neighbor] = candidate;
+					toProcess.Enqueue(neighbor);
+				}
+			}
+
+			// Cuerpos alcanzados por la presión: primero se juntan, dañar en el
+			// mismo recorrido puede disparar otras mecánicas que reutilizan la lista
+			List<ComponentCreature> hitCreatures = new List<ComponentCreature>();
+			List<float> hitPressures = new List<float>();
+			List<Vector3> hitCenters = new List<Vector3>();
+			if (m_subsystemBodies != null)
+			{
+				m_componentBodies.Clear();
+				m_subsystemBodies.FindBodiesAroundPoint(
+					new Vector2(center.X, center.Z), radius + 1f, m_componentBodies);
+				for (int i = 0; i < m_componentBodies.Count; i++)
+				{
+					ComponentBody body = m_componentBodies.Array[i];
+					body.UnderExplosionStart(center, pressure);
+					ComponentCreature creature = body.Entity.FindComponent<ComponentCreature>();
+					if (!IsEnemy(creature)) continue;
+
+					Vector3 bodyCenter = 0.5f * (body.BoundingBox.Min + body.BoundingBox.Max);
+					float bodyPressure = ExplosionPressureAt(pressureByPoint, bodyCenter);
+					if (bodyPressure <= 0f) continue;
+
+					hitCreatures.Add(creature);
+					hitPressures.Add(bodyPressure);
+					hitCenters.Add(bodyCenter);
+				}
+			}
+
+			for (int i = 0; i < hitCreatures.Count; i++)
+			{
+				ComponentCreature creature = hitCreatures[i];
+				if (creature.ComponentHealth.Health <= 0f) continue;
+
+				float falloff = MathUtils.Saturate(hitPressures[i] / pressure);
+				float resilience = Math.Max(creature.ComponentHealth.ExplosionResilience, 0.25f);
+
+				Vector3 direction = hitCenters[i] - center;
+				if (direction.LengthSquared() > 0.001f)
+					direction = Vector3.Normalize(direction);
+				else
+					direction = m_componentCreature.ComponentBody.Matrix.Forward;
+				direction.Y += 0.45f;
+
+				ComponentBody body = creature.ComponentBody;
+				float originalMaxSpeed = body.MaxSpeed;
+				body.MaxSpeed = 1e9f;
+				body.ApplyImpulse(direction * ClipExplosionPushForce * (0.35f + 0.65f * falloff) / resilience);
+				body.MaxSpeed = originalMaxSpeed;
+
+				float damage = ClipExplosionDamage * falloff / resilience;
+				if (damage > 0f)
+					creature.ComponentHealth.Injure(damage, m_componentCreature, false,
+						string.Format(LanguageControl.Get(new string[] { "ComponentAimep3Evolution", "9" }), m_componentCreature.DisplayName));
+			}
+			if (hitCreatures.Count > 0)
+				AddAttention(2f);
+
+			StartExplosionParticles(center, radius);
+			StartRingParticles(center, EvolutionStage.ViralPresence, radius);
+			if (m_subsystemAudio != null)
+				m_subsystemAudio.PlaySound("Audio/Creatures/aime", 1f, -0.4f, center, 8f, false);
+			if (m_subsystemNoise != null)
+				m_subsystemNoise.MakeNoise(center, 1f, 32f);
+		}
+
+		// La presión que le llega a un cuerpo es la mayor de las celdas que lo rodean
+		private float ExplosionPressureAt(Dictionary<Vector3, float> pressureByPoint, Vector3 position)
+		{
+			Point3 cell = Terrain.ToCell(position);
+			float best = 0f;
+			for (int dx = -1; dx <= 1; dx++)
+				for (int dy = -1; dy <= 1; dy++)
+					for (int dz = -1; dz <= 1; dz++)
+					{
+						float cellPressure;
+						if (pressureByPoint.TryGetValue(
+							new Vector3(cell.X + dx, cell.Y + dy, cell.Z + dz), out cellPressure)
+							&& cellPressure > best)
+							best = cellPressure;
+					}
+			return best;
+		}
+
+		// Destruye la celda si la presión supera su resistencia explosiva y
+		// manda sus restos volando como escombros
+		private bool TryDestroyExplosionCell(Vector3 cell, float pressure, Vector3 center, ref int destroyedBlocks)
+		{
+			if (m_subsystemTerrain == null) return false;
+			int x = (int)cell.X;
+			int y = (int)cell.Y;
+			int z = (int)cell.Z;
+			int cellValue = m_subsystemTerrain.Terrain.GetCellValue(x, y, z);
+			int contents = Terrain.ExtractContents(cellValue);
+			if (contents == 0) return false;
+
+			Block block = BlocksManager.Blocks[contents];
+			float resilience = Math.Max(block.GetExplosionResilience(cellValue), 0.1f);
+			if (pressure <= resilience * 1.25f) return false;
+
+			List<BlockDropValue> drops = new List<BlockDropValue>();
+			bool dropsFlag;
+			block.GetDropValues(m_subsystemTerrain, cellValue, Terrain.MakeBlockValue(0), 0, drops, out dropsFlag);
+			m_subsystemTerrain.DestroyCell(0, x, y, z, Terrain.MakeBlockValue(0), true, true, null);
+			destroyedBlocks++;
+
+			Vector3 cellCenter = cell + new Vector3(0.5f);
+			if (destroyedBlocks % 3 == 1)
+				StartExplosionParticles(cellCenter, 1.2f);
+
+			if (m_subsystemProjectiles != null && destroyedBlocks <= 24)
+			{
+				Vector3 direction = cellCenter - center;
+				direction.Y += 0.6f;
+				if (direction.LengthSquared() > 0.001f)
+					direction = Vector3.Normalize(direction);
+				else
+					direction = Vector3.UnitY;
+
+				for (int i = 0; i < drops.Count; i++)
+				{
+					int dropContents = Terrain.ExtractContents(drops[i].Value);
+					if (dropContents == 0) continue;
+					if (BlocksManager.Blocks[dropContents] is FluidBlock) continue;
+
+					Projectile debris = m_subsystemProjectiles.AddProjectile(drops[i].Value, cellCenter,
+						direction * m_random.Float(4f, 9f) + m_random.Vector3(1.5f),
+						m_random.Vector3(0f, 12f), null);
+					if (debris != null)
+						debris.ProjectileStoppedAction = m_random.Bool(0.6f)
+							? ProjectileStoppedAction.TurnIntoPickable
+							: ProjectileStoppedAction.Disappear;
+				}
+			}
+			return true;
 		}
 
 		private ComponentPlayer HealAlliesAround(Vector3 center, float radius, float amount)
@@ -2481,6 +2688,7 @@ namespace Game
 			m_subsystemAudio = Project.FindSubsystem<SubsystemAudio>(true);
 			m_subsystemTerrain = Project.FindSubsystem<SubsystemTerrain>(true);
 			m_subsystemProjectiles = Project.FindSubsystem<SubsystemProjectiles>();
+			m_subsystemNoise = Project.FindSubsystem<SubsystemNoise>();
 
 			m_componentCreature = Entity.FindComponent<ComponentCreature>(true);
 			m_componentHealth = Entity.FindComponent<ComponentHealth>(true);
@@ -2518,6 +2726,10 @@ namespace Game
 			CommentCooldown = valuesDictionary.GetValue<float>("CommentCooldown", 3.5f);
 			CommentRange = valuesDictionary.GetValue<float>("CommentRange", 22f);
 			CommentSpeed = valuesDictionary.GetValue<float>("CommentSpeed", 24f);
+			ClipExplosionPressure = valuesDictionary.GetValue<float>("ClipExplosionPressure", 36f);
+			ClipExplosionRadius = valuesDictionary.GetValue<float>("ClipExplosionRadius", 3.5f);
+			ClipExplosionDamage = valuesDictionary.GetValue<float>("ClipExplosionDamage", 0.12f);
+			ClipExplosionPushForce = valuesDictionary.GetValue<float>("ClipExplosionPushForce", 42f);
 
 			m_hasSavedBaseValues = valuesDictionary.GetValue<bool>("HasSavedBaseValues", false);
 			if (m_hasSavedBaseValues)
