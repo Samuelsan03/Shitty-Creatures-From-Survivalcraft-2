@@ -138,6 +138,17 @@ namespace Game
 		// víctima queda aturdido: ventana de vulnerabilidad. La garra original se conserva
 		// como ataque de respaldo cuerpo a cuerpo. Nombres con prefijo Charger* para no
 		// chocar con los sintonizables del Tank.
+		//
+		// Daño del agarre (CORREGIDO, valores de la wiki de L4D2): el slam contra el muro
+		// quita 10 de 100 de vida (15 en Avanzado/Versus, 20 en Experto) y el pummel machaca
+		// repetidamente hasta agotar los PummelMaxHits golpes. El daño se expresa como
+		// fracción de vida y el AttackResilience de la víctima lo amortigua por proporción
+		// (ver InjureChargerGrabVictim): una víctima muy resistente SOBREVIVE al agarre y
+		// ningún golpe del agarre puede quitar más del 75 % de la vida de una sola vez.
+		// Antes el slam hacía Injure(30) directo y el pummel multiplicaba por el
+		// AttackResilience: ambas cosas mataban en el primer golpe aunque la víctima
+		// tuviera una resistencia altísima, porque ComponentHealth.Injure resta el monto
+		// tal cual de la vida normalizada (0..1) SIN dividir entre AttackResilience.
 
 		// Sintonizables por plantilla (todos opcionales: valores por defecto seguros).
 		public float Probability = 1f;
@@ -149,7 +160,17 @@ namespace Game
 		public float ChargeMaxDistance = 35f;   // distancia máxima de carrera
 		public float ChargeMaxDuration = 4f;    // duración máxima de carrera (segundos)
 		public float CaptureRadius = 1.5f;      // radio de agarre frontal
-		public float ChargerSlamDamage = 30f;   // daño del estrellamiento contra el muro
+												// Daño del estrellamiento contra el muro, como FRACCIÓN de vida (L4D2: 10 de 100 en
+												// Fácil/Normal, 15 en Avanzado/Versus, 20 en Experto). El AttackResilience de la
+												// víctima lo amortigua (ratio ChargerResilienceReference / AttackResilience con
+												// topes; ver InjureChargerGrabVictim). OJO: antes era un "poder" absoluto (30) que
+												// se pasaba directo a ComponentHealth.Injure y mataba de un golpe a cualquiera.
+		public float ChargerSlamDamage = 0.10f;
+		// AttackResilience de referencia para amortiguar el daño del agarre: una víctima con
+		// esta resistencia recibe el daño base tal cual; el doble de resistente, la mitad;
+		// la mitad de resistente, el doble (acotado entre 0.25x y 2x). Ajústala al
+		// AttackResilience típico de los jugadores/criaturas de tu mod para calibrar.
+		public float ChargerResilienceReference = 8f;
 		public float PummelInterval = 0.65f;    // intervalo entre machacones
 		public int PummelMaxHits = 5;           // machacones antes de soltar
 		public float RecoverDuration = 1.3f;    // aturdimiento al fallar la carga
@@ -657,6 +678,7 @@ namespace Game
 				ChargeMaxDuration = valuesDictionary.GetValue<float>("ChargeMaxDuration", ChargeMaxDuration);
 				CaptureRadius = valuesDictionary.GetValue<float>("CaptureRadius", CaptureRadius);
 				ChargerSlamDamage = valuesDictionary.GetValue<float>("ChargerSlamDamage", ChargerSlamDamage);
+				ChargerResilienceReference = valuesDictionary.GetValue<float>("ChargerResilienceReference", ChargerResilienceReference);
 				PummelInterval = valuesDictionary.GetValue<float>("PummelInterval", PummelInterval);
 				PummelMaxHits = valuesDictionary.GetValue<int>("PummelMaxHits", PummelMaxHits);
 				RecoverDuration = valuesDictionary.GetValue<float>("RecoverDuration", RecoverDuration);
@@ -4580,15 +4602,26 @@ namespace Game
 			//   2) Puede fallar silenciosamente cuando el victimBody es un ChildBody.
 			//   3) Su daño depende de AttackResilience de forma impredecible (5 % vs 100 %).
 			//
+			// CORREGIDO (bug de la muerte instantánea): antes el monto se MULTIPLICABA por
+			// el AttackResilience de la víctima para "compensar" una división que
+			// ComponentHealth.Injure nunca hace (esa división la hace
+			// Attackment.ProcessAttackment en los ataques melee del juego base). Con
+			// resistencias medias o altas el primer machacón se llevaba varias vidas enteras
+			// de golpe (p. ej. resistencia 20 => 0.45 * 20 = 9x la vida total).
+			//
 			// perHitFraction se calcula para que los PummelMaxHits golpes dejen a la víctima
-			// con ~5 % de vida. Se auto-ajusta a la dificultad, que modifica PummelMaxHits.
+			// con ~5 % de vida (se auto-ajusta a la dificultad, que modifica PummelMaxHits;
+			// en L4D2 el pummel no suelta hasta que te rescatan o mueres). El monto pasa por
+			// InjureChargerGrabVictim, que lo amortigua con el AttackResilience: con la
+			// resistencia de referencia los N golpes dejan ~5 % de vida; con el doble de
+			// resistencia la víctima sobrevive con holgura, y NINGÚN golpe puede quitar más
+			// del 75 % de la vida de una sola vez.
 			if (victimHealth != null && victimHealth.Health > 0f)
 			{
 				float n = MathUtils.Max(PummelMaxHits, 1);
 				float perHitFraction = 1f - (float)Math.Pow(0.05, 1.0 / n);
-				float resilience = MathUtils.Max(victimHealth.AttackResilience, 1f);
-				float amount = victimHealth.Health * perHitFraction * resilience;
-				victimHealth.Injure(amount, m_componentCreature, false, string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 3), m_componentCreature?.DisplayName));
+				InjureChargerGrabVictim(victimHealth, victimHealth.Health * perHitFraction,
+					string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 3), m_componentCreature?.DisplayName));
 			}
 
 			if (m_miner != null)
@@ -4614,6 +4647,65 @@ namespace Game
 			if (m_pummelHits >= PummelMaxHits)
 			{
 				FinishPummel();
+			}
+		}
+
+		// ==================== Charger: daño del agarre (modelo corregido) ====================
+		// ComponentHealth.Injure resta el monto DIRECTO de la vida normalizada (0..1): no
+		// divide entre AttackResilience (esa división la hace Attackment.ProcessAttackment
+		// en los ataques melee del juego base, ver ComponentMiner.DoMeleeHit). El agarre del
+		// Charger no pasa por Attackment, así que aquí el AttackResilience se aplica a mano:
+		//
+		//   vidaQueQuita = dañoBase * Clamp(ChargerResilienceReference / AttackResilience, 0.25, 2)
+		//
+		// dañoBase se expresa como fracción de vida al estilo L4D2 (10 de 100 = 0.10). Con
+		// la resistencia de referencia la víctima recibe el daño tal cual; el doble de
+		// resistente, la mitad; la mitad de resistente, el doble. Los topes evitan tanto
+		// "no hace nada" como "mata de un golpe", y además UN solo golpe del agarre jamás
+		// puede quitar más del 75 % de la vida: el agarre mata por acumulación, como el
+		// pummel de L4D2 (15 por machacón hasta que te rescaten o mueras).
+		private const float ChargerGrabMaxHitFraction = 0.75f; // tope de vida que puede quitar UN golpe del agarre.
+
+		private float ChargerResilienceRatio(ComponentHealth victimHealth)
+		{
+			if (victimHealth == null) return 1f;
+			float resilience = MathUtils.Max(victimHealth.AttackResilience, 1f);
+			return MathUtils.Clamp(ChargerResilienceReference / resilience, 0.25f, 2f);
+		}
+
+		private void InjureChargerGrabVictim(ComponentHealth victimHealth, float healthFraction, string cause)
+		{
+			if (victimHealth == null || victimHealth.Health <= 0f || healthFraction <= 0f) return;
+			float amount = MathUtils.Min(healthFraction * ChargerResilienceRatio(victimHealth), ChargerGrabMaxHitFraction);
+			if (amount <= 0f) return;
+			victimHealth.Injure(amount, m_componentCreature, false, cause);
+		}
+
+		// L4D2: al estrellarse contra un obstáculo, los testigos cercanos reciben 2 de 100
+		// de daño, un empujón y un tropiezo breve ("stumble"). No afecta a la víctima
+		// colgada (esa tiene su propio slam) ni a aliados de la misma facción.
+		private void ChargerCrashStumble()
+		{
+			if (m_subsystemBodies == null || m_componentBody == null) return;
+			Vector3 center = m_componentBody.Position;
+			foreach (ComponentBody body in m_subsystemBodies.Bodies)
+			{
+				if (body == null || body == m_componentBody || body.Entity == null || body.Entity == base.Entity) continue;
+				if (body == m_chargeVictimBody) continue;
+				ComponentCreature creature = body.Entity.FindComponent<ComponentCreature>();
+				if (creature != null && (Convert.ToInt32(creature.Category) & Convert.ToInt32(m_componentCreature.Category)) != 0) continue;
+				float dist = Vector3.Distance(center, body.Position);
+				if (dist > 2.5f || dist < 0.001f) continue;
+				Vector3 dir = (body.Position - center) / dist;
+				dir.Y += 0.45f;
+				if (dir.LengthSquared() > 0.001f) dir = Vector3.Normalize(dir);
+				body.ApplyImpulse(dir * 8f);
+				if (creature != null && creature.ComponentLocomotion != null)
+					creature.ComponentLocomotion.StunTime = MathUtils.Max(creature.ComponentLocomotion.StunTime, 0.5f);
+				ComponentHealth health = (creature != null) ? creature.ComponentHealth : body.Entity.FindComponent<ComponentHealth>();
+				if (health != null && health.Health > 0f)
+					InjureChargerGrabVictim(health, 0.02f,
+						string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 2), m_componentCreature?.DisplayName));
 			}
 		}
 
@@ -4813,13 +4905,23 @@ namespace Game
 		{
 			StopChargerDustTrail();
 			m_componentBody.ApplyShaking(2f);
+			// L4D2: el choque contra el obstáculo también aturde y empuja a los testigos
+			// cercanos (2 de 100 de daño + tropiezo en el juego original).
+			ChargerCrashStumble();
 			if (m_chargeVictim != null && m_chargeVictimBody != null && m_chargeVictimBody.ParentBody == m_componentBody)
 			{
 				// ¡Estrellar a la víctima contra el muro! (slam)
+				// L4D2: 10 de 100 de vida en Fácil/Normal (15 en Avanzado/Versus, 20 en
+				// Experto). CORREGIDO: antes era un Injure(ChargerSlamDamage=30) directo
+				// sobre la vida normalizada (0..1) — 30 vidas enteras — y la víctima moría
+				// en el acto aunque su AttackResilience fuera altísimo, porque Injure no
+				// divide entre AttackResilience. Ahora es fracción de vida amortiguada por
+				// la resistencia (InjureChargerGrabVictim) y con tope por golpe.
 				ComponentHealth victimHealth = m_chargeVictim.ComponentHealth;
 				if (victimHealth != null)
 				{
-					victimHealth.Injure(ChargerSlamDamage, m_componentCreature, false, string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 2), m_componentCreature?.DisplayName));
+					InjureChargerGrabVictim(victimHealth, ChargerSlamDamage,
+						string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 2), m_componentCreature?.DisplayName));
 				}
 				if (m_chargeVictim.ComponentLocomotion != null)
 				{
@@ -4849,6 +4951,22 @@ namespace Game
 			StopChargerDustTrail();
 			if (m_chargeVictim != null && m_chargeVictimBody != null && m_chargeVictimBody.ParentBody == m_componentBody)
 			{
+				// L4D2: el superviviente agarrado come el daño del impacto aunque la
+				// embestida termine en seco sin chocar contra nada ("regardless if they
+				// crash into an obstacle or not", wiki del Charger). Aquí NO va el
+				// tropiezo en área de ChargerCrashStumble: eso solo pasa al estrellarse
+				// de verdad contra un obstáculo.
+				ComponentHealth victimHealth = m_chargeVictim.ComponentHealth;
+				if (victimHealth != null)
+				{
+					InjureChargerGrabVictim(victimHealth, ChargerSlamDamage,
+						string.Format(LanguageControl.Get("ComponentSpecialInfectedAbilityBehavior", 2), m_componentCreature?.DisplayName));
+				}
+				if (m_chargeVictim.ComponentLocomotion != null)
+				{
+					m_chargeVictim.ComponentLocomotion.StunTime = 1.5f;
+				}
+				m_chargeVictimBody.ApplyShaking(1.5f);
 				// Sin muro: la suelta al suelo y la machaca ahí mismo.
 				BeginPummel();
 				return;
@@ -5146,7 +5264,10 @@ namespace Game
 			ChargeMaxDistance = MathUtils.Clamp(ChargeMaxDistance, 10f, 120f);
 			ChargeMaxDuration = MathUtils.Clamp(ChargeMaxDuration, 1f, 10f);
 			CaptureRadius = MathUtils.Clamp(CaptureRadius, 0.8f, 3f);
-			ChargerSlamDamage = MathUtils.Clamp(ChargerSlamDamage, 5f, 100f);
+			// Fracción de vida (antes 5..100 en "poder" absoluto: mataba de un solo golpe).
+			// Plantillas XML viejas con valores absolutos (p. ej. 30) quedan acotadas aquí.
+			ChargerSlamDamage = MathUtils.Clamp(ChargerSlamDamage, 0f, 0.35f);
+			ChargerResilienceReference = MathUtils.Clamp(ChargerResilienceReference, 1f, 100f);
 			PummelInterval = MathUtils.Clamp(PummelInterval, 0.3f, 2f);
 			RecoverDuration = MathUtils.Clamp(RecoverDuration, 0.3f, 4f);
 			ChargerCooldown = MathUtils.Clamp(ChargerCooldown, 2f, 60f);
